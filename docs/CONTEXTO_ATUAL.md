@@ -1,0 +1,62 @@
+# Contexto atual
+
+## Objetivo e motivação
+
+Caio quer controlar a operação familiar de vendas ao governo, hoje resumida em sete etapas: licitação, empenho, compra, envio, nota fiscal, boleto do fornecedor e recebimento na conta.
+
+O projeto Licita contém uma modelagem ampla, mas demanda mais recursos. A possibilidade de mudança do ambiente comercial para um marketplace torna desejável uma solução menor em Apps Script, usando Sheets como banco e Drive para os documentos.
+
+Este repositório foi criado para manter a continuidade entre conversas. Seu conteúdo deve explicar o que será feito, o que já existe e o que ainda precisa de decisão.
+
+## Pedido que originou esta documentação
+
+Registrar todo o plano em `caiolunardi/Lunaris_APPSCRIPT` **antes de criar lógica ou código**. O futuro script deverá preparar automaticamente, na primeira execução, todas as abas e campos necessários na planilha já existente.
+
+Isso autoriza a documentação; não constitui, nesta rodada, pedido para implementar ou executar o novo app.
+
+## O que foi efetivamente observado
+
+| Objeto | Resultado |
+| --- | --- |
+| Repositório de destino | Vazio na leitura inicial; acesso de escrita disponível |
+| Licita | Documentação operacional, contrato do licitante, modelo de dados, financeiro e identidade visual consultados |
+| ZIP de boletos | Seis arquivos; backend, interface, comportamento, tema e instruções examinados |
+| Planilha | Título Boletos, localidade pt_BR, fuso America/Sao_Paulo |
+| Aba Boletos | Cabeçalhos A:F: Fornecedor, Valor, Vencimento, Pago, Arquivo, Pago em |
+| Aba Fornecedores | Cabeçalho A: FORNECEDORES |
+| Dados comerciais das linhas | Não copiados para esta documentação |
+
+A leitura de cabeçalhos não equivale a uma auditoria de todos os registros. Duplicidades, linhas sem ID, datas inválidas e vínculos ausentes deverão ser verificados na preparação da implementação.
+
+## Configuração existente
+
+- Planilha: `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk`.
+- Pasta de boletos indicada no código recebido: `1ZLkl8g9P-tIO4lAgJeRshUnw8_kkR72D`.
+- Fuso esperado: America/Sao_Paulo.
+- O app recebido grava boletos e fornecedores; não cobre as outras seis áreas.
+- A pasta foi identificada pelo código, sem teste de acesso ou listagem de seu conteúdo nesta rodada.
+- O ZIP não comprova qual versão está implantada no Apps Script. ID do projeto, URL do web app e configuração real de acesso ainda não foram verificados.
+
+## Proposta de arquitetura
+
+Um único app web Apps Script, dividido internamente por módulo, usando a mesma planilha. O usuário trabalha nas telas; a quantidade de abas técnicas não deve aparecer como complexidade na operação cotidiana.
+
+A proposta mantém cadastros simples, documentos no Drive, identificadores estáveis e registros vinculados. Suporta vários empenhos, compras, envios e recebimentos quando necessários, com um percurso padrão curto para o caso de um único registro por etapa.
+
+## Estado dos artefatos
+
+| Artefato | Situação |
+| --- | --- |
+| App de boletos recebido | Referência existente, sem nova homologação nesta rodada |
+| Fluxo das sete etapas | Documentado como proposta funcional |
+| Estrutura de 18 abas | Proposta, não aplicada |
+| Inicialização automática | Requisito confirmado; algoritmo apenas descrito |
+| Backend e interface integrados | Não implementados |
+| Testes do novo app | Não executados; critérios definidos |
+| Implantação | Não realizada |
+
+## Ponto de retomada
+
+O próximo passo é **discutir a implementação**, usando as pendências registradas. Depois dessa discussão, implementar por entregas delimitadas, começando pela base e pela compatibilidade com os boletos existentes.
+
+As decisões mais recentes deste repositório prevalecem sobre sugestões antigas. Referências do Licita orientam o negócio, mas suas escolhas de infraestrutura não são automaticamente decisões do Apps Script.

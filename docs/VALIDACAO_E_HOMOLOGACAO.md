@@ -1,0 +1,122 @@
+# Validação e homologação planejadas
+
+**Situação:** critérios futuros, não resultados de testes. Esta rodada validou apenas a documentação, as referências consultadas e os cabeçalhos observados.
+
+## Preparação e migração
+
+| Caso | Resultado esperado |
+| --- | --- |
+| Planilha com as duas abas atuais | Criar as 16 novas e acrescentar campos legados, preservando dados |
+| Segunda execução | Nenhuma aba, ID ou registro duplicado |
+| Interrupção após parte das abas | Retomar do checkpoint e conferir o conjunto |
+| Interrupção durante geração de IDs | Manter IDs já gravados e completar apenas os ausentes |
+| Boletos iguais | IDs diferentes, sem fusão |
+| Fornecedores com nome equivalente | Preservar linhas e apontar ambiguidade |
+| Coluna nova já ocupada | Informar conflito sem sobrescrever |
+| Aba homônima incompatível | Preservar e bloquear migração afetada |
+| Cabeçalho antigo ausente/incompatível | Diagnosticar, sem escolher a aba pela posição |
+| Linha vazia | Não criar registro/ID |
+| Legado pago sem data | Preservar Pago e não inventar data |
+| Permissão insuficiente na planilha | Sem sucesso falso; diagnóstico claro |
+| Pasta inacessível | Pendência distinta da criação de abas |
+| Duas execuções simultâneas no mesmo projeto | Uma mudança de estrutura por vez; resultado consistente |
+| Base maior que um lote | Retomar por lotes, sem anunciar versão final antes de concluir |
+
+Comparar contagens e valores de A:F de Boletos e A de Fornecedores antes/depois. Conferir IDs, URLs e datas. Os exemplos de teste devem ser sintéticos ou uma cópia controlada, sem publicar dados comerciais no repositório.
+
+## Percurso das sete etapas
+
+| Área | Cenário mínimo |
+| --- | --- |
+| Licitação | Dois itens; um ganho e um perdido; preço final distinto do inicial |
+| Empenho | Dois empenhos no mesmo processo, mantendo seus itens e prazos |
+| Compra | Dois fornecedores; quantidades e especificações conferidas |
+| Envio | Despachos parciais; aceite e recusa; previsão distinta do prazo contratual |
+| NF | Faturamento parcial e NF antes do despacho; documento do fornecedor separado |
+| Boleto | Compra com dois boletos e boleto antigo sem vínculo |
+| Recebimento | Crédito parcial, retenção confirmada, segundo crédito e estorno de registro |
+| Encerramento | Venda concluída com fornecedor ainda aberto claramente visível |
+
+## Integridade e cálculos
+
+- Referência a órgão/fornecedor/processo inexistente é recusada.
+- Item de compra de outro empenho não entra no envio.
+- Item faturado pertence ao empenho da nota.
+- Não ultrapassar quantidade contratada/comprada sem tratamento explícito.
+- Aceita + recusada não ultrapassa a quantidade do envio.
+- Planejamento de envio não conta como despacho.
+- Nota em rascunho/cancelada não aumenta faturamento válido.
+- Parcelas conciliam com o valor da NF; divergência não é ajustada silenciosamente.
+- Crédito não é duplicado por abrir novamente a página.
+- Retenção prevista não quita saldo.
+- Estorno não pode superar o recebimento original nem perder o vínculo.
+- Cancelamento não remove crédito ou aceite efetivo.
+- Soma monetária usa política de centavos definida; moeda formatada não vira texto para cálculo.
+- Compra + boletos e NF + recebimentos não são somados duas vezes.
+- Sem vencimento permanece “sem previsão”.
+- Mudança de dia e fuso não desloca o vencimento civil.
+- Atraso é calculado, não um estado histórico congelado.
+- Margem estimada indica quais custos estão ausentes e qual é a base percentual.
+
+## Gravações, falhas e concorrência
+
+| Falha simulada | Evidência necessária |
+| --- | --- |
+| Recusa por validação | Nenhum efeito anterior à validação |
+| Falha depois de registro principal, antes de itens | Pedido identificado e retomada sem duplicação |
+| NF gravada antes das parcelas | Completar somente contas ausentes |
+| Arquivo criado, planilha não gravada | Estado do arquivo conhecido e ação de recuperação definida |
+| Escrita concluída, leitura posterior falhou | Aviso de recarga preservado até atualização |
+| Resposta perdida | Consulta pelo mesmo ID mostra resultado; não repetir como nova intenção |
+| Duplo clique | Um único pedido lógico |
+| Mesmo pedido reenviado | Mesmo resultado, sem nova obrigação/receita |
+| Mesmo ID, conteúdo diferente | Conflito explícito |
+| Ficha antiga salva depois de outro operador | Versão recusada, sem sobrescrever |
+| Boleto reordenado na planilha | ID continua localizando o registro certo |
+| Histórico falhou após escrita | Operação não declarada integralmente concluída sem resolver/explicar essa etapa |
+
+O diário não deve ser apenas decorativo: testar o percurso que grava, falha, reabre e recupera. O comportamento de uma consulta que retome pendências precisa ser documentado exatamente como implementado.
+
+## Regressões dos boletos
+
+Preservar as seis colunas, fornecedores e anexos atuais. Confirmar A pagar / Pagos, busca, agrupamento, total mensal, confirmação de pagamento, desfazer e proteção de rascunho.
+
+Dois boletos com mesmo fornecedor/valor/vencimento devem ser selecionados separadamente. Novos boletos devem receber ID e metadados. Mudanças em estado de cancelamento precisam ser refletidas nos totais e na lista, inclusive depois de reabrir.
+
+## Interface e ajuda
+
+- Teclado percorre controles e títulos sem prender Tab.
+- ESC fecha a ajuda e mantém o formulário subjacente.
+- Fechar ajuda devolve foco à origem.
+- Abrir ajuda mantém arquivo escolhido e dados não salvos.
+- Tema permanece legível nas variantes aprovadas.
+- Ações importantes continuam acessíveis em tela menor.
+- Mensagens não afirmam recarga feita quando a leitura falhou.
+- Ajuda trata resultado incerto e gravação parcial sem prometer que nada mudou.
+- Nenhum clique em registrar pagamento, crédito ou NF sugere execução bancária/fiscal real.
+- Conteúdo de célula é exibido como texto, sem execução de HTML ou fórmula acidental na escrita de texto.
+
+## Homologação real no Google
+
+Ensaios locais com serviços simulados verificam a lógica, mas não comprovam permissões, autorização, Drive, fuso e comportamento real do Apps Script.
+
+Homologar numa cópia com:
+
+1. Estrutura antiga representativa.
+2. Primeira execução e autorização.
+3. Inicialização, interrupção e repetição.
+4. Upload e leitura de arquivos.
+5. Ciclo completo com quantidades e créditos parciais.
+6. Concorrência de duas sessões do mesmo app.
+7. Resposta perdida/falha de leitura posterior.
+8. Reabertura e conferência dos dados persistidos.
+9. Identidade/acesso do operador conforme implantação escolhida.
+10. Transição do app antigo, com um único projeto de escrita ativo.
+
+Acesso, acionadores e implantação reais devem ser documentados a partir da configuração efetivamente usada, não apenas das instruções do ZIP.
+
+## Critério de liberação
+
+A versão candidata deve passar os casos pertinentes à fatia e as regressões afetadas. Para uso completo, o percurso das sete etapas e a migração devem estar homologados no Google.
+
+Relatório final informa o que foi executado, o que apenas foi inspecionado, evidências e limitações. Não publicar uma lista de testes planejados como se fossem testes aprovados.

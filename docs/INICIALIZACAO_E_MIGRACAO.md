@@ -1,0 +1,89 @@
+# Inicialização automática e migração
+
+## Requisito confirmado
+
+O futuro script deve usar a planilha `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk` e, na primeira execução autorizada, criar todas as abas e campos necessários às sete etapas.
+
+A configuração de IDs e a autorização inicial do Google podem ser necessárias. Não se deve exigir que Caio monte manualmente as tabelas. Nesta rodada nenhuma dessas ações foi executada.
+
+## Estrutura inicial observada
+
+- Boletos: A:F já ocupadas por Fornecedor, Valor, Vencimento, Pago, Arquivo e Pago em.
+- Fornecedores: A1 = FORNECEDORES; nomes na coluna A segundo o contrato do app.
+- Localidade pt_BR e fuso America/Sao_Paulo.
+- As demais 16 abas propostas ainda não existem.
+- Apenas cabeçalhos e metadados foram lidos; a validação de todas as linhas pertence à implementação.
+
+## Comportamento proposto
+
+A entrada normal do app deverá garantir a preparação antes de liberar gravações. A autorização não será tratada como sucesso da migração.
+
+1. Abrir a planilha pelo ID explícito.
+2. Adquirir a trava compartilhada do projeto para inspeção e mudança de estrutura.
+3. Identificar abas e cabeçalhos por nome e esquema; não usar a posição da aba como identidade.
+4. Ler o registro de versão e progresso, quando existir.
+5. Inspecionar colunas novas e identificar conflitos antes de escrever.
+6. Criar as abas ausentes, com todos os cabeçalhos previstos no modelo aprovado.
+7. Preservar A:F de Boletos e A de Fornecedores; acrescentar somente campos novos em posições verificadas.
+8. Gerar IDs apenas nos registros reais que ainda não tenham ID.
+9. Registrar mapeamentos inequívocos de fornecedor; deixar ambiguidades para revisão.
+10. Aplicar tipos, formatos e validações somente às faixas controladas pelo novo esquema.
+11. Conferir o resultado por leitura: abas, cabeçalhos, IDs, unicidade e preservação dos campos antigos.
+12. Marcar a versão como concluída apenas após a conferência.
+13. Liberar a trava e apresentar um resumo do que foi criado, preservado ou ficou pendente.
+
+Chamadas posteriores verificam a versão e completam apenas preparação pendente. Não duplicam abas, IDs ou cadastros.
+
+## Não perder conteúdo existente
+
+- Nenhum dado legado será apagado, reordenado ou substituído durante a preparação.
+- Nunca inserir colunas antes das seis colunas atuais de Boletos.
+- Não substituir FORNECEDORES por outro título só para padronizar a capitalização.
+- Se uma coluna nova esperada já tiver outro conteúdo, interromper a parte afetada e informar o conflito.
+- Se houver uma aba de mesmo nome com estrutura incompatível, não sobrescrevê-la.
+- Datas de criação antigas, relação com compras, CNPJ, licitação e data de pagamento desconhecida não serão inventadas.
+- Valor, vencimento, Pago, Pago em e URLs antigos devem permanecer iguais.
+- Registros antigos pagos sem data de pagamento continuam sem data e recebem indicação de informação histórica ausente.
+- Linhas vazias não recebem IDs; nomes duplicados não são fundidos automaticamente.
+
+## Identidade e vínculos
+
+Cada boleto e cada fornecedor real recebe um identificador estável, gerado uma vez. Não usar número da linha, nome normalizado ou combinação fornecedor/valor/vencimento como chave definitiva.
+
+A migração tenta relacionar o nome do boleto ao fornecedor somente quando a correspondência é única. Dois fornecedores com nomes equivalentes exigem revisão. Boletos iguais em fornecedor, valor e vencimento podem ser legítimos e recebem IDs distintos.
+
+O vínculo com compra não é deduzido de nomes, datas ou valores parecidos. O operador seleciona a compra, ou o boleto permanece sem vínculo.
+
+## Versão e retomada
+
+Configurações propostas: VersaoEsquema, EstadoInicializacao, MigracaoAtual, UltimaEtapaConcluida, InicializacaoIniciadaEm, InicializacaoConcluidaEm e UltimoErroInicializacao.
+
+Estado: não iniciado, em andamento, concluído ou precisa de revisão.
+
+Cada etapa deve poder ser repetida com o mesmo efeito. A versão final não pode ser gravada antes de IDs e cabeçalhos estarem completos. Uma interrupção depois de criar três abas deve permitir criar as restantes sem recriar as primeiras.
+
+Em falha de resposta, o app informa que a preparação pode ter avançado e confere o registro antes de repetir. Não declarar que “nada foi criado”.
+
+## Concorrência e limite de execução
+
+A proposta é um único projeto Apps Script controlando todas as escritas. A trava do projeto não coordena automaticamente outro projeto independente que também escreva na mesma planilha.
+
+O app antigo deve sair da operação de escrita no momento de transição. Editar diretamente as colunas controladas pela aplicação durante migração ou gravação não faz parte do percurso operacional proposto.
+
+Se o volume existente exigir mais de uma execução, usar lotes e checkpoint persistente. Até a conclusão, liberar somente diagnóstico/leitura compatível; não liberar gravações do novo app com IDs incompletos.
+
+## Configuração e arquivos no Drive
+
+- Preservar a pasta de boletos já configurada.
+- Definir a pasta-base dos demais documentos na discussão.
+- Preparar subpastas novas apenas quando houver pasta-base válida e acesso conferido.
+- Na ausência de acesso ao Drive, apresentar pendência de configuração sem criar arquivos em local arbitrário.
+- A preparação de abas e a de pastas têm progresso distinto; falha no Drive não significa que a estrutura da planilha foi desfeita.
+
+## Resumo esperado na tela
+
+Exibir versão do esquema, abas criadas, campos acrescentados, registros identificados e pendências de revisão. Oferecer “Verificar preparação” ou “Retomar preparação” conforme o estado, sem botões que limpem a base.
+
+## Critérios de aceite
+
+A primeira execução sobre uma cópia representativa cria a estrutura completa. A segunda mantém dados e IDs. A migração interrompida retoma. Abas desconhecidas e conflitos são preservados. O acesso insuficiente falha com diagnóstico claro. O módulo de boletos continua lendo seus dados antigos depois da preparação.

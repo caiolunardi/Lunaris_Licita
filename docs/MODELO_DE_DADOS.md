@@ -1,0 +1,548 @@
+# Modelo de dados proposto
+
+**Situação:** proposta para discussão; esquema ainda não aplicado. A criação automática de toda a estrutura no primeiro uso é requisito confirmado. Nomes, campos, restrições e quantidade de abas abaixo são o desenho inicial, sujeito à revisão.
+
+## Inventário
+
+**18 abas ao todo: Boletos e Fornecedores existentes + 16 novas.**
+
+| Aba | Situação observada | Chave | Finalidade |
+| --- | --- | --- | --- |
+| Boletos | Existente; ampliar à direita | BoletoID | Obrigações de pagamento ao fornecedor, preservando o módulo existente. |
+| Fornecedores | Existente; ampliar à direita | FornecedorID | Cadastro ampliado, mantendo os nomes da coluna A. |
+| Configuracoes | Nova, a criar | Chave | Versão do esquema, progresso de preparação e preferências operacionais. |
+| Orgaos | Nova, a criar | OrgaoID | Órgãos compradores e seus contatos. |
+| Licitacoes | Nova, a criar | LicitacaoID | Processo comercial e resultado de participação. |
+| ItensLicitacao | Nova, a criar | ItemLicitacaoID | Itens selecionados, proposta e resultado por item. |
+| Empenhos | Nova, a criar | EmpenhoID | Documento recebido e condições de fornecimento. |
+| ItensEmpenho | Nova, a criar | ItemEmpenhoID | Quantidades e produto comprometidos por empenho. |
+| Compras | Nova, a criar | CompraID | Pedido realizado externamente com fornecedor. |
+| ItensCompra | Nova, a criar | ItemCompraID | Produto efetivamente comprado e alocação da demanda. |
+| Envios | Nova, a criar | EnvioID | Despacho e acompanhamento de entrega. |
+| ItensEnvio | Nova, a criar | ItemEnvioID | Quantidades despachadas, aceitas e recusadas. |
+| NotasFiscais | Nova, a criar | NotaFiscalID | NF de venda ao órgão, emitida fora do app. |
+| ItensNotaFiscal | Nova, a criar | ItemNotaFiscalID | Quantidades e preços faturados por item. |
+| ContasReceber | Nova, a criar | ContaReceberID | Uma linha por parcela/direito a receber de uma NF. |
+| Recebimentos | Nova, a criar | RecebimentoID | Créditos e correções por estorno, sem apagar o original. |
+| Historico | Nova, a criar | EventoID | Eventos internos para rastrear mudanças e acompanhamento. |
+| Operacoes | Nova, a criar | OperacaoID | Pedidos de escrita e preparação recuperáveis, com deduplicação. |
+
+A linha 1 contém os cabeçalhos e cada linha seguinte representa um registro. As tabelas de itens permitem quantidades parciais sem colunas repetidas Item1/Item2. Historico e Operacoes têm finalidades diferentes: trilha do negócio e recuperação de pedidos.
+
+## Convenções
+
+| Tipo | Representação proposta |
+| --- | --- |
+| ID | UUID estável em texto, nunca número de linha |
+| texto | Texto literal; preservar zeros, acentos e conteúdo do documento |
+| enum | Valor de catálogo com rótulo legível na interface |
+| moeda | Número em BRL na planilha, exibido com duas casas; cálculo em centavos inteiros |
+| quantidade | Número positivo, até três casas na proposta; zero permitido apenas em acumuladores |
+| data | Dia civil em America/Sao_Paulo, sem deslocamento por conversão UTC |
+| instante | Data/hora com referência de fuso; transporte serializado explícito |
+| SIM/NÃO | Booleano operacional, preservando a representação atual das colunas legadas |
+| URL | Link validado, tratado como dado; não executar conteúdo |
+| JSON | Conteúdo estruturado interno de operação/histórico, sem binários |
+
+“Sistema” significa preenchimento pela aplicação. “Condicional” depende da ação/estado. Campo ausente não equivale automaticamente a zero, prazo vencido ou confirmação.
+
+Os quatro metadados presentes nos registros de negócio são CriadoEm, AtualizadoEm, Versao e OperacaoID. Em registros legados, preservar datas históricas desconhecidas como vazias e usar MigradoEm para identificar a preparação.
+
+## Dicionário de campos
+
+A ordem abaixo é a proposta de ordem física. **Boletos A:F e Fornecedores A são fixas e permanecem intactas.** Nas demais abas, o app pode mapear cabeçalhos por nome. Conflitos com colunas existentes exigem revisão; não sobrescrever.
+
+### Boletos
+
+Obrigações de pagamento ao fornecedor, preservando o módulo existente.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| Fornecedor | texto | Legado obrigatório | Coluna A; nome visível preservado. |
+| Valor | moeda | Sim | Coluna B; valor integral do boleto, numérico em BRL. |
+| Vencimento | data | Sim | Coluna C; dia civil. |
+| Pago | SIM/NÃO | Sim | Coluna D; pagamento integral informado manualmente. |
+| Arquivo | URL | Sim no cadastro atual | Coluna E; link atual do boleto no Drive. |
+| Pago em | data | Condicional | Coluna F; não inventar data ausente de boleto antigo. |
+| BoletoID | ID | Sistema | Coluna G proposta; identificador definitivo. |
+| CompraID | ID | Não | Compra vinculada; vazio em boleto avulso/legado. |
+| FornecedorID | ID | Novos registros | Fornecedor único; ambiguidades antigas ficam para revisão. |
+| Observacoes | texto | Não | Informação complementar. |
+| Cancelado | SIM/NÃO | Sistema | Padrão NÃO para registro válido; motivo obrigatório ao cancelar. |
+| MotivoCancelamento | texto | Condicional | Não eliminar o histórico de pagamento. |
+| MigradoEm | instante | Legado | Data da identificação inicial; não substitui data de criação. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Fornecedores
+
+Cadastro ampliado, mantendo os nomes da coluna A.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| FORNECEDORES | texto | Sim | Coluna A existente; manter título e nomes. |
+| FornecedorID | ID | Sistema | Coluna B proposta. |
+| CNPJ | texto | Não | Preservar zeros; normalizar somente em campo de busca/comparação. |
+| Contato | texto | Não | Pessoa de contato. |
+| Email | texto | Não | Referência, sem envio automático. |
+| Telefone | texto | Não | Preservar código e zeros. |
+| Observacoes | texto | Não | Informações comerciais. |
+| Ativo | SIM/NÃO | Sistema | Controla seleção futura sem excluir vínculos anteriores. |
+| MigradoEm | instante | Legado | Momento da preparação do registro. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Configuracoes
+
+Versão do esquema, progresso de preparação e preferências operacionais.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| Chave | texto | Sim | Chave única de configuração. |
+| Valor | texto | Condicional | Valor serializado conforme Tipo; não armazenar segredos. |
+| Tipo | enum | Sim | Texto, inteiro, booleano, data, instante ou JSON. |
+| Descricao | texto | Não | Finalidade e origem. |
+| AtualizadoEm | instante | Sistema | Última mudança da configuração. |
+
+### Orgaos
+
+Órgãos compradores e seus contatos.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| OrgaoID | ID | Sistema | Chave primária. |
+| Nome | texto | Sim | Nome do órgão/unidade. |
+| CNPJ | texto | Não | Identificação quando disponível. |
+| UASG | texto | Não | Unidade compradora quando aplicável. |
+| Contato | texto | Não | Contato principal. |
+| Email | texto | Não | Referência de comunicação. |
+| Telefone | texto | Não | Referência de comunicação. |
+| EnderecoEntregaPadrao | texto | Não | Sugestão copiada e revisada no empenho. |
+| Observacoes | texto | Não | Detalhes operacionais. |
+| Ativo | SIM/NÃO | Sistema | Não apagar órgão já vinculado. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Licitacoes
+
+Processo comercial e resultado de participação.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| LicitacaoID | ID | Sistema | Chave primária. |
+| OrgaoID | ID | Sim | Órgão comprador. |
+| Numero | texto | Sim | Número do processo/edital, preservando seu formato. |
+| Ano | inteiro | Sim | Ano de identificação. |
+| Modalidade | enum/texto | Sim | Pregão, dispensa, outra; catálogo a discutir. |
+| Objeto | texto | Sim | Resumo pesquisável. |
+| Portal | texto | Não | Nome da plataforma externa. |
+| URLProcesso | URL | Não | Link de consulta externa. |
+| LimitePropostaEm | instante | Não | Prazo com hora e fuso. |
+| InicioDisputaEm | instante | Não | Início com hora e fuso. |
+| DecisaoParticipacao | enum | Não | Pendente, participar ou não participar. |
+| MotivoDecisao | texto | Condicional | Motivo de não participar/arquivar. |
+| SituacaoParticipacao | enum | Sim | Fase de preparação; resultado consolidado deriva dos itens. |
+| ArquivoEditalURL | URL | Não | Documento no Drive ou link de referência. |
+| ArquivoPropostaURL | URL | Não | Versão comercial aprovada externamente. |
+| Responsavel | texto | Não | Referência de operação, sem presumir identidade verificada. |
+| EncerradaEm | instante | Condicional | Encerramento humano depois de conferir progressos. |
+| MotivoEncerramento | texto | Condicional | Conclusão, perda, cancelamento ou motivo de arquivamento. |
+| Observacoes | texto | Não | Notas internas. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### ItensLicitacao
+
+Itens selecionados, proposta e resultado por item.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| ItemLicitacaoID | ID | Sistema | Chave primária. |
+| LicitacaoID | ID | Sim | Processo pai. |
+| NumeroItem | texto | Sim | Identificação externa única dentro do processo/lote. |
+| Lote | texto | Não | Agrupamento comercial; não criar tabela extra no MVP. |
+| DescricaoExigida | texto | Sim | Descrição do edital. |
+| Unidade | texto | Sim | Unidade de fornecimento. |
+| QuantidadePrevista | quantidade | Sim | Quantidade de referência do edital. |
+| EspecificacaoExigida | texto | Não | Tensão, BTU, instalação e outros requisitos. |
+| ProdutoOfertado | texto | Não | Produto proposto. |
+| MarcaOfertada | texto | Não | Marca. |
+| ModeloOfertado | texto | Não | Modelo. |
+| EspecificacaoOfertada | texto | Não | Características para comparação. |
+| ValorReferenciaUnitario | moeda | Não | Referência do edital. |
+| CustoEstimadoUnitario | moeda | Não | Custo esperado na compra. |
+| FreteEstimado | moeda | Não | Estimativa total desta linha. |
+| OutrosCustosEstimados | moeda | Não | Estimativa total desta linha. |
+| TributosEstimados | moeda | Não | Valor informado para esta linha; não calcular regra fiscal automática. |
+| ValorPropostaUnitario | moeda | Não | Preço oferecido inicialmente. |
+| Resultado | enum | Sistema/manual | Pendente, ganho, perdido ou cancelado. |
+| QuantidadeGanha | quantidade | Condicional | Quantidade confirmada quando ganho. |
+| ValorFinalUnitario | moeda | Condicional | Preço confirmado no resultado ganho. |
+| Observacoes | texto | Não | Justificativa de exceções. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Empenhos
+
+Documento recebido e condições de fornecimento.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| EmpenhoID | ID | Sistema | Chave primária. |
+| LicitacaoID | ID | Sim na proposta MVP | Origem comercial; empenho sem processo é pendência P02. |
+| Numero | texto | Sim | Número do documento. |
+| Ano | inteiro | Sim | Ano do documento. |
+| Emissao | data | Sim | Data do documento. |
+| RecebidoEm | data | Sim | Recebimento pela empresa. |
+| ValorDocumento | moeda | Não | Valor informado no documento, para conferir soma dos itens. |
+| ArquivoURL | URL | Sim ao confirmar | Documento do empenho. |
+| TextoPrazoEntrega | texto | Não | Cláusula ou referência operacional. |
+| MarcoPrazoEntrega | texto | Sim ao confirmar | Evento que inicia a contagem. |
+| DataBaseEntrega | data | Condicional | Data real do marco, quando conhecida. |
+| PrazoEntregaDias | inteiro | Não | Quantidade de dias informada. |
+| TipoDiasEntrega | enum | Não | Corridos, úteis ou data fixa; úteis exigem data final confirmada. |
+| DataLimiteEntrega | data | Sim ao confirmar | Data final revisada pelo operador. |
+| EnderecoEntrega | texto | Sim ao confirmar | Snapshot conferido, não alterar com edição posterior do órgão. |
+| ContatoEntrega | texto | Não | Contato do destinatário. |
+| InstrucoesEntrega | texto | Não | Horário, agendamento e restrições. |
+| Situacao | enum | Sim | Rascunho, confirmado ou cancelado. |
+| MotivoAlteracaoPrazo | texto | Condicional | Histórico conserva valor anterior e autorização. |
+| ReferenciaAlteracaoPrazo | texto/URL | Condicional | Evidência da alteração. |
+| Observacoes | texto | Não | Notas e motivos de cancelamento. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### ItensEmpenho
+
+Quantidades e produto comprometidos por empenho.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| ItemEmpenhoID | ID | Sistema | Chave primária. |
+| EmpenhoID | ID | Sim | Empenho pai. |
+| ItemLicitacaoID | ID | Sim | Item de origem. |
+| NumeroItemDocumento | texto | Não | Numeração no documento. |
+| Descricao | texto | Sim | Snapshot da descrição comprometida. |
+| Unidade | texto | Sim | Unidade. |
+| Quantidade | quantidade | Sim | Quantidade empenhada. |
+| ValorUnitario | moeda | Sim | Preço de venda comprometido. |
+| Marca | texto | Não | Marca comprometida. |
+| Modelo | texto | Não | Modelo comprometido. |
+| Especificacao | texto | Não | Inclui tensão/capacidade se aplicável. |
+| Observacoes | texto | Não | Divergência revisada. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Compras
+
+Pedido realizado externamente com fornecedor.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| CompraID | ID | Sistema | Chave primária. |
+| EmpenhoID | ID | Sim | Um empenho por compra no MVP proposto. |
+| FornecedorID | ID | Sim | Fornecedor do pedido. |
+| NumeroPedido | texto | Não | Referência externa. |
+| DataCompra | data | Sim ao confirmar | Data da compra efetiva. |
+| Frete | moeda | Não | Custo total do pedido; ausente não equivale a zero confirmado. |
+| OutrosCustos | moeda | Não | Custos adicionais informados. |
+| CondicaoPagamento | texto | Sim ao confirmar | Forma, parcelas e condição negociada. |
+| PrevisaoDespacho | data | Não | Previsão do fornecedor. |
+| PrevisaoEntrega | data | Não | Previsão inicial de chegada. |
+| ArquivoPedidoURL | URL | Não | Pedido ou comprovante. |
+| ArquivoNFFornecedorURL | URL | Não | NF de aquisição, separada da NF de venda. |
+| Situacao | enum | Sim | Rascunho, confirmada ou cancelada. |
+| Observacoes | texto | Não | Ocorrências e justificativas. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### ItensCompra
+
+Produto efetivamente comprado e alocação da demanda.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| ItemCompraID | ID | Sistema | Chave primária. |
+| CompraID | ID | Sim | Pedido pai. |
+| ItemEmpenhoID | ID | Sim | Demanda atendida, do mesmo empenho da compra. |
+| ProdutoComprado | texto | Sim | Descrição do produto efetivo. |
+| Marca | texto | Não | Marca comprada. |
+| Modelo | texto | Não | Modelo comprado. |
+| Especificacao | texto | Não | Características efetivas para comparação. |
+| Unidade | texto | Sim | Unidade compatível com demanda. |
+| Quantidade | quantidade | Sim | Quantidade destinada ao empenho. |
+| ValorUnitario | moeda | Sim | Custo unitário efetivo. |
+| Observacoes | texto | Não | Justificativas aprovadas. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Envios
+
+Despacho e acompanhamento de entrega.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| EnvioID | ID | Sistema | Chave primária. |
+| EmpenhoID | ID | Sim | Um empenho por envio no MVP proposto. |
+| Origem | texto | Sim | Fornecedor, empresa ou outra origem. |
+| Transportadora | texto | Não | Transportadora ou entrega direta. |
+| CodigoRastreio | texto | Não | Referência externa. |
+| URLRastreio | URL | Não | Link externo. |
+| DataDespacho | data | Condicional | Obrigatória ao marcar despachado. |
+| PrevisaoEntrega | data | Não | Estimativa, sem substituir prazo contratual. |
+| DataEntrega | data | Condicional | Data efetiva ao confirmar chegada. |
+| Recebedor | texto | Não | Pessoa/setor informado. |
+| EnderecoEntrega | texto | Sim | Snapshot do destino. |
+| ArquivoDespachoURL | URL | Não | Conhecimento ou comprovante. |
+| ArquivoEntregaURL | URL | Não | Evidência de recebimento. |
+| Situacao | enum | Sim | Planejado, despachado, entregue ou cancelado. |
+| Ocorrencia | texto | Não | Atraso, recusa, avaria ou produto divergente. |
+| OcorrenciaResolvidaEm | instante | Condicional | Conclusão documentada da ocorrência. |
+| Observacoes | texto | Não | Registro complementar. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### ItensEnvio
+
+Quantidades despachadas, aceitas e recusadas.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| ItemEnvioID | ID | Sistema | Chave primária. |
+| EnvioID | ID | Sim | Envio pai. |
+| ItemCompraID | ID | Sim | Origem da quantidade comprada. |
+| Quantidade | quantidade | Sim | Planejada ou efetiva conforme situação do envio. |
+| QuantidadeAceita | quantidade | Sistema/manual | Zero até aceite informado. |
+| QuantidadeRecusada | quantidade | Sistema/manual | Zero até recusa informada. |
+| MotivoRecusa | texto | Condicional | Obrigatório se recusada > 0. |
+| Observacoes | texto | Não | Detalhes por item. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### NotasFiscais
+
+NF de venda ao órgão, emitida fora do app.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| NotaFiscalID | ID | Sistema | Chave primária. |
+| EmpenhoID | ID | Sim | Um empenho por NF no MVP proposto. |
+| Numero | texto | Sim | Número externo. |
+| Serie | texto | Não | Série preservada. |
+| ChaveAcesso | texto | Não | Preservar zeros; validar formato quando informada. |
+| Emissao | data | Sim | Emissão externa. |
+| ApresentadaEm | data | Condicional | Apresentação ao órgão, distinta da emissão. |
+| Protocolo | texto | Não | Referência de apresentação. |
+| ArquivoPDFURL | URL | Sim ao confirmar | PDF de venda. |
+| ArquivoXMLURL | URL | Não | XML externo quando disponível. |
+| ValorDocumento | moeda | Sim | Total externo para conferência. |
+| MarcoPagamento | texto | Não | Evento contratual da contagem. |
+| DataBasePagamento | data | Não | Data real do evento. |
+| PrazoPagamentoDias | inteiro | Não | Prazo informado. |
+| TipoDiasPagamento | enum | Não | Corridos, úteis ou data fixa. |
+| Situacao | enum | Sim | Rascunho, emitida, apresentada ou cancelada. |
+| Observacoes | texto | Não | Motivo de correção/cancelamento. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### ItensNotaFiscal
+
+Quantidades e preços faturados por item.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| ItemNotaFiscalID | ID | Sistema | Chave primária. |
+| NotaFiscalID | ID | Sim | Nota pai. |
+| ItemEmpenhoID | ID | Sim | Demanda do mesmo empenho. |
+| NumeroItemDocumento | texto | Não | Linha do documento externo. |
+| Descricao | texto | Sim | Snapshot do documento. |
+| Unidade | texto | Sim | Unidade compatível. |
+| Quantidade | quantidade | Sim | Quantidade faturada. |
+| ValorUnitario | moeda | Sim | Preço efetivo faturado. |
+| Observacoes | texto | Não | Conferência de divergência. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### ContasReceber
+
+Uma linha por parcela/direito a receber de uma NF.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| ContaReceberID | ID | Sistema | Chave primária. |
+| NotaFiscalID | ID | Sim | Documento de origem. |
+| Parcela | inteiro | Sim | Número único dentro da nota. |
+| ValorBruto | moeda | Sim | Valor original da parcela; somas conciliam com a nota. |
+| RetencaoPrevista | moeda | Não | Estimativa informada; não liquida saldo. |
+| MarcoVencimento | texto | Não | Origem do prazo. |
+| DataBase | data | Não | Data real do marco. |
+| Vencimento | data | Não | Data confirmada; vazio significa sem previsão. |
+| MotivoAjusteVencimento | texto | Condicional | Justificativa ao alterar prazo confirmado. |
+| Cancelada | SIM/NÃO | Sistema | Não retirar saldo recebido sem tratamento explícito. |
+| MotivoCancelamento | texto | Condicional | Obrigatório ao cancelar. |
+| Observacoes | texto | Não | Anotações financeiras. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Recebimentos
+
+Créditos e correções por estorno, sem apagar o original.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| RecebimentoID | ID | Sistema | Chave primária. |
+| ContaReceberID | ID | Sim | Parcela liquidada. |
+| TipoMovimento | enum | Sim | RECEBIMENTO ou ESTORNO de registro. |
+| EstornoDeID | ID | Condicional | Obrigatório no estorno, apontando ao recebimento original. |
+| DataCredito | data | Sim | Data real informada; correção registra também sua data de criação. |
+| ValorRecebido | moeda | Sim | Valor efetivamente creditado; zero só quando houver retenção confirmada positiva. |
+| RetencaoConfirmada | moeda | Não | Montante comprovado que liquida obrigação sem crédito. |
+| ContaDestino | texto | Não | Rótulo/referência, sem credenciais. |
+| ComprovanteURL | URL | Não | Documento ou extrato pertinente. |
+| ReferenciaExterna | texto | Não | Identificador para conferência de duplicidade. |
+| Motivo | texto | Condicional | Obrigatório ao estornar/corrigir. |
+| Observacoes | texto | Não | Conferência manual. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Historico
+
+Eventos internos para rastrear mudanças e acompanhamento.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| EventoID | ID | Sistema | Chave primária. |
+| TipoEntidade | texto | Sim | Entidade afetada. |
+| EntidadeID | ID | Sim | Registro afetado. |
+| LicitacaoID | ID | Não | Contexto comercial quando existe. |
+| Acao | texto | Sim | Criação, alteração, pagamento, vínculo, cobrança, cancelamento etc. |
+| DataHora | instante | Sistema | Momento do registro. |
+| Ator | texto | Sistema | Identidade verificada quando disponível; não inventar e-mail. |
+| OperacaoID | ID | Condicional | Escrita correspondente. |
+| Resumo | texto | Sim | Descrição legível. |
+| AlteracoesJSON | JSON | Não | Campos necessários antes/depois; não guardar arquivos em base64. |
+
+### Operacoes
+
+Pedidos de escrita e preparação recuperáveis, com deduplicação.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| OperacaoID | ID | Sistema | Identificador do pedido, reutilizado na repetição da mesma intenção. |
+| Tipo | texto | Sim | Cadastro, alteração, vínculo, pagamento, recebimento ou preparação. |
+| HashPedido | texto | Sim | Mesmo ID com conteúdo diferente deve ser recusado. |
+| Estado | enum | Sim | REGISTRADA, EM_ANDAMENTO, CONCLUIDA, RECUSADA ou PENDENTE_REVISAO. |
+| CriadoEm | instante | Sistema | Primeiro registro do pedido. |
+| AtualizadoEm | instante | Sistema | Último avanço. |
+| Ator | texto | Sistema | Identidade observada quando disponível. |
+| EtapaAtual | texto | Não | Checkpoint efetivamente concluído. |
+| PlanoJSON | JSON | Sim | IDs e dados mínimos necessários à retomada; não guardar binários. |
+| ResultadoJSON | JSON | Condicional | Resultado confirmado e IDs gerados. |
+| Erro | texto | Condicional | Diagnóstico necessário, sem credenciais. |
+
+## Relações e integridade
+
+| Campo de referência | Destino / restrição |
+| --- | --- |
+| Licitacoes.OrgaoID | Orgaos |
+| ItensLicitacao.LicitacaoID | Licitacoes |
+| Empenhos.LicitacaoID | Licitacoes |
+| ItensEmpenho.ItemLicitacaoID | Item do processo do empenho |
+| Compras.FornecedorID | Fornecedores |
+| Compras.EmpenhoID | Empenhos |
+| ItensCompra.ItemEmpenhoID | Item do empenho da compra |
+| Envios.EmpenhoID | Empenhos |
+| ItensEnvio.ItemCompraID | Item de compra do empenho do envio |
+| NotasFiscais.EmpenhoID | Empenhos |
+| ItensNotaFiscal.ItemEmpenhoID | Item do empenho da nota |
+| Boletos.CompraID | Compras; opcional |
+| Boletos.FornecedorID | Mesmo fornecedor da compra quando houver vínculo |
+| ContasReceber.NotaFiscalID | NotasFiscais |
+| Recebimentos.ContaReceberID | ContasReceber |
+| Recebimentos.EstornoDeID | Recebimento original da mesma conta |
+
+Nenhum vínculo por semelhança de valor/data. Validar referências no servidor antes de gravar. Não excluir fisicamente registro referenciado.
+
+Identificações externas como número de empenho ou NF precisam de chave contextual: órgão + número + ano; emissor + número + série, respectivamente. Duplicidade suspeita requer revisão, não fusão silenciosa.
+
+## Configurações iniciais propostas
+
+| Chave | Valor / origem |
+| --- | --- |
+| PlanilhaID | ID informado pelo usuário |
+| VersaoEsquema | Definir na primeira implementação; não confundir com versão do app |
+| EstadoInicializacao | Registro persistente do preparo |
+| MigracaoAtual / UltimaEtapaConcluida | Checkpoints |
+| InicializacaoIniciadaEm / InicializacaoConcluidaEm | Instantes do preparo |
+| UltimoErroInicializacao | Diagnóstico de preparo |
+| PastaBoletosID | Pasta já configurada no pacote existente |
+| PastaDocumentosID | Pendente de escolha |
+| TimeZone | America/Sao_Paulo |
+| Localidade | pt_BR |
+| AntecedenciaEntregaDias | Padrão proposto 5; confirmar na discussão |
+| AntecedenciaFinanceiroDias | Padrão proposto 5; confirmar na discussão |
+| RazaoSocialEmpresa / CNPJEmpresa | Informados pelo usuário antes da proposta comercial |
+| TemaPreferido | Definir conforme decisão visual |
+| SaldoBancarioInformado / SaldoInformadoEm | Opcionais; informação manual, sem conciliação |
+
+Dados comerciais reais, senhas, tokens e certificados não pertencem ao repositório.
+
+## Valores derivados: não criar segunda fonte de verdade
+
+- Total de linha = quantidade × preço unitário, arredondado conforme a política aprovada de centavos.
+- Total empenhado = soma dos itens do empenho.
+- Custo da compra = soma dos itens + frete + outros custos informados.
+- Quantidade enviada efetiva = itens de envios despachados/entregues válidos; planejados não contam como despacho.
+- Quantidade entregue aceita = soma de QuantidadeAceita dos envios válidos.
+- Quantidade faturada = soma dos itens de notas emitidas/apresentadas válidas.
+- Saldo a entregar = quantidade empenhada − quantidade aceita, considerando a regra de troca aprovada.
+- Liquidação de parcela = soma de ValorRecebido + RetencaoConfirmada dos créditos, menos os estornos correspondentes.
+- Saldo a receber = ValorBruto − liquidação; valor negativo exige revisão explícita.
+- Previsão de crédito líquido = ValorBruto − RetencaoPrevista, identificada como previsão.
+- Atraso = vencimento conhecido anterior a hoje e saldo positivo em registro válido.
+- Situação financeira = aberta, parcial, quitada ou cancelada; atraso aparece como condição separada.
+- Margem estimada = receita estimada − custos/tributos estimados; distinguir percentual sobre receita de markup sobre custo.
+- Compra e boleto são compromisso/origem e título a pagar: não somar ambos como saídas de caixa.
+- Recebimento é valor efetivo; conta a receber/NF é direito/origem: não somar novamente como receita recebida.
+
+Cancelamento não pode ocultar quantidade já entregue ou crédito realizado. Revisões dessas informações precisam de ocorrência/correção documentada.
+
+## Simplificações e extensões
+
+A proposta não cria catálogo de produtos, estoque, tabela de contas bancárias, motor tributário, usuários/perfis próprios ou agenda de tarefas independente. Produtos e condições são snapshots nos itens; contatos ficam nos cadastros.
+
+Cada compra/envio/NF pertence a um empenho no MVP. Se a operação exigir documento abrangendo vários empenhos, acrescentar relações próprias antes de implementar; não colocar lista de IDs em uma célula como substituto.
+
+Um boleto aponta para uma compra. Se houver rateio entre compras, decidir uma tabela de alocação e conservação do valor antes da integração. Pagamento parcial de boleto exigirá movimentos próprios; não simular com múltiplas cópias do mesmo boleto.
+
+As 18 abas descritas serão preparadas juntas no primeiro uso do app integrado, mesmo que as telas sejam entregues por fatias. Novos campos posteriores serão migrações versionadas.

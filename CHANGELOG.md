@@ -1,0 +1,12 @@
+# Histórico
+
+## 2026-10-07 — Planejamento inicial
+
+- Registrados objetivo, limites da rodada e ponto de retomada.
+- Consultadas fontes operacionais do Licita e pacote existente de Gestão de Boletos.
+- Conferidos metadados e cabeçalhos da planilha informada.
+- Documentadas as sete etapas, o modelo proposto de 18 abas e a inicialização automática.
+- Definidos critérios de preservação dos boletos, interface, ajuda, validação e implantação futura.
+- Separados requisitos confirmados, propostas e pendências para discussão.
+
+**Entrega:** somente documentação. Nenhuma alteração operacional na planilha ou no Apps Script.

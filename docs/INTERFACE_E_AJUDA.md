@@ -1,0 +1,109 @@
+# Interface, estilo e ajuda
+
+## Direção proposta
+
+Manter a linguagem simples do app de boletos: cabeçalho, ações claras, filtros, cartões/tabelas, indicadores, modais e mensagens específicas. O app integrado terá uma navegação curta, mesmo com diversas tabelas internas.
+
+A base recebida oferece Claro / Escuro / Sistema com componentes GRADIP. O Licita possui identidade Lunaris e tema escuro próprio. São referências diferentes; a escolha visual final está em P06. A proposta inicial é preservar o comportamento do tema atual e adaptar nome/identidade ao contexto comercial.
+
+## Navegação principal
+
+| Tela | Conteúdo |
+| --- | --- |
+| Visão geral | Prazos, entregas pendentes, a pagar, a receber e ocorrências |
+| Licitações | Lista e ficha do processo, com itens e resultado |
+| Operação | Empenhos, compras, envios e notas, acessíveis também pela ficha |
+| Boletos | Percurso existente de A pagar / Pagos e vínculo com compra |
+| Recebimentos | Parcelas, créditos, atrasos e histórico de cobrança |
+| Cadastros | Órgãos, fornecedores e configurações |
+| Ajuda | Busca, guias, FAQ e problemas comuns |
+
+Dentro da ficha de uma licitação, apresentar as sete áreas na mesma ordem pedida pelo usuário, com contadores, progresso e atalhos para o registro correspondente. Exibir “sem vínculo” para registros legados, não escondê-los.
+
+## Percurso cotidiano
+
+- Cadastrar a licitação e seus itens.
+- Ao receber empenho, abrir a ficha e adicionar o documento.
+- Registrar a compra e vincular os boletos recebidos.
+- Registrar despacho, chegada e aceite.
+- Registrar NF e condições de pagamento.
+- Confirmar manualmente os créditos recebidos.
+- Conferir pendências e encerrar a venda.
+
+Cada registro pode ser aberto diretamente sem refazer todas as etapas anteriores.
+
+## Formulários e mensagens
+
+- Distinguir campos obrigatórios e complementares.
+- Mostrar o órgão, empenho ou compra herdado do contexto para evitar vínculo equivocado.
+- Datas em dd/mm/aaaa; moeda em R$ e formato pt-BR.
+- Validar no servidor além do navegador.
+- Mostrar erros junto ao campo e preservar dados preenchidos.
+- Bloquear clique repetido enquanto a gravação está em andamento.
+- Informar exatamente se a gravação foi concluída e se a tela foi atualizada.
+- Em resultado incerto, manter referência da operação e ação de conferir o resultado.
+- Mudança relevante sobre registro desatualizado exige revisão da nova versão.
+- Cancelamento, pagamento, estorno e encerramento mostram confirmação concreta dos dados afetados.
+
+## Teclado, foco e responsividade
+
+Preservar o cuidado atual com perda de formulário. A regra inicial proposta para modais de edição é fechar pelo controle explícito, pedindo confirmação se houver conteúdo preenchido.
+
+A ajuda pode fechar por ESC sem fechar a ficha ou descartar anexos. Ao abrir sobre outro modal, o foco fica na ajuda; ao fechar, volta à origem. Tab e Shift+Tab percorrem controles, inclusive após foco programático em título. Não ocultar o conteúdo do formulário ao fechar a ajuda.
+
+O uso inicial privilegia desktop. Layout em telas menores deve continuar legível com rolagem adequada, sem esconder ações ou exigir detecção de navegador para salvar corretamente.
+
+## Central de Ajuda planejada
+
+Conteúdo local da interface, sem chamada ao servidor para abrir um assunto. O texto ficará sincronizado com documentação operacional de usuário produzida durante a implementação.
+
+| Grupo | Guias mínimos |
+| --- | --- |
+| Primeiros passos | Autorizar, preparar a base, conferir estrutura e entender a visão geral |
+| Licitação | Cadastrar, selecionar itens, registrar resultado e conferir preço |
+| Empenho | Vincular itens, informar prazo, endereço e alteração autorizada |
+| Compra | Registrar fornecedor/produto e condições de pagamento |
+| Envio | Despachar, acompanhar, confirmar aceite e registrar recusa |
+| NF | Registrar documento externo, apresentação e prazo financeiro |
+| Boletos | Cadastrar, vincular, marcar pago, corrigir e localizar arquivo |
+| Recebimento | Crédito parcial, retenção confirmada, estorno e saldo |
+| Encerramento | Distinguir venda concluída de fornecedor ainda a pagar |
+| Problemas | Sem acesso, preparo interrompido, lista desatualizada e resultado incerto |
+
+Ajuda contextual aponta para o assunto específico da tela. Busca considera títulos, palavras-chave e conteúdo com acentos normalizados.
+
+## FAQ mínima
+
+1. Preciso criar as abas manualmente?
+2. O que acontece com os boletos que já estão cadastrados?
+3. Posso cadastrar boleto sem compra?
+4. Uma licitação pode ter vários empenhos?
+5. Posso comprar de dois fornecedores?
+6. Posso entregar ou faturar só parte do pedido?
+7. Por que envio, entrega e aceite são informações diferentes?
+8. A nota precisa ser registrada depois do envio?
+9. Quem define o vencimento da conta a receber?
+10. O órgão pagou parte ou reteve um valor: como registrar?
+11. O que muda quando marco boleto como pago?
+12. A venda pode estar encerrada e ainda haver boleto aberto?
+13. A gravação demorou e não respondeu: posso repetir?
+14. Posso editar diretamente a planilha?
+15. O app emite nota, paga boleto ou acessa minha conta bancária?
+16. Como corrigir um documento ou recebimento lançado errado?
+
+## Precisão das orientações
+
+As respostas serão escritas com base no comportamento implementado, não copiadas de um plano como se já funcionassem.
+
+- Erro de resposta não prova que nada foi salvo.
+- Conteúdo na planilha não prova sozinho que todas as etapas de uma operação terminaram.
+- Nome de arquivo não prova conclusão.
+- Consulta só deve ser descrita como leitura se realmente não retomar escritas pendentes.
+- Em gravação concluída com falha de atualização, orientar recarga.
+- Em crédito bancário, exigir conferência humana; o app registra a informação fornecida.
+- Retenção prevista não significa retenção realizada.
+- Não instruir reenvio ou recadastro que possa duplicar registros sem conferir a operação original.
+
+## Aceite da interface
+
+A pessoa deve conseguir operar o caso completo sem abrir as abas técnicas, compreender pendências e localizar documentos. Abrir a ajuda sobre cadastro não pode alterar o rascunho, a seleção de arquivo ou o resultado de uma gravação.

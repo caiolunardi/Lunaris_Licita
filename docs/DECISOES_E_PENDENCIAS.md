@@ -1,0 +1,68 @@
+# Decisões e pendências
+
+## Requisitos confirmados nesta rodada
+
+| ID | Requisito | Origem |
+| --- | --- | --- |
+| R01 | Controle simplificado em Google Apps Script e Google Sheets | Pedido de adaptação do Licita |
+| R02 | Sete etapas: licitação, empenho, compra, envio, NF, boleto e recebimento | Fluxo enumerado pelo usuário |
+| R03 | Reaproveitar o módulo de boletos existente | Pacote fornecido e pedido anterior |
+| R04 | Usar a planilha 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk | Mensagem atual |
+| R05 | Criar automaticamente todas as abas/campos necessários no primeiro uso | Mensagem atual |
+| R06 | Documentar em Lunaris_APPSCRIPT antes de criar lógica/código | Mensagem atual |
+| R07 | Discutir as implementações depois da documentação | Mensagem atual |
+
+A preservação dos dados existentes decorre da ampliação solicitada e do reaproveitamento do módulo; não há pedido para limpar ou substituir a base.
+
+## Evidências observadas, sem decisão de produto adicional
+
+| ID | Observação |
+| --- | --- |
+| E01 | A planilha tem Boletos e Fornecedores |
+| E02 | Boletos A:F corresponde ao contrato do pacote recebido |
+| E03 | Fornecedores usa o cabeçalho FORNECEDORES na coluna A |
+| E04 | Localidade pt_BR e fuso America/Sao_Paulo |
+| E05 | O pacote atual não guarda ID estável, compra ou licitação em cada boleto |
+| E06 | O Licita documenta os ciclos de pós-venda e financeiro, com partes ainda planejadas |
+| E07 | O repositório de destino estava vazio antes desta documentação |
+
+## Propostas deste planejamento
+
+Ainda não aprovadas como implementação:
+
+- Um app integrado e um projeto responsável pelas escritas.
+- 18 abas com tabelas de cabeçalho/itens e diários de histórico/operação.
+- IDs estáveis, controle de versão e pedidos recuperáveis.
+- Uma compra/envio/NF por empenho, com vários registros por empenho.
+- Um boleto por compra vinculada, com vários boletos por compra.
+- Recebimento parcial e retenção confirmada.
+- Pagamento integral de boleto preservado na primeira versão.
+- Documentos no Drive e interface com ajuda contextual.
+- Entregas por fases, sem transportar a infraestrutura ou IA do Licita.
+
+## Pendências para discussão
+
+| ID | Escolha | Proposta inicial | Momento de decisão |
+| --- | --- | --- | --- |
+| P01 | Modelo de abas/campos | Revisar as 18 abas; manter tabelas de itens e IDs para relações | Antes da fase 1 |
+| P02 | Relações e exceções de documentos | Um empenho por compra/envio/NF; vários registros por empenho. Empenho sem licitação e documento com vários empenhos precisam de decisão | Antes da fase 2; revisar antes da fase 4 |
+| P03 | Proposta comercial | Primeiro guardar dados e arquivo; definir template, Word/Google Docs/PDF e momento de geração | Antes de implementar geração |
+| P04 | Boletos e outras formas de pagar | Uma compra por boleto; pagamento integral. Confirmar rateio, parcial, PIX/cartão e obrigações sem arquivo | Antes da fase 3 |
+| P05 | Projeto e transição do app | Escolher projeto existente ou novo; uma única implantação responsável por escrita | Antes da fase 1 |
+| P06 | Identidade visual | Preservar tema/comportamento do app existente e adaptar marca; decidir uso da paleta Lunaris | Antes do shell visual |
+| P07 | Pasta dos documentos | Preservar pasta de boletos; definir pasta-base para edital, empenho, pedido, envio e NF | Antes dos uploads novos |
+| P08 | Recusa, troca e devolução | Registrar ocorrência no MVP; decidir controle de remessa de substituição e saldo sem dupla contagem | Antes da fase 4 |
+| P09 | Recebimento e encerramento | Confirmar marco do prazo, retenções, créditos parciais e distinção venda/financeiro encerrados | Antes da fase 5 |
+| P10 | Acesso ao app | Confirmar usuários e configuração real; não copiar automaticamente a exposição sugerida no ZIP | Antes de implantar |
+| P11 | Alertas | Indicadores na tela primeiro; antecedência proposta 5 dias. Canal externo e destinatários a decidir | Antes de ativar acionador/envio |
+| P12 | Caixa e margem | Indicadores separados e saldo bancário manual identificado; caixa conciliado exige escopo adicional | Antes de chamar qualquer indicador de saldo disponível |
+
+Essas pendências orientam a conversa; não é necessário responder a todas para começar a discutir. Resolver primeiro as que afetam a base e o percurso mínimo.
+
+## Como registrar uma decisão futura
+
+Para cada decisão, registrar data, responsável, escolha, motivo, documentos afetados e consequência no modelo/fluxo. Alteração do esquema requer versão própria. A opção recomendada nesta página não deve ser convertida em decisão confirmada sem a discussão correspondente.
+
+## Próxima atividade
+
+Discutir o desenho proposto com Caio, ajustar os documentos e então delimitar a primeira entrega de implementação. Não iniciar código a partir desta documentação como se o usuário já tivesse solicitado a fase 1.
