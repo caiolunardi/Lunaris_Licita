@@ -82,3 +82,11 @@ Repetir o mesmo pedido não pode duplicar boleto, upload ou marcação de pagame
 ## Regressões essenciais
 
 Preservar boletos iguais como registros distintos; funcionar após ordenar linhas; não alterar A:F; preservar links e datas; manter o total mensal; registrar novo fornecedor uma vez; preencher ID em todo cadastro novo; continuar tratando arquivos e confirmações como no percurso existente.
+
+## Entrega efetiva — app 0.1.0
+
+O ZIP foi recuperado e seu hash conferido nesta implementação. A interface foi adaptada; arquivos de tema foram preservados por bytes. O novo backend usa BoletoID, FornecedorID e Versao, sem fallback para posição da aba ou combinação de valor/data. O campo de revisão também detecta mudança econômica manual anterior à confirmação.
+
+Data efetiva e valor pago são obrigatórios no novo registro integral; comprovante é link HTTPS opcional. Desfazer guarda antes/depois e não representa estorno bancário. Cancelado é respeitado pelos totais, mas não há ação de cancelamento nesta entrega. CompraID existe no esquema, sem tela/ação de vínculo até a fase comercial.
+
+Cadastro e pagamento retornam o estado da operação; a leitura da lista acontece separadamente. Consulta não retoma por conta própria. A retomada explícita verifica o plano, usa um nome de arquivo com ID e não elimina arquivos automaticamente. Hash/tamanho/tipo precisam corresponder ao arquivo original para reenviar. Os casos pertinentes foram testados localmente, conforme [relatório](RELATORIO_ETAPA_1.md); homologação no Google permanece pendente.

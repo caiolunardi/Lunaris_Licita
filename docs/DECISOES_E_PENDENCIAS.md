@@ -31,7 +31,7 @@ A preservação dos dados existentes decorre da ampliação solicitada e do reap
 
 ## Propostas deste planejamento
 
-Ainda não aprovadas como implementação:
+Desenho original. As escolhas aplicadas à etapa 1 estão registradas abaixo; as demais continuam como propostas:
 
 - Um app integrado e um projeto responsável pelas escritas.
 - 18 abas com tabelas de cabeçalho/itens e diários de histórico/operação.
@@ -70,4 +70,20 @@ Para cada decisão, registrar data, responsável, escolha, motivo, documentos af
 
 ## Próxima atividade
 
-Discutir o desenho proposto com Caio, ajustar os documentos e então delimitar a primeira entrega de implementação. Não iniciar código a partir desta documentação como se o usuário já tivesse solicitado a fase 1.
+Homologar a etapa 1 e decidir as relações comerciais (P02/P13) antes da fase 2. A autorização para a primeira implementação foi recebida após a fase documental, conforme o registro abaixo.
+
+## Registro da implementação — etapa 1
+
+Caio autorizou “então pode mandar bala na etapa 1”. A entrega corresponde à base e ao reaproveitamento dos boletos, conforme o agrupamento discutido na conversa. As escolhas técnicas abaixo concretizam essa entrega; não são respostas explícitas do usuário a todas as pendências.
+
+| Referência | Escolha aplicada no app 0.1.0 | Limite / decisão que permanece |
+| --- | --- | --- |
+| P01 | Esquema 1 com 18 abas/294 campos; legado fixo e extensões à direita | Relações comerciais ainda serão validadas por suas fases; base real não migrada |
+| P04 | Quitação integral com data real e valor desembolsado obrigatórios; link de comprovante opcional | Parcial, rateio, outras formas e vínculo com compra seguem futuros |
+| P05 | Entregar todos os arquivos para atualizar o projeto de boletos; homologar primeiro num projeto/cópia de testes | Projeto real/URL não foram acessados; transição efetiva permanece pendente |
+| P06 | Tema GradIP recebido, sem alteração; título Lunaris | Paleta/identidade definitiva ainda aberta |
+| P07 | Pasta existente de boletos como padrão; demais documentos sem pasta-base | Teste real de acesso pendente; uploads novos de outras etapas não implementados |
+| P10 | Padrão privado MYSELF, execução USER_ACCESSING, identidade conferida em cada entrada | Usuários adicionais e configuração real a decidir antes de ampliar acesso |
+| P14 | Menu lateral recolhível do Web App, etapas na ordem e diagnóstico/ajuda | Sidebar no editor Sheets não entregue |
+
+App 0.1.0, esquema 1, 33 testes locais aprovados. A implementação não confirmou automaticamente o tratamento de marketplace, empenho sem licitação, regras de recebimento ou fechamento financeiro.

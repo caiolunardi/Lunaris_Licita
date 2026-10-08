@@ -1,6 +1,6 @@
-# Modelo de dados proposto
+# Modelo de dados — esquema 1
 
-**Situação:** proposta para discussão; esquema ainda não aplicado. A criação automática de toda a estrutura no primeiro uso é requisito confirmado. Nomes, campos, restrições e quantidade de abas abaixo são o desenho inicial, sujeito à revisão.
+**Situação:** estrutura de 18 abas e 294 campos implementada em [Esquema.gs](../appsscript/Esquema.gs), app 0.1.0. Ainda não aplicada à planilha real. As tabelas comerciais e de recebimentos são preparadas vazias; suas relações e regras continuam pendentes de implementação/discussão nas próximas fases. Mudança de campos exige nova versão de esquema.
 
 ## Inventário
 

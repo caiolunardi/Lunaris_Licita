@@ -130,3 +130,9 @@ As respostas serão escritas com base no comportamento implementado, não copiad
 ## Aceite da interface
 
 A pessoa deve conseguir operar o caso completo sem abrir as abas técnicas, compreender pendências e localizar documentos. Abrir a ajuda sobre cadastro não pode alterar o rascunho, a seleção de arquivo ou o resultado de uma gravação.
+
+## Shell entregue na etapa 1
+
+Index.html/Script.html preservam os componentes de boletos e acrescentam menu lateral recolhível no Web App. Mostra as sete etapas em ordem, com Boletos disponível e outras seis em breve; não transforma as 18 tabelas em 18 telas. Em tela menor, inicia recolhido. Há atualização da lista, diagnóstico e ajuda de boletos/recuperação.
+
+A sidebar do editor Sheets não foi implementada. Tema e controle de aparência são os mesmos do ZIP, com preferência no navegador. Busca/FAQ e ajuda específica das outras etapas continuarão a nascer com essas funcionalidades. Verificação visual, foco real e acessibilidade no navegador permanecem pendentes; os testes de código cliente em DOM simulado não comprovam layout.

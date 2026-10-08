@@ -2,9 +2,9 @@
 
 ## Requisito confirmado
 
-O futuro script deve usar a planilha `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk` e, na primeira execução autorizada, criar todas as abas e campos necessários às sete etapas.
+O script entregue deve usar a planilha `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk` e, na primeira execução autorizada, criar todas as abas e campos necessários às sete etapas.
 
-A configuração de IDs e a autorização inicial do Google podem ser necessárias. Não se deve exigir que Caio monte manualmente as tabelas. Nesta rodada nenhuma dessas ações foi executada.
+A configuração de IDs e a autorização inicial do Google são descritas em [INSTALACAO_ETAPA_1.md](INSTALACAO_ETAPA_1.md). O código prepara as tabelas; nenhuma ação foi executada na base real nesta entrega.
 
 ## Estrutura inicial observada
 
@@ -95,3 +95,11 @@ Exibir versão do esquema, abas criadas, campos acrescentados, registros identif
 ## Critérios de aceite
 
 A primeira execução sobre uma cópia representativa cria a estrutura completa. A segunda mantém dados e IDs. A migração interrompida retoma. Abas desconhecidas e conflitos são preservados. O acesso insuficiente falha com diagnóstico claro. O módulo de boletos continua lendo seus dados antigos depois da preparação.
+
+## Implementação do esquema 1
+
+Disponível em Inicializacao.gs. Preflight inspeciona o conjunto antes de alterar a estrutura. Cada chamada identifica até 200 registros pendentes; os próprios IDs e Configuracoes permitem retomar. A migração escreve apenas extensões, confere uma assinatura dos dados históricos e só anuncia conclusão depois da conferência, ordem e formatos. Preparação interrompida pode já ter criado campos; consulte e complete a preparação.
+
+O acesso privado e sob as credenciais do operador está implementado. A entrada de dados do Web App prepara automaticamente se não houver versão concluída, mantendo o formulário bloqueado. Leitura normal confere cabeçalhos, versão e IDs necessários; não refaz a migração inteira. Diagnóstico completo é uma ação própria.
+
+Configurações desconhecidas e abas adicionais são preservadas. O fuso/localidade não são alterados. O esquema 1 verifica a ordem dos campos e não admite colunas reordenadas manualmente. A pasta dos outros documentos permanece vazia; não se criam subpastas nessa etapa. Limites e resultados executados estão no [relatório](RELATORIO_ETAPA_1.md).

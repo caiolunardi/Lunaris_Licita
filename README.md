@@ -1,14 +1,14 @@
 # Lunaris Apps Script
 
-Planejamento do controle simplificado de vendas ao governo, da licitação ao recebimento, usando Google Apps Script, Google Sheets e Google Drive.
+Controle simplificado de vendas ao governo, da licitação ao recebimento, usando Google Apps Script, Google Sheets e Google Drive.
 
-**Estado em 07/10/2026:** documentação inicial para discussão. O aplicativo completo ainda não foi implementado. Existe um módulo de Gestão de Boletos, recebido como referência, que será integrado e preservado.
+**Versão 0.1.0 — etapa 1 implementada:** preparação automática da base e controle de boletos adaptado. Código e documentação publicados para instalação e homologação. As demais etapas operacionais serão entregues depois; a planilha real ainda não foi alterada nesta entrega.
 
 A prioridade é operar o fluxo real da empresa com menos infraestrutura que o Licita. Este projeto adapta seu domínio operacional; não transporta automaticamente a arquitetura Next.js, Supabase, Gabi ou o produto completo.
 
 ## Comece aqui
 
-Leia [START_HERE.md](START_HERE.md) e [o contexto atual](docs/CONTEXTO_ATUAL.md) para retomar em outra conversa.
+Para instalar, leia [INSTALACAO_ETAPA_1.md](docs/INSTALACAO_ETAPA_1.md). Código completo em [appsscript](appsscript) e evidências/limites em [RELATORIO_ETAPA_1.md](docs/RELATORIO_ETAPA_1.md). Para continuar o desenvolvimento, leia [START_HERE.md](START_HERE.md) e [o contexto atual](docs/CONTEXTO_ATUAL.md).
 
 | Documento | Conteúdo |
 | --- | --- |
@@ -42,10 +42,10 @@ Planilha **Boletos**, ID `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk`.
 
 A leitura realizada encontrou as abas **Boletos** e **Fornecedores**. O requisito confirmado é que o futuro script, no primeiro uso, crie automaticamente todas as abas e campos necessários às sete etapas, preservando os dados atuais.
 
-A proposta inicial tem **18 abas ao todo: duas existentes e 16 novas**. Os nomes e campos estão documentados para revisão; ainda não foram criados na planilha.
+O esquema 1 prepara **18 abas ao todo: duas existentes e 16 novas**, com 294 campos. A preparação foi verificada em serviços simulados e preserva as colunas históricas. Ainda não foi executada na planilha real.
 
 O tema e os componentes dos apps GRADIP são referências diretas. A revisão complementar registra seus documentos e o contrato de preferência de tema no navegador. A possibilidade de entrada por marketplace permanece documentada como decisão futura, preservando o foco inicial nas sete etapas.
 
 ## Limite desta entrega
 
-Foram escritos apenas documentos neste repositório. Não houve implantação, alteração da planilha, criação de abas, instalação de acionadores ou desenvolvimento da lógica do novo app. A próxima atividade é discutir as propostas e fechar as escolhas de implementação.
+A etapa 1 inclui inicialização em lotes, IDs, boletos, fornecedores selecionáveis por ID, pagamento integral manual, histórico, consulta/retomada e menu lateral do Web App. Passaram 33 testes locais e as verificações de arquivos. A conferência visual em navegador e a homologação no Google estão pendentes. Não houve implantação, escrita na base real ou instalação de acionadores.

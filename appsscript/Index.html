@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+
+<!-- Tema GRADIP (Claro/Escuro/Sistema) — carregado antes de qualquer
+     estilo que use var(--gradip-...) para evitar "flash" de tema. -->
+<?!= include_('GradipTema') ?>
+
+<style>
+*{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+
+body{
+  margin:0;
+  font-family:Arial, Helvetica, sans-serif;
+  font-size:15px;
+  background:var(--gradip-bg);
+  color:var(--gradip-text);
+  padding-bottom:92px; /* espaço para a barra inferior fixa */
+}
+
+button{ font:inherit; }
+
+.srOnly{
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0;
+}
+
+/* ---------- Cabeçalho ---------- */
+#headerSistema{
+  background:var(--gradip-header-bg);
+  min-height:72px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 22px;
+  border-bottom:1px solid var(--gradip-border);
+}
+.headerEsquerda{ display:flex; align-items:center; gap:14px; min-width:0; }
+.iconeApp{
+  width:44px; height:44px; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+  border-radius:10px;
+  background:var(--gradip-info-bg);
+  border:1px solid var(--gradip-info-border);
+  color:var(--gradip-link);
+}
+.tituloSistema{ font-size:17px; font-weight:bold; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.subtituloSistema{ font-size:13px; color:var(--gradip-text-muted); margin-top:2px; }
+.barraAzul{ height:6px; background:var(--gradip-header-accent); }
+
+/* ---------- Conteúdo ---------- */
+#conteudo{ max-width:900px; margin:28px auto; padding:0 20px; }
+
+.alerta{
+  border:1px solid; border-radius:8px; padding:12px 14px; margin-bottom:18px;
+  font-size:13.5px; line-height:1.45; color:var(--gradip-text);
+}
+.alerta strong{ display:block; margin-bottom:2px; }
+.alerta--aviso{ background:var(--gradip-warning-bg); border-color:var(--gradip-warning-border); }
+.alerta--aviso strong{ color:var(--gradip-warning); }
+.alerta--erro{ background:var(--gradip-danger-bg); border-color:var(--gradip-danger-border); }
+.alerta--erro strong{ color:var(--gradip-danger); }
+
+.barraFerramentas{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; flex-wrap:wrap; margin-bottom:20px;
+}
+
+.abas{
+  display:inline-flex; gap:4px; padding:4px;
+  background:var(--gradip-surface);
+  border:1px solid var(--gradip-border);
+  border-radius:10px;
+}
+.aba{
+  min-height:44px; padding:0 16px;
+  border:1px solid transparent; border-radius:7px;
+  background:transparent; color:var(--gradip-text-muted);
+  font-weight:bold; cursor:pointer;
+  display:inline-flex; align-items:center; gap:8px;
+}
+.aba:hover{ color:var(--gradip-text); background:var(--gradip-surface-2); }
+.aba[aria-selected="true"]{
+  background:var(--gradip-primary); color:var(--gradip-on-primary);
+}
+.aba:focus-visible{ outline:3px solid var(--gradip-focus); outline-offset:2px; }
+.contadorAba{
+  font-size:12px; min-width:22px; padding:2px 7px; border-radius:20px;
+  background:var(--gradip-surface-2); color:var(--gradip-text);
+  border:1px solid var(--gradip-border);
+}
+.aba[aria-selected="true"] .contadorAba{
+  background:transparent; color:inherit; border-color:currentColor;
+}
+
+/* ---------- Botões ---------- */
+.botaoPrimario, .botaoSecundario, .botaoPerigo{
+  min-height:44px; padding:0 18px; border-radius:8px;
+  font-weight:bold; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:8px;
+  text-decoration:none;
+}
+.botaoPrimario{ border:1px solid transparent; background:var(--gradip-primary); color:var(--gradip-on-primary); }
+.botaoPrimario:hover{ background:var(--gradip-primary-hover); }
+.botaoSecundario{ border:1px solid var(--gradip-border-strong); background:var(--gradip-surface); color:var(--gradip-text); }
+.botaoSecundario:hover{ background:var(--gradip-surface-2); }
+.botaoPerigo{ border:1px solid var(--gradip-danger-border); background:var(--gradip-danger-bg); color:var(--gradip-danger); }
+.botaoPerigo:hover{ border-color:var(--gradip-danger); }
+.botaoPrimario:focus-visible, .botaoSecundario:focus-visible, .botaoPerigo:focus-visible{
+  outline:3px solid var(--gradip-focus); outline-offset:2px;
+}
+.botaoPrimario:disabled, .botaoSecundario:disabled, .botaoPerigo:disabled{
+  background:var(--gradip-disabled-bg); color:var(--gradip-disabled-text);
+  border-color:var(--gradip-border); cursor:not-allowed;
+}
+.botaoSucesso{ background:var(--gradip-success); color:var(--gradip-on-primary); }
+:root:not([data-theme="dark"]) .botaoSucesso{ color:#ffffff; }
+.botaoSucesso:hover{ background:var(--gradip-success); opacity:.92; }
+
+/* ---------- Resumo (A pagar) ---------- */
+.resumo{
+  display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; margin-bottom:24px;
+}
+.blocoResumo{
+  background:var(--gradip-surface);
+  border:1px solid var(--gradip-border);
+  border-radius:10px;
+  box-shadow:var(--gradip-shadow);
+  padding:14px 16px;
+  border-top:4px solid var(--gradip-border-strong);
+}
+.blocoResumo--vencido{ border-top-color:var(--gradip-danger); }
+.blocoResumo--mes{ border-top-color:var(--gradip-warning); }
+.blocoResumo--proximos{ border-top-color:var(--gradip-info); }
+.blocoResumo .rotulo{ font-size:12.5px; font-weight:bold; color:var(--gradip-text-muted); }
+.blocoResumo .valor{ font-size:20px; font-weight:bold; margin-top:6px; }
+.blocoResumo .qtd{ font-size:12.5px; color:var(--gradip-text-muted); margin-top:2px; }
+
+/* ---------- Seções e cards ---------- */
+.secao{ margin-bottom:26px; }
+.cabecalhoSecao{
+  display:flex; align-items:baseline; justify-content:space-between; gap:10px;
+  margin:0 2px 10px; flex-wrap:wrap;
+}
+.cabecalhoSecao h2{ font-size:15px; margin:0; }
+.cabecalhoSecao .subtotal{ font-size:13px; color:var(--gradip-text-muted); }
+.secao--vencido .cabecalhoSecao h2{ color:var(--gradip-danger); }
+
+.lista{ display:flex; flex-direction:column; gap:10px; list-style:none; margin:0; padding:0; }
+
+.cardBoleto{
+  width:100%;
+  display:flex; align-items:center; gap:14px;
+  padding:12px 16px;
+  background:var(--gradip-surface);
+  color:inherit;
+  border:1px solid var(--gradip-border);
+  border-left:5px solid var(--gradip-border-strong);
+  border-radius:10px;
+  box-shadow:var(--gradip-shadow);
+  text-align:left; cursor:pointer;
+  transition:border-color .15s;
+}
+.cardBoleto:hover{ border-color:var(--gradip-link); }
+.cardBoleto:focus-visible{ outline:3px solid var(--gradip-focus); outline-offset:2px; }
+.cardBoleto.st-vencido{ border-left-color:var(--gradip-danger); }
+.cardBoleto.st-urgente{ border-left-color:var(--gradip-warning); }
+.cardBoleto.st-futuro{ border-left-color:var(--gradip-info); }
+.cardBoleto.st-pago{ border-left-color:var(--gradip-success); }
+
+.dataCard{
+  flex:0 0 auto; width:54px; text-align:center;
+  border-radius:8px; padding:6px 0;
+  background:var(--gradip-surface-2);
+  border:1px solid var(--gradip-border);
+}
+.dataCard .dia{ font-size:20px; font-weight:bold; line-height:1.1; }
+.dataCard .mes{ font-size:11.5px; font-weight:bold; color:var(--gradip-text-muted); text-transform:uppercase; }
+
+.infoCard{ flex:1; min-width:0; }
+.infoCard .fornecedor{
+  font-weight:bold; font-size:15.5px;
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.valorCard{ flex:0 0 auto; text-align:right; font-weight:bold; font-size:16px; white-space:nowrap; }
+.setaCard{ flex:0 0 auto; color:var(--gradip-text-muted); }
+
+.selo{
+  display:inline-flex; align-items:center; gap:5px;
+  margin-top:5px; padding:2px 9px;
+  border:1px solid; border-radius:20px;
+  font-size:12px; font-weight:bold;
+}
+.selo--vencido{ color:var(--gradip-danger); background:var(--gradip-danger-bg); border-color:var(--gradip-danger-border); }
+.selo--urgente{ color:var(--gradip-warning); background:var(--gradip-warning-bg); border-color:var(--gradip-warning-border); }
+.selo--futuro{ color:var(--gradip-info); background:var(--gradip-info-bg); border-color:var(--gradip-info-border); }
+.selo--pago{ color:var(--gradip-success); background:var(--gradip-success-bg); border-color:var(--gradip-success-border); }
+
+.vazio{
+  text-align:center; padding:36px 20px;
+  background:var(--gradip-surface); border:1px dashed var(--gradip-border-strong);
+  border-radius:10px; color:var(--gradip-text-muted);
+}
+.vazio strong{ display:block; color:var(--gradip-text); font-size:16px; margin-bottom:4px; }
+
+.carregando{ text-align:center; padding:40px 10px; color:var(--gradip-text-muted); }
+.spinner{
+  display:inline-block; width:18px; height:18px; vertical-align:-4px; margin-right:8px;
+  border:3px solid var(--gradip-border); border-top-color:var(--gradip-primary);
+  border-radius:50%; animation:girar .8s linear infinite;
+}
+@keyframes girar{ to{ transform:rotate(360deg); } }
+
+/* ---------- Busca (Pagos) ---------- */
+.campoBusca{ position:relative; margin-bottom:10px; }
+.campoBusca svg{ position:absolute; left:13px; top:50%; transform:translateY(-50%); color:var(--gradip-text-muted); pointer-events:none; }
+.caixaBusca{
+  width:100%; min-height:48px; padding:0 44px 0 42px;
+  border:1px solid var(--gradip-border-strong); border-radius:8px;
+  background:var(--gradip-input-bg); color:var(--gradip-input-text);
+  font:inherit; font-size:15px;
+}
+.caixaBusca::placeholder{ color:var(--gradip-text-muted); }
+.caixaBusca:focus-visible{ outline:3px solid var(--gradip-focus); outline-offset:1px; }
+.limparBusca{
+  position:absolute; right:2px; top:50%; transform:translateY(-50%);
+  width:44px; height:44px; border:0; background:transparent;
+  color:var(--gradip-text-muted); cursor:pointer; border-radius:8px; font-size:18px;
+}
+.limparBusca:focus-visible{ outline:3px solid var(--gradip-focus); }
+.dicaBusca{ font-size:12.5px; color:var(--gradip-text-muted); margin:0 2px 16px; }
+.resultadoBusca{ font-size:13.5px; margin:0 2px 12px; font-weight:bold; }
+
+/* ---------- Barra inferior ---------- */
+#barraInferior{
+  position:fixed; left:0; right:0; bottom:0; z-index:50;
+  background:var(--gradip-header-bg);
+  border-top:4px solid var(--gradip-header-accent);
+  box-shadow:0 -2px 10px rgba(15,23,42,.08);
+}
+.barraInferiorInterna{
+  max-width:900px; margin:0 auto; padding:10px 20px;
+  display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+}
+.barraInferior__rotulo{ font-size:13px; color:var(--gradip-text-muted); font-weight:bold; }
+.barraInferior__valor{ font-size:22px; font-weight:bold; }
+.barraInferior__nota{ font-size:12.5px; color:var(--gradip-text-muted); text-align:right; }
+.barraInferior__nota strong{ color:var(--gradip-danger); }
+
+/* ---------- Modal ---------- */
+.modalOverlay{
+  position:fixed; inset:0; z-index:100;
+  background:var(--gradip-overlay);
+  display:flex; align-items:flex-start; justify-content:center;
+  padding:40px 16px; overflow-y:auto;
+}
+.modalOverlay[hidden]{ display:none; }
+.modalPainel{
+  width:100%; max-width:520px;
+  background:var(--gradip-surface-elevated); color:var(--gradip-text);
+  border:1px solid var(--gradip-border); border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,.18);
+}
+.modalCabecalho{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  padding:14px 14px 14px 20px; border-bottom:1px solid var(--gradip-border);
+}
+.modalCabecalho h2{ font-size:17px; margin:0; }
+.botaoFechar{
+  width:44px; height:44px; flex:0 0 auto;
+  display:flex; align-items:center; justify-content:center;
+  border:1px solid transparent; border-radius:8px;
+  background:transparent; color:var(--gradip-text); cursor:pointer;
+}
+.botaoFechar:hover{ background:var(--gradip-surface-2); border-color:var(--gradip-border); }
+.botaoFechar:focus-visible{ outline:3px solid var(--gradip-focus); outline-offset:1px; }
+.modalCorpo{ padding:18px 20px; }
+.modalRodape{
+  display:flex; justify-content:flex-end; gap:10px; flex-wrap:wrap;
+  padding:14px 20px 18px; border-top:1px solid var(--gradip-border);
+}
+
+/* ---------- Formulário ---------- */
+.campo{ margin-bottom:18px; }
+.campo label, .campo .rotuloCampo{ display:block; font-weight:bold; font-size:14px; margin-bottom:6px; }
+.obrigatorio{ color:var(--gradip-danger); }
+.campo input[type="text"], .campo input[type="date"], .campo select{
+  width:100%; min-height:46px; padding:0 12px;
+  border:1px solid var(--gradip-border-strong); border-radius:8px;
+  background:var(--gradip-input-bg); color:var(--gradip-input-text);
+  font:inherit; font-size:15px;
+}
+.campo input::placeholder{ color:var(--gradip-text-muted); }
+.campo input:focus-visible, .campo select:focus-visible{ outline:3px solid var(--gradip-focus); outline-offset:1px; }
+.campo.comErro input, .campo.comErro select, .campo.comErro .zonaArquivo{ border-color:var(--gradip-danger); }
+.erroCampo{ display:none; color:var(--gradip-danger); font-size:13px; font-weight:bold; margin-top:6px; }
+.campo.comErro .erroCampo{ display:block; }
+.ajudaCampo{ font-size:12.5px; color:var(--gradip-text-muted); margin-top:6px; }
+.ajudaCampo--aviso{ color:var(--gradip-warning); font-weight:bold; }
+
+.campoValor{ position:relative; }
+.campoValor span{
+  position:absolute; left:12px; top:50%; transform:translateY(-50%);
+  font-weight:bold; color:var(--gradip-text-muted); pointer-events:none;
+}
+.campo .campoValor input{ padding-left:42px; font-size:17px; font-weight:bold; }
+
+#novoFornecedorWrap{ margin-top:10px; }
+
+.zonaArquivo{
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+  width:100%; min-height:130px; padding:18px;
+  border:2px dashed var(--gradip-border-strong); border-radius:10px;
+  background:var(--gradip-surface-2); color:var(--gradip-text);
+  text-align:center; cursor:pointer;
+}
+.zonaArquivo:hover, .zonaArquivo.arrastando{ border-color:var(--gradip-link); background:var(--gradip-info-bg); }
+.zonaArquivo:focus-visible{ outline:3px solid var(--gradip-focus); outline-offset:2px; }
+.zonaArquivo .principal{ font-weight:bold; color:var(--gradip-link); }
+.zonaArquivo .secundario{ font-size:12.5px; color:var(--gradip-text-muted); }
+
+.arquivoEscolhido{
+  display:flex; align-items:center; gap:12px;
+  padding:10px 10px 10px 14px;
+  border:1px solid var(--gradip-success-border); border-radius:10px;
+  background:var(--gradip-success-bg);
+}
+.arquivoEscolhido .nomeArq{ flex:1; min-width:0; font-weight:bold; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.arquivoEscolhido .tamArq{ font-size:12.5px; color:var(--gradip-text-muted); font-weight:normal; }
+
+.erroGeral{ margin-bottom:16px; }
+
+/* ---------- Detalhe ---------- */
+.detalheValor{ font-size:28px; font-weight:bold; margin:2px 0 4px; }
+.listaDetalhe{ margin:16px 0 0; display:grid; grid-template-columns:auto 1fr; gap:10px 16px; font-size:14.5px; }
+.listaDetalhe dt{ color:var(--gradip-text-muted); font-weight:bold; }
+.listaDetalhe dd{ margin:0; min-width:0; overflow-wrap:anywhere; }
+.caixaConfirmacao{
+  margin-top:18px; padding:14px 16px; border-radius:10px; border:1px solid;
+  font-size:14.5px; line-height:1.45;
+}
+.caixaConfirmacao--sucesso{ background:var(--gradip-success-bg); border-color:var(--gradip-success-border); }
+.caixaConfirmacao--aviso{ background:var(--gradip-warning-bg); border-color:var(--gradip-warning-border); }
+
+/* ---------- Aviso rápido (toast) ---------- */
+#toast{
+  position:fixed; left:50%; bottom:104px; transform:translateX(-50%);
+  z-index:200; max-width:calc(100% - 32px);
+  background:var(--gradip-surface-elevated); color:var(--gradip-text);
+  border:1px solid var(--gradip-success-border); border-left:5px solid var(--gradip-success);
+  border-radius:10px; padding:12px 18px; font-weight:bold;
+  box-shadow:0 6px 20px rgba(0,0,0,.18);
+}
+#toast[hidden]{ display:none; }
+
+body.semRolagem{ overflow:hidden; }
+
+/* ---------- Responsivo ---------- */
+@media (max-width:640px){
+  #headerSistema{ padding:10px 14px; }
+  .subtituloSistema{ display:none; }
+  #conteudo{ padding:0 14px; margin-top:18px; }
+  .barraFerramentas{ flex-direction:column; align-items:stretch; }
+  .abas{ display:flex; }
+  .aba{ flex:1; justify-content:center; padding:0 10px; }
+  #btnNovo{ width:100%; }
+  .resumo{ grid-template-columns:1fr; gap:8px; }
+  .blocoResumo{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; }
+  .blocoResumo .valor{ margin-top:0; font-size:17px; text-align:right; }
+  .cardBoleto{ gap:10px; padding:10px 12px; }
+  .dataCard{ width:48px; }
+  .valorCard{ font-size:15px; }
+  .setaCard{ display:none; }
+  body{ padding-bottom:84px; }
+  .barraInferiorInterna{ padding:8px 14px; flex-wrap:nowrap; }
+  .barraInferior__nota{ display:none; }
+  .barraInferior__nota.temVencido{ display:block; }
+  .barraInferior__valor{ font-size:19px; }
+  .barraInferior__nota{ text-align:right; font-size:11.5px; }
+  #toast{ bottom:84px; }
+  .modalOverlay{ padding:12px 8px; }
+  .modalRodape > button{ flex:1 1 auto; }
+}
+@media (max-width:400px){
+  .infoCard .fornecedor{ font-size:14.5px; }
+  .contadorAba{ display:none; }
+}
+/* Navegação do Web App; a planilha mantém suas abas nativas. */
+#btnMenu{ margin:12px; }
+#menuProcesso{ position:fixed; left:0; top:160px; bottom:100px; width:235px; overflow:auto; padding:16px; background:var(--gradip-surface); border-right:1px solid var(--gradip-border); }
+#menuProcesso nav{ display:flex; flex-direction:column; gap:8px; }
+#menuProcesso button{ text-align:left; padding:10px; border:0; border-radius:8px; color:var(--gradip-text); background:transparent; cursor:pointer; }
+#menuProcesso button[aria-current]{ background:var(--gradip-header-bg); font-weight:bold; }
+#menuProcesso button:disabled{ opacity:.55; cursor:default; }
+#menuProcesso button:focus-visible{ outline:3px solid var(--gradip-focus); }
+body:not(.menuRecolhido) #conteudo{ margin-left:255px; }
+body.menuRecolhido #menuProcesso{ display:none; }
+#conteudoBase{ white-space:pre-wrap; overflow-wrap:anywhere; }
+#btnAtualizar{ margin-bottom:14px; }
+@media(max-width:900px){
+ #menuProcesso{ position:static; width:auto; margin:0 12px; border:1px solid var(--gradip-border); border-radius:10px; }
+ body:not(.menuRecolhido) #conteudo{ margin-left:auto; }
+}
+</style>
+</head>
+<body>
+
+<header id="headerSistema">
+  <div class="headerEsquerda">
+    <div class="iconeApp" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13v5M11 13v5M14 13v5M17 13v5"/></svg>
+    </div>
+    <div style="min-width:0">
+      <div class="tituloSistema">Lunaris</div>
+      <div class="subtituloSistema">Controle de boletos do fornecedor</div>
+    </div>
+  </div>
+  <?!= include_('GradipTemaControle') ?>
+</header>
+<div class="barraAzul"></div>
+
+<button type="button" id="btnMenu" class="botaoSecundario" aria-controls="menuProcesso" aria-expanded="true">☰ Menu</button>
+<aside id="menuProcesso" aria-label="Processo licitatório">
+  <nav>
+    <strong>Etapas</strong>
+    <button type="button" disabled>1. Licitação · em breve</button>
+    <button type="button" disabled>2. Empenho · em breve</button>
+    <button type="button" disabled>3. Compra · em breve</button>
+    <button type="button" disabled>4. Envio · em breve</button>
+    <button type="button" disabled>5. Nota fiscal · em breve</button>
+    <button type="button" aria-current="page">6. Boletos do fornecedor</button>
+    <button type="button" disabled>7. Recebimento · em breve</button>
+    <button type="button" id="btnBase">Conferir base</button>
+    <button type="button" id="btnAjuda">Ajuda</button>
+  </nav>
+</aside>
+<main id="conteudo">
+  <div id="avisoGeral"></div>
+  <div id="pendencias" aria-live="polite"></div>
+  <button type="button" id="btnAtualizar" class="botaoSecundario">Atualizar lista</button>
+
+  <div class="barraFerramentas">
+    <div class="abas" role="tablist" aria-label="Boletos">
+      <button class="aba" role="tab" id="aba-apagar" aria-controls="painel-apagar" aria-selected="true">
+        A pagar <span class="contadorAba" id="contadorApagar">–</span>
+      </button>
+      <button class="aba" role="tab" id="aba-pagos" aria-controls="painel-pagos" aria-selected="false" tabindex="-1">
+        Pagos <span class="contadorAba" id="contadorPagos">–</span>
+      </button>
+    </div>
+    <button type="button" class="botaoPrimario" id="btnNovo">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      Cadastrar novo boleto
+    </button>
+  </div>
+
+  <section id="painel-apagar" role="tabpanel" aria-labelledby="aba-apagar">
+    <div class="carregando"><span class="spinner" aria-hidden="true"></span>Carregando boletos…</div>
+  </section>
+
+  <section id="painel-pagos" role="tabpanel" aria-labelledby="aba-pagos" hidden>
+    <div class="campoBusca">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label for="buscaPagos" class="srOnly">Buscar boletos pagos</label>
+      <input type="search" id="buscaPagos" class="caixaBusca" autocomplete="off"
+             placeholder="Buscar por fornecedor, valor ou data…">
+      <button type="button" class="limparBusca" id="limparBusca" aria-label="Limpar busca" hidden>✕</button>
+    </div>
+    <p class="dicaBusca">Exemplos: <em>friopeças</em> · <em>3.500,99</em> · <em>20/10/2026</em> · <em>outubro</em> · <em>10/2026</em> · <em>friopeças março</em></p>
+    <p class="resultadoBusca" id="resultadoBusca" aria-live="polite"></p>
+    <ul class="lista" id="listaPagos"></ul>
+  </section>
+</main>
+
+<!-- Barra inferior: total do mês -->
+<footer id="barraInferior" aria-live="polite">
+  <div class="barraInferiorInterna">
+    <div>
+      <div class="barraInferior__rotulo" id="rotuloTotalMes">Falta pagar neste mês</div>
+      <div class="barraInferior__valor" id="totalMes">–</div>
+    </div>
+    <div class="barraInferior__nota" id="notaTotalMes"></div>
+  </div>
+</footer>
+
+<!-- Modal: cadastrar boleto (fecha SOMENTE pelo X) -->
+<div class="modalOverlay" id="modalCadastro" hidden>
+  <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="tituloCadastro">
+    <div class="modalCabecalho">
+      <h2 id="tituloCadastro">Cadastrar novo boleto</h2>
+      <button type="button" class="botaoFechar" id="fecharCadastro" aria-label="Fechar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="formCadastro" novalidate>
+      <div class="modalCorpo">
+        <div id="erroCadastro"></div>
+
+        <div class="campo" id="campoFornecedor">
+          <label for="selFornecedor">1. Fornecedor <span class="obrigatorio" aria-hidden="true">*</span></label>
+          <select id="selFornecedor" required aria-describedby="erroFornecedor"></select>
+          <div id="novoFornecedorWrap" hidden>
+            <label for="novoFornecedor" class="srOnly">Nome do novo fornecedor</label>
+            <input type="text" id="novoFornecedor" maxlength="120" placeholder="Digite o nome do novo fornecedor" autocomplete="off">
+            <div class="ajudaCampo" id="ajudaNovoFornecedor">Ele será adicionado à lista de fornecedores ao salvar.</div>
+          </div>
+          <div class="erroCampo" id="erroFornecedor">Selecione o fornecedor.</div>
+        </div>
+
+        <div class="campo" id="campoValor">
+          <label for="inpValor">2. Valor <span class="obrigatorio" aria-hidden="true">*</span></label>
+          <div class="campoValor">
+            <span aria-hidden="true">R$</span>
+            <input type="text" id="inpValor" inputmode="numeric" placeholder="0,00" autocomplete="off" aria-describedby="ajudaValor erroValor">
+          </div>
+          <div class="ajudaCampo" id="ajudaValor">Digite só os números, os centavos entram sozinhos. Ex.: 350099 → 3.500,99</div>
+          <div class="erroCampo" id="erroValor">Informe o valor do boleto.</div>
+        </div>
+
+        <div class="campo" id="campoVencimento">
+          <label for="inpVencimento">3. Data de vencimento <span class="obrigatorio" aria-hidden="true">*</span></label>
+          <input type="date" id="inpVencimento" aria-describedby="avisoVencimento erroVencimento">
+          <div class="ajudaCampo ajudaCampo--aviso" id="avisoVencimento" hidden></div>
+          <div class="erroCampo" id="erroVencimento">Informe a data de vencimento.</div>
+        </div>
+
+        <div class="campo" id="campoArquivo">
+          <span class="rotuloCampo" id="rotuloArquivo">4. Arquivo do boleto <span class="obrigatorio" aria-hidden="true">*</span></span>
+          <input type="file" id="inpArquivo" accept="application/pdf,image/*" class="srOnly" tabindex="-1" aria-hidden="true">
+          <button type="button" class="zonaArquivo" id="zonaArquivo" aria-labelledby="rotuloArquivo zonaArquivoTexto" aria-describedby="erroArquivo">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--gradip-link)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+            <span id="zonaArquivoTexto"><span class="principal">Adicionar arquivo</span><br><span class="secundario">ou arraste o arquivo para cá · PDF ou imagem, até 10 MB</span></span>
+          </button>
+          <div class="arquivoEscolhido" id="arquivoEscolhido" hidden>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--gradip-success);flex:0 0 auto"><path d="M20 6 9 17l-5-5"/></svg>
+            <div class="nomeArq"><span id="nomeArquivoEscolhido"></span><br><span class="tamArq" id="tamArquivoEscolhido"></span></div>
+            <button type="button" class="botaoSecundario" id="trocarArquivo">Trocar</button>
+          </div>
+          <div class="erroCampo" id="erroArquivo">Anexe o arquivo do boleto.</div>
+        </div>
+
+        <p class="ajudaCampo" style="margin:0">Todos os campos são obrigatórios.</p>
+      </div>
+      <div class="modalRodape">
+        <button type="submit" class="botaoPrimario" id="btnSalvar">Salvar boleto</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: detalhe do boleto -->
+<div class="modalOverlay" id="modalDetalhe" hidden>
+  <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="tituloDetalhe">
+    <div class="modalCabecalho">
+      <h2 id="tituloDetalhe">Boleto</h2>
+      <button type="button" class="botaoFechar" id="fecharDetalhe" aria-label="Fechar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="modalCorpo" id="corpoDetalhe"></div>
+    <div class="modalRodape" id="rodapeDetalhe"></div>
+  </div>
+</div>
+
+<div class="modalOverlay" id="modalBase" hidden>
+ <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="tituloBase">
+  <div class="modalCabecalho"><h2 id="tituloBase">Base de dados</h2><button type="button" id="fecharBase" class="botaoFechar" aria-label="Fechar">×</button></div>
+  <div class="modalCorpo" id="conteudoBase"></div>
+  <div class="modalRodape"><button type="button" id="btnPreparar" class="botaoSecundario">Conferir e completar preparação</button></div>
+ </div>
+</div>
+<div class="modalOverlay" id="modalAjuda" hidden>
+ <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="tituloAjuda">
+  <div class="modalCabecalho"><h2 id="tituloAjuda">Ajuda — boletos</h2><button type="button" id="fecharAjuda" class="botaoFechar" aria-label="Fechar">×</button></div>
+  <div class="modalCorpo">
+   <p><strong>Cadastrar:</strong> selecione o fornecedor, informe valor e vencimento e anexe um PDF ou imagem de até 10 MB. Dois boletos iguais podem ser registros diferentes; confira o aviso antes de confirmar.</p>
+   <p><strong>Falta pagar no mês:</strong> soma os boletos abertos vencidos e os que vencem no mês atual, pelo valor nominal.</p>
+   <p><strong>Pagamento:</strong> depois de pagar fora do app, informe a data efetiva e o valor desembolsado. O link do comprovante é opcional. A confirmação registra quitação integral.</p>
+   <p><strong>Desfazer:</strong> corrige uma marcação equivocada e guarda o histórico. Nenhum estorno é executado no banco.</p>
+   <p><strong>Resposta incerta:</strong> consulte o pedido exibido antes de criar outro. Retomar usa o mesmo pedido. Se o arquivo não chegou, use “Reenviar arquivo original”.</p>
+   <p><strong>Transição:</strong> use apenas esta versão para gravar depois da preparação. Evite editar as linhas diretamente enquanto alguém opera o app.</p>
+  </div>
+ </div>
+</div>
+<input type="file" id="arquivoRecuperacao" accept="application/pdf,image/*" hidden>
+<div id="toast" role="status" hidden></div>
+
+<?!= include_('Script') ?>
+</body>
+</html>

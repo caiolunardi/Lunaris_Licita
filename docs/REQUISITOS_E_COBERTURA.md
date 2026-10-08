@@ -1,7 +1,7 @@
 # Requisitos e cobertura do planejamento
 
 **Data:** 07/10/2026, America/Sao_Paulo.  
-**Estado:** documentação para discussão. A implementação ainda não começou.
+**Estado:** etapa 1 implementada; instalação/homologação no Google pendentes. Código e evidências em [RELATORIO_ETAPA_1.md](RELATORIO_ETAPA_1.md).
 
 ## Pedido confirmado
 
@@ -14,14 +14,14 @@ O futuro script deverá criar automaticamente, na primeira execução autorizada
 | Parte do pedido | Documento de referência | Situação |
 | --- | --- | --- |
 | Sete etapas e suas funcionalidades | [ESCOPO_E_SETE_ETAPAS.md](ESCOPO_E_SETE_ETAPAS.md) | Detalhamento funcional proposto |
-| Abas, campos, tipos e vínculos | [MODELO_DE_DADOS.md](MODELO_DE_DADOS.md) | 18 abas propostas; não criadas |
-| Preparação automática no primeiro uso | [INICIALIZACAO_E_MIGRACAO.md](INICIALIZACAO_E_MIGRACAO.md) | Requisito confirmado; execução futura |
-| Preservar Boletos e Fornecedores | [INTEGRACAO_BOLETOS.md](INTEGRACAO_BOLETOS.md) | Contratos legados identificados; adaptação futura |
+| Abas, campos, tipos e vínculos | [MODELO_DE_DADOS.md](MODELO_DE_DADOS.md) | Esquema 1 implementado; não aplicado à base real |
+| Preparação automática no primeiro uso | [INICIALIZACAO_E_MIGRACAO.md](INICIALIZACAO_E_MIGRACAO.md) | Preparação implementada e testada localmente |
+| Preservar Boletos e Fornecedores | [INTEGRACAO_BOLETOS.md](INTEGRACAO_BOLETOS.md) | Adaptação por ID entregue; homologação pendente |
 | Visual, navegação, componentes, guias e FAQ | [INTERFACE_E_AJUDA.md](INTERFACE_E_AJUDA.md) | Direção GRADIP documentada; marca a decidir |
 | Decisões confirmadas e propostas em aberto | [DECISOES_E_PENDENCIAS.md](DECISOES_E_PENDENCIAS.md) | Separação explícita para discussão |
 | Continuidade entre conversas | [START_HERE.md](../START_HERE.md) e [CONTEXTO_ATUAL.md](CONTEXTO_ATUAL.md) | Entrada e próximo passo registrados |
-| Ordem de implementação futura | [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md) | Fases propostas; nenhuma iniciada |
-| Critérios de verificação e homologação | [VALIDACAO_E_HOMOLOGACAO.md](VALIDACAO_E_HOMOLOGACAO.md) | Cenários futuros, sem testes do aplicativo |
+| Ordem de implementação futura | [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md) | Fase 1 entregue; fases 2–6 futuras |
+| Critérios de verificação e homologação | [VALIDACAO_E_HOMOLOGACAO.md](VALIDACAO_E_HOMOLOGACAO.md) | Cenários do todo + relatório dos testes da etapa 1 |
 | Origem das informações | [FONTES_E_RASTREABILIDADE.md](FONTES_E_RASTREABILIDADE.md) | Fontes, commits e limites das leituras registrados |
 
 ## Cobertura das sete áreas
@@ -56,4 +56,4 @@ Revisar primeiro o percurso mínimo e as relações: vários empenhos por licita
 
 Depois decidir o projeto Apps Script de destino, a transição do app de boletos, os usuários autorizados, a pasta dos demais documentos e a identidade visual. Se o marketplace ou pedido direto precisar entrar já na primeira versão, resolver P13 antes de implementar as referências obrigatórias.
 
-O próximo passo é discutir essas escolhas com Caio e atualizar a decisão correspondente. Nenhum arquivo de aplicação, acionador ou implantação é parte desta entrega.
+A etapa 1 foi autorizada depois da documentação e seus arquivos estão publicados. Próximo passo: homologar no Google e tratar as escolhas da fase comercial. Não houve acionador ou implantação real nesta entrega.

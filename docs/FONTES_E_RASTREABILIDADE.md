@@ -90,3 +90,16 @@ Distinguir fonte consultada, inferência de projeto e decisão do usuário. Não
 ## Revisão documental complementar
 
 Em 07/10/2026, foram recuperados os 13 documentos do planejamento inicial a partir do commit `13c8f38b54029883e1318e21f9f4dc96e6b135bb` de Lunaris_APPSCRIPT. Esta revisão consultou diretamente os cinco documentos GRADIP listados acima. As observações da planilha, do ZIP e as referências Licita foram preservadas como registros das leituras anteriores; não houve nova inspeção da planilha, nova execução do app ou homologação operacional.
+
+## Fontes da implementação da etapa 1
+
+Documentos de Lunaris_APPSCRIPT lidos no commit f01882f62c67f55011cf004fdaf4b1d0bcdbcf7d. ZIP original recuperado e hash SHA-256 novamente conferido, igual ao registrado acima. Temas comparados por bytes. Não houve nova inspeção da planilha real.
+
+Referências oficiais do Google verificadas para identidade, escrita literal, arquivo recuperável e manifesto privado:
+
+- [Session e disponibilidade de identidade](https://developers.google.com/apps-script/reference/base/session).
+- [Range e interpretação de valores como fórmula](https://developers.google.com/apps-script/reference/spreadsheet/range).
+- [Folder: createFile e getFilesByName](https://developers.google.com/apps-script/reference/drive/folder).
+- [Manifesto de Web App: MYSELF e USER_ACCESSING](https://developers.google.com/apps-script/manifest/web-app-api-executable).
+
+A confirmação documental das APIs não substitui a execução do app no Google. Node local, serviços e DOM simulados produziram as evidências descritas no relatório.

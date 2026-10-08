@@ -1,0 +1,198 @@
+/** O módulo preserva A:F; novos vínculos e metadados usam nomes de campos. */
+function obterDados() {
+  autorizar_();
+  return comTrava_(() => {
+    const ss = abrirBase_();
+    const cfgAba = ss.getSheetByName('Configuracoes');
+    let pronta = false;
+    if (cfgAba) {
+      const erros = inspecionarCabecalhos_(ss);
+      if (!erros.length) {
+        const cfg = tabela_(ss, 'Configuracoes');
+        pronta = configLer_(cfg, 'EstadoInicializacao') === 'CONCLUIDA' && configLer_(cfg, 'VersaoEsquema') === CONFIG.ESQUEMA_VERSAO;
+      }
+    }
+    const prep = pronta ? null : prepararBase_(ss);
+    if (prep && !prep.pronta) return { preparacao: prep, boletos: [], fornecedores: [], hoje: hoje_() };
+    exigirBasePronta_(ss);
+    const bs = linhas_(tabela_(ss, 'Boletos')).filter(registroBoleto_);
+    if (bs.some(r => !r.BoletoID || !r.Versao)) throw new Error('Há boletos sem ID ou versão. Prepare a base e encerre as escritas pelo app antigo.');
+    const fornecedoresTodos = linhas_(tabela_(ss, 'Fornecedores'));
+    if (fornecedoresTodos.some(r => r.FORNECEDORES && !r.FornecedorID)) throw new Error('Há fornecedores sem ID. Prepare a base e encerre as escritas pelo app antigo.');
+    const fornecedores = fornecedoresTodos.filter(r => r.FORNECEDORES && r.FornecedorID);
+    return { baseID: CONFIG.PLANILHA_ID, hoje: hoje_(), appVersao: CONFIG.APP_VERSAO, esquemaVersao: CONFIG.ESQUEMA_VERSAO,
+      boletos: bs.map(r => apresentarBoleto_(r, ss)),
+      fornecedores: fornecedores.map(r => ({ id: r.FornecedorID, nome: String(r.FORNECEDORES), ativo: normalizar_(r.Ativo) !== 'NAO' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
+      preparacao: { pronta: true, estado: 'CONCLUIDA' },
+      avisoLocale: /^pt/i.test(ss.getSpreadsheetLocale()) ? '' : 'A localidade da planilha difere de Português (Brasil).',
+      operacoesPendentes: linhas_(tabela_(ss, 'Operacoes')).filter(o => o.Ator === Session.getActiveUser().getEmail().toLowerCase() && !['CONCLUIDA', 'RECUSADA'].includes(o.Estado)).map(respostaOperacao_)
+    };
+  });
+}
+function inspecionarCabecalhos_(ss) {
+  const erros = [];
+  ESQUEMA.forEach(d => { try { tabela_(ss, d.nome); } catch (e) { erros.push(mensagem_(e)); } });
+  return erros;
+}
+function revisaoBoleto_(r, ss) {
+  return sha256_(JSON.stringify([r.BoletoID, r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()),
+    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.Versao, r.OperacaoID]));
+}
+function apresentarBoleto_(r, ss) {
+  return { id: r.BoletoID, versao: Number(r.Versao), revisao: revisaoBoleto_(r, ss), fornecedor: String(r.Fornecedor || ''), fornecedorID: String(r.FornecedorID || ''),
+    valor: paraNumero_(r.Valor), vencimento: paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), pago: normalizar_(r.Pago) === 'SIM',
+    arquivo: String(r.Arquivo || ''), pagoEm: paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), valorPago: paraNumero_(r.ValorPago),
+    comprovante: String(r.ComprovantePagamentoURL || ''), cancelado: normalizar_(r.Cancelado) === 'SIM', compraID: String(r.CompraID || '') };
+}
+function validarArquivo_(arquivo) {
+  const a = arquivo || {};
+  if (!CONFIG.TIPOS_PERMITIDOS[a.mimeType]) throw new Error('Envie PDF ou uma imagem aceita.');
+  if (typeof a.base64 !== 'string' || !a.base64 || a.base64.length > Math.ceil(CONFIG.TAMANHO_MAX_ARQUIVO / 3) * 4 + 4 || !/^[A-Za-z0-9+/]*={0,2}$/.test(a.base64)) throw new Error('Arquivo vazio, inválido ou maior que 10 MB.');
+  const bytes = Utilities.base64Decode(a.base64);
+  if (!bytes.length || bytes.length > CONFIG.TAMANHO_MAX_ARQUIVO) throw new Error('Arquivo vazio ou maior que 10 MB.');
+  return { bytes: bytes, sha256: sha256_(bytes), tamanho: bytes.length, mimeType: a.mimeType, nomeOriginal: String(a.nome || '').slice(0, 200) };
+}
+function validarCadastro_(dados) {
+  if (!dados) throw new Error('Dados do boleto não recebidos.');
+  const id = idPedido_(dados.operacaoID);
+  const centavos = Number(dados.valorCentavos);
+  if (!Number.isSafeInteger(centavos) || centavos <= 0 || centavos > 99999999999) throw new Error('Confira o valor do boleto.');
+  if (!dataIsoValida_(String(dados.vencimento || ''))) throw new Error('Informe um vencimento válido.');
+  const nome = String(dados.fornecedor || '').replace(/\s+/g, ' ').trim();
+  const fornecedorID = String(dados.fornecedorID || '');
+  if (!fornecedorID && (!nome || nome.length > 120)) throw new Error('Selecione ou informe o fornecedor (até 120 caracteres).');
+  const arquivo = validarArquivo_(dados.arquivo);
+  const pedido = { fornecedorID: fornecedorID, fornecedor: nome, valorCentavos: centavos, vencimento: dados.vencimento,
+    arquivo: { sha256: arquivo.sha256, tamanho: arquivo.tamanho, mimeType: arquivo.mimeType, nomeOriginal: arquivo.nomeOriginal } };
+  return { id: id, pedido: pedido, arquivo: arquivo, hash: sha256_(JSON.stringify(pedido)) };
+}
+function cadastrarBoleto(dados) {
+  const ator = autorizar_();
+  const d = validarCadastro_(dados);
+  return comTrava_(() => {
+    const ss = abrirBase_(); exigirBasePronta_(ss);
+    const anterior = obterOperacao_(ss, d.id);
+    if (anterior) { conferirOperacao_(anterior, ator, d.hash); return executarOperacao_(ss, anterior, d.arquivo.bytes); }
+    const fs = tabela_(ss, 'Fornecedores');
+    let fornecedor;
+    if (d.pedido.fornecedorID) fornecedor = localizar_(fs, 'FornecedorID', d.pedido.fornecedorID);
+    else {
+      const iguais = linhas_(fs).filter(r => normalizar_(r.FORNECEDORES) === normalizar_(d.pedido.fornecedor));
+      if (iguais.length > 1) throw new Error('Fornecedores de nome equivalente. Selecione o registro pelo ID na lista.');
+      fornecedor = iguais[0] || null;
+    }
+    if (d.pedido.fornecedorID && !fornecedor) throw new Error('Fornecedor não encontrado. Atualize a lista.');
+    if (fornecedor && normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor inativo.');
+    if (fornecedor && !fornecedor.FornecedorID) throw new Error('Fornecedor sem ID. Prepare a base.');
+    DriveApp.getFolderById(pastaBoletos_(ss)).getName(); // Diagnóstico de acesso antes de registrar o pedido.
+    const nome = fornecedor ? String(fornecedor.FORNECEDORES) : d.pedido.fornecedor;
+    const plano = { boletoID: uuid_(), fornecedorID: fornecedor ? fornecedor.FornecedorID : uuid_(), novoFornecedor: !fornecedor,
+      eventoID: uuid_(), criadoEm: new Date().toISOString(), resumo: 'Boleto cadastrado', pastaID: pastaBoletos_(ss),
+      dados: { fornecedor: nome, valorCentavos: d.pedido.valorCentavos, vencimento: d.pedido.vencimento },
+      arquivo: Object.assign({}, d.pedido.arquivo, { nomeFinal: montarNomeArquivo_(nome, d.pedido.valorCentavos / 100, d.pedido.vencimento) + ' [' + d.id + ']' + CONFIG.TIPOS_PERMITIDOS[d.arquivo.mimeType] }) };
+    const op = registrarOperacao_(ss, d.id, 'CADASTRAR_BOLETO', d.hash, ator, plano);
+    return executarOperacao_(ss, op, d.arquivo.bytes);
+  });
+}
+function pastaBoletos_(ss) { return configLer_(tabela_(ss, 'Configuracoes'), 'PastaBoletosID') || CONFIG.PASTA_BOLETOS_ID; }
+function montarNomeArquivo_(nome, valor, iso) {
+  const p = iso.split('-');
+  return 'Boleto ' + nome.replace(/[\\/:*?"<>|]+/g, '-') + ' – ' + valor.toFixed(2) + ' – ' + p[2] + '.' + p[1] + '.' + p[0];
+}
+function aplicarCadastro_(ss, op, p, bytes) {
+  const bs = tabela_(ss, 'Boletos');
+  let boleto = localizar_(bs, 'BoletoID', p.boletoID);
+  if (!boleto) {
+    const pasta = DriveApp.getFolderById(p.pastaID), arquivos = pasta.getFilesByName(p.arquivo.nomeFinal), encontrados = [];
+    while (arquivos.hasNext()) encontrados.push(arquivos.next());
+    if (encontrados.length > 1) throw new Error('Mais de um arquivo com o identificador deste pedido. Revisão manual necessária.');
+    let arquivo = encontrados[0];
+    if (arquivo) {
+      if (arquivo.getMimeType() !== p.arquivo.mimeType || arquivo.getSize() !== p.arquivo.tamanho || sha256_(arquivo.getBlob().getBytes()) !== p.arquivo.sha256) throw new Error('O arquivo do pedido mudou. Preserve-o e revise a operação.');
+    } else {
+      if (!bytes) throw new Error('Arquivo ainda não enviado. Reenvie o mesmo cadastro com o arquivo original e o mesmo identificador.');
+      arquivo = pasta.createFile(Utilities.newBlob(bytes, p.arquivo.mimeType, p.arquivo.nomeFinal));
+    }
+    checkpoint_(ss, op, { EtapaAtual: 'ARQUIVO' });
+    const fs = tabela_(ss, 'Fornecedores');
+    let fornecedor = localizar_(fs, 'FornecedorID', p.fornecedorID);
+    if (!fornecedor) {
+      if (!p.novoFornecedor) throw new Error('Fornecedor do pedido foi removido.');
+      const iguais = linhas_(fs).filter(r => normalizar_(r.FORNECEDORES) === normalizar_(p.dados.fornecedor));
+      if (iguais.length) throw new Error('Outro cadastro criou um fornecedor equivalente durante a pendência. Revise o pedido; não será fundido automaticamente.');
+      inserir_(fs, { FORNECEDORES: p.dados.fornecedor, FornecedorID: p.fornecedorID, Ativo: 'SIM', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
+      fornecedor = localizar_(fs, 'FornecedorID', p.fornecedorID);
+    }
+    if (normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor ficou inativo.');
+    checkpoint_(ss, op, { EtapaAtual: 'FORNECEDOR' });
+    inserir_(bs, { Fornecedor: p.dados.fornecedor, Valor: p.dados.valorCentavos / 100, Vencimento: dataCivil_(p.dados.vencimento, ss), Pago: 'NÃO', Arquivo: arquivo.getUrl(),
+      BoletoID: p.boletoID, FornecedorID: p.fornecedorID, Cancelado: 'NÃO', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
+    boleto = localizar_(bs, 'BoletoID', p.boletoID);
+  }
+  if (boleto.OperacaoID !== op.OperacaoID) throw new Error('O boleto deste pedido já foi alterado. Revise o histórico pendente.');
+  bs.aba.getRange(boleto._linha, bs.cols.Valor).setNumberFormat('#,##0.00');
+  bs.aba.getRange(boleto._linha, bs.cols.Vencimento).setNumberFormat('dd/mm/yyyy');
+  checkpoint_(ss, op, { EtapaAtual: 'BOLETO' });
+}
+function marcarComoPago(dados) { return solicitarPagamento_(dados, true); }
+function desfazerPagamento(dados) { return solicitarPagamento_(dados, false); }
+function solicitarPagamento_(dados, pago) {
+  const ator = autorizar_();
+  if (!dados) throw new Error('Boleto não informado.');
+  const id = idPedido_(dados.operacaoID), boletoID = String(dados.boletoID || '');
+  const versao = Number(dados.versao);
+  if (!boletoID || !Number.isInteger(versao) || versao < 1 || !dados.revisao) throw new Error('Referência incompleta. Reabra o boleto.');
+  const pedido = { boletoID: boletoID, versao: versao, revisao: String(dados.revisao), pago: pago };
+  if (pago) {
+    pedido.dataPagamento = String(dados.dataPagamento || '');
+    if (!dataIsoValida_(pedido.dataPagamento) || pedido.dataPagamento > hoje_()) throw new Error('Informe a data efetiva do pagamento, até hoje.');
+    pedido.valorPagoCentavos = Number(dados.valorPagoCentavos);
+    if (!Number.isSafeInteger(pedido.valorPagoCentavos) || pedido.valorPagoCentavos <= 0 || pedido.valorPagoCentavos > 99999999999) throw new Error('Informe o valor efetivamente pago.');
+    pedido.comprovanteURL = urlSegura_(dados.comprovanteURL);
+  }
+  const hash = sha256_(JSON.stringify(pedido));
+  return comTrava_(() => {
+    const ss = abrirBase_(); exigirBasePronta_(ss);
+    const opAntiga = obterOperacao_(ss, id);
+    if (opAntiga) { conferirOperacao_(opAntiga, ator, hash); return executarOperacao_(ss, opAntiga, null); }
+    const t = tabela_(ss, 'Boletos'), r = localizar_(t, 'BoletoID', boletoID);
+    if (!r) throw new Error('Boleto não encontrado. Atualize a lista.');
+    impedirOutraPendencia_(ss, boletoID, id);
+    if (Number(r.Versao) !== versao || revisaoBoleto_(r, ss) !== pedido.revisao) throw new Error('O boleto mudou depois de abrir a ficha. Atualize e confira antes de confirmar.');
+    if (normalizar_(r.Cancelado) === 'SIM') throw new Error('Boleto cancelado não pode receber pagamento.');
+    if (!['SIM', 'NAO'].includes(normalizar_(r.Pago))) throw new Error('Situação de pagamento histórica inválida. Revise o registro.');
+    if ((normalizar_(r.Pago) === 'SIM') === pago) throw new Error(pago ? 'Boleto já pago.' : 'Boleto já está em aberto.');
+    const campos = ['Pago', 'Pago em', 'ValorPago', 'ComprovantePagamentoURL', 'AtualizadoEm', 'Versao', 'OperacaoID'];
+    const antes = {}; campos.forEach(c => { antes[c] = serializarCampoPagamento_(c, r[c], ss); });
+    const depois = { Pago: pago ? 'SIM' : 'NÃO', 'Pago em': pago ? pedido.dataPagamento : '', ValorPago: pago ? pedido.valorPagoCentavos / 100 : '',
+      ComprovantePagamentoURL: pago ? pedido.comprovanteURL : '', AtualizadoEm: new Date().toISOString(), Versao: versao + 1, OperacaoID: id };
+    const p = { boletoID: boletoID, eventoID: uuid_(), antes: antes, depois: depois, base: basePagamento_(r, ss), resumo: pago ? 'Pagamento integral registrado manualmente' : 'Marcação de pagamento desfeita; sem estorno bancário' };
+    const op = registrarOperacao_(ss, id, pago ? 'PAGAR_BOLETO' : 'DESFAZER_PAGAMENTO', hash, ator, p);
+    return executarOperacao_(ss, op, null);
+  });
+}
+function serializarCampoPagamento_(c, v, ss) {
+  if (c === 'Pago em') return paraDataIso_(v, ss.getSpreadsheetTimeZone());
+  if (c === 'AtualizadoEm') return v instanceof Date ? v.toISOString() : String(v || '');
+  return v;
+}
+function aplicarPagamento_(ss, op, p) {
+  const t = tabela_(ss, 'Boletos'), r = localizar_(t, 'BoletoID', p.boletoID);
+  if (!r) throw new Error('Boleto do pedido não encontrado.');
+  impedirOutraPendencia_(ss, p.boletoID, op.OperacaoID);
+  if (JSON.stringify(basePagamento_(r, ss)) !== JSON.stringify(p.base)) throw new Error('Os dados do boleto mudaram durante a pendência. Revisão necessária.');
+  // Se houve escrita parcial, cada célula precisa ainda ser o valor anterior ou o valor do plano.
+  Object.keys(p.depois).forEach(c => {
+    const atual = serializarCampoPagamento_(c, r[c], ss);
+    if (JSON.stringify(atual) !== JSON.stringify(p.antes[c]) && JSON.stringify(atual) !== JSON.stringify(p.depois[c])) throw new Error('Campo ' + c + ' mudou fora deste pedido. Revisão necessária.');
+  });
+  Object.keys(p.depois).forEach(c => {
+    let v = p.depois[c];
+    if (c === 'Pago em' && v) v = dataCivil_(v, ss);
+    if (c === 'AtualizadoEm') v = new Date(v);
+    atualizarCampos_(t, r._linha, { [c]: v });
+  });
+  t.aba.getRange(r._linha, t.cols['Pago em']).setNumberFormat('dd/mm/yyyy');
+  checkpoint_(ss, op, { EtapaAtual: 'PAGAMENTO' });
+}
+function basePagamento_(r, ss) { return [r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), r.Arquivo, r.Cancelado]; }

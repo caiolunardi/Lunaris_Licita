@@ -1,5 +1,17 @@
 # Histórico
 
+## 0.1.0 — implementação da etapa 1
+
+Autorizada por Caio após a documentação inicial.
+
+- Código completo em appsscript: esquema 1, 18 abas/294 campos, preparação em lotes, ordem e preservação do legado.
+- IDs de boletos/fornecedores, versões, diário de operações, histórico e retomada sem duplicação.
+- Cadastro/upload, pagamento integral com data/valor efetivos, comprovante opcional e desfazer por ID.
+- Sidebar do Web App, diagnóstico, ajuda e tema original preservado.
+- Manifesto privado sob credenciais do operador; instalação/transição documentadas.
+- 33 testes locais aprovados e conferência estática dos arquivos. Browser/Google reais pendentes; base real não modificada.
+
+
 ## 2026-10-07 — Ordem do processo e navegação lateral
 
 - Registrado o pedido de ordenar as abas conforme o processo licitatório.

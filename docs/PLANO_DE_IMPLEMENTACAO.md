@@ -1,6 +1,6 @@
 # Plano de implementação por entregas
 
-**Estado atual: fase 0 documental.** Nenhuma fase de código foi iniciada. As sete etapas são áreas do negócio; as fases abaixo são entregas técnicas propostas, com ordem escolhida por dependência e preservação da operação.
+**Estado atual: fase 1 implementada, app 0.1.0 / esquema 1; homologação e implantação pendentes.** Código em [appsscript](../appsscript), [instalação](INSTALACAO_ETAPA_1.md) e [relatório](RELATORIO_ETAPA_1.md). As sete etapas são áreas do negócio; as fases abaixo são entregas técnicas propostas, com ordem escolhida por dependência e preservação da operação.
 
 ## Regras de trabalho propostas
 
@@ -150,4 +150,4 @@ A versão do app, a versão do esquema e a versão de cada registro têm finalid
 | Evidências reprodutíveis | Relacionar teste ao código entregue |
 | Documentação atualizada | Instalar, operar e continuar em outra conversa |
 
-O repositório passa a conter o código somente quando a implementação for iniciada. Nenhum arquivo de aplicação foi criado na fase documental.
+A fase documental foi preservada. A implementação da etapa 1 foi autorizada posteriormente e agora está em appsscript. A conversa agrupou as futuras entregas em três blocos (base/boletos, operação e financeiro/acabamento); as fases técnicas 2–6 deste documento continuam detalhando o trabalho desses dois blocos restantes.

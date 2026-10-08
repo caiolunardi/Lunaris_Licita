@@ -1,6 +1,6 @@
 # Validação e homologação planejadas
 
-**Situação:** critérios futuros, não resultados de testes. Esta rodada validou apenas a documentação, as referências consultadas e os cabeçalhos observados.
+**Situação:** critérios do sistema completo. Para os resultados da etapa 1, veja [RELATORIO_ETAPA_1.md](RELATORIO_ETAPA_1.md): 33 testes locais aprovados e verificação de arquivos. Homologação real e inspeção visual continuam pendentes. As listas abaixo não significam aprovação de funcionalidades futuras.
 
 ## Preparação e migração
 

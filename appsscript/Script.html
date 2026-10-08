@@ -1,0 +1,929 @@
+<script>
+(function () {
+  "use strict";
+
+  /* =====================================================
+     ESTADO
+  ===================================================== */
+  var estado = {
+    boletos: [],
+    fornecedores: [],
+    hoje: hojeLocalIso(),
+    carregado: false
+  };
+
+  var MESES = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+  var MESES_CURTOS = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+  var DIAS_SEMANA = ["domingo","segunda-feira","terça-feira","quarta-feira","quinta-feira","sexta-feira","sábado"];
+  var TAMANHO_MAX = 10 * 1024 * 1024;
+  var NOVO_FORNECEDOR = "__novo__";
+  var EXTENSOES = { pdf:"application/pdf", jpg:"image/jpeg", jpeg:"image/jpeg", png:"image/png", webp:"image/webp", gif:"image/gif", heic:"image/heic", heif:"image/heif" };
+  var TIPOS_ACEITOS = { "application/pdf":1, "image/jpeg":1, "image/png":1, "image/webp":1, "image/gif":1, "image/heic":1, "image/heif":1 };
+
+  function $(id) { return document.getElementById(id); }
+
+  /* =====================================================
+     FORMATAÇÃO
+  ===================================================== */
+  function brl(n) {
+    return (Number(n) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  }
+  function numeroBR(n) {
+    return (Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function partesIso(iso) {
+    var p = String(iso || "").split("-");
+    return p.length === 3 ? { a: +p[0], m: +p[1], d: +p[2] } : null;
+  }
+  function dataBR(iso) {
+    var p = partesIso(iso);
+    return p ? pad(p.d) + "/" + pad(p.m) + "/" + p.a : "Sem data";
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function diaSemana(iso) {
+    var p = partesIso(iso);
+    return p ? DIAS_SEMANA[new Date(p.a, p.m - 1, p.d).getDay()] : "";
+  }
+  function diffDias(iso, hojeIso) {
+    var a = partesIso(iso), b = partesIso(hojeIso);
+    if (!a || !b) return null;
+    return Math.round((Date.UTC(a.a, a.m - 1, a.d) - Date.UTC(b.a, b.m - 1, b.d)) / 86400000);
+  }
+  function hojeLocalIso() {
+    var d = new Date();
+    return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  }
+  function chaveMes(iso) { return String(iso || "").slice(0, 7); }
+  function nomeMes(chave) {
+    var p = chave.split("-");
+    var nome = MESES[+p[1] - 1] || "";
+    return nome.charAt(0).toUpperCase() + nome.slice(1) + " de " + p[0];
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c];
+    });
+  }
+  function normalizar(s) {
+    return String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  }
+  function plural(n, um, varios) { return n + " " + (n === 1 ? um : varios); }
+  function soma(lista) { return lista.reduce(function (t, b) { return t + Math.round((Number(b.valor) || 0) * 100); }, 0) / 100; }
+  function tamanhoLegivel(bytes) {
+    return bytes < 1024 * 1024 ? Math.max(1, Math.round(bytes / 1024)) + " KB" : (bytes / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+  }
+
+  /* =====================================================
+     SITUAÇÃO DE CADA BOLETO
+  ===================================================== */
+  function situacao(b) {
+    if (b.pago) {
+      return { classe: "pago", texto: b.pagoEm ? "Pago em " + dataBR(b.pagoEm) : "Pago" };
+    }
+    var d = diffDias(b.vencimento, estado.hoje);
+    if (d === null) return { classe: "futuro", texto: "Sem data de vencimento" };
+    if (d < 0) return { classe: "vencido", texto: d === -1 ? "Venceu ontem" : "Vencido há " + (-d) + " dias" };
+    if (d === 0) return { classe: "urgente", texto: "Vence hoje" };
+    if (d === 1) return { classe: "urgente", texto: "Vence amanhã" };
+    if (d <= 7) return { classe: "urgente", texto: "Vence em " + d + " dias" };
+    return { classe: "futuro", texto: "Vence em " + d + " dias" };
+  }
+
+  var ICONES_SELO = {
+    vencido: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 8v5M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg>',
+    urgente: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>',
+    futuro:  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+    pago:    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+
+  function seloHtml(s) {
+    return '<span class="selo selo--' + s.classe + '">' + ICONES_SELO[s.classe] + esc(s.texto) + "</span>";
+  }
+
+  function cardHtml(b) {
+    var s = situacao(b);
+    var p = partesIso(b.vencimento);
+    var dia = p ? pad(p.d) : "–";
+    var mes = p ? MESES_CURTOS[p.m - 1] + (p.a !== partesIso(estado.hoje).a ? " " + String(p.a).slice(2) : "") : "";
+    return '<li><button type="button" class="cardBoleto st-' + s.classe + '" data-id="' + esc(b.id) + '"' +
+      ' aria-label="' + esc(b.fornecedor + ", " + brl(b.valor) + ", vencimento " + dataBR(b.vencimento) + ", " + s.texto + ". Abrir detalhes") + '">' +
+      '<span class="dataCard" aria-hidden="true"><span class="dia">' + dia + '</span><br><span class="mes">' + esc(mes) + "</span></span>" +
+      '<span class="infoCard"><span class="fornecedor" style="display:block">' + esc(b.fornecedor || "(sem fornecedor)") + "</span>" + seloHtml(s) + "</span>" +
+      '<span class="valorCard">' + brl(b.valor) + "</span>" +
+      '<svg class="setaCard" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' +
+      "</button></li>";
+  }
+
+  function porVencimento(a, b) {
+    if (!a.vencimento) return 1;
+    if (!b.vencimento) return -1;
+    return a.vencimento < b.vencimento ? -1 : a.vencimento > b.vencimento ? 1 : a.fornecedor.localeCompare(b.fornecedor, "pt-BR");
+  }
+
+  /* =====================================================
+     ABA "A PAGAR"
+  ===================================================== */
+  function grupos() {
+    var mesAtual = chaveMes(estado.hoje);
+    var g = { vencidos: [], esteMes: [], futuros: {}, semData: [] };
+    estado.boletos.filter(function (b) { return !b.pago && !b.cancelado; }).sort(porVencimento).forEach(function (b) {
+      var d = diffDias(b.vencimento, estado.hoje);
+      if (d === null) g.semData.push(b);
+      else if (d < 0) g.vencidos.push(b);
+      else if (chaveMes(b.vencimento) === mesAtual) g.esteMes.push(b);
+      else (g.futuros[chaveMes(b.vencimento)] = g.futuros[chaveMes(b.vencimento)] || []).push(b);
+    });
+    return g;
+  }
+
+  function secaoHtml(titulo, lista, classeExtra) {
+    if (!lista.length) return "";
+    return '<div class="secao ' + (classeExtra || "") + '">' +
+      '<div class="cabecalhoSecao"><h2>' + esc(titulo) + "</h2>" +
+      '<span class="subtotal">' + plural(lista.length, "boleto", "boletos") + " · " + brl(soma(lista)) + "</span></div>" +
+      '<ul class="lista">' + lista.map(cardHtml).join("") + "</ul></div>";
+  }
+
+  function renderAPagar() {
+    var g = grupos();
+    var chavesFuturas = Object.keys(g.futuros).sort();
+    var futurosTodos = [];
+    chavesFuturas.forEach(function (k) { futurosTodos = futurosTodos.concat(g.futuros[k]); });
+    var totalPendentes = g.vencidos.length + g.esteMes.length + futurosTodos.length + g.semData.length;
+
+    var html = '<div class="resumo">' +
+      blocoResumo("vencido", "Vencidos", g.vencidos) +
+      blocoResumo("mes", "A vencer em " + MESES[+estado.hoje.slice(5, 7) - 1], g.esteMes) +
+      blocoResumo("proximos", "Próximos meses", futurosTodos) +
+      "</div>";
+
+    if (!totalPendentes) {
+      html += '<div class="vazio"><strong>Nenhum boleto a pagar 🎉</strong>Quando chegar um boleto novo, clique em “Cadastrar novo boleto”.</div>';
+    } else {
+      html += secaoHtml("⚠ Vencidos — pagar com urgência", g.vencidos, "secao--vencido");
+      html += secaoHtml("Vencem em " + nomeMes(chaveMes(estado.hoje)).toLowerCase(), g.esteMes);
+      chavesFuturas.forEach(function (k) { html += secaoHtml("Vencem em " + nomeMes(k).toLowerCase(), g.futuros[k]); });
+      html += secaoHtml("Sem data de vencimento (corrigir na planilha)", g.semData);
+    }
+    $("painel-apagar").innerHTML = html;
+    $("contadorApagar").textContent = totalPendentes;
+
+    // Barra inferior: o que falta pagar no mês = vencidos + vencimentos deste mês
+    var totalVencidos = soma(g.vencidos);
+    var totalMes = soma(g.esteMes);
+    $("rotuloTotalMes").textContent = "Falta pagar em " + MESES[+estado.hoje.slice(5, 7) - 1];
+    $("totalMes").textContent = brl(totalVencidos + totalMes);
+    var nota = [];
+    if (g.vencidos.length) nota.push('Inclui <strong>' + brl(totalVencidos) + "</strong> em " + plural(g.vencidos.length, "boleto vencido", "boletos vencidos"));
+    nota.push(plural(g.esteMes.length + g.vencidos.length, "boleto", "boletos") + " no total");
+    $("notaTotalMes").innerHTML = nota.join("<br>");
+    $("notaTotalMes").classList.toggle("temVencido", g.vencidos.length > 0);
+  }
+
+  function blocoResumo(tipo, rotulo, lista) {
+    return '<div class="blocoResumo blocoResumo--' + tipo + '"><div><div class="rotulo">' + esc(rotulo) + '</div>' +
+      '<div class="qtd">' + plural(lista.length, "boleto", "boletos") + '</div></div>' +
+      '<div class="valor">' + brl(soma(lista)) + "</div></div>";
+  }
+
+  /* =====================================================
+     ABA "PAGOS" + BUSCA
+  ===================================================== */
+  function textoBusca(b) {
+    if (b._busca) return b._busca;
+    var partes = [b.fornecedor, numeroBR(b.valor), numeroBR(b.valor).replace(/\./g, ""), (Number(b.valor) || 0).toFixed(2), String(Math.floor(b.valor))];
+    [b.vencimento, b.pagoEm].forEach(function (iso, i) {
+      var p = partesIso(iso);
+      if (!p) return;
+      var dd = pad(p.d), mm = pad(p.m);
+      partes.push(
+        (i ? "pago em " : "vencimento ") + dd + "/" + mm + "/" + p.a,
+        dd + "." + mm + "." + p.a, dd + "-" + mm + "-" + p.a, iso,
+        mm + "/" + p.a, p.m + "/" + p.a, dd + "/" + mm,
+        MESES[p.m - 1] + " " + p.a, MESES[p.m - 1] + " de " + p.a, MESES[p.m - 1] + "/" + p.a,
+        MESES_CURTOS[p.m - 1] + " " + p.a, MESES_CURTOS[p.m - 1] + "/" + p.a
+      );
+    });
+    b._busca = normalizar(partes.join(" | "));
+    return b._busca;
+  }
+
+  function renderPagos() {
+    var termo = normalizar($("buscaPagos").value).replace(/r\$/g, " ");
+    var tokens = termo.split(" ").filter(function (t) { return t && t !== "de"; });
+    var pagos = estado.boletos.filter(function (b) { return b.pago && !b.cancelado; })
+      .sort(function (a, b) { return -porVencimento(a, b); });
+    var achados = pagos.filter(function (b) {
+      var h = textoBusca(b);
+      return tokens.every(function (t) { return h.indexOf(t) >= 0; });
+    });
+
+    $("contadorPagos").textContent = pagos.length;
+    $("limparBusca").hidden = !termo;
+
+    if (!pagos.length) {
+      $("resultadoBusca").textContent = "";
+      $("listaPagos").innerHTML = '<li class="vazio"><strong>Nenhum boleto pago ainda</strong>Os boletos marcados como pagos aparecem aqui.</li>';
+      return;
+    }
+    $("resultadoBusca").textContent = tokens.length
+      ? plural(achados.length, "boleto encontrado", "boletos encontrados") + (achados.length ? " · total " + brl(soma(achados)) : "")
+      : plural(pagos.length, "boleto pago", "boletos pagos") + " · total " + brl(soma(pagos));
+    $("listaPagos").innerHTML = achados.length
+      ? achados.map(cardHtml).join("")
+      : '<li class="vazio"><strong>Nada encontrado</strong>Confira a digitação ou tente só uma parte do nome, valor ou data.</li>';
+  }
+
+  function renderTudo() {
+    estado.boletos.forEach(function (b) { delete b._busca; });
+    renderAPagar();
+    renderPagos();
+  }
+
+  /* =====================================================
+     CARGA DE DADOS
+  ===================================================== */
+  var avisoSalvo = "";
+  function aplicarDados(dados) {
+    if (dados.baseID) chavePedido = 'lunaris-pedido-v1:' + dados.baseID;
+    if (dados.preparacao && !dados.preparacao.pronta) {
+      estado.carregado = false; $("btnNovo").disabled = true;
+      var p = dados.preparacao;
+      $("painel-apagar").innerHTML = '<div class="alerta alerta--aviso"><strong>Preparando a base</strong>' +
+        esc(p.erro || (p.conflitos || []).join(" · ") || "Preparação em lotes; os registros existentes são preservados.") +
+        '<p>' + (p.pendentes ? esc(p.pendentes) + ' registros restantes.' : '') + '</p><button id="continuarBase" type="button" class="botaoSecundario">Conferir e continuar</button></div>';
+      $("continuarBase").addEventListener("click", function() { carregar(); });
+      if (p.estado === "EM_ANDAMENTO" && !p.erro) setTimeout(carregar, 300);
+      return;
+    }
+    estado.boletos = dados.boletos || [];
+    estado.fornecedores = dados.fornecedores || [];
+    estado.hoje = dados.hoje || hojeLocalIso(); estado.carregado = true;
+    $("btnNovo").disabled = !!pedidoIncerto;
+    $("avisoGeral").innerHTML = (avisoSalvo ? '<div class="alerta alerta--aviso" role="status">' + esc(avisoSalvo) + '</div>' : '') +
+      (dados.avisoLocale ? '<div class="alerta alerta--aviso">' + esc(dados.avisoLocale) + '</div>' : '');
+    renderTudo(); renderPendencias(dados.operacoesPendentes || []);
+    conferirPedidoGuardado();
+  }
+  function carregar(aposSalvar) {
+    rpc("obterDados").then(function(dados) {
+      if (aposSalvar) avisoSalvo = "";
+      aplicarDados(dados);
+    }).catch(function(erro) {
+      if (aposSalvar) {
+        avisoSalvo = "A operação foi concluída. A lista ainda não foi atualizada. Clique em Atualizar.";
+        $("avisoGeral").innerHTML = '<div class="alerta alerta--aviso" role="alert">' + esc(avisoSalvo) + '</div>';
+      } else {
+        $("painel-apagar").innerHTML = '<div class="alerta alerta--erro" role="alert"><strong>Não foi possível carregar</strong>' + esc(mensagemErro(erro)) +
+          '<p><button type="button" class="botaoSecundario" id="btnTentarNovamente">Conferir novamente</button></p></div>';
+        $("btnTentarNovamente").addEventListener("click", function() { carregar(); });
+      }
+    });
+  }
+
+  function mensagemErro(erro) {
+    var msg = (erro && erro.message) || String(erro || "Erro desconhecido.");
+    return msg.replace(/^Error:\s*/i, "");
+  }
+
+  /* =====================================================
+     ABAS
+  ===================================================== */
+  var abas = [$("aba-apagar"), $("aba-pagos")];
+  function selecionarAba(aba, focar) {
+    abas.forEach(function (a) {
+      var ativa = a === aba;
+      a.setAttribute("aria-selected", ativa ? "true" : "false");
+      a.tabIndex = ativa ? 0 : -1;
+      $(a.getAttribute("aria-controls")).hidden = !ativa;
+    });
+    if (focar) aba.focus();
+  }
+  abas.forEach(function (a, i) {
+    a.addEventListener("click", function () { selecionarAba(a); });
+    a.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+        e.preventDefault();
+        selecionarAba(abas[(i + (e.key === "ArrowRight" ? 1 : abas.length - 1)) % abas.length], true);
+      }
+    });
+  });
+
+  /* =====================================================
+     MODAIS (focus trap, retorno de foco, scroll lock)
+  ===================================================== */
+  var modalAberto = null;
+
+  function focaveis(el) {
+    return Array.prototype.filter.call(
+      el.querySelectorAll('button, [href], input:not([type="file"]), select, textarea, [tabindex]:not([tabindex="-1"])'),
+      function (n) { return !n.disabled && !n.hidden && n.offsetParent !== null; }
+    );
+  }
+
+  function abrirModal(overlay, opcoes) {
+    modalAberto = { overlay: overlay, travado: !!(opcoes && opcoes.travado), voltarFoco: document.activeElement, aoFechar: opcoes && opcoes.aoFechar };
+    overlay.hidden = false;
+    document.body.classList.add("semRolagem");
+    var alvo = (opcoes && opcoes.focar) || focaveis(overlay)[0];
+    if (alvo) alvo.focus();
+  }
+
+  function fecharModal() {
+    if (!modalAberto) return;
+    var m = modalAberto;
+    modalAberto = null;
+    m.overlay.hidden = true;
+    document.body.classList.remove("semRolagem");
+    if (m.aoFechar) m.aoFechar();
+    if (m.voltarFoco && document.body.contains(m.voltarFoco)) m.voltarFoco.focus();
+  }
+
+  document.addEventListener("keydown", function (e) {
+    if (!modalAberto) return;
+    if (e.key === "Escape") {
+      if (!modalAberto.travado) { e.preventDefault(); fecharModal(); }
+      else e.preventDefault(); // cadastro: ESC não fecha
+      return;
+    }
+    if (e.key === "Tab") {
+      var lista = focaveis(modalAberto.overlay);
+      if (!lista.length) return;
+      var primeiro = lista[0], ultimo = lista[lista.length - 1];
+      if (e.shiftKey && document.activeElement === primeiro) { e.preventDefault(); ultimo.focus(); }
+      else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primeiro.focus(); }
+      else if (!modalAberto.overlay.contains(document.activeElement)) { e.preventDefault(); primeiro.focus(); }
+    }
+  });
+
+  [$("modalCadastro"), $("modalDetalhe")].forEach(function (ov) {
+    ov.addEventListener("mousedown", function (e) {
+      // Clique fora do painel: só fecha modais NÃO travados (cadastro é travado)
+      if (e.target === ov && modalAberto && modalAberto.overlay === ov && !modalAberto.travado) fecharModal();
+    });
+  });
+
+  /* =====================================================
+     AVISO RÁPIDO
+  ===================================================== */
+  var timerToast = null;
+  function toast(texto) {
+    var t = $("toast");
+    t.textContent = texto;
+    t.hidden = false;
+    clearTimeout(timerToast);
+    timerToast = setTimeout(function () { t.hidden = true; }, 4000);
+  }
+
+  /* =====================================================
+     DETALHE DO BOLETO + PAGAMENTO
+  ===================================================== */
+  var boletoAtual = null;
+  var salvandoPagamento = false;
+
+  function encontrarBoleto(id) {
+    for (var i = 0; i < estado.boletos.length; i++) if (estado.boletos[i].id === id) return estado.boletos[i];
+    return null;
+  }
+
+  document.addEventListener("click", function (e) {
+    var card = e.target.closest && e.target.closest(".cardBoleto");
+    if (!card) return;
+    var b = encontrarBoleto(card.getAttribute("data-id"));
+    if (b) abrirDetalhe(b);
+  });
+
+  function linkArquivoHtml(b, comoBotao) {
+    if (!/^https:\/\/[^\s<>]+$/i.test(b.arquivo || "")) return comoBotao ? "" : "—";
+    var icone = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
+    return '<a href="' + esc(b.arquivo) + '" target="_blank" rel="noopener noreferrer"' +
+      (comoBotao ? ' class="botaoSecundario"' : "") + ">" + icone + " Abrir boleto<span class=\"srOnly\"> (abre em nova aba)</span></a>";
+  }
+
+  function abrirDetalhe(b) {
+    boletoAtual = b;
+    salvandoPagamento = false;
+    montarDetalhe("ver");
+    abrirModal($("modalDetalhe"), { aoFechar: function () { boletoAtual = null; } });
+  }
+
+  function montarDetalhe(modo, erro) {
+    var b = boletoAtual;
+    if (!b) return;
+    var s = situacao(b);
+    $("tituloDetalhe").textContent = b.pago ? "Boleto pago" : "Boleto a pagar";
+
+    var corpo = (erro ? '<div class="alerta alerta--erro" role="alert"><strong>Não foi possível salvar</strong>' + esc(erro) + "</div>" : "") +
+      seloHtml(s) +
+      '<div style="font-weight:bold;font-size:18px;margin-top:10px">' + esc(b.fornecedor) + "</div>" +
+      '<div class="detalheValor">' + brl(b.valor) + "</div>" +
+      '<dl class="listaDetalhe">' +
+      "<dt>Vencimento</dt><dd>" + dataBR(b.vencimento) + (b.vencimento ? " (" + diaSemana(b.vencimento) + ")" : "") + "</dd>" +
+      "<dt>Situação</dt><dd>" + (b.pago ? "Pago" : "Não pago") + "</dd>" +
+      (b.pago ? "<dt>Pago em</dt><dd>" + (b.pagoEm ? dataBR(b.pagoEm) : "Data histórica não informada") + "</dd><dt>Valor pago</dt><dd>" + (b.valorPago === null ? "Não informado" : brl(b.valorPago)) + "</dd>" : "") +
+      (b.comprovante && /^https:\/\/[^\s<>]+$/i.test(b.comprovante) ? '<dt>Comprovante</dt><dd><a target="_blank" rel="noopener noreferrer" href="' + esc(b.comprovante) + '">Abrir comprovante</a></dd>' : "") +
+      "<dt>Arquivo</dt><dd>" + linkArquivoHtml(b, false) + "</dd>" +
+      "</dl>";
+
+    var rodape = "";
+    if (modo === "ver") {
+      rodape = linkArquivoHtml(b, true) + (b.pago
+        ? '<button type="button" class="botaoSecundario" data-acao="pedirDesfazer">Desfazer pagamento</button>'
+        : '<button type="button" class="botaoPrimario botaoSucesso" data-acao="pedirPagar">' + ICONES_SELO.pago.replace(/13/g, "18") + " Marcar como pago</button>");
+    } else if (modo === "confirmarPagar") {
+      corpo += '<div class="caixaConfirmacao caixaConfirmacao--sucesso" role="alert"><strong>Confirmar o pagamento?</strong><br>' +
+        "Confirme somente depois de efetuar o pagamento. O registro considera o boleto integralmente quitado.</div>" +
+        '<div class="campo"><label for="dataPagamento">Data efetiva</label><input id="dataPagamento" type="date" value="' + estado.hoje + '" max="' + estado.hoje + '"></div>' +
+        '<div class="campo"><label for="valorPagamento">Valor efetivamente pago (R$)</label><input id="valorPagamento" type="text" inputmode="decimal" value="' + numeroBR(b.valor) + '"></div>' +
+        '<div class="campo"><label for="comprovantePagamento">Link do comprovante (opcional)</label><input id="comprovantePagamento" type="url" placeholder="https://…"></div>';
+
+      rodape = '<button type="button" class="botaoSecundario" data-acao="voltar">Voltar</button>' +
+        '<button type="button" class="botaoPrimario botaoSucesso" data-acao="confirmarPagar">Sim, confirmar pagamento</button>';
+    } else if (modo === "confirmarDesfazer") {
+      corpo += '<div class="caixaConfirmacao caixaConfirmacao--aviso" role="alert"><strong>Desfazer o pagamento?</strong><br>' +
+        "O boleto volta para a lista <strong>A pagar</strong> e a data de pagamento é apagada. Use isso só se ele foi marcado por engano.</div>";
+      rodape = '<button type="button" class="botaoSecundario" data-acao="voltar">Voltar</button>' +
+        '<button type="button" class="botaoPerigo" data-acao="confirmarDesfazer">Sim, desfazer pagamento</button>';
+    } else if (modo === "salvando") {
+      rodape = '<button type="button" class="botaoPrimario" disabled><span class="spinner" aria-hidden="true"></span>Salvando…</button>';
+    }
+
+    $("corpoDetalhe").innerHTML = corpo;
+    $("rodapeDetalhe").innerHTML = rodape;
+    $("fecharDetalhe").disabled = modo === "salvando";
+    if (modalAberto) {
+      var alvo = $("rodapeDetalhe").querySelector('[data-acao="confirmarPagar"],[data-acao="confirmarDesfazer"],[data-acao="pedirPagar"],[data-acao="pedirDesfazer"]');
+      if (alvo) alvo.focus();
+    }
+  }
+
+  $("rodapeDetalhe").addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-acao]");
+    if (!btn || salvandoPagamento) return;
+    var acao = btn.getAttribute("data-acao");
+    if (acao === "pedirPagar") montarDetalhe("confirmarPagar");
+    else if (acao === "pedirDesfazer") montarDetalhe("confirmarDesfazer");
+    else if (acao === "voltar") montarDetalhe("ver");
+    else if (acao === "confirmarPagar") salvarPagamento(true);
+    else if (acao === "confirmarDesfazer") salvarPagamento(false);
+  });
+
+  $("fecharDetalhe").addEventListener("click", function () { if (!salvandoPagamento) fecharModal(); });
+
+  function salvarPagamento(pago) {
+    if (pedidoIncerto) { toast('Conclua a conferência do pedido pendente antes de registrar outra ação.'); return; }
+    var b = boletoAtual;
+    if (!b) return;
+    var dados = { operacaoID: novoID(), boletoID: b.id, versao: b.versao, revisao: b.revisao };
+    if (pago) {
+      dados.dataPagamento = $("dataPagamento").value;
+      dados.valorPagoCentavos = textoParaCentavos($("valorPagamento").value);
+      dados.comprovanteURL = $("comprovantePagamento").value.trim();
+      if (!dados.dataPagamento || !dados.valorPagoCentavos) { toast("Confira a data e o valor efetivo."); return; }
+    }
+    salvandoPagamento = true;
+    if (modalAberto) modalAberto.travado = true;
+    montarDetalhe("salvando");
+    enviarPedido(pago ? "marcarComoPago" : "desfazerPagamento", dados, function () {
+      salvandoPagamento = false;
+      if (modalAberto) modalAberto.travado = false;
+      fecharModal();
+    }, function (msg) {
+      salvandoPagamento = false;
+      if (modalAberto) modalAberto.travado = false;
+      montarDetalhe("ver", msg);
+    });
+  }
+
+  /* =====================================================
+     CADASTRO DE BOLETO
+  ===================================================== */
+  var cad = { centavos: 0, arquivo: null, salvando: false, duplicadoConfirmado: false };
+
+  function preencherFornecedores(selecionar) {
+    var sel = $("selFornecedor");
+    var html = '<option value="">Selecione o fornecedor…</option>';
+    estado.fornecedores.filter(function(f) { return f.ativo; }).forEach(function (f) {
+      var repetido = estado.fornecedores.filter(function(x) { return normalizar(x.nome) === normalizar(f.nome); }).length > 1;
+      html += '<option value="' + esc(f.id) + '">' + esc(f.nome + (repetido ? " · " + f.id.slice(0,8) : "")) + "</option>";
+    });
+    html += '<option value="' + NOVO_FORNECEDOR + '">＋ Cadastrar novo fornecedor</option>';
+    sel.innerHTML = html;
+    sel.value = selecionar || "";
+  }
+
+  function limparCadastro() {
+    $("formCadastro").reset();
+    cad.centavos = 0;
+    cad.arquivo = null;
+    cad.duplicadoConfirmado = false;
+    $("novoFornecedorWrap").hidden = true;
+    $("avisoVencimento").hidden = true;
+    $("erroCadastro").innerHTML = "";
+    $("btnSalvar").textContent = "Salvar boleto";
+    mostrarArquivo();
+    ["campoFornecedor", "campoValor", "campoVencimento", "campoArquivo"].forEach(function (id) { $(id).classList.remove("comErro"); });
+  }
+
+  function cadastroPreenchido() {
+    return !!($("selFornecedor").value || cad.centavos || $("inpVencimento").value || cad.arquivo);
+  }
+
+  $("btnNovo").addEventListener("click", function () {
+    if (!estado.carregado || pedidoIncerto) return;
+    limparCadastro();
+    preencherFornecedores();
+    abrirModal($("modalCadastro"), { travado: true, focar: $("selFornecedor") });
+  });
+
+  // Fechar pelo X — único jeito de fechar este modal
+  $("fecharCadastro").addEventListener("click", function () {
+    if (cad.salvando) return;
+    if (pedidoIncerto) { fecharModal(); return; } // mantém o rascunho e o pedido; não descarta efeitos
+    if (cadastroPreenchido()) {
+      $("erroCadastro").innerHTML =
+        '<div class="alerta alerta--aviso erroGeral" role="alert"><strong>Descartar este boleto?</strong>O que você preencheu será perdido.' +
+        '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button type="button" class="botaoSecundario" id="btnContinuar">Continuar preenchendo</button>' +
+        '<button type="button" class="botaoPerigo" id="btnDescartar">Descartar e fechar</button></div></div>';
+      $("btnContinuar").addEventListener("click", function () { $("erroCadastro").innerHTML = ""; $("selFornecedor").focus(); });
+      $("btnDescartar").addEventListener("click", function () { modalAberto.travado = true; fecharModal(); limparCadastro(); });
+      $("btnContinuar").focus();
+      return;
+    }
+    fecharModal();
+  });
+
+  // Fornecedor
+  $("selFornecedor").addEventListener("change", function () {
+    var novo = this.value === NOVO_FORNECEDOR;
+    $("novoFornecedorWrap").hidden = !novo;
+    $("campoFornecedor").classList.remove("comErro");
+    cad.duplicadoConfirmado = false;
+    if (novo) $("novoFornecedor").focus();
+  });
+  $("novoFornecedor").addEventListener("input", function () {
+    $("campoFornecedor").classList.remove("comErro");
+    var existente = fornecedorExistente(this.value);
+    $("ajudaNovoFornecedor").textContent = existente
+      ? "“" + existente + "” já está na lista — ele será usado."
+      : "Ele será adicionado à lista de fornecedores ao salvar.";
+  });
+
+  function fornecedorExistente(nome) {
+    var lista = estado.fornecedores.filter(function(f) { return normalizar(f.nome) === normalizar(nome); });
+    return lista.length === 1 ? lista[0].nome : "";
+  }
+  function fornecedorEscolhido() {
+    var v = $("selFornecedor").value;
+    if (v === NOVO_FORNECEDOR) return $("novoFornecedor").value.replace(/\s+/g, " ").trim();
+    var f = estado.fornecedores.find(function(x) { return x.id === v; });
+    return f ? f.nome : "";
+  }
+
+  // Valor: máscara de moeda que preenche da direita (como app de banco)
+  function mostrarValor() {
+    $("inpValor").value = cad.centavos ? numeroBR(cad.centavos / 100) : "";
+  }
+  $("inpValor").addEventListener("input", function () {
+    var digitos = this.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 11);
+    cad.centavos = digitos ? parseInt(digitos, 10) : 0;
+    mostrarValor();
+    $("campoValor").classList.remove("comErro");
+    cad.duplicadoConfirmado = false;
+  });
+  // Colar "3.500,99", "3500,99" ou "3500.99" funciona direto
+  $("inpValor").addEventListener("paste", function (e) {
+    var texto = (e.clipboardData || window.clipboardData).getData("text") || "";
+    var centavos = textoParaCentavos(texto);
+    if (centavos !== null) {
+      e.preventDefault();
+      cad.centavos = centavos;
+      mostrarValor();
+      $("campoValor").classList.remove("comErro");
+    }
+  });
+  function textoParaCentavos(t) {
+    var s = String(t).replace(/[R$\s]/g, "");
+    if (!s || !/^[\d.,]+$/.test(s)) return null;
+    if (s.indexOf(",") >= 0) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/\.\d{3}(\.|$)/.test(s)) s = s.replace(/\./g, "");
+    var n = Number(s);
+    return isFinite(n) && n > 0 ? Math.round(n * 100) : null;
+  }
+
+  // Vencimento
+  $("inpVencimento").addEventListener("change", function () {
+    $("campoVencimento").classList.remove("comErro");
+    cad.duplicadoConfirmado = false;
+    var d = diffDias(this.value, estado.hoje);
+    var aviso = $("avisoVencimento");
+    if (d !== null && d < 0) { aviso.textContent = "Atenção: essa data já passou. Confira se está correta."; aviso.hidden = false; }
+    else if (d !== null && d > 366) { aviso.textContent = "Atenção: vencimento daqui a mais de um ano. Confira o ano."; aviso.hidden = false; }
+    else aviso.hidden = true;
+  });
+
+  // Arquivo: clicar ou arrastar
+  $("zonaArquivo").addEventListener("click", function () { $("inpArquivo").click(); });
+  $("trocarArquivo").addEventListener("click", function () { $("inpArquivo").click(); });
+  $("inpArquivo").addEventListener("change", function () {
+    if (this.files && this.files[0]) escolherArquivo(this.files[0]);
+    this.value = "";
+  });
+
+  var zona = $("zonaArquivo");
+  ["dragenter", "dragover"].forEach(function (ev) {
+    zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.add("arrastando"); });
+  });
+  ["dragleave", "drop"].forEach(function (ev) {
+    zona.addEventListener(ev, function (e) { e.preventDefault(); zona.classList.remove("arrastando"); });
+  });
+  zona.addEventListener("drop", function (e) {
+    var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) escolherArquivo(f);
+  });
+  // Arquivo solto fora da área não deve abrir no navegador e perder o preenchimento
+  ["dragover", "drop"].forEach(function (ev) {
+    window.addEventListener(ev, function (e) { if (!zona.contains(e.target)) e.preventDefault(); });
+  });
+
+  function tipoDoArquivo(f) {
+    if (TIPOS_ACEITOS[f.type]) return f.type;
+    var ext = (f.name.split(".").pop() || "").toLowerCase();
+    if (f.type === "image/jpg" || f.type === "image/pjpeg") return "image/jpeg";
+    return EXTENSOES[ext] || "";
+  }
+
+  function escolherArquivo(f) {
+    var tipo = tipoDoArquivo(f);
+    var campo = $("campoArquivo");
+    if (!tipo) {
+      $("erroArquivo").textContent = "Esse tipo de arquivo não é aceito. Envie um PDF ou uma imagem (JPG, PNG…).";
+      campo.classList.add("comErro");
+      return;
+    }
+    if (f.size > TAMANHO_MAX) {
+      $("erroArquivo").textContent = "O arquivo tem " + tamanhoLegivel(f.size) + ". O limite é 10 MB.";
+      campo.classList.add("comErro");
+      return;
+    }
+    if (!f.size) {
+      $("erroArquivo").textContent = "O arquivo está vazio. Escolha outro.";
+      campo.classList.add("comErro");
+      return;
+    }
+    cad.arquivo = { file: f, tipo: tipo };
+    campo.classList.remove("comErro");
+    mostrarArquivo();
+    $("trocarArquivo").focus();
+  }
+
+  function mostrarArquivo() {
+    var tem = !!cad.arquivo;
+    $("zonaArquivo").hidden = tem;
+    $("arquivoEscolhido").hidden = !tem;
+    if (tem) {
+      $("nomeArquivoEscolhido").textContent = cad.arquivo.file.name;
+      $("tamArquivoEscolhido").textContent = tamanhoLegivel(cad.arquivo.file.size);
+    }
+  }
+
+  function lerBase64(file) {
+    return new Promise(function (ok, falha) {
+      var r = new FileReader();
+      r.onload = function () { ok(String(r.result).split(",")[1] || ""); };
+      r.onerror = function () { falha(new Error("Não foi possível ler o arquivo. Tente escolher de novo.")); };
+      r.readAsDataURL(file);
+    });
+  }
+
+  function validarCadastro() {
+    var erros = [];
+    var fornecedor = fornecedorEscolhido();
+    if (!fornecedor) {
+      $("erroFornecedor").textContent = $("selFornecedor").value === NOVO_FORNECEDOR ? "Digite o nome do novo fornecedor." : "Selecione o fornecedor.";
+      erros.push("campoFornecedor");
+    }
+    if (!cad.centavos) erros.push("campoValor");
+    if (!$("inpVencimento").value || !partesIso($("inpVencimento").value)) erros.push("campoVencimento");
+    if (!cad.arquivo) { $("erroArquivo").textContent = "Anexe o arquivo do boleto."; erros.push("campoArquivo"); }
+
+    ["campoFornecedor", "campoValor", "campoVencimento", "campoArquivo"].forEach(function (id) {
+      $(id).classList.toggle("comErro", erros.indexOf(id) >= 0);
+    });
+    if (erros.length) {
+      var primeiro = $(erros[0]);
+      var alvo = erros[0] === "campoFornecedor" && $("selFornecedor").value === NOVO_FORNECEDOR
+        ? $("novoFornecedor") : primeiro.querySelector("select, input:not([type=file]), .zonaArquivo:not([hidden])");
+      if (alvo) alvo.focus();
+      primeiro.scrollIntoView({ block: "center" });
+    }
+    return !erros.length;
+  }
+
+  function boletoDuplicado(fornecedor, centavos, venc) {
+    var n = normalizar(fornecedor);
+    return estado.boletos.some(function (b) {
+      return normalizar(b.fornecedor) === n && Math.round(b.valor * 100) === centavos && b.vencimento === venc;
+    });
+  }
+
+  function definirSalvando(sim) {
+    cad.salvando = sim;
+    $("formCadastro").querySelectorAll("input,select,button").forEach(function(el) { el.disabled = sim; });
+    $("btnSalvar").disabled = sim;
+    $("fecharCadastro").disabled = sim;
+    $("btnSalvar").innerHTML = sim ? '<span class="spinner" aria-hidden="true"></span>Salvando… aguarde' : (cad.duplicadoConfirmado ? "Salvar mesmo assim" : "Salvar boleto");
+  }
+
+  $("formCadastro").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (cad.salvando || pedidoIncerto) return;
+    $("erroCadastro").innerHTML = "";
+    if (!validarCadastro()) return;
+
+    var fornecedor = fornecedorEscolhido();
+    var venc = $("inpVencimento").value;
+
+    if (!cad.duplicadoConfirmado && boletoDuplicado(fornecedor, cad.centavos, venc)) {
+      cad.duplicadoConfirmado = true;
+      $("erroCadastro").innerHTML = '<div class="alerta alerta--aviso erroGeral" role="alert"><strong>Esse boleto parece já estar cadastrado</strong>' +
+        "Já existe um boleto de " + esc(fornecedor) + " de " + brl(cad.centavos / 100) + " com vencimento em " + dataBR(venc) +
+        ". Se for outro boleto mesmo, clique em “Salvar mesmo assim”.</div>";
+      $("btnSalvar").textContent = "Salvar mesmo assim";
+      $("modalCadastro").scrollTop = 0;
+      return;
+    }
+
+    definirSalvando(true);
+    var arq = cad.arquivo;
+    lerBase64(arq.file).then(function (base64) {
+      enviarPedido("cadastrarBoleto", {
+        operacaoID: novoID(), fornecedor: fornecedor,
+        fornecedorID: $("selFornecedor").value === NOVO_FORNECEDOR ? "" : $("selFornecedor").value,
+        valorCentavos: cad.centavos, vencimento: venc,
+        arquivo: { nome: arq.file.name, mimeType: arq.tipo, base64: base64 }
+      }, function () {
+        definirSalvando(false); fecharModal(); limparCadastro(); selecionarAba($("aba-apagar"));
+      }, function (msg) {
+        definirSalvando(false); mostrarErroCadastro(msg);
+      });
+    }).catch(function (erro) {
+      definirSalvando(false);
+      mostrarErroCadastro(mensagemErro(erro));
+    });
+  });
+
+  function mostrarErroCadastro(msg) {
+    $("erroCadastro").innerHTML = '<div class="alerta alerta--erro erroGeral" role="alert"><strong>Não foi possível salvar</strong>' + esc(msg) + "</div>";
+    if (pedidoIncerto) {
+      $("erroCadastro").innerHTML += '<button type="button" class="botaoSecundario" id="btnConferirPedido">Conferir pedido</button>';
+      $("btnConferirPedido").addEventListener("click", function() {
+        fecharModal(); var botao = $("pendencias").querySelector('button'); if (botao) botao.focus();
+      });
+    }
+    $("modalCadastro").scrollTop = 0;
+  }
+
+  /* =====================================================
+     BUSCA
+  ===================================================== */
+  var timerBusca = null;
+  $("buscaPagos").addEventListener("input", function () {
+    clearTimeout(timerBusca);
+    timerBusca = setTimeout(renderPagos, 120);
+  });
+  $("limparBusca").addEventListener("click", function () {
+    $("buscaPagos").value = "";
+    renderPagos();
+    $("buscaPagos").focus();
+  });
+
+  function rpc(nome, dados) {
+    return new Promise(function(ok, falha) { google.script.run.withSuccessHandler(ok).withFailureHandler(falha)[nome](dados); });
+  }
+  function novoID() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var bytes = new Uint8Array(16); crypto.getRandomValues(bytes);
+    return Array.from(bytes, function(b) { return b.toString(16).padStart(2,"0"); }).join("");
+  }
+  var pedidoIncerto = null, chavePedido = "lunaris-pedido-v1", confirmandoGuardado = false, callbacksPedido = {};
+  function guardarPedido(id) {
+    pedidoIncerto = id; $("btnNovo").disabled = true;
+    try { localStorage.setItem(chavePedido, id); } catch(e) {}
+  }
+  function liberarPedido(id) {
+    if (pedidoIncerto === id) pedidoIncerto = null;
+    try { if (localStorage.getItem(chavePedido) === id) localStorage.removeItem(chavePedido); } catch(e) {}
+    $("btnNovo").disabled = !estado.carregado || !!pedidoIncerto;
+  }
+  function enviarPedido(nome, dados, concluido, falhou) {
+    callbacksPedido[dados.operacaoID] = concluido;
+    guardarPedido(dados.operacaoID);
+    function receber(r) {
+      if (r.estado === "CONCLUIDA") {
+        liberarPedido(dados.operacaoID); delete callbacksPedido[dados.operacaoID]; concluido();
+        avisoSalvo = r.resultado.mensagem + ". Atualizando a lista…";
+        $("avisoGeral").innerHTML = '<div class="alerta alerta--aviso" role="status">' + esc(avisoSalvo) + '</div>';
+        carregar(true); toast(r.resultado.mensagem + ".");
+      } else {
+        guardarPedido(dados.operacaoID); falhou("Pedido " + r.operacaoID + ": " + (r.erro || r.estado));
+        renderPendencias([r]);
+      }
+    }
+    rpc(nome, dados).then(receber).catch(function(erro) {
+      rpc("consultarOperacao", dados.operacaoID).then(function(r) {
+        if (r.estado === "INEXISTENTE") {
+          liberarPedido(dados.operacaoID); falhou(mensagemErro(erro) + " O diário foi consultado e esse pedido ainda não está registrado. Confira os campos e tente novamente.");
+        } else receber(r);
+      }).catch(function() {
+        falhou("Não foi possível confirmar o resultado. Consulte o pedido " + dados.operacaoID + " antes de repetir.");
+        renderPendencias([{estado:"DESCONHECIDA",operacaoID:dados.operacaoID}]);
+      });
+    });
+  }
+  function conferirPedidoGuardado() {
+    if (confirmandoGuardado) return;
+    var id; try { id = localStorage.getItem(chavePedido); } catch(e) {}
+    if (!id) return;
+    guardarPedido(id); confirmandoGuardado = true;
+    rpc("consultarOperacao", id).then(function(r) {
+      confirmandoGuardado = false;
+      if (r.estado === "CONCLUIDA" || r.estado === "INEXISTENTE") {
+        liberarPedido(id);
+        toast(r.estado === "CONCLUIDA" ? "O pedido anterior foi concluído." : "O pedido anterior não consta no diário.");
+      } else { guardarPedido(id); renderPendencias([r]); }
+    }).catch(function() { confirmandoGuardado = false; renderPendencias([{estado:"DESCONHECIDA",operacaoID:id}]); });
+  }
+  function renderPendencias(lista) {
+    $("pendencias").innerHTML = lista.map(function(r) {
+      return '<div class="alerta alerta--aviso"><strong>Pedido em conferência</strong><p>' + esc(r.operacaoID) + '</p>' + esc(r.erro || r.estado) +
+        '<p><button type="button" class="botaoSecundario" data-consultar="' + esc(r.operacaoID) + '">Consultar</button> ' +
+        '<button type="button" class="botaoSecundario" data-retomar="' + esc(r.operacaoID) + '">Retomar</button> ' +
+        '<button type="button" class="botaoSecundario" data-arquivo="' + esc(r.operacaoID) + '">Reenviar arquivo original</button></p></div>';
+    }).join("");
+  }
+  $("pendencias").addEventListener("click", function(e) {
+    var b = e.target.closest("button"); if (!b) return;
+    var id = b.dataset.consultar || b.dataset.retomar || b.dataset.arquivo;
+    if (b.dataset.arquivo) { $("arquivoRecuperacao").dataset.operacao = id; $("arquivoRecuperacao").click(); return; }
+    b.disabled = true;
+    rpc(b.dataset.retomar ? "retomarOperacao" : "consultarOperacao", id).then(function(r) {
+      if (r.estado === "CONCLUIDA" || r.estado === "INEXISTENTE") {
+        liberarPedido(id);
+        if (r.estado === "CONCLUIDA" && callbacksPedido[id]) { callbacksPedido[id](); delete callbacksPedido[id]; }
+        renderPendencias([]); carregar(); toast(r.estado === "CONCLUIDA" ? "Pedido concluído." : "Pedido não registrado.");
+      }
+      else renderPendencias([r]);
+    }).catch(function(erro) { b.disabled = false; toast(mensagemErro(erro)); });
+  });
+  $("arquivoRecuperacao").addEventListener("change", function() {
+    var f = this.files[0], id = this.dataset.operacao;
+    if (!f) return;
+    if (f.size > TAMANHO_MAX) { toast("O arquivo passa de 10 MB."); this.value = ""; return; }
+    lerBase64(f).then(function(base64) {
+      return rpc("reenviarArquivoOperacao", {operacaoID:id, arquivo:{nome:f.name,mimeType:f.type || EXTENSOES[f.name.split(".").pop().toLowerCase()],base64:base64}});
+    }).then(function(r) {
+      if (r.estado === "CONCLUIDA") {
+        liberarPedido(id); if (callbacksPedido[id]) { callbacksPedido[id](); delete callbacksPedido[id]; }
+        renderPendencias([]); carregar(); toast("Pedido concluído.");
+      }
+      else renderPendencias([r]);
+    }).catch(function(e) { toast(mensagemErro(e)); });
+    this.value = "";
+  });
+  $("btnAtualizar").addEventListener("click", function() { carregar(true); });
+  $("btnMenu").addEventListener("click", function() {
+    var recolhido = document.body.classList.toggle("menuRecolhido");
+    this.setAttribute("aria-expanded", recolhido ? "false" : "true");
+  });
+  $("btnBase").addEventListener("click", function() {
+    $("conteudoBase").textContent = "Conferindo…";
+    abrirModal($("modalBase"));
+    rpc("diagnosticarBase").then(function(r) {
+      $("conteudoBase").textContent = (r.pronta ? "Base preparada" : "Base precisa de preparação") + " · App " + r.appVersao + " · Esquema " + (r.esquemaVersao || "pendente") + "\n\n" +
+        (r.avisos || []).join("\n") + "\n" + (r.conflitos || []).join("\n") + "\n\n" + r.abas.map(function(n,i) { return (i+1) + ". " + n; }).join("\n");
+    }).catch(function(e) { $("conteudoBase").textContent = mensagemErro(e); });
+  });
+  $("btnPreparar").addEventListener("click", function() {
+    this.disabled = true;
+    rpc("prepararBase").then(function(r) {
+      $("btnPreparar").disabled = false;
+      $("conteudoBase").textContent = r.pronta ? "Preparação concluída. As abas e os IDs foram conferidos." : (r.erro || (r.conflitos || []).join("\n") || "Lote concluído. Continue a preparação.");
+      carregar();
+    }).catch(function(e) { $("btnPreparar").disabled = false; $("conteudoBase").textContent = mensagemErro(e); });
+  });
+  $("fecharBase").addEventListener("click", fecharModal);
+  $("btnAjuda").addEventListener("click", function() { abrirModal($("modalAjuda")); });
+  $("fecharAjuda").addEventListener("click", fecharModal);
+
+  /* =====================================================
+     INÍCIO
+  ===================================================== */
+  if (window.matchMedia && window.matchMedia('(max-width:900px)').matches) {
+    document.body.classList.add('menuRecolhido'); $('btnMenu').setAttribute('aria-expanded', 'false');
+  }
+  $("btnNovo").disabled = true;
+  carregar();
+})();
+</script>

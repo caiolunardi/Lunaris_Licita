@@ -12,7 +12,7 @@ Este repositório foi criado para manter a continuidade entre conversas. Seu con
 
 Registrar todo o plano em `caiolunardi/Lunaris_APPSCRIPT` **antes de criar lógica ou código**. O futuro script deverá preparar automaticamente, na primeira execução, todas as abas e campos necessários na planilha já existente.
 
-Isso autoriza a documentação; não constitui, nesta rodada, pedido para implementar ou executar o novo app.
+Esse foi o escopo da rodada documental. Depois, Caio autorizou a implementação da etapa 1: “então pode mandar bala na etapa 1”.
 
 ## O que foi efetivamente observado
 
@@ -51,26 +51,30 @@ Um único app web Apps Script, dividido internamente por módulo, usando a mesma
 
 A proposta mantém cadastros simples, documentos no Drive, identificadores estáveis e registros vinculados. Suporta vários empenhos, compras, envios e recebimentos quando necessários, com um percurso padrão curto para o caso de um único registro por etapa.
 
-## Estado dos artefatos
+## Estado dos artefatos — app 0.1.0 / esquema 1
 
 | Artefato | Situação |
 | --- | --- |
-| App de boletos recebido | Referência existente, sem nova homologação nesta rodada |
-| Fluxo das sete etapas | Documentado como proposta funcional |
-| Estrutura de 18 abas | Proposta, não aplicada |
-| Inicialização automática | Requisito confirmado; algoritmo apenas descrito |
-| Backend e interface integrados | Não implementados |
-| Testes do novo app | Não executados; critérios definidos |
-| Implantação | Não realizada |
+| ZIP recebido | Recuperado nesta entrega; SHA-256 conferido; tema copiado sem alterações |
+| Fluxo das sete etapas | Documentado; telas comerciais e recebimentos ainda futuros |
+| Estrutura de 18 abas/294 campos | Implementada no esquema; não aplicada à base real |
+| Inicialização automática | Implementada em lotes, com conflitos e preservação conferidos |
+| Backend/interface de boletos | Adaptados a IDs e pedidos recuperáveis |
+| Menu lateral | Web App, recolhível; demais telas aparecem como em breve |
+| Testes | 33 testes locais aprovados; sintaxe/arquivos/dicionário conferidos |
+| Navegador e Google reais | Homologação pendente; navegador de testes não pôde ser instalado |
+| Implantação | Não realizada; ID do projeto real e URL vigente ainda desconhecidos |
+
+Código em [appsscript](../appsscript), [instalação](INSTALACAO_ETAPA_1.md) e [relatório](RELATORIO_ETAPA_1.md). Serviços simulados usam dados sintéticos. Não houve nova leitura da base comercial nem escrita na planilha/pasta reais.
 
 ## Pedido posterior — ordem e sidebar
 
 Em 07/10/2026, depois da explicação das 18 abas, Caio pediu sua organização na ordem do processo licitatório e perguntou se poderia haver sidebar devido ao espaço da faixa horizontal. A ordem foi registrada como R09. O inventário e o dicionário agora acompanham o processo, com cadastros e suporte ao final como proposta de organização.
 
-Foram documentadas duas possibilidades de sidebar: menu do Web App e navegação auxiliar no editor Google Sheets. A superfície desejada permanece P14, sem presumir que a pergunta autorizou implementação. Nenhuma aba da planilha foi reordenada nesta rodada.
+Foram documentadas duas possibilidades de sidebar: menu do Web App e navegação auxiliar no editor Google Sheets. Na etapa 1, a implementação adotou o menu do Web App para o shell, seguindo a direção recomendada. Navegação no editor Sheets continua como extensão possível. Nenhuma aba da planilha real foi reordenada.
 
 ## Ponto de retomada
 
-O próximo passo é **discutir a implementação**, usando as pendências registradas. Depois dessa discussão, implementar por entregas delimitadas, começando pela base e pela compatibilidade com os boletos existentes.
+O próximo passo é homologar a etapa 1 em uma cópia no Google, depois avançar para licitações e empenhos. As pendências de relações e de entrada por pedido direto/marketplace devem ser decididas antes de validar os vínculos comerciais. A instalação real exige escolher o projeto e retirar as escritas pela versão antiga.
 
 As decisões mais recentes deste repositório prevalecem sobre sugestões antigas. Referências do Licita orientam o negócio, mas suas escolhas de infraestrutura não são automaticamente decisões do Apps Script.
