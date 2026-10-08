@@ -1,5 +1,13 @@
 # Histórico
 
+## 2026-10-07 — Ordem do processo e navegação lateral
+
+- Registrado o pedido de ordenar as abas conforme o processo licitatório.
+- Reorganizados inventário e dicionário: sete etapas, cadastros e suporte técnico.
+- Acrescentada a ordenação à preparação automática prevista, sem alterar colunas ou dados legados.
+- Documentadas sidebar do Web App e sidebar auxiliar do editor Sheets, com fontes oficiais e pendência de localização.
+- Atualizados contexto e decisões para continuidade. Somente documentação; sem código, sidebar implementada ou reordenação da planilha.
+
 ## 2026-10-07 — Revisão documental complementar
 
 - Conferidos os 13 documentos já publicados no commit `13c8f38`, preservando o planejamento inicial.

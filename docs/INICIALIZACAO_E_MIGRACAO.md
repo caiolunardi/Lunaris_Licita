@@ -36,6 +36,12 @@ A preparação só pode ser iniciada por uma entrada autorizada conforme o mecan
 
 Chamadas posteriores verificam a versão e completam apenas preparação pendente. Não duplicam abas, IDs ou cadastros.
 
+## Ordem física das abas
+
+Depois de conferir a estrutura, a preparação organizará as 18 abas do aplicativo na ordem documentada em [MODELO_DE_DADOS.md](MODELO_DE_DADOS.md), acompanhando as sete etapas. Cadastros e suporte técnico ficam ao final do grupo proposto. Abas desconhecidas não serão excluídas e preservarão sua ordem relativa.
+
+Essa organização não altera o nome da aba nem as colunas/linhas dos registros. Leituras e vínculos usam nomes/esquema e IDs, nunca primeira/segunda aba. A reordenação também deve poder ser retomada sem duplicar ou recriar tabelas.
+
 ## Não perder conteúdo existente
 
 - Nenhum dado legado será apagado, reordenado ou substituído durante a preparação.

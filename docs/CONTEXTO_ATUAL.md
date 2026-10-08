@@ -63,6 +63,12 @@ A proposta mantém cadastros simples, documentos no Drive, identificadores está
 | Testes do novo app | Não executados; critérios definidos |
 | Implantação | Não realizada |
 
+## Pedido posterior — ordem e sidebar
+
+Em 07/10/2026, depois da explicação das 18 abas, Caio pediu sua organização na ordem do processo licitatório e perguntou se poderia haver sidebar devido ao espaço da faixa horizontal. A ordem foi registrada como R09. O inventário e o dicionário agora acompanham o processo, com cadastros e suporte ao final como proposta de organização.
+
+Foram documentadas duas possibilidades de sidebar: menu do Web App e navegação auxiliar no editor Google Sheets. A superfície desejada permanece P14, sem presumir que a pergunta autorizou implementação. Nenhuma aba da planilha foi reordenada nesta rodada.
+
 ## Ponto de retomada
 
 O próximo passo é **discutir a implementação**, usando as pendências registradas. Depois dessa discussão, implementar por entregas delimitadas, começando pela base e pela compatibilidade com os boletos existentes.

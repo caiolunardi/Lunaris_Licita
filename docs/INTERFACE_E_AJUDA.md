@@ -24,6 +24,23 @@ O contrato GRADIP mantém a preferência individual no navegador: Sistema por pa
 
 Dentro da ficha de uma licitação, apresentar as sete áreas na mesma ordem pedida pelo usuário, com contadores, progresso e atalhos para o registro correspondente. Exibir “sem vínculo” para registros legados, não escondê-los.
 
+## Navegação lateral e ordem das abas
+
+Caio pediu que as 18 abas acompanhem a ordem do processo e perguntou sobre sidebar para evitar uma faixa horizontal apertada. A ordem está registrada em [MODELO_DE_DADOS.md](MODELO_DE_DADOS.md). Há duas superfícies distintas:
+
+| Superfície | Proposta | Limite |
+| --- | --- | --- |
+| Web App | Sidebar à esquerda, recolhível, com Visão geral e sete etapas na ordem solicitada; Cadastros, Configurações e Ajuda como apoio | O menu apresenta tarefas e telas; tabelas de itens ficam dentro da etapa correspondente |
+| Editor Google Sheets | Sidebar auxiliar com lista agrupada das abas e seleção por clique | Depende de script vinculado à planilha e da interface do editor; não substitui a barra nativa inferior |
+
+No Web App, a recomendação é apresentar Licitação, Empenho, Compra, Envio, Nota fiscal, Boletos e Recebimentos. A navegação da ficha e a navegação geral devem preservar o contexto selecionado. Em tela estreita, usar menu recolhido para deixar espaço aos formulários.
+
+A lista auxiliar no Sheets pode agrupar documentos e suas tabelas de itens na mesma etapa. Configuracoes, Historico e Operacoes ficam num grupo de suporte técnico. Nenhuma aba será ocultada automaticamente apenas para simular a substituição da barra nativa.
+
+A ordem do processo é requisito confirmado. A localização/escopo da sidebar permanece pendência P14, pois a pergunta não especificou se o painel deve existir no Web App, no editor da planilha ou em ambos. Nenhuma sidebar foi implementada nesta rodada.
+
+Referências técnicas: [sidebars no editor](https://developers.google.com/apps-script/guides/dialogs), [Ui.showSidebar](https://developers.google.com/apps-script/reference/base/ui#showSidebar(HtmlOutput)) e [seleção da aba ativa](https://developers.google.com/apps-script/reference/spreadsheet/spreadsheet#setActiveSheet(Sheet)).
+
 ## Percurso cotidiano
 
 - Cadastrar a licitação e seus itens.

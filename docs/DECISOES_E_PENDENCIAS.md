@@ -12,6 +12,7 @@
 | R06 | Documentar em Lunaris_APPSCRIPT antes de criar lógica/código | Mensagem atual |
 | R07 | Discutir as implementações depois da documentação | Mensagem atual |
 | R08 | Usar os sistemas GradIP como referência da adaptação e da interface | Pedido original, antes desta rodada documental |
+| R09 | Organizar as abas na ordem do processo licitatório | Mensagem de 07/10/2026, após explicação das 18 abas |
 
 A preservação dos dados existentes decorre da ampliação solicitada e do reaproveitamento do módulo; não há pedido para limpar ou substituir a base.
 
@@ -59,6 +60,7 @@ Ainda não aprovadas como implementação:
 | P11 | Alertas | Indicadores na tela primeiro; antecedência proposta 5 dias. Canal externo e destinatários a decidir | Antes de ativar acionador/envio |
 | P12 | Caixa e margem | Indicadores separados e saldo bancário manual identificado; caixa conciliado exige escopo adicional | Antes de chamar qualquer indicador de saldo disponível |
 | P13 | Pedido direto ou marketplace | Confirmar se a entrada genérica de operação será parte da primeira versão ou extensão posterior. Definir documento de origem e empenho opcional, sem criar licitação fictícia | Antes de fechar o modelo aprovado, caso incluído no MVP |
+| P14 | Local da sidebar | Menu lateral do Web App como direção recomendada; navegação auxiliar na própria planilha é viável com script vinculado. Confirmar qual superfície será desejada antes de implementar | Antes de implementar a navegação |
 
 Essas pendências orientam a conversa; não é necessário responder a todas para começar a discutir. Resolver primeiro as que afetam a base e o percurso mínimo.
 

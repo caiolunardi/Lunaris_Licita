@@ -6,28 +6,34 @@
 
 **18 abas ao todo: Boletos e Fornecedores existentes + 16 novas.**
 
-| Aba | Situação observada | Chave | Finalidade |
-| --- | --- | --- | --- |
-| Boletos | Existente; ampliar à direita | BoletoID | Obrigações de pagamento ao fornecedor, preservando o módulo existente. |
-| Fornecedores | Existente; ampliar à direita | FornecedorID | Cadastro ampliado, mantendo os nomes da coluna A. |
-| Configuracoes | Nova, a criar | Chave | Versão do esquema, progresso de preparação e preferências operacionais. |
-| Orgaos | Nova, a criar | OrgaoID | Órgãos compradores e seus contatos. |
-| Licitacoes | Nova, a criar | LicitacaoID | Processo comercial e resultado de participação. |
-| ItensLicitacao | Nova, a criar | ItemLicitacaoID | Itens selecionados, proposta e resultado por item. |
-| Empenhos | Nova, a criar | EmpenhoID | Documento recebido e condições de fornecimento. |
-| ItensEmpenho | Nova, a criar | ItemEmpenhoID | Quantidades e produto comprometidos por empenho. |
-| Compras | Nova, a criar | CompraID | Pedido realizado externamente com fornecedor. |
-| ItensCompra | Nova, a criar | ItemCompraID | Produto efetivamente comprado e alocação da demanda. |
-| Envios | Nova, a criar | EnvioID | Despacho e acompanhamento de entrega. |
-| ItensEnvio | Nova, a criar | ItemEnvioID | Quantidades despachadas, aceitas e recusadas. |
-| NotasFiscais | Nova, a criar | NotaFiscalID | NF de venda ao órgão, emitida fora do app. |
-| ItensNotaFiscal | Nova, a criar | ItemNotaFiscalID | Quantidades e preços faturados por item. |
-| ContasReceber | Nova, a criar | ContaReceberID | Uma linha por parcela/direito a receber de uma NF. |
-| Recebimentos | Nova, a criar | RecebimentoID | Créditos e correções por estorno, sem apagar o original. |
-| Historico | Nova, a criar | EventoID | Eventos internos para rastrear mudanças e acompanhamento. |
-| Operacoes | Nova, a criar | OperacaoID | Pedidos de escrita e preparação recuperáveis, com deduplicação. |
+| Ordem | Aba | Situação observada | Chave | Finalidade |
+| --- | --- | --- | --- | --- |
+| 1 | Licitacoes | Nova, a criar | LicitacaoID | Processo comercial e resultado de participação. |
+| 2 | ItensLicitacao | Nova, a criar | ItemLicitacaoID | Itens selecionados, proposta e resultado por item. |
+| 3 | Empenhos | Nova, a criar | EmpenhoID | Documento recebido e condições de fornecimento. |
+| 4 | ItensEmpenho | Nova, a criar | ItemEmpenhoID | Quantidades e produto comprometidos por empenho. |
+| 5 | Compras | Nova, a criar | CompraID | Pedido realizado externamente com fornecedor. |
+| 6 | ItensCompra | Nova, a criar | ItemCompraID | Produto efetivamente comprado e alocação da demanda. |
+| 7 | Envios | Nova, a criar | EnvioID | Despacho e acompanhamento de entrega. |
+| 8 | ItensEnvio | Nova, a criar | ItemEnvioID | Quantidades despachadas, aceitas e recusadas. |
+| 9 | NotasFiscais | Nova, a criar | NotaFiscalID | NF de venda ao órgão, emitida fora do app. |
+| 10 | ItensNotaFiscal | Nova, a criar | ItemNotaFiscalID | Quantidades e preços faturados por item. |
+| 11 | Boletos | Existente; ampliar à direita | BoletoID | Obrigações de pagamento ao fornecedor, preservando o módulo existente. |
+| 12 | ContasReceber | Nova, a criar | ContaReceberID | Uma linha por parcela/direito a receber de uma NF. |
+| 13 | Recebimentos | Nova, a criar | RecebimentoID | Créditos e correções por estorno, sem apagar o original. |
+| 14 | Orgaos | Nova, a criar | OrgaoID | Órgãos compradores e seus contatos. |
+| 15 | Fornecedores | Existente; ampliar à direita | FornecedorID | Cadastro ampliado, mantendo os nomes da coluna A. |
+| 16 | Configuracoes | Nova, a criar | Chave | Versão do esquema, progresso de preparação e preferências operacionais. |
+| 17 | Historico | Nova, a criar | EventoID | Eventos internos para rastrear mudanças e acompanhamento. |
+| 18 | Operacoes | Nova, a criar | OperacaoID | Pedidos de escrita e preparação recuperáveis, com deduplicação. |
 
 A linha 1 contém os cabeçalhos e cada linha seguinte representa um registro. As tabelas de itens permitem quantidades parciais sem colunas repetidas Item1/Item2. Historico e Operacoes têm finalidades diferentes: trilha do negócio e recuperação de pedidos.
+
+## Ordem do processo
+
+A ordem das abas foi solicitada por Caio em 07/10/2026. O inventário numerado acima apresenta a organização proposta: etapas comerciais nas posições 1–13, cadastros em 14–15 e suporte técnico em 16–18. A posição dos cadastros/suporte ao final é a solução proposta para manter o percurso principal contínuo.
+
+A ordem de apresentação não obriga a registrar os fatos cronologicamente: boletos e NF continuam podendo surgir antes da entrega. Reordenar abas não altera seus nomes, IDs, colunas ou vínculos. A posição da aba nunca será usada como identidade do registro.
 
 ## Convenções
 
@@ -51,85 +57,6 @@ Os quatro metadados presentes nos registros de negócio são CriadoEm, Atualizad
 ## Dicionário de campos
 
 A ordem abaixo é a proposta de ordem física. **Boletos A:F e Fornecedores A são fixas e permanecem intactas.** Nas demais abas, o app pode mapear cabeçalhos por nome. Conflitos com colunas existentes exigem revisão; não sobrescrever.
-
-### Boletos
-
-Obrigações de pagamento ao fornecedor, preservando o módulo existente.
-
-| Campo | Tipo | Preenchimento | Regra / significado |
-| --- | --- | --- | --- |
-| Fornecedor | texto | Legado obrigatório | Coluna A; nome visível preservado. |
-| Valor | moeda | Sim | Coluna B; valor integral do boleto, numérico em BRL. |
-| Vencimento | data | Sim | Coluna C; dia civil. |
-| Pago | SIM/NÃO | Sim | Coluna D; pagamento integral informado manualmente. |
-| Arquivo | URL | Sim no cadastro atual | Coluna E; link atual do boleto no Drive. |
-| Pago em | data | Condicional | Coluna F; data real informada pelo operador, com hoje como sugestão editável. Não inventar data ausente de boleto antigo. |
-| BoletoID | ID | Sistema | Coluna G proposta; identificador definitivo. |
-| CompraID | ID | Não | Compra vinculada; vazio em boleto avulso/legado. |
-| FornecedorID | ID | Novos registros | Fornecedor único; ambiguidades antigas ficam para revisão. |
-| Observacoes | texto | Não | Informação complementar. |
-| ValorPago | moeda | Condicional | Valor efetivo informado no pagamento integral, que pode diferir do nominal por juros/desconto. Legado desconhecido permanece vazio; não liquidar parcialmente por este campo. |
-| ComprovantePagamentoURL | URL | Não | Comprovante da baixa manual; distinto do arquivo do boleto. Obrigatoriedade pendente P04. |
-| Cancelado | SIM/NÃO | Sistema | Padrão NÃO para registro válido; motivo obrigatório ao cancelar. |
-| MotivoCancelamento | texto | Condicional | Não eliminar o histórico de pagamento. |
-| MigradoEm | instante | Legado | Data da identificação inicial; não substitui data de criação. |
-| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
-| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
-| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
-| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
-
-### Fornecedores
-
-Cadastro ampliado, mantendo os nomes da coluna A.
-
-| Campo | Tipo | Preenchimento | Regra / significado |
-| --- | --- | --- | --- |
-| FORNECEDORES | texto | Sim | Coluna A existente; manter título e nomes. |
-| FornecedorID | ID | Sistema | Coluna B proposta. |
-| CNPJ | texto | Não | Preservar zeros; normalizar somente em campo de busca/comparação. |
-| Contato | texto | Não | Pessoa de contato. |
-| Email | texto | Não | Referência, sem envio automático. |
-| Telefone | texto | Não | Preservar código e zeros. |
-| Observacoes | texto | Não | Informações comerciais. |
-| Ativo | SIM/NÃO | Sistema | Controla seleção futura sem excluir vínculos anteriores. |
-| MigradoEm | instante | Legado | Momento da preparação do registro. |
-| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
-| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
-| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
-| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
-
-### Configuracoes
-
-Versão do esquema, progresso de preparação e preferências operacionais.
-
-| Campo | Tipo | Preenchimento | Regra / significado |
-| --- | --- | --- | --- |
-| Chave | texto | Sim | Chave única de configuração. |
-| Valor | texto | Condicional | Valor serializado conforme Tipo; não armazenar segredos. |
-| Tipo | enum | Sim | Texto, inteiro, booleano, data, instante ou JSON. |
-| Descricao | texto | Não | Finalidade e origem. |
-| AtualizadoEm | instante | Sistema | Última mudança da configuração. |
-
-### Orgaos
-
-Órgãos compradores e seus contatos.
-
-| Campo | Tipo | Preenchimento | Regra / significado |
-| --- | --- | --- | --- |
-| OrgaoID | ID | Sistema | Chave primária. |
-| Nome | texto | Sim | Nome do órgão/unidade. |
-| CNPJ | texto | Não | Identificação quando disponível. |
-| UASG | texto | Não | Unidade compradora quando aplicável. |
-| Contato | texto | Não | Contato principal. |
-| Email | texto | Não | Referência de comunicação. |
-| Telefone | texto | Não | Referência de comunicação. |
-| EnderecoEntregaPadrao | texto | Não | Sugestão copiada e revisada no empenho. |
-| Observacoes | texto | Não | Detalhes operacionais. |
-| Ativo | SIM/NÃO | Sistema | Não apagar órgão já vinculado. |
-| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
-| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
-| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
-| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
 
 ### Licitacoes
 
@@ -391,6 +318,32 @@ Quantidades e preços faturados por item.
 | Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
 | OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
 
+### Boletos
+
+Obrigações de pagamento ao fornecedor, preservando o módulo existente.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| Fornecedor | texto | Legado obrigatório | Coluna A; nome visível preservado. |
+| Valor | moeda | Sim | Coluna B; valor integral do boleto, numérico em BRL. |
+| Vencimento | data | Sim | Coluna C; dia civil. |
+| Pago | SIM/NÃO | Sim | Coluna D; pagamento integral informado manualmente. |
+| Arquivo | URL | Sim no cadastro atual | Coluna E; link atual do boleto no Drive. |
+| Pago em | data | Condicional | Coluna F; data real informada pelo operador, com hoje como sugestão editável. Não inventar data ausente de boleto antigo. |
+| BoletoID | ID | Sistema | Coluna G proposta; identificador definitivo. |
+| CompraID | ID | Não | Compra vinculada; vazio em boleto avulso/legado. |
+| FornecedorID | ID | Novos registros | Fornecedor único; ambiguidades antigas ficam para revisão. |
+| Observacoes | texto | Não | Informação complementar. |
+| ValorPago | moeda | Condicional | Valor efetivo informado no pagamento integral, que pode diferir do nominal por juros/desconto. Legado desconhecido permanece vazio; não liquidar parcialmente por este campo. |
+| ComprovantePagamentoURL | URL | Não | Comprovante da baixa manual; distinto do arquivo do boleto. Obrigatoriedade pendente P04. |
+| Cancelado | SIM/NÃO | Sistema | Padrão NÃO para registro válido; motivo obrigatório ao cancelar. |
+| MotivoCancelamento | texto | Condicional | Não eliminar o histórico de pagamento. |
+| MigradoEm | instante | Legado | Data da identificação inicial; não substitui data de criação. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
 ### ContasReceber
 
 Uma linha por parcela/direito a receber de uma NF.
@@ -436,6 +389,59 @@ Créditos e correções por estorno, sem apagar o original.
 | AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
 | Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
 | OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Orgaos
+
+Órgãos compradores e seus contatos.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| OrgaoID | ID | Sistema | Chave primária. |
+| Nome | texto | Sim | Nome do órgão/unidade. |
+| CNPJ | texto | Não | Identificação quando disponível. |
+| UASG | texto | Não | Unidade compradora quando aplicável. |
+| Contato | texto | Não | Contato principal. |
+| Email | texto | Não | Referência de comunicação. |
+| Telefone | texto | Não | Referência de comunicação. |
+| EnderecoEntregaPadrao | texto | Não | Sugestão copiada e revisada no empenho. |
+| Observacoes | texto | Não | Detalhes operacionais. |
+| Ativo | SIM/NÃO | Sistema | Não apagar órgão já vinculado. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Fornecedores
+
+Cadastro ampliado, mantendo os nomes da coluna A.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| FORNECEDORES | texto | Sim | Coluna A existente; manter título e nomes. |
+| FornecedorID | ID | Sistema | Coluna B proposta. |
+| CNPJ | texto | Não | Preservar zeros; normalizar somente em campo de busca/comparação. |
+| Contato | texto | Não | Pessoa de contato. |
+| Email | texto | Não | Referência, sem envio automático. |
+| Telefone | texto | Não | Preservar código e zeros. |
+| Observacoes | texto | Não | Informações comerciais. |
+| Ativo | SIM/NÃO | Sistema | Controla seleção futura sem excluir vínculos anteriores. |
+| MigradoEm | instante | Legado | Momento da preparação do registro. |
+| CriadoEm | instante | Sistema | Data real de criação; pode ficar vazia em legado de data desconhecida. |
+| AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
+| Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
+| OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+
+### Configuracoes
+
+Versão do esquema, progresso de preparação e preferências operacionais.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| Chave | texto | Sim | Chave única de configuração. |
+| Valor | texto | Condicional | Valor serializado conforme Tipo; não armazenar segredos. |
+| Tipo | enum | Sim | Texto, inteiro, booleano, data, instante ou JSON. |
+| Descricao | texto | Não | Finalidade e origem. |
+| AtualizadoEm | instante | Sistema | Última mudança da configuração. |
 
 ### Historico
 
