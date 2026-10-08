@@ -1,5 +1,7 @@
 # Atualização — etapa 2, app 0.2.1 / esquema 1
 
+**Guia histórico. Para a versão atual 0.3.0 completa, use [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md).**
+
 Código completo em [appsscript](../appsscript). Esta versão acrescenta o fluxo de licitação até NF e integra compras/boletos. Mantém as 18 abas/294 campos e os IDs existentes; não exige recriar a planilha.
 
 ## Arquivos a instalar

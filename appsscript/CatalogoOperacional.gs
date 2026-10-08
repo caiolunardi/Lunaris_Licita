@@ -1,4 +1,5 @@
 /** Catálogo explícito: nomes na base, rótulos na tela e campos admitidos na API. */
+/** Auditoria: Constrói contrato explícito de campo (tipo/rótulo/opções); dados desconhecidos não entram pela API. */
 function campo_(nome, rotulo, tipo, extras) { return Object.assign({ nome: nome, rotulo: rotulo, tipo: tipo || 'texto' }, extras || {}); }
 const CATALOGO_OPERACIONAL = (() => {
   const t = (n,l,e) => campo_(n,l,'texto',e), d = (n,l,e) => campo_(n,l,'data',e), m = (n,l,e) => campo_(n,l,'moeda',e);

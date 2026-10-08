@@ -1,0 +1,216 @@
+<script>
+/**
+ * Interface de recebimentos e visão geral.
+ * Não calcula a liquidação: apresenta o snapshot do servidor e envia a intenção.
+ * Campos/arquivo nunca vão para localStorage; só o ID do pedido usa o contrato comum.
+ */
+(function(){
+ 'use strict';
+ var L=window.Lunaris,$=function(id){return document.getElementById(id);},esc=L.esc;
+ var estado={dados:null,periodo:null,carregando:false,carga:0,conta:null,processo:null,acao:'',original:null,ocupado:false,sujo:false};
+ var rotulos={ABERTA:'A receber',PARCIAL:'Recebido em parte',QUITADA:'Liquidada',CANCELADA:'Cancelada',VENCIDA:'Vencida',PROXIMA:'Vence em breve',FUTURA:'Prazo futuro',SEM_PREVISAO:'Sem previsão',LIQUIDADA:'Liquidada',ABERTA_OCORRENCIA:'Ocorrência aberta',CONFERIR:'Conferir'};
+
+ /** Formata valores que já chegaram em centavos; nulo nunca vira R$ 0,00. */
+ function moeda(v){return typeof v==='number' ? (v/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'}) : 'Em conferência';}
+ /** Data civil do servidor, sem conversão UTC que troque o dia em São Paulo. */
+ function data(v){return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? v.split('-').reverse().join('/') : 'Sem data';}
+ /** Mensagem segura para o DOM; detalhes continuam disponíveis no diário. */
+ function erro(e){return String(e && e.message || e || 'Não foi possível conferir os dados.').replace(/^Error:\s*/,'');}
+ /** Impede novas intenções enquanto há resposta incerta, carga ou inconsistência. */
+ function impedido(reabrir){var d=estado.dados;return estado.ocupado || estado.carregando || !!L.getPedido() || !d || !!d.pendencias.length || (!reabrir && !d.consolidados);}
+ /** Aviso que distingue pendência de gravação e dados inconsistentes na planilha. */
+ function avisoDados(){
+  var d=estado.dados;if(!d)return 'Carregando o financeiro…';
+  if(d.pendencias.length)return 'Há um pedido em conferência. Os totais estão suspensos; consulte e retome o pedido acima antes de gravar.';
+  if(d.problemas.length)return 'Há dados que precisam de revisão. Os totais estão suspensos: '+d.problemas.join(' ');
+  return '';
+ }
+ /**
+  * Sequência de carga descarta respostas antigas, preservando o formulário aberto.
+  * Falha na leitura nunca desfaz nem repete uma gravação concluída.
+  */
+ function carregar(){
+  var sequencia=++estado.carga;estado.carregando=true;$('geralAplicar').disabled=true;
+  $('finAviso').textContent='Conferindo informações…';$('geralAviso').textContent='Conferindo informações…';
+  return L.rpc('obterFinanceiro',estado.periodo || {}).then(function(d){
+   if(sequencia!==estado.carga)return;estado.carregando=false;estado.dados=d;estado.periodo=d.periodo;
+   $('geralInicio').value=d.periodo.inicio;$('geralFim').value=d.periodo.fim;$('geralAplicar').disabled=false;render();
+  }).catch(function(e){
+   if(sequencia!==estado.carga)return;estado.carregando=false;$('geralAplicar').disabled=false;
+   var h='<div class="alerta alerta--erro">'+esc(erro(e))+' Atualize a lista para conferir. Os dados anteriores podem estar desatualizados.</div>';
+   $('finAviso').innerHTML=h;$('geralAviso').innerHTML=h;
+   // A revisão no servidor continua obrigatória; não oferecer ação sobre snapshot antigo.
+   if(estado.dados){estado.dados.consolidados=false;estado.dados.painel=null;estado.dados.contas.forEach(function(c){c.provisoria=true;});renderContas();renderGeral();}
+  });
+ }
+ /** Entrada chamada pela navegação comum; troca de visual não passa por esta carga. */
+ function pagina(){if(!estado.dados)carregar();else render();}
+ /** Filtro inclui cancelados apenas por escolha explícita e permite buscar pelo contexto. */
+ function filtrarContas(){
+  var d=estado.dados;if(!d)return [];
+  var texto=String($('finBusca').value || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),f=$('finFiltro').value;
+  return d.contas.filter(function(c){
+   var nome=String(c.titulo+' '+c.orgao).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+   return nome.includes(texto) && (f==='TODAS' || c.erro || c.ativa && (f==='ABERTAS' ? c.saldoCentavos>0 : f==='QUITADA' ? c.situacao==='QUITADA' : c.prazo===f));
+  });
+ }
+ /** Lista de direitos, sem somar novamente o valor da NF. */
+ function renderContas(){
+  var lista=filtrarContas();$('finContagem').textContent=lista.length+' parcela(s) encontrada(s).';
+  $('finLista').innerHTML=lista.length ? lista.map(function(c){
+   return '<article class="finCard"><h2>'+esc(c.titulo || 'Parcela a revisar')+'</h2><p>'+esc(c.orgao || '')+'</p><p>'+esc(c.erro ? 'Dados a revisar' : c.provisoria ? 'Pedido em conferência' : (rotulos[c.situacao] || c.situacao)+' · '+(rotulos[c.prazo] || c.prazo))+'</p>'+
+    (c.erro ? '<p>'+esc(c.erro)+'</p>' : '<p>Saldo: <strong>'+moeda(c.provisoria ? null : c.saldoCentavos)+'</strong> · vencimento '+data(c.vencimento)+'</p>')+
+    '<button type="button" class="botaoSecundario" data-fin-conta="'+esc(c.id)+'">Abrir parcela</button></article>';
+  }).join('') : '<p>Nenhuma parcela neste filtro. Cadastre e confirme a NF com suas parcelas para começar.</p>';
+ }
+ /** Indicadores atuais e do período são rotulados separadamente; não existe cartão de caixa. */
+ function renderGeral(){
+  var d=estado.dados;if(!d)return;var p=d.consolidados ? d.painel : null;
+  $('geralIndicadores').innerHTML=p ? [
+   ['Saldo a receber — atual',p.aReceberCentavos],['Boletos a pagar — atual',p.aPagarCentavos],
+   ['Dinheiro creditado — período',p.creditosPeriodoCentavos],['Retenção confirmada — período',p.retencoesPeriodoCentavos],
+   ['Boletos pagos, valor conhecido — período',p.pagosPeriodoCentavos],['Custo das compras confirmadas — total',p.comprasCustoCentavos]
+  ].map(function(a){return '<article class="finCard">'+esc(a[0])+'<strong class="finNumero">'+moeda(a[1])+'</strong></article>';}).join('')+
+   (p.pagamentosDesconhecidos ? '<p class="finAjuda">'+p.pagamentosDesconhecidos+' boleto(s) histórico(s) pago(s) sem valor efetivo ou data conhecidos. O nominal não foi tratado como dinheiro desembolsado.</p>' : '') : '<p>Totais em conferência. Confira o aviso acima.</p>';
+  $('geralAntecedencia').textContent='Vencimentos próximos: até '+d.antecedenciaDias+' dias, pelas datas informadas. Esses avisos ficam nesta tela.';
+  $('geralAlertas').innerHTML=d.alertas.length ? d.alertas.map(function(a){
+   var botao=a.contaID ? 'data-fin-conta="'+esc(a.contaID)+'">Abrir parcela' : a.empenhoID ? 'data-fin-empenho="'+esc(a.empenhoID)+'">Abrir empenho' : a.licitacaoID ? 'data-fin-licitacao="'+esc(a.licitacaoID)+'">Abrir licitação' : a.envioID ? 'data-fin-envio="'+esc(a.envioID)+'">Abrir envio' : a.boletoID ? 'data-fin-boletos="1">Ver boletos' : '';
+   return '<article class="finCard"><h3>'+esc(a.titulo)+'</h3><p>'+esc(rotulos[a.situacao] || (a.tipo==='OCORRENCIA' ? 'Ocorrência aberta' : a.situacao))+'</p>'+(botao ? '<button type="button" class="botaoSecundario" '+botao+'</button>' : '')+'</article>';
+  }).join('') : '<p>Sem avisos pelos dados atuais.</p>';
+  $('geralResumos').innerHTML=d.consolidados ? [['Notas fiscais',d.resumosNF],['Empenhos',d.resumosEmpenho]].map(function(grupo){return '<h3>'+grupo[0]+'</h3>'+grupo[1].map(function(r){return '<p>'+esc(r.titulo)+' · crédito '+moeda(r.creditadoCentavos)+' · retenção confirmada '+moeda(r.retidoCentavos)+' · saldo '+moeda(r.saldoCentavos)+'</p>';}).join('');}).join('') : '<p>Consolidação suspensa enquanto os dados estão em conferência.</p>';
+  $('geralProcessos').innerHTML=d.processos.length ? d.processos.map(function(p){
+   var fechada=!!p.encerradaEm,permitido=fechada ? !impedido(true) : p.podeEncerrar && !impedido(false);
+   return '<article class="finCard"><h3>'+esc(p.titulo)+'</h3><p>'+esc(p.orgao || '')+' · '+(fechada ? 'Venda encerrada' : 'Venda em andamento')+'</p>'+
+    (d.consolidados && p.financeiro ? '<p>Crédito '+moeda(p.financeiro.creditadoCentavos)+' · retenção '+moeda(p.financeiro.retidoCentavos)+' · saldo '+moeda(p.financeiro.saldoCentavos)+'</p><p>Fornecedor ainda a pagar: '+moeda(p.fornecedorAbertoCentavos)+'. '+(p.fornecedorConferido ? 'Pagamentos documentados e conferidos.' : 'Confira os boletos e a documentação de pagamento do fornecedor.')+'</p>' : '')+
+    (p.motivos.length ? '<details><summary>O que falta para encerrar</summary><ul>'+p.motivos.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ul></details>' : d.consolidados ? '<p>Entrega aceita, faturamento e recebimento completos.</p>' : '<p>Conferência suspensa: resolva o aviso acima.</p>')+
+    (p.avisos && p.avisos.length ? '<p class="ajudaCampo">'+esc(p.avisos.join(' '))+' O encerramento considera os empenhos confirmados.</p>' : '')+
+    '<button type="button" class="'+(fechada ? 'botaoSecundario' : 'botaoPrimario')+'" data-fin-processo="'+esc(p.id)+'"'+(!permitido ? ' disabled' : '')+'>'+(fechada ? 'Reabrir venda' : 'Conferir e encerrar venda')+'</button></article>';
+  }).join('') : '<p>Os processos aparecerão aqui depois do cadastro da licitação.</p>';
+ }
+ /** Atualiza listas sem recriar o modal nem apagar um preenchimento em curso. */
+ function render(){
+  var aviso=avisoDados(),h=aviso ? '<div class="alerta alerta--aviso">'+esc(aviso)+'</div>' : '';
+  $('finAviso').innerHTML=h;$('geralAviso').innerHTML=h;renderContas();renderGeral();
+ }
+ /** Par rótulo/valor para o resumo, com título acessível. */
+ function dado(rotulo,valor){return '<div><dt>'+esc(rotulo)+'</dt><dd>'+esc(valor)+'</dd></div>';}
+ /** Campo seguro: ajuda, rótulo e obrigatório são explícitos; sem HTML do usuário. */
+ function campo(nome,rotulo,tipo,valor,ajuda,obrigatorio){
+  var id='finCampo-'+nome,attrs=' id="'+id+'" data-fin-campo="'+nome+'"'+(obrigatorio ? ' aria-required="true"' : '')+(ajuda ? ' aria-describedby="'+id+'-ajuda"' : '');
+  var controle=tipo==='textarea' ? '<textarea'+attrs+' maxlength="2500">'+esc(valor || '')+'</textarea>' : '<input'+attrs+' type="'+tipo+'" value="'+esc(valor == null ? '' : valor)+'"'+(tipo==='number' ? ' min="0" step="0.01" inputmode="decimal"' : tipo==='date' && nome==='DataCredito' ? ' max="'+estado.dados.hoje+'"' : ' maxlength="2500"')+'>';
+  return '<div class="campo'+(tipo==='textarea' ? ' longo' : '')+'"><label for="'+id+'">'+esc(rotulo)+(obrigatorio ? ' <span aria-hidden="true">*</span>' : '')+'</label>'+controle+(ajuda ? '<p id="'+id+'-ajuda" class="ajudaCampo">'+esc(ajuda)+'</p>' : '')+'</div>';
+ }
+ /** Resumo e trilha imutável: original e estorno aparecem como movimentos distintos. */
+ function renderFicha(){
+  var c=estado.conta;if(!c)return;var provisoria=c.provisoria;
+  $('finTituloFicha').textContent=c.titulo || 'Parcela a revisar';
+  $('finResumoFicha').innerHTML='<p>'+esc(c.orgao || '')+'</p>'+(c.erro ? '<p class="alerta alerta--erro">'+esc(c.erro)+'</p>' : '<dl class="finDados">'+dado('Valor bruto',moeda(provisoria ? null : c.brutoCentavos))+dado('Dinheiro creditado',moeda(provisoria ? null : c.creditadoCentavos))+dado('Retenção confirmada',moeda(provisoria ? null : c.retidoCentavos))+dado('Saldo a receber',moeda(provisoria ? null : c.saldoCentavos))+dado('Vencimento',data(c.vencimento))+'</dl><p class="ajudaCampo">Retenção prevista: '+moeda(c.retencaoPrevistaCentavos)+' — estimativa que não quita a parcela.</p>')+
+   (c.encerrada ? '<p class="finAjuda">Venda encerrada. Reabra na Visão geral antes de corrigir o crédito ou prazo.</p>' : '')+
+   (provisoria ? '<p class="finAjuda">Pedido em conferência. Conclua a retomada antes de gravar.</p>' : '');
+  var permitido=c.ativa && !c.erro && !c.encerrada && !impedido(false);
+  $('finAcoesFicha').innerHTML='<button type="button" class="botaoPrimario" data-fin-acao="RECEBIMENTO"'+(!permitido || c.saldoCentavos<=0 ? ' disabled' : '')+'>Registrar crédito</button><button type="button" class="botaoSecundario" data-fin-acao="VENCIMENTO"'+(!permitido ? ' disabled' : '')+'>Ajustar vencimento</button><button type="button" class="botaoSecundario" data-fin-acao="COBRANCA"'+(!permitido ? ' disabled' : '')+'>Anotar cobrança</button>';
+  $('finMovimentos').innerHTML='<h3>Lançamentos desta parcela</h3>'+(c.movimentos.length ? c.movimentos.map(function(r){
+   var estorno=r.TipoMovimento==='ESTORNO',corrigido=r.estornado;
+   return '<article class="finLinha"><strong>'+esc(estorno ? 'Estorno do registro' : corrigido ? 'Crédito estornado' : 'Crédito registrado')+'</strong><p>'+data(r.DataCredito)+' · dinheiro '+moeda(Math.round(Number(r.ValorRecebido)*100))+' · retenção '+moeda(Math.round(Number(r.RetencaoConfirmada || 0)*100))+'</p>'+
+    (r.ContaDestino ? '<p>Conta: '+esc(r.ContaDestino)+'</p>' : '')+(r.ReferenciaExterna ? '<p>Identificador: '+esc(r.ReferenciaExterna)+'</p>' : '')+(r.Motivo ? '<p>Motivo: '+esc(r.Motivo)+'</p>' : '')+(r.Observacoes ? '<p>'+esc(r.Observacoes)+'</p>' : '')+
+    (/^https:\/\/[^\s<>]+$/i.test(r.ComprovanteURL || '') ? '<a href="'+esc(r.ComprovanteURL)+'" target="_blank" rel="noopener noreferrer">Abrir comprovante</a>' : '')+
+    (!estorno && !corrigido ? '<div class="finAcoes"><button type="button" class="botaoSecundario" data-fin-anexar="'+esc(r.RecebimentoID)+'"'+(c.erro || impedido(false) || !c.ativa ? ' disabled' : '')+'>Anexar comprovante</button><button type="button" class="botaoPerigo" data-fin-estornar="'+esc(r.RecebimentoID)+'"'+(!permitido ? ' disabled' : '')+'>Estornar registro</button></div>' : '')+'</article>';
+  }).join('') : '<p>Nenhum crédito registrado. Confira o extrato antes de lançar.</p>');
+  $('finHistorico').innerHTML=c.historico && c.historico.length ? '<details><summary>Histórico e cobranças</summary>'+c.historico.map(function(h){return '<p>'+esc(h.resumo)+' · '+esc(h.data)+' · '+esc(h.ator)+'</p>';}).join('')+'</details>' : '';
+ }
+ /** Abre snapshot da parcela; a revisão enviada será novamente conferida no servidor. */
+ function abrirConta(id){
+  var c=estado.dados && estado.dados.contas.find(function(c){return c.id===id;});if(!c){L.toast('Parcela indisponível. Atualize a lista.');return;}
+  estado.conta=c;estado.processo=null;estado.acao='';estado.original=null;estado.ocupado=false;estado.sujo=false;
+  $('finErro').textContent='';$('finAcoesFicha').hidden=false;$('finEdicao').hidden=true;$('finSalvar').hidden=true;$('finVoltar').hidden=true;$('finConferirPedido').hidden=!L.getPedido();renderFicha();L.abrirModal($('modalFinanceiro'),{travado:true});
+ }
+ /** Escolhe uma intenção e mostra somente seus campos, sem trocar os registros de origem. */
+ function mostrarAcao(acao,id){
+  if(impedido(false) || !estado.conta || estado.conta.encerrada || !estado.conta.ativa || estado.conta.erro)return;
+  var c=estado.conta;estado.acao=acao;estado.original=id || null;estado.sujo=false;$('finErro').textContent='';var h='',titulo='',ajuda='',botao='';
+  if(acao==='RECEBIMENTO'){
+   if(c.saldoCentavos<=0)return;
+   titulo='Registrar crédito conferido';ajuda='Informe só o dinheiro que entrou neste crédito. Use zero na retenção se não houver valor confirmado. Crédito e retenção juntos não podem ultrapassar o saldo.';botao='Registrar crédito';
+   h=campo('DataCredito','Data real do crédito','date',estado.dados.hoje,'Confira a data no extrato.',true)+campo('ValorRecebido','Dinheiro creditado (R$)','number','','Informe o valor desta entrada; pode ser apenas parte da parcela.',false)+campo('RetencaoConfirmada','Retenção confirmada (R$)','number','','Só informe um desconto comprovado pelo órgão. Não copie a previsão automaticamente.',false)+
+    campo('ContaDestino','Conta de destino','text','','Ex.: conta da empresa. Não informe senha ou credenciais.',false)+campo('ReferenciaExterna','Identificador do crédito','text','','Opcional: identificador único do extrato, para conferir duplicidade.',false)+campo('ComprovanteURL','Link do comprovante','url','','Opcional, HTTPS. Depois de salvar, também é possível anexar um arquivo.',false)+campo('Observacoes','Observações','textarea','','',false);
+  }
+  if(acao==='ESTORNO'){
+   var r=c.movimentos.find(function(r){return r.RecebimentoID===id && r.TipoMovimento==='RECEBIMENTO' && !r.estornado;});if(!r)return;
+   titulo='Corrigir por estorno';ajuda='Será estornado o registro inteiro: '+moeda(Math.round(Number(r.ValorRecebido)*100))+' de crédito e '+moeda(Math.round(Number(r.RetencaoConfirmada || 0)*100))+' de retenção. O original permanece. Depois registre os valores corretos. Isso não devolve dinheiro no banco.';botao='Confirmar estorno do registro';h=campo('Motivo','Por que este registro está incorreto?','textarea','','Justificativa obrigatória para a trilha de auditoria.',true);
+  }
+  if(acao==='VENCIMENTO'){titulo='Ajustar vencimento';ajuda='Informe a nova data combinada e o motivo. Se a data ainda não está definida, deixe vazia: será mostrada como sem previsão.';botao='Salvar vencimento';h=campo('Vencimento','Nova data de vencimento','date',c.vencimento,'Deixe vazia apenas quando não houver previsão confirmada.',false)+campo('Motivo','Motivo do ajuste','textarea','','',true);}
+  if(acao==='COBRANCA'){titulo='Anotar contato de cobrança';ajuda='Registre com quem falou, a resposta e o próximo passo. A anotação fica no histórico; nenhum e-mail é enviado.';botao='Registrar anotação';h=campo('Texto','O que foi combinado?','textarea','','Ex.: falei com o setor financeiro; aguardando previsão de crédito.',true);}
+  $('finTituloAcao').textContent=titulo;$('finAjudaAcao').textContent=ajuda;$('finCampos').innerHTML=h;$('finEdicao').hidden=false;$('finAcoesFicha').hidden=true;$('finSalvar').hidden=false;$('finVoltar').hidden=false;$('finSalvar').disabled=false;$('finSalvar').textContent=botao;$('finSalvar').className=acao==='ESTORNO' ? 'botaoPerigo' : 'botaoPrimario';
+  var primeiro=$('finCampos').querySelector('input,textarea');if(primeiro)primeiro.focus();
+ }
+ /** Fechamento/reabertura usa revisão do processo e confirmação escrita pelo operador. */
+ function abrirProcesso(id){
+  var p=estado.dados && estado.dados.processos.find(function(p){return p.id===id;});if(!p || impedido(!!p.encerradaEm) || (!p.encerradaEm && !p.podeEncerrar))return;
+  estado.conta=null;estado.processo=p;estado.acao=p.encerradaEm ? 'REABRIR' : 'ENCERRAR';estado.ocupado=false;estado.sujo=false;
+  $('finTituloFicha').textContent=p.encerradaEm ? 'Reabrir venda' : 'Conferir encerramento';$('finResumoFicha').innerHTML='<p><strong>'+esc(p.titulo)+'</strong></p><p>'+esc(p.orgao)+'</p>';
+  $('finTituloAcao').textContent=p.encerradaEm ? 'Motivo da reabertura' : 'Confirmação do encerramento';
+  $('finAjudaAcao').textContent=p.encerradaEm ? 'Reabrir permite corrigir a operação e os créditos. O histórico conserva o fechamento anterior.' : 'A entrega aceita, o faturamento e os recebimentos foram conferidos. Boletos do fornecedor permanecem acompanhados: '+moeda(p.fornecedorAbertoCentavos)+' ainda a pagar.';
+  if(!p.encerradaEm && p.avisos && p.avisos.length)$('finAjudaAcao').textContent+=' '+p.avisos.join(' ')+' O encerramento considera só os empenhos confirmados; novos empenhos exigem reabrir.';
+  $('finCampos').innerHTML=campo('Motivo','Justificativa','textarea','','Registre por que você está encerrando ou reabrindo esta venda.',true);$('finErro').textContent='';$('finMovimentos').innerHTML='';$('finHistorico').innerHTML='';$('finAcoesFicha').hidden=true;$('finEdicao').hidden=false;$('finVoltar').hidden=true;$('finSalvar').hidden=false;$('finSalvar').disabled=false;$('finSalvar').className='botaoPrimario';$('finSalvar').textContent=p.encerradaEm ? 'Reabrir venda' : 'Confirmar encerramento';$('finConferirPedido').hidden=!L.getPedido();L.abrirModal($('modalFinanceiro'),{travado:true});
+ }
+ /** Extrai campos sem normalizar silenciosamente dinheiro ou datas; servidor valida tudo. */
+ function valores(){var r={};$('finCampos').querySelectorAll('[data-fin-campo]').forEach(function(n){r[n.dataset.finCampo]=n.value;});return r;}
+ /** Identidade/revisão da parcela aberta, nunca a linha física da planilha. */
+ function pedidoBase(){var c=estado.conta;return {operacaoID:L.novoID(),contaID:c.id,versao:c.versao,revisao:c.revisao};}
+ /** Bloqueia todos os controles de intenção durante o envio, inclusive fechar/anexar. */
+ function bloquear(sim){estado.ocupado=sim;$('finFormulario').querySelectorAll('input,select,textarea,button').forEach(function(n){n.disabled=sim;});$('finFechar').disabled=sim;}
+ /** Falha preserva o formulário; ID pendente permanece acessível no contrato comum. */
+ function falhou(msg){bloquear(false);$('finErro').innerHTML='<div class="alerta alerta--erro">'+esc(msg)+'<p>O preenchimento continua nesta ficha. Confira a mensagem antes de tentar novamente.</p></div>';$('finSalvar').disabled=!!L.getPedido();$('finConferirPedido').hidden=!L.getPedido();$('modalFinanceiro').scrollTop=0;}
+ /** Só fecha após resposta concluída; recarga posterior é independente da escrita. */
+ function enviar(nome,pedido){bloquear(true);$('finErro').textContent='';L.enviarPedido(nome,pedido,function(){bloquear(false);estado.sujo=false;L.fecharModal();},falhou);}
+ /** Monta uma intenção explícita; valores de estorno vêm exclusivamente do servidor. */
+ function salvar(e){
+  e.preventDefault();if(estado.ocupado || L.getPedido() || impedido(estado.acao==='REABRIR'))return;
+  var r=valores(),p,nome;
+  if(estado.processo){p={operacaoID:L.novoID(),licitacaoID:estado.processo.id,versao:estado.processo.versao,revisao:estado.processo.revisao,encerrar:estado.acao==='ENCERRAR',motivo:r.Motivo};nome='alterarEncerramentoVenda';}
+  else {
+   p=pedidoBase();
+   if(estado.acao==='RECEBIMENTO'){p.registro=r;nome='registrarRecebimento';}
+   if(estado.acao==='ESTORNO'){p.recebimentoID=estado.original;p.motivo=r.Motivo;nome='estornarRecebimento';}
+   if(estado.acao==='VENCIMENTO'){p.vencimento=r.Vencimento;p.motivo=r.Motivo;nome='ajustarVencimentoConta';}
+   if(estado.acao==='COBRANCA'){p.texto=r.Texto;nome='registrarCobranca';}
+  }
+  if(nome)enviar(nome,p);
+ }
+ /** Descarte é uma ação separada, para não perder texto por fechar/voltar sem querer. */
+ function sair(voltar){
+  if(estado.ocupado)return;
+  var concluir=function(){estado.sujo=false;if(voltar){estado.acao='';$('finEdicao').hidden=true;$('finSalvar').hidden=true;$('finVoltar').hidden=true;$('finAcoesFicha').hidden=false;$('finErro').textContent='';renderFicha();}else L.fecharModal();};
+  if(estado.sujo && !L.getPedido()){$('finErro').innerHTML='<div class="alerta alerta--aviso">Há alterações sem salvar. <button type="button" id="finDescartar" class="botaoSecundario">Descartar e '+(voltar ? 'voltar à ficha' : 'fechar')+'</button></div>';$('finDescartar').addEventListener('click',concluir);$('finDescartar').focus();return;}concluir();
+ }
+
+ // Eventos declarados uma vez; trocar abas/sidebar não adiciona listeners ou refaz o modal.
+ $('finBusca').addEventListener('input',renderContas);$('finFiltro').addEventListener('change',renderContas);
+ $('geralPeriodo').addEventListener('submit',function(e){e.preventDefault();estado.periodo={inicio:$('geralInicio').value,fim:$('geralFim').value};carregar();});
+ ['finLista','geralAlertas','geralProcessos'].forEach(function(id){$(id).addEventListener('click',function(e){
+  var n=e.target.closest('button');if(!n || n.disabled)return;
+  if(n.dataset.finConta)abrirConta(n.dataset.finConta);if(n.dataset.finProcesso)abrirProcesso(n.dataset.finProcesso);
+  if(n.dataset.finBoletos)window.Fluxo.pagina('Boletos');
+  if(n.dataset.finEmpenho){window.Fluxo.pagina('Empenhos');window.Fluxo.abrir('Empenhos',n.dataset.finEmpenho);}
+  if(n.dataset.finLicitacao){window.Fluxo.pagina('Licitacoes');window.Fluxo.abrir('Licitacoes',n.dataset.finLicitacao);}
+  if(n.dataset.finEnvio){window.Fluxo.pagina('Envios');window.Fluxo.abrir('Envios',n.dataset.finEnvio);}
+ });});
+ $('finFormulario').addEventListener('submit',salvar);$('finFormulario').addEventListener('input',function(){estado.sujo=true;});
+ $('finFormulario').addEventListener('click',function(e){
+  var n=e.target.closest('button');if(!n || n.disabled || estado.ocupado)return;
+  if(n.dataset.finAcao)mostrarAcao(n.dataset.finAcao);
+  if(n.dataset.finEstornar)mostrarAcao('ESTORNO',n.dataset.finEstornar);
+  if(n.dataset.finAnexar && !impedido(false)){estado.original=n.dataset.finAnexar;$('finArquivo').value='';$('finArquivo').click();}
+ });
+ $('finArquivo').addEventListener('change',function(){
+  var f=this.files[0],id=estado.original;this.value='';if(!f || !estado.conta || impedido(false))return;
+  if(!f.size || f.size>10*1024*1024){falhou('Use um PDF ou imagem de até 10 MB.');return;}
+  var p=pedidoBase();p.recebimentoID=id;bloquear(true);
+  L.lerBase64(f).then(function(base64){p.arquivo={nome:f.name,mimeType:f.type || (/\.pdf$/i.test(f.name) ? 'application/pdf' : ''),base64:base64};enviar('anexarComprovanteRecebimento',p);}).catch(function(e){falhou(erro(e));});
+ });
+ $('finFechar').addEventListener('click',function(){sair(false);});$('finVoltar').addEventListener('click',function(){sair(true);});
+ $('finConferirPedido').addEventListener('click',function(){if(estado.ocupado)return;L.fecharModal();var b=$('pendencias').querySelector('button');if(b)b.focus();});
+ window.Financeiro={carregar:carregar,pagina:pagina,abrirConta:abrirConta};
+ if(L.getEstado().carregado)carregar();
+})();
+</script>

@@ -1,4 +1,5 @@
 /** Documentos externos e vínculo administrativo; não emite NF nem realiza pagamentos. */
+/** Auditoria: Permite XML somente no campo XML; demais campos usam a política PDF/imagens do app. */
 function validarArquivoDocumento_(arquivo,campo) {
   if (campo !== 'ArquivoXMLURL') return validarArquivo_(arquivo);
   const a=arquivo || {}; if (!['application/xml','text/xml'].includes(a.mimeType)) throw new Error('Selecione um XML para este campo.');
@@ -6,6 +7,7 @@ function validarArquivoDocumento_(arquivo,campo) {
   const bytes=Utilities.base64Decode(a.base64); if (!bytes.length || bytes.length>CONFIG.TAMANHO_MAX_ARQUIVO) throw new Error('XML vazio ou maior que 10 MB.');
   return {bytes:bytes,sha256:sha256_(bytes),tamanho:bytes.length,mimeType:a.mimeType,nomeOriginal:String(a.nome || '').slice(0,200)};
 }
+/** Auditoria: Endpoint de anexo em ficha salva; confere revisão, pasta e campo permitido antes de planejar upload. */
 function anexarDocumentoOperacional(dados) {
   const ator=autorizar_(), c=dados && CATALOGO_OPERACIONAL[dados.tipo], campo=c && c.campos.find(f=>f.nome===dados.campo && f.documento);
   if (!campo) throw new Error('Campo de documento não permitido.');
@@ -25,7 +27,9 @@ function anexarDocumentoOperacional(dados) {
     const op=registrarOperacao_(ss,opID,'ANEXAR_DOCUMENTO',hash,ator,p); return executarOperacao_(ss,op,a.bytes);
   });
 }
+/** Auditoria: Recupera arquivo por identidade/hash; guarda financeira precede upload quando aplicável. */
 function aplicarDocumentoFluxo_(ss,op,p,bytes) {
+  conferirFontesFinanceiras_(ss,p);
   const pasta=DriveApp.getFolderById(p.pastaID), lista=pasta.getFilesByName(p.arquivo.nomeFinal), arquivos=[];
   while (lista.hasNext()) arquivos.push(lista.next()); if (arquivos.length>1) throw new Error('Arquivos duplicados para o pedido. Revisão necessária.');
   let arquivo=arquivos[0];
@@ -35,6 +39,7 @@ function aplicarDocumentoFluxo_(ss,op,p,bytes) {
   p.urlArquivo=url; p.alteracoes[0].depois[p.campo]=url;
   checkpoint_(ss,op,{EtapaAtual:'ARQUIVO',PlanoJSON:jsonSeguro_(p)}); aplicarPlanoFluxo_(ss,op,p);
 }
+/** Auditoria: Compra vinculada deve estar confirmada e pertencer ao mesmo fornecedor do boleto. */
 function validarCompraBoleto_(ss,compraID,fornecedorID) {
   if (!compraID) return null;
   const compra=localizar_(tabela_(ss,'Compras'),'CompraID',compraID);
@@ -42,6 +47,7 @@ function validarCompraBoleto_(ss,compraID,fornecedorID) {
   if (!fornecedorID || compra.FornecedorID!==fornecedorID) throw new Error('Fornecedor do boleto deve ser o mesmo da compra.');
   return compra;
 }
+/** Auditoria: Endpoint administrativo: preserva A:F e pagamento, alterando apenas vínculo/metadados à direita. */
 function vincularBoletoCompra(dados) {
   const ator=autorizar_(), opID=idPedido_(dados && dados.operacaoID);
   const pedido={boletoID:String(dados.boletoID || ''),compraID:String(dados.compraID || ''),fornecedorID:String(dados.fornecedorID || ''),versao:Number(dados.versao),revisao:String(dados.revisao || '')},hash=sha256_(jsonSeguro_(pedido));

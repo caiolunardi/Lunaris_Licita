@@ -1,9 +1,11 @@
 /** Executa o cliente operacional em DOM simulado. Não substitui navegador/Google. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const {ambiente}=require('./servicos-simulados.cjs');
+/** Auditoria: Carrega módulo em DOM mínimo; não substitui inspeção em navegador real. */
 function cliente(dados){
  const els=new Map(),calls=[],l={carregado:false,boletos:[]},esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));let pedido=null,fechou=0;
  const decode=s=>s.replace(/&(amp|lt|gt|quot|#39);/g,(_,x)=>({amp:'&',lt:'<',gt:'>',quot:'"','#39':"'"}[x]));
+ /** Auditoria: Representa controles/HTML do teste preservando valor até nova renderização. */
  function node(id){if(els.has(id))return els.get(id);let html='';const n={id,value:'',textContent:'',dataset:{},hidden:false,disabled:false,listeners:{},attrs:{},focus(){},click(){},addEventListener(k,f){(this.listeners[k]||=[]).push(f);},emit(k,e={}){for(const f of this.listeners[k]||[])f(e);},setAttribute(k,v){this.attrs[k]=v;},removeAttribute(k){delete this.attrs[k];},querySelectorAll(s){
   if(s==='[data-item]' || s==='[data-parcela]'){const key=s.includes('item') ? 'item':'parcela',parts=html.split(new RegExp('<div class="opsItem" data-'+key+'="(\\d+)">'));let a=[];for(let j=1;j<parts.length;j+=2){const z=node(id+'-'+key+'-'+parts[j]);z.dataset[key]=parts[j];z.innerHTML=parts[j+1];a.push(z);}return a;}
   if(s==='[data-campo]'){let a=[];for(const m of html.matchAll(/<input\b([^>]*)>|<(textarea|select)\b([^>]*)>([\s\S]*?)<\/(?:textarea|select)>/g)){
@@ -18,6 +20,7 @@ function cliente(dados){
  let code=fs.readFileSync(__dirname+'/../appsscript/Fluxo.html','utf8').replace(/^<script>/,'').replace(/<\/script>\s*$/,'');code=code.replace(' window.Fluxo={',' globalThis.ui={estado,fontes,campoHtml,coletar,prepararSnapshot,somaItens,renderLista,comparacaoItem,camposObrigatorios,mostrarCampo,orientarSituacao,acaoSalvar};\n window.Fluxo={');vm.runInContext(code,ctx);
  return {ui:ctx.ui,F:ctx.window.Fluxo,e:node,calls,setPedido(p){pedido=p;},get fechou(){return fechou;}};
 }
+/** Auditoria: Obtém snapshot comercial a partir de uma base sintética preparada. */
 function dados(){const e=ambiente();e.prepare();return e.api.obterFluxoOperacional();}
 test('sidebar troca painéis e abre formulários das cinco etapas e cadastros',async()=>{
  const c=cliente(dados());await c.F.carregar();for(const t of ['Licitacoes','Empenhos','Compras','Envios','NotasFiscais','Orgaos','Fornecedores']){c.F.pagina(t);assert.equal(c.e('painelBoletos').hidden,true);assert.equal(c.e('painelOperacional').hidden,false);c.F.abrir(t);assert.match(c.e('opsCampos').innerHTML,/data-campo/);assert.equal(c.ui.estado.editor.tipo,t);}c.F.pagina('Boletos');assert.equal(c.e('painelOperacional').hidden,true);assert.equal(c.e('barraInferior').hidden,false);

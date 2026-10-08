@@ -144,3 +144,13 @@ Sidebar do Web App habilita licitações, empenhos, compras, envios, NF, boletos
 ## Pedido e entrega de 0.2.1
 
 Caio pediu escolha visual entre abas e sidebar e reforçou UX amigável para leigos. O Web App agora possui botão de alternância e preferência local. A revisão orienta as fichas por situação, explica resultados por produto/remessas parciais, indica campos obrigatórios, mostra campos pertinentes conservando valores e usa ações como Registrar entrega. O esquema e as regras comerciais permanecem. Não houve teste de usabilidade com usuários. [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).
+
+## Interface entregue em 0.3.0
+
+Recebimentos agora é a sétima área habilitada nos dois visuais. Mostra parcelas com órgão/NF, saldo e situação, busca/filtros e ficha com movimentos, créditos corrigidos e histórico. As ações distinguem dinheiro, retenção confirmada, comprovante, estorno inteiro, ajuste de data e anotação de cobrança.
+
+Visão geral é apoio ao processo, separado das sete áreas; apresenta saldos atuais, caixa conhecido por período, fornecedores, alertas e conferência do encerramento/reabertura. Ganhos ainda sem empenho aparecem no processo e na confirmação de fechamento.
+
+Ajuda/FAQ explicam retenção prevista versus confirmada, crédito parcial, correção sem transferência bancária, pagamento de fornecedor separado e recuperação. Rascunhos/arquivos não são descartados por leitura com erro ou troca de visual; descarte é explícito. Valores financeiros não ficam em armazenamento local.
+
+A interface usa linguagem orientada à ação, sem exigir preenchimento das abas técnicas. Os testes locais incluem DOM simulado; layout real, teclado, telas menores e usabilidade com leigos continuam pendentes. [Manual](MANUAL_OPERACAO.md), [relatório](RELATORIO_ETAPA_3.md).

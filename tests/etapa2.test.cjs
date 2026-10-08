@@ -1,8 +1,13 @@
+/** Auditoria: Regras e recuperação de agregados comerciais com dados sintéticos; resultado conhecido não depende de recarga. */
 const test=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const {ambiente}=require('./servicos-simulados.cjs');
+/** Auditoria: Prepara base sintética e exige estrutura pronta antes do cenário operacional. */
 function iniciar(){const e=ambiente();assert.equal(e.prepare().pronta,true);return e;}
+/** Auditoria: Envia intenção com revisão atual e consulta ficha persistida; falha não equivale a rollback. */
 function salvar(e,tipo,registro,itens=[],parcelas=[],atual){const d={operacaoID:crypto.randomUUID(),tipo,registro,itens,parcelas};if(atual)Object.assign(d,{id:atual.id,versao:atual.versao,revisao:atual.revisao});const r=e.api.salvarRegistroOperacional(d);assert.equal(r.estado,'CONCLUIDA',r.erro);return ficha(e,tipo,r.resultado.id);}
+/** Auditoria: Busca o agregado pelo ID lógico após uma gravação confirmada. */
 function ficha(e,tipo,id){return e.api.obterFluxoOperacional().registros[tipo].find(r=>r.id===id);}
+/** Auditoria: Cria operação sintética com produtos/vínculos reais entre as tabelas do teste. */
 function fixture(e){
  const org=salvar(e,'Orgaos',{Nome:'Órgão A',EnderecoEntregaPadrao:'Rua A'}),f=e.rows('Fornecedores')[0];
  const l=salvar(e,'Licitacoes',{OrgaoID:org.id,Numero:'001',Ano:2026,Objeto:'Equipamentos'},[{NumeroItem:'1',DescricaoExigida:'Ar condicionado',Unidade:'UN',QuantidadePrevista:10,ProdutoOfertado:'Ar A',EspecificacaoOfertada:'220V / 12000 BTU',Resultado:'GANHO',QuantidadeGanha:10,ValorFinalUnitario:1000},{NumeroItem:'2',DescricaoExigida:'Ar B',Unidade:'UN',QuantidadePrevista:5,ProdutoOfertado:'Ar B',EspecificacaoOfertada:'127V',Resultado:'PERDIDO'}]);

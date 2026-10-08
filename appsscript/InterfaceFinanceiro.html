@@ -1,0 +1,66 @@
+<!-- Interface financeira: saldo calculado no servidor; formulários enviam a intenção do usuário. -->
+<style>
+.finBarra{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:16px 0;}
+.finBarra .campo{flex:1;min-width:170px;margin:0;}
+.finCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+.finCard{border:1px solid var(--gradip-border);border-radius:10px;padding:16px;background:var(--gradip-surface);overflow-wrap:anywhere;}
+.finCard h2,.finCard h3{margin:0 0 10px;font-size:18px;}
+.finNumero{display:block;font-size:24px;font-weight:700;margin-top:8px;}
+.finDados{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:16px 0;}
+.finDados dt{font-size:13px;color:var(--gradip-text-muted);}.finDados dd{margin:4px 0;font-weight:700;}
+.finLista{display:grid;gap:12px;margin:16px 0;}
+.finLinha{border-top:1px solid var(--gradip-border);padding:12px 0;overflow-wrap:anywhere;}
+.finLinha p{margin:8px 0;}.finAcoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.finAjuda{padding:12px;border-radius:8px;background:var(--gradip-info-bg);border:1px solid var(--gradip-info-border);}
+#finErro:empty,#finAviso:empty,#geralAviso:empty{display:none;}
+.finGrade{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;}
+.finGrade .longo{grid-column:1/-1;}
+@media(max-width:640px){.finBarra>.campo,.finBarra>button{width:100%;}.finGrade{grid-template-columns:1fr;}.finCards{grid-template-columns:1fr;}.finAcoes button{min-height:44px;}}
+</style>
+
+<!-- Estes painéis ficam no mesmo main das outras etapas, preservando a navegação escolhida. -->
+<section id="painelFinanceiro" hidden aria-labelledby="tituloFinanceiro">
+ <h1 id="tituloFinanceiro">7. Recebimentos na conta</h1>
+ <p class="finAjuda">Confira o extrato e registre o dinheiro que entrou. Uma nota pode ser paga em partes. Retenção confirmada liquida parte da parcela, mas não é dinheiro creditado.</p>
+ <div class="finBarra">
+  <div class="campo"><label for="finBusca">Buscar parcela</label><input type="search" id="finBusca" placeholder="Órgão, NF ou empenho…"></div>
+  <div class="campo"><label for="finFiltro">Mostrar</label><select id="finFiltro"><option value="ABERTAS">Com saldo a receber</option><option value="VENCIDA">Vencidas</option><option value="PROXIMA">Vencem em breve</option><option value="SEM_PREVISAO">Sem previsão</option><option value="QUITADA">Liquidadas</option><option value="TODAS">Todas, inclusive canceladas</option></select></div>
+ </div>
+ <div id="finAviso" role="status"></div>
+ <p id="finContagem" aria-live="polite"></p>
+ <div id="finLista" class="finLista"></div>
+</section>
+
+<section id="painelVisaoGeral" hidden aria-labelledby="tituloVisaoGeral">
+ <h1 id="tituloVisaoGeral">Visão geral</h1>
+ <p class="ajudaCampo">A receber e a pagar mostram os saldos atuais. As entradas e os pagamentos abaixo usam o período escolhido. São registros conferidos manualmente; não representam saldo bancário ou lucro.</p>
+ <form id="geralPeriodo" class="finBarra">
+  <div class="campo"><label for="geralInicio">Período — de</label><input type="date" id="geralInicio" required></div>
+  <div class="campo"><label for="geralFim">Até</label><input type="date" id="geralFim" required></div>
+  <button type="submit" id="geralAplicar" class="botaoSecundario">Conferir período</button>
+ </form>
+ <div id="geralAviso" role="status"></div>
+ <div id="geralIndicadores" class="finCards"></div>
+ <h2>O que precisa de atenção</h2><p id="geralAntecedencia" class="ajudaCampo"></p><div id="geralAlertas" class="finLista"></div>
+ <details><summary>Valores por nota fiscal e empenho</summary><div id="geralResumos" class="finLista"></div></details>
+ <h2>Vendas e encerramento</h2>
+ <p class="ajudaCampo">Encerre quando a entrega aceita e o recebimento estiverem completos. Boletos do fornecedor continuam visíveis depois disso. Para corrigir uma venda encerrada, reabra com motivo.</p>
+ <div id="geralProcessos" class="finLista"></div>
+</section>
+
+<!-- Uma ficha reúne os movimentos e as ações; modal travado preserva alterações não salvas. -->
+<div id="modalFinanceiro" class="modalOverlay" hidden>
+ <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="finTituloFicha">
+  <div class="modalCabecalho"><h2 id="finTituloFicha">Parcela a receber</h2><button type="button" id="finFechar" class="botaoFechar" aria-label="Fechar ficha financeira">×</button></div>
+  <form id="finFormulario" novalidate>
+   <div class="modalCorpo">
+    <div id="finErro" role="alert"></div><div id="finResumoFicha"></div>
+    <div id="finAcoesFicha" class="finAcoes"></div>
+    <section id="finEdicao" hidden><h3 id="finTituloAcao"></h3><p id="finAjudaAcao" class="finAjuda"></p><div id="finCampos" class="finGrade"></div></section>
+    <div id="finMovimentos"></div><div id="finHistorico"></div>
+   </div>
+   <div class="modalRodape"><button type="button" id="finConferirPedido" class="botaoSecundario" hidden>Conferir pedido</button><button type="button" id="finVoltar" class="botaoSecundario" hidden>Voltar à ficha</button><button type="submit" id="finSalvar" class="botaoPrimario" hidden>Registrar crédito</button></div>
+  </form>
+ </div>
+</div>
+<input type="file" id="finArquivo" accept="application/pdf,image/*" hidden>

@@ -1,9 +1,12 @@
 /** Diário de pedidos: não simula transação entre Drive e Sheets. */
+/** Auditoria: Consulta pedido por ID estável no diário; não presume resultado pela interface. */
 function obterOperacao_(ss, id) { return localizar_(tabela_(ss, 'Operacoes'), 'OperacaoID', id); }
+/** Auditoria: Confere dono e hash; reutilizar um ID com outra intenção é conflito. */
 function conferirOperacao_(op, ator, hash) {
   if (op.Ator !== ator) throw new Error('Esta operação pertence a outro operador.');
   if (hash && op.HashPedido !== hash) throw new Error('Mesmo identificador com conteúdo diferente. Consulte o pedido original.');
 }
+/** Auditoria: Persiste o plano antes dos efeitos; repetir ID/hash obtém a operação original. */
 function registrarOperacao_(ss, id, tipo, hash, ator, plano) {
   const t = tabela_(ss, 'Operacoes'), existente = obterOperacao_(ss, id);
   if (existente) { conferirOperacao_(existente, ator, hash); return existente; }
@@ -11,14 +14,17 @@ function registrarOperacao_(ss, id, tipo, hash, ator, plano) {
     Ator: ator, EtapaAtual: 'PLANO', PlanoJSON: jsonSeguro_(plano) });
   return obterOperacao_(ss, id);
 }
+/** Auditoria: Registra progresso/resultado no diário; não equivale a commit transacional em Sheets/Drive. */
 function checkpoint_(ss, op, campos) {
   atualizarCampos_(tabela_(ss, 'Operacoes'), op._linha, Object.assign({ AtualizadoEm: new Date() }, campos));
   Object.assign(op, campos);
 }
+/** Auditoria: Devolve estado, etapa, erro e resultado conhecidos, sem expor o plano interno completo. */
 function respostaOperacao_(op) {
   return { estado: op.Estado, operacaoID: op.OperacaoID, etapa: op.EtapaAtual, erro: String(op.Erro || ''),
     resultado: op.ResultadoJSON ? JSON.parse(op.ResultadoJSON) : null };
 }
+/** Auditoria: Endpoint de diagnóstico autenticado; leitura não repete efeitos nem cria pedido. */
 function consultarOperacao(id) {
   const ator = autorizar_(); id = idPedido_(id);
   return comTrava_(() => {
@@ -29,6 +35,7 @@ function consultarOperacao(id) {
     return respostaOperacao_(op);
   });
 }
+/** Auditoria: Endpoint autenticado que executa o plano persistido sob a mesma identidade/ID. */
 function retomarOperacao(id) {
   const ator = autorizar_(); id = idPedido_(id);
   return comTrava_(() => {
@@ -39,6 +46,7 @@ function retomarOperacao(id) {
     return executarOperacao_(ss, op, null);
   });
 }
+/** Auditoria: Confere hash/tipo/tamanho do arquivo original antes de continuar upload pendente. */
 function reenviarArquivoOperacao(dados) {
   const ator = autorizar_();
   const id = idPedido_(dados && dados.operacaoID);
@@ -55,6 +63,7 @@ function reenviarArquivoOperacao(dados) {
     return executarOperacao_(ss, op, arquivo.bytes);
   });
 }
+/** Auditoria: Despacha apenas tipos reconhecidos; conclusão exige efeitos e histórico; falha pode deixar pedido pendente. */
 function executarOperacao_(ss, op, bytes) {
   if (op.Estado === 'CONCLUIDA') return respostaOperacao_(op);
   if (op.Estado === 'RECUSADA') return respostaOperacao_(op);
@@ -64,6 +73,7 @@ function executarOperacao_(ss, op, bytes) {
     if (op.Tipo === 'CADASTRAR_BOLETO') aplicarCadastro_(ss, op, p, bytes);
     else if (op.Tipo === 'PAGAR_BOLETO' || op.Tipo === 'DESFAZER_PAGAMENTO') aplicarPagamento_(ss, op, p);
     else if (op.Tipo === 'SALVAR_OPERACIONAL') aplicarPlanoFluxo_(ss,op,p);
+    else if (['REGISTRAR_RECEBIMENTO','ESTORNAR_RECEBIMENTO','AJUSTAR_VENCIMENTO','REGISTRAR_COBRANCA','ENCERRAR_VENDA','REABRIR_VENDA'].includes(op.Tipo)) aplicarPlanoFinanceiro_(ss,op,p);
     else if (op.Tipo === 'ANEXAR_DOCUMENTO') aplicarDocumentoFluxo_(ss,op,p,bytes);
     else throw new Error('Tipo de operação não suportado nesta versão.');
     registrarHistorico_(ss, op, p);
@@ -75,6 +85,7 @@ function executarOperacao_(ss, op, bytes) {
   }
   return respostaOperacao_(op);
 }
+/** Auditoria: Insere evento uma única vez pelo EventoID; registra antes/depois e autoria, sem bytes de arquivos. */
 function registrarHistorico_(ss, op, p) {
   const t = tabela_(ss, 'Historico');
   if (localizar_(t, 'EventoID', p.eventoID)) return;
@@ -82,6 +93,7 @@ function registrarHistorico_(ss, op, p) {
     Ator: op.Ator, OperacaoID: op.OperacaoID, Resumo: p.resumo,
     AlteracoesJSON: jsonSeguro_(p.alteracoes || { antes: p.antes || null, depois: p.depois || p.dados }) });
 }
+/** Auditoria: Protege o boleto contra outra intenção aberta; bloqueio global também ocorre antes de novos pedidos. */
 function impedirOutraPendencia_(ss, boletoID, operacaoID) {
   const pendente = linhas_(tabela_(ss, 'Operacoes')).find(o => {
     if (!o.OperacaoID || o.OperacaoID === operacaoID || ['CONCLUIDA', 'RECUSADA'].indexOf(o.Estado) >= 0) return false;

@@ -1,4 +1,5 @@
 /** O módulo preserva A:F; novos vínculos e metadados usam nomes de campos. */
+/** Auditoria: Endpoint autenticado: prepara a base por lotes quando necessário e devolve boletos/fornecedores por ID. */
 function obterDados() {
   autorizar_();
   return comTrava_(() => {
@@ -29,21 +30,25 @@ function obterDados() {
     };
   });
 }
+/** Auditoria: Confere contratos de todas as tabelas sem substituir títulos incompatíveis. */
 function inspecionarCabecalhos_(ss) {
   const erros = [];
   ESQUEMA.forEach(d => { try { tabela_(ss, d.nome); } catch (e) { erros.push(mensagem_(e)); } });
   return erros;
 }
+/** Auditoria: Digest dos dados relevantes, além da versão; detecta intervenção manual antes de pagar/vincular. */
 function revisaoBoleto_(r, ss) {
   return sha256_(JSON.stringify([r.BoletoID, r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()),
     r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.CompraID, r.FornecedorID, r.Versao, r.OperacaoID]));
 }
+/** Auditoria: DTO para interface: separa nominal, pago efetivo, arquivo original e vínculos administrativos. */
 function apresentarBoleto_(r, ss) {
   return { id: r.BoletoID, versao: Number(r.Versao), revisao: revisaoBoleto_(r, ss), fornecedor: String(r.Fornecedor || ''), fornecedorID: String(r.FornecedorID || ''),
     valor: paraNumero_(r.Valor), vencimento: paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), pago: normalizar_(r.Pago) === 'SIM',
     arquivo: String(r.Arquivo || ''), pagoEm: paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), valorPago: paraNumero_(r.ValorPago),
     comprovante: String(r.ComprovantePagamentoURL || ''), cancelado: normalizar_(r.Cancelado) === 'SIM', compraID: String(r.CompraID || '') };
 }
+/** Auditoria: Confere MIME/base64/tamanho e digest antes de criar arquivos; limite atual é 10 MB. */
 function validarArquivo_(arquivo) {
   const a = arquivo || {};
   if (!CONFIG.TIPOS_PERMITIDOS[a.mimeType]) throw new Error('Envie PDF ou uma imagem aceita.');
@@ -52,6 +57,7 @@ function validarArquivo_(arquivo) {
   if (!bytes.length || bytes.length > CONFIG.TAMANHO_MAX_ARQUIVO) throw new Error('Arquivo vazio ou maior que 10 MB.');
   return { bytes: bytes, sha256: sha256_(bytes), tamanho: bytes.length, mimeType: a.mimeType, nomeOriginal: String(a.nome || '').slice(0, 200) };
 }
+/** Auditoria: Valida intenção de boleto e seu arquivo; dinheiro chega em centavos inteiros. */
 function validarCadastro_(dados) {
   if (!dados) throw new Error('Dados do boleto não recebidos.');
   const id = idPedido_(dados.operacaoID);
@@ -66,6 +72,7 @@ function validarCadastro_(dados) {
     arquivo: { sha256: arquivo.sha256, tamanho: arquivo.tamanho, mimeType: arquivo.mimeType, nomeOriginal: arquivo.nomeOriginal } };
   return { id: id, pedido: pedido, arquivo: arquivo, hash: sha256_(JSON.stringify(pedido)) };
 }
+/** Auditoria: Endpoint de pedido recuperável: confere fornecedor/compra e pasta, planeja IDs e executa upload/cadastro. */
 function cadastrarBoleto(dados) {
   const ator = autorizar_();
   const d = validarCadastro_(dados);
@@ -96,11 +103,14 @@ function cadastrarBoleto(dados) {
     return executarOperacao_(ss, op, d.arquivo.bytes);
   });
 }
+/** Auditoria: Obtém pasta existente configurada; fallback é o ID recebido, sem criar ou compartilhar pastas. */
 function pastaBoletos_(ss) { return configLer_(tabela_(ss, 'Configuracoes'), 'PastaBoletosID') || CONFIG.PASTA_BOLETOS_ID; }
+/** Auditoria: Gera nome legível e seguro; ID de pedido acrescentado pelo plano diferencia uploads. */
 function montarNomeArquivo_(nome, valor, iso) {
   const p = iso.split('-');
   return 'Boleto ' + nome.replace(/[\\/:*?"<>|]+/g, '-') + ' – ' + valor.toFixed(2) + ' – ' + p[2] + '.' + p[1] + '.' + p[0];
 }
+/** Auditoria: Recupera arquivo por nome/hash, conserva fornecedor existente e insere boleto uma única vez. */
 function aplicarCadastro_(ss, op, p, bytes) {
   const bs = tabela_(ss, 'Boletos');
   let boleto = localizar_(bs, 'BoletoID', p.boletoID);
@@ -136,8 +146,11 @@ function aplicarCadastro_(ss, op, p, bytes) {
   bs.aba.getRange(boleto._linha, bs.cols.Vencimento).setNumberFormat('dd/mm/yyyy');
   checkpoint_(ss, op, { EtapaAtual: 'BOLETO' });
 }
+/** Auditoria: Endpoint de quitação integral informada manualmente; não executa pagamento bancário. */
 function marcarComoPago(dados) { return solicitarPagamento_(dados, true); }
+/** Auditoria: Endpoint de correção da marcação; preserva história e não devolve dinheiro no banco. */
 function desfazerPagamento(dados) { return solicitarPagamento_(dados, false); }
+/** Auditoria: Valida versão/revisão, data e valor efetivos; plano identifica cada campo antes/depois. */
 function solicitarPagamento_(dados, pago) {
   const ator = autorizar_();
   if (!dados) throw new Error('Boleto não informado.');
@@ -174,11 +187,13 @@ function solicitarPagamento_(dados, pago) {
     return executarOperacao_(ss, op, null);
   });
 }
+/** Auditoria: Padroniza data civil/instante para comparar células na retomada. */
 function serializarCampoPagamento_(c, v, ss) {
   if (c === 'Pago em') return paraDataIso_(v, ss.getSpreadsheetTimeZone());
   if (c === 'AtualizadoEm') return v instanceof Date ? v.toISOString() : String(v || '');
   return v;
 }
+/** Auditoria: Aceita apenas célula ainda no antes ou depois do plano; intervenção externa mantém pendência. */
 function aplicarPagamento_(ss, op, p) {
   const t = tabela_(ss, 'Boletos'), r = localizar_(t, 'BoletoID', p.boletoID);
   if (!r) throw new Error('Boleto do pedido não encontrado.');
@@ -198,4 +213,5 @@ function aplicarPagamento_(ss, op, p) {
   t.aba.getRange(r._linha, t.cols['Pago em']).setNumberFormat('dd/mm/yyyy');
   checkpoint_(ss, op, { EtapaAtual: 'PAGAMENTO' });
 }
+/** Auditoria: Snapshot dos campos comerciais que não devem mudar durante uma quitação pendente. */
 function basePagamento_(r, ss) { return [r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), r.Arquivo, r.Cancelado]; }

@@ -1,5 +1,7 @@
 # Escopo e sete etapas
 
+**Planejamento original preservado.** Os comportamentos entregues estão nos escopos/relatórios das etapas; a versão atual é 0.3.0. Veja [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md).
+
 **Situação:** proposta funcional para discussão. Os sete nomes de etapa, a plataforma e a preparação automática da planilha são requisitos confirmados. Os detalhes abaixo são a adaptação proposta a partir das fontes consultadas.
 
 ## Princípios operacionais

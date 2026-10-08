@@ -1,7 +1,10 @@
+/** Auditoria: Preservação/migração e boletos com serviços simulados; inclui falhas antes/depois de efeitos. Não executa Google real. */
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {ambiente,Sheet}=require('./servicos-simulados.cjs');
+/** Auditoria: Obtém o primeiro boleto pelo DTO atual para montar a próxima intenção com revisão. */
 function first(e){return e.api.obterDados().boletos[0];}
+/** Auditoria: Injeta uma falha uma vez em ponto preciso e exige que ela tenha sido alcançada. */
 function boomOnce(e,predicate){let fired=false;e.fail=(...args)=>{if(!fired&&predicate(...args)){fired=true;throw Error('Falha simulada');}};return ()=>{assert.ok(fired,'injeção de falha não foi alcançada');e.fail=null;};}
 test('18 abas em ordem; dados, fórmulas legadas e lacunas preservados; repetição mantém IDs',()=>{
  const e=ambiente();e.ss.sheets.push(new Sheet(e,'Minha aba',[['Não apagar']]));e.ss.sheets.push(new Sheet(e,'Outra aba',[['Também preservar']]));

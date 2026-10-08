@@ -1,14 +1,14 @@
 # Plano de implementação por entregas
 
-**Estado atual: etapas 1 e 2 implementadas, app 0.2.1 / esquema 1; homologação e implantação Google pendentes.** Código em [appsscript](../appsscript), [atualização](INSTALACAO_ETAPA_2.md) e [relatório](RELATORIO_ETAPA_2.md).
+**Estado atual: três blocos de código entregues, app 0.3.0 / esquema 1; homologação e implantação Google pendentes.** [Atualização](INSTALACAO_ETAPA_3.md), [relatório](RELATORIO_ETAPA_3.md) e [auditoria](AUDITORIA_CODIGO.md).
 
 | Bloco da conversa | Fases técnicas abaixo | Situação |
 | --- | --- | --- |
-| Etapa 1 — base e boletos | Fase 1 | Implementada em 0.1.0, preservada em 0.2.0 |
+| Etapa 1 — base e boletos | Fase 1 | Implementada em 0.1.0, preservada em 0.3.0 |
 | Etapa 2 — fluxo operacional | Fases 2–4 | Implementada em 0.2.0, conforme ESCOPO_ETAPA_2; geração de proposta e remessa de troca fora do escopo |
-| Etapa 3 — financeiro/acabamento | Fases 5–6 | Próxima entrega; créditos/estornos/painel/encerramento e homologação integrada |
+| Etapa 3 — financeiro/acabamento | Fases 5–6 | Código entregue em 0.3.0: créditos/estornos/painel/encerramento, ajuda e comentários; homologação Google pendente |
 
-As sete etapas numeradas na sidebar são áreas do negócio; não são os três blocos de desenvolvimento. As listas abaixo preservam o planejamento técnico; o relatório registra o que foi efetivamente entregue e seus limites.
+As sete etapas numeradas na sidebar são áreas do negócio; não são os três blocos de desenvolvimento. As listas abaixo preservam o planejamento técnico inicial; os relatórios registram o que foi efetivamente entregue e seus limites. Itens propostos nessas listas não devem ser confundidos com homologação concluída.
 
 ## Regras de trabalho propostas
 
@@ -23,7 +23,7 @@ As sete etapas numeradas na sidebar são áreas do negócio; não são os três 
 
 ## Fase 0 — discussão do planejamento
 
-**Esta entrega.**
+**Planejamento inicial, preservado como histórico.**
 
 Documentar o fluxo, o modelo inicial, a criação automática da estrutura, a compatibilidade e as pendências. Próxima atividade: discutir P01–P09 conforme prioridade.
 
@@ -158,6 +158,12 @@ A versão do app, a versão do esquema e a versão de cada registro têm finalid
 | Evidências reprodutíveis | Relacionar teste ao código entregue |
 | Documentação atualizada | Instalar, operar e continuar em outra conversa |
 
-A fase documental foi preservada. A implementação da etapa 1 foi autorizada posteriormente e agora está em appsscript. A conversa agrupou as entregas em três blocos. Base/boletos e operação estão implementados; financeiro/acabamento corresponde às fases técnicas 5–6 restantes.
+A fase documental foi preservada. A implementação da etapa 1 foi autorizada posteriormente e agora está em appsscript. A conversa agrupou as entregas em três blocos. Os três blocos de código estão entregues; a etapa 3 concretiza as fases 5–6, com homologação integrada no Google ainda pendente.
 
 A revisão 0.2.1 acrescenta navegação escolhida pelo usuário e clareza das fichas, sem ampliar o escopo comercial ou antecipar o financeiro. [Relatório de UX](RELATORIO_UX_0_2_1.md).
+
+## Entrega 0.3.0 e trabalho restante
+
+Recebimentos, retenções confirmadas, estornos, comprovantes, vencimento/cobrança, indicadores e encerramento/reabertura implementados. Fontes comentados e manual/instalação/auditoria atualizados. 98 testes locais e verificação estática aprovados.
+
+Resta homologar a versão integrada numa cópia do Google e registrar resultados visuais, de uso e serviços reais. Extensões comerciais/integrações permanecem fora desta entrega. [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md).

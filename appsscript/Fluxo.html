@@ -31,7 +31,9 @@
   Envios:'Use “Preparando o envio” antes do despacho. Depois registre “Já despachado” e, ao receber a confirmação de entrega, “Entregue”. Você pode enviar apenas parte dos produtos agora.',
   NotasFiscais:'Registre aqui a nota fiscal de venda emitida fora do app. Confira os produtos e o valor; depois informe as parcelas e suas datas de pagamento. A NF pode ser registrada antes do envio.'
  };
+ /** Auditoria: Apresenta linguagem da tela sem renomear campos do contrato; compra mostra custo, não preço de venda. */
  function rotuloCampo(f){return f.nome==='ValorUnitario' && estado.editor.tipo==='Compras' ? 'Custo de uma unidade (R$)' : rotulosCampos[f.nome] || f.rotulo;}
+ /** Auditoria: Sinaliza requisitos por situação; o servidor continua sendo autoridade para regras e vínculos. */
  function camposObrigatorios(prefixo,reg,dado){
   var tipo=estado.editor.tipo,sit=reg.Situacao,confirmado=['CONFIRMADO','CONFIRMADA','DESPACHADO','ENTREGUE','EMITIDA','APRESENTADA'].includes(sit);
   if(prefixo.startsWith('registro-')){
@@ -45,16 +47,20 @@
   if(tipo==='Licitacoes' && dado.Resultado==='GANHO')itens=itens.concat(['ProdutoOfertado','EspecificacaoOfertada','QuantidadeGanha','ValorFinalUnitario']);
   if(tipo==='Envios' && Number(dado.QuantidadeRecusada)>0)itens=itens.concat(['MotivoRecusa']);return itens;
  }
+ /** Auditoria: Define apresentação dos campos de ganho/entrega sem alterar os valores armazenados. */
  function apenasQuando(f,prefixo){
   if(estado.editor.tipo==='Licitacoes' && prefixo.startsWith('item-') && ['QuantidadeGanha','ValorFinalUnitario'].includes(f.nome))return 'ganho';
   if(estado.editor.tipo==='Envios' && (prefixo.startsWith('registro-') ? ['DataEntrega','ArquivoEntregaURL','Recebedor'] : ['QuantidadeAceita','QuantidadeRecusada','MotivoRecusa']).includes(f.nome))return 'entrega';return '';
  }
+ /** Auditoria: Conserva campos com valores já preenchidos para correção, mesmo após trocar resultado/situação. */
  function mostrarCampo(condicao,v,reg,dado){return !condicao || (condicao==='ganho' ? dado.Resultado==='GANHO' : reg.Situacao==='ENTREGUE') || (v!=='' && v!=null && v!==0 && v!=='0');}
+ /** Auditoria: Nomeia a intenção real do botão; edição e mudança de estado continuam na mesma API versionada. */
  function acaoSalvar(tipo,situacao,atual){
   if(atual && (atual.registro.Situacao || atual.registro.SituacaoParticipacao)===situacao)return 'Salvar alterações';
   if(['CANCELADO','CANCELADA'].includes(situacao))return 'Cancelar '+catalogo(tipo).singular.toLowerCase();
   return ({Empenhos:{RASCUNHO:'Salvar rascunho',CONFIRMADO:'Confirmar empenho'},Compras:{RASCUNHO:'Salvar rascunho',CONFIRMADA:'Confirmar compra'},Envios:{PLANEJADO:'Salvar planejamento',DESPACHADO:'Registrar despacho',ENTREGUE:'Registrar entrega'},NotasFiscais:{RASCUNHO:'Salvar rascunho',EMITIDA:'Registrar NF emitida',APRESENTADA:'Registrar apresentação da NF'}})[tipo]?.[situacao] || 'Salvar '+catalogo(tipo).singular.toLowerCase();
  }
+ /** Auditoria: Atualiza orientações, obrigatoriedade e visibilidade sem recriar ou limpar controles. */
  function orientarSituacao(){
   var ed=estado.editor;if(!ed)return;var s=ed.registro.Situacao || ed.registro.SituacaoParticipacao,m='';
   if(s==='RASCUNHO')m='Rascunho: prepare a ficha antes de confirmar. Os vínculos e dados básicos continuam obrigatórios.';
@@ -69,10 +75,15 @@
   atualizar(ed.c.campos,ed.registro,'registro-');ed.itens.forEach(function(i,n){atualizar(ed.c.itens,i,'item-'+n+'-');});ed.parcelas.forEach(function(p,n){atualizar(ed.c.parcelas,p,'parcela-'+n+'-');});
  }
  var moeda=function(c){return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});};
+ /** Auditoria: Extrai mensagem legível de erro; texto será escapado ao entrar no DOM. */
  function erro(e){return String(e && e.message || e || 'Erro desconhecido').replace(/^Error:\s*/,'');}
+ /** Auditoria: Consulta coleção do snapshot; ausência ainda em carga devolve coleção vazia. */
  function tabela(t){return estado.dados && estado.dados.tabelas[t] || [];}
+ /** Auditoria: Obtém campos e chaves permitidos pelo servidor, sem catálogo comercial paralelo no navegador. */
  function catalogo(t){return estado.dados.catalogo[t];}
+ /** Auditoria: Obtém identidade lógica da entidade; a linha física da planilha nunca é enviada como chave. */
  function chave(t){return catalogo(t) ? catalogo(t).chave : ({ItensLicitacao:'ItemLicitacaoID',ItensEmpenho:'ItemEmpenhoID',ItensCompra:'ItemCompraID'})[t];}
+ /** Auditoria: Monta contexto legível de documento/produto a partir das referências reais. */
  function nome(t,r){
   if(t==='Orgaos')return r.Nome;
   if(t==='Fornecedores')return r.FORNECEDORES;
@@ -85,25 +96,33 @@
   if(t==='ItensEmpenho')return r.Descricao+' · '+r.Especificacao+' · '+rotuloRef('Empenhos',r.EmpenhoID);
   return r.ProdutoComprado+' · '+r.Especificacao+' · '+rotuloRef('Compras',r.CompraID);
  }
+ /** Auditoria: Resolve nome do vínculo ou informa indisponibilidade; não substitui ID ausente por nome semelhante. */
  function rotuloRef(t,id){if(!id)return '—';var r=tabela(t).find(function(x){return x[chave(t)]===id;});return r ? nome(t,r) : 'Vínculo indisponível';}
+ /** Auditoria: Normaliza somente a busca/comparação, conservando textos originais das fichas. */
  function normalizar(v){return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+ /** Auditoria: Obtém snapshot operacional e atualiza listas; falha de leitura não executa nova gravação. */
  function carregar(){
   if(estado.carregando)return;estado.carregando=true;$('opsNovo').disabled=true;
   return L.rpc('obterFluxoOperacional').then(function(d){estado.dados=d;estado.carregando=false;$('opsAviso').textContent='';renderLista();preencherCompras();}).catch(function(e){estado.carregando=false;$('opsAviso').innerHTML='<div class="alerta alerta--erro">'+esc(erro(e))+' Clique em Atualizar lista para conferir novamente.</div>';});
  }
+ /** Auditoria: Mostra o painel escolhido e sincroniza seleção acessível; financeiro usa seus próprios formulários. */
  function pagina(t){
   estado.pagina=t;$('painelBoletos').hidden=t!=='Boletos';$('painelOperacional').hidden=t==='Boletos';$('barraInferior').hidden=t!=='Boletos';
+  $('painelFinanceiro').hidden=t!=='Recebimentos';$('painelVisaoGeral').hidden=t!=='VisaoGeral';
   document.querySelectorAll('#menuProcesso [data-pagina]').forEach(function(b){if(b.dataset.pagina===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
   if (L.sincronizarNavegacao) L.sincronizarNavegacao();
+  if (['Recebimentos','VisaoGeral'].includes(t)) { $('painelOperacional').hidden=true;if(window.Financeiro)window.Financeiro.pagina(t);return; }
   if(t!=='Boletos'){
    $('tituloOperacional').textContent=titulos[t];$('opsDescricao').textContent=descricoes[t];$('opsBusca').value='';$('opsFiltro').value='';
    var estados=estado.dados ? Array.from(new Set(estado.dados.registros[t].map(function(a){return situacao(a.registro);}))) : [];
    $('opsFiltro').innerHTML='<option value="">Todas as situações</option>'+estados.map(function(s){return '<option value="'+esc(s)+'">'+esc(opcoes[s] || s)+'</option>';}).join('');renderLista();if(!estado.dados)carregar();
   }
  }
+ /** Auditoria: Extrai estado comercial ou cadastro ativo para apresentação/filtro. */
  function situacao(r){return r.Situacao || r.SituacaoParticipacao || (r.Ativo==='NÃO' ? 'NÃO' : 'SIM');}
+ /** Auditoria: Filtra fichas e mostra estado/total; valores pendentes são identificados como provisórios. */
  function renderLista(){
-  if(estado.pagina==='Boletos')return;
+  if(['Boletos','Recebimentos','VisaoGeral'].includes(estado.pagina))return;
   var t=estado.pagina, c=estado.dados && catalogo(t);$('opsNovo').disabled=!c || !!L.getPedido() || !!estado.dados.pendencias.length;
   $('opsNovo').textContent=c ? novos[t] : 'Carregando…';
   if(!c){$('opsLista').innerHTML='<p>Carregando registros…</p>';return;}
@@ -112,6 +131,7 @@
   var lista=estado.dados.registros[t].filter(function(a){return (!filtro || situacao(a.registro)===filtro) && normalizar(nome(t,a.registro)+' '+a.registro.Observacoes).includes(busca);}).slice().reverse();
   $('opsLista').innerHTML=lista.length ? lista.map(function(a){var r=a.registro;return '<article class="opsCard"><h3>'+esc(nome(t,r))+'</h3><span class="opsStatus">'+esc(a.pendente ? 'Em conferência — valores provisórios' : opcoes[situacao(r)] || situacao(r))+'</span>'+(!a.pendente && a.totalCentavos!==null ? '<p><strong>'+moeda(a.totalCentavos)+'</strong>'+(t==='Licitacoes' ? ' · itens ganhos' : '')+'</p>' : '')+(r.DataLimiteEntrega ? '<p>Entrega até '+esc(r.DataLimiteEntrega.split('-').reverse().join('/'))+(r.DataLimiteEntrega<estado.dados.hoje ? ' · prazo ultrapassado; confira o andamento' : '')+'</p>' : '')+(r.Ocorrencia ? '<p>Ocorrência: '+esc(r.Ocorrencia)+(r.OcorrenciaResolvidaEm ? ' · resolução registrada' : '')+'</p>' : '')+'<div class="opsAcoes"><button type="button" class="botaoSecundario" data-abrir="'+esc(a.id)+'">Abrir ficha</button></div></article>';}).join('') : '<p>Nenhum registro encontrado. Use “Novo” para começar.</p>';
  }
+ /** Auditoria: Limita opções aos vínculos compatíveis: produto ganho, empenho e compra confirmados. */
  function fontes(campo,reg){
   var t=campo.referencia,lista=tabela(t);
   if(t==='ItensLicitacao')lista=lista.filter(function(i){return i.LicitacaoID===reg.LicitacaoID && i.Resultado==='GANHO';});
@@ -120,10 +140,12 @@
   if(t==='Empenhos')lista=lista.filter(function(i){return i.Situacao==='CONFIRMADO';});
   return lista.filter(function(r){return r.Situacao!=='CANCELADO' && r.Situacao!=='CANCELADA' && r.SituacaoParticipacao!=='CANCELADA' && r.Ativo!=='NÃO';});
  }
+ /** Auditoria: Usa identificador curto somente para distinguir nomes repetidos, reduzindo ruído técnico. */
  function rotuloOpcao(f,r,reg){
   var texto=nome(f.referencia,r),iguais=fontes(f,reg).filter(function(x){return nome(f.referencia,x)===texto;});
   if(iguais.length>1)texto+=' · '+(r.CNPJ ? 'CNPJ '+r.CNPJ : 'registro '+String(r[chave(f.referencia)]).slice(0,6));return texto;
  }
+ /** Auditoria: Gera controle escapado com rótulo/ajuda; documento novo precisa ser salvo antes do upload. */
  function campoHtml(f,v,prefixo,reg,dado){
   dado=dado || reg;
   if(v==null)v=f.padrao==null ? '' : f.padrao;var id=prefixo+f.nome,obrigatorio=camposObrigatorios(prefixo,reg,dado).includes(f.nome),ajuda=f.tipo==='instante' ? 'Informe o horário no fuso da planilha ('+estado.dados.fuso+').' : ajudasCampos[f.nome],attrs=' id="'+esc(id)+'" data-campo="'+esc(f.nome)+'" aria-required="'+obrigatorio+'"'+(ajuda ? ' aria-describedby="'+esc(id)+'-ajuda"' : '');
@@ -142,31 +164,41 @@
   if(f.documento){var antesAnexar=estado.editor.tipo==='Envios' ? 'o planejamento' : ['Empenhos','Compras','NotasFiscais'].includes(estado.editor.tipo) ? 'um rascunho' : 'a ficha';controle+='<div class="opsDoc">'+(/^https:\/\/[^\s<>]+$/i.test(v) ? '<a class="botaoSecundario" href="'+esc(v)+'" target="_blank" rel="noopener noreferrer">Abrir documento</a>' : '')+'<button type="button" class="botaoSecundario" data-anexar="'+esc(f.nome)+'"'+(!estado.editor.atual ? ' disabled' : '')+'>Anexar arquivo</button></div><p class="ajudaCampo">'+(estado.editor.atual ? 'Salve alterações antes de anexar. Até 10 MB.' : 'Cole um link ou salve '+antesAnexar+'; depois reabra para anexar um arquivo.')+'</p>';}
   return '<div id="'+esc(id)+'-campo" class="campo'+(f.longo ? ' longo' : '')+'"'+(!mostrarCampo(apenasQuando(f,prefixo),v,reg,dado) ? ' hidden' : '')+'><label for="'+esc(id)+'">'+esc(rotuloCampo(f))+' <span id="'+esc(id)+'-obrigatorio" class="obrigatorio"'+(!obrigatorio ? ' hidden' : '')+' aria-hidden="true">*</span></label>'+controle+(ajuda ? '<div id="'+esc(id)+'-ajuda" class="ajudaCampo">'+esc(ajuda)+'</div>' : '')+'</div>';
  }
+ /** Auditoria: Separa detalhes opcionais; requisitos do estado ficam visíveis, sem excluir campos do formulário. */
  function camposHtml(campos,valores,prefixo,reg){
   var render=function(lista){return '<div class="opsGrade">'+lista.map(function(f){return campoHtml(f,valores[f.nome],prefixo,reg,valores);}).join('')+'</div>';};
   var extras=['MarcoPrazoEntrega','RecebidoEm','MarcoPagamento','DataBasePagamento'];var avancado=function(f){return (f.avancado || extras.includes(f.nome)) && !camposObrigatorios(prefixo,reg,valores).includes(f.nome);};var avancados=campos.filter(avancado);return render(campos.filter(function(f){return !avancado(f);}))+(avancados.length ? '<details><summary>Mais detalhes</summary>'+render(avancados)+'</details>' : '');
  }
+ /** Auditoria: Lê todos os controles, inclusive ocultos; instante original UTC é conservado até editar. */
  function valores(el){var o={};el.querySelectorAll('[data-campo]').forEach(function(n){o[n.dataset.campo]=n.dataset.original && n.value===n.dataset.exibido ? n.dataset.original : n.value;});return o;}
+ /** Auditoria: Atualiza rascunho mantendo IDs originais dos itens/parcelas; não grava Sheets. */
  function coletar(){var ed=estado.editor;if(!ed)return;
   ed.registro=valores($('opsCampos'));ed.itens=Array.from($('opsItens').querySelectorAll('[data-item]')).map(function(n){var antigo=ed.itens[Number(n.dataset.item)] || {},v=valores(n);if(antigo[ed.c.itensChave])v[ed.c.itensChave]=antigo[ed.c.itensChave];return v;});
   ed.parcelas=Array.from($('opsParcelas').querySelectorAll('[data-parcela]')).map(function(n){var antigo=ed.parcelas[Number(n.dataset.parcela)] || {},v=valores(n);if(antigo.ContaReceberID)v.ContaReceberID=antigo.ContaReceberID;return v;});
  }
+ /** Auditoria: Prepara ficha e orientação por área; usa snapshot independente do cadastro de contatos. */
  function renderEditor(){
   var ed=estado.editor,c=ed.c;$('opsTitulo').textContent=ed.atual ? c.singular : novos[ed.tipo];
   $('opsOrientacao').textContent=guias[ed.tipo];$('opsAjudaItens').textContent=ed.tipo==='Licitacoes' ? 'Cada produto pode ter um resultado diferente. Registre separadamente o que ganhamos e o que não ganhamos.' : ed.tipo==='Envios' ? 'Informe só as unidades desta remessa. O restante pode ser enviado depois, em outra ficha.' : 'Selecione os produtos do documento anterior e confira as quantidades desta ficha.';
   $('opsCampos').innerHTML=camposHtml(c.campos,ed.registro,'registro-',ed.registro);renderItens();contexto();orientarSituacao();estado.sujo=false;
  }
+ /** Auditoria: Renderiza produtos/parcelas do rascunho e mantém identidades via estado do editor. */
  function renderItens(){var ed=estado.editor,c=ed.c;$('opsSecaoItens').hidden=!c.itens;$('opsSecaoParcelas').hidden=!c.parcelas;
   $('opsItens').innerHTML=ed.itens.map(function(i,n){return '<div class="opsItem" data-item="'+n+'"><h3>Produto '+(n+1)+'</h3>'+comparacaoItem(i)+camposHtml(c.itens,i,'item-'+n+'-',ed.registro)+'<button type="button" class="botaoSecundario" data-remover-item="'+n+'">Remover produto</button></div>';}).join('');
   $('opsParcelas').innerHTML=ed.parcelas.map(function(p,n){return '<div class="opsItem" data-parcela="'+n+'"><h3>Parcela '+(n+1)+'</h3>'+camposHtml(c.parcelas,p,'parcela-'+n+'-',ed.registro)+'<button type="button" class="botaoSecundario" data-remover-parcela="'+n+'">Remover parcela</button></div>';}).join('');resumo();orientarSituacao();
  }
+ /** Auditoria: Exibe produto comprometido no empenho para conferir compra e justificar diferenças. */
  function comparacaoItem(i){var ed=estado.editor;if(ed.tipo!=='Compras' || !i.ItemEmpenhoID)return '';var o=tabela('ItensEmpenho').find(function(x){return x.ItemEmpenhoID===i.ItemEmpenhoID;});return o ? '<p class="ajudaCampo"><strong>Comprometido no empenho:</strong> '+esc([o.Descricao,o.Marca,o.Modelo,o.Especificacao,o.Unidade].filter(Boolean).join(' · '))+'. Diferenças precisam de justificativa no item.</p>' : '';}
+ /** Auditoria: Prévia em centavos com arredondamento por linha; servidor valida o cálculo definitivo. */
  function somaItens(tipo,itens){return itens.reduce(function(s,i){var q=Number(tipo==='Licitacoes' ? i.QuantidadeGanha || 0 : i.Quantidade || 0),p=Number(tipo==='Licitacoes' ? i.ValorFinalUnitario || 0 : i.ValorUnitario || 0);return s+Math.round(Math.round(q*1000)*Math.round(p*100)/1000);},0);}
+ /** Auditoria: Mostra total/quantidade e diferença de parcelas; não trata valor comercial como caixa. */
  function resumo(){var ed=estado.editor;if(!ed)return;var total=somaItens(ed.tipo,ed.itens);if(ed.tipo==='Compras')total+=Math.round(Number(ed.registro.Frete || 0)*100)+Math.round(Number(ed.registro.OutrosCustos || 0)*100);
   $('opsResumo').hidden=!ed.c.itens;$('opsResumo').textContent=ed.tipo==='Envios' ? 'Quantidade enviada: '+ed.itens.reduce(function(s,i){return s+Number(i.Quantidade || 0);},0).toLocaleString('pt-BR') : 'Total '+(ed.tipo==='Licitacoes' ? 'ganho' : 'dos itens e custos')+': '+moeda(total);
   if(ed.c.parcelas){var soma=ed.parcelas.reduce(function(s,p){return s+Math.round(Number(p.ValorBruto || 0)*100);},0);$('opsResumo').textContent+=' · Parcelas: '+moeda(soma)+' · Diferença: '+moeda(total-soma);}
  }
+ /** Auditoria: Cria navegação de documento relacionado com atributos escapados. */
  function botaoAbrir(t,id,texto){return '<button type="button" class="botaoSecundario" data-destino="'+esc(t)+'" data-registro="'+esc(id)+'">'+esc(texto)+'</button>';}
+ /** Auditoria: Apresenta andamento, estimativas, dependências e histórico da ficha aberta. */
  function contexto(){var ed=estado.editor,a=ed.atual,h='';
   if(a && a.pendente)h='<p class="alerta alerta--aviso">Pedido em conferência. Conclua a recuperação antes de editar.</p>';
   if(a && a.progresso){h+='<h3>Andamento dos produtos</h3><p class="ajudaCampo">Cada linha acompanha um produto. As compras, entregas e notas fiscais podem ser feitas em partes.</p><div class="opsRolagem"><table class="opsTabela"><thead><tr><th>Item</th><th>Pedido pelo órgão</th><th>Comprado</th><th>Enviado</th><th>Aceito pelo órgão</th><th>Recusado</th><th>Incluído na NF</th></tr></thead><tbody>'+a.progresso.map(function(p){return '<tr>'+['item','quantidade','comprada','enviada','aceita','recusada','faturada'].map(function(k){return '<td>'+esc(p[k])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
@@ -187,6 +219,7 @@
   var hist=a ? estado.dados.historico.filter(function(e){return e.entidadeID===a.id;}).slice(0,8) : [];
   $('opsHistorico').innerHTML=hist.length ? '<details><summary>Histórico recente</summary>'+hist.map(function(e){return '<p>'+esc(e.resumo)+' · '+esc(e.data)+' · '+esc(e.ator)+'</p>';}).join('')+'</details>' : '';
  }
+ /** Auditoria: Clona snapshot para edição, preservando versão/revisão; preenche sugestões somente em documento novo. */
  function abrir(t,id,prefill){
   if(!estado.dados){L.toast('Aguarde carregar os registros.');return;}
   var c=catalogo(t),a=id && estado.dados.registros[t].find(function(r){return r.id===id;});if(id && !a){L.toast('Registro indisponível. Atualize a lista.');return;}
@@ -196,6 +229,7 @@
   estado.editor={tipo:t,c:c,atual:a || null,registro:r,itens:a ? a.itens.map(function(i){return Object.assign({},i);}) : [],parcelas:a ? a.parcelas.filter(function(p){return p.MotivoCancelamento!=='Parcela substituída';}).map(function(p){return Object.assign({},p);}) : []};
   estado.ocupado=false;$('opsErro').textContent='';$('opsSalvar').disabled=!!L.getPedido() || !!estado.dados.pendencias.length;$('opsFechar').disabled=false;$('opsConferirPedido').hidden=!L.getPedido();renderEditor();L.abrirModal($('modalOperacional'),{travado:true});
  }
+ /** Auditoria: Copia especificação/preço comprometidos e sugere saldo ainda disponível no documento anterior. */
  function prepararSnapshot(n,campo){
   var ed=estado.editor,ref=ed.c.itens.find(function(f){return f.nome===campo;});if(!ref || !ref.referencia)return;
   var item=ed.itens[n],origem=tabela(ref.referencia).find(function(i){return i[chave(ref.referencia)]===item[campo];});if(!origem)return;
@@ -206,8 +240,11 @@
   var reservado=ed.itens.reduce(function(s,i,idx){return s+(idx!==n && i[campo]===item[campo] ? Number(i.Quantidade || 0) : 0);},0);
   item.Quantidade=Math.max(0,Number(ed.tipo==='Empenhos' ? origem.QuantidadeGanha : origem.Quantidade)-usado-reservado);renderItens();
  }
+ /** Auditoria: Trava controles durante escrita/upload e mantém anexos indisponíveis em ficha ainda não salva. */
  function bloquear(sim){estado.ocupado=sim;var form=$('opsFormulario');form.querySelectorAll('input,select,textarea,button').forEach(function(n){n.disabled=sim;});if(!sim && estado.editor && !estado.editor.atual)form.querySelectorAll('[data-anexar]').forEach(function(n){n.disabled=true;});$('opsFechar').disabled=sim;}
+ /** Auditoria: Mantém rascunho e orienta conferência; pedido incerto não pode virar outra intenção. */
  function falhou(msg){var ed=estado.editor;if(ed)ed.c.campos.concat(ed.c.itens || [],ed.c.parcelas || []).forEach(function(f){var rotulo=rotuloCampo(f);if(rotulo!==f.rotulo)msg=String(msg).split(f.rotulo).join(rotulo);});bloquear(false);$('opsErro').innerHTML='<div class="alerta alerta--erro">'+esc(msg)+'<p>Os dados continuam nesta ficha. Confira a mensagem antes de tentar novamente.</p></div>';$('opsConferirPedido').hidden=!L.getPedido();$('opsSalvar').disabled=!!L.getPedido();orientarSituacao();$('modalOperacional').scrollTop=0;}
+ /** Auditoria: Usa contrato comum de pedido; fecha modal somente após resultado confirmado como concluído. */
  function enviar(nome,pedido){bloquear(true);$('opsErro').textContent='';L.enviarPedido(nome,pedido,function(){bloquear(false);estado.sujo=false;L.fecharModal();},falhou);}
  $('opsFormulario').addEventListener('submit',function(e){e.preventDefault();if(estado.ocupado || L.getPedido())return;coletar();var ed=estado.editor;
   var p={operacaoID:L.novoID(),tipo:ed.tipo,registro:ed.registro,itens:ed.itens,parcelas:ed.parcelas};if(ed.atual)Object.assign(p,{id:ed.atual.id,versao:ed.atual.versao,revisao:ed.atual.revisao});enviar('salvarRegistroOperacional',p);
@@ -241,9 +278,12 @@
  $('opsBusca').addEventListener('input',renderLista);$('opsFiltro').addEventListener('change',renderLista);
  $('opsLista').addEventListener('click',function(e){var n=e.target.closest('[data-abrir]');if(n)abrir(estado.pagina,n.dataset.abrir);});
  $('btnAtualizar').addEventListener('click',carregar);
+ /** Auditoria: Oferece compras confirmadas compatíveis com o fornecedor, sem inferir por valor/data. */
  function comprasDoFornecedor(id){return tabela('Compras').filter(function(c){return c.Situacao==='CONFIRMADA' && (!id || c.FornecedorID===id);});}
+ /** Auditoria: Atualiza opções de vínculo do boleto conservando seleção ainda válida. */
  function preencherCompras(){var sel=$('selCompraBoleto'),id=$('selFornecedor').value,anterior=sel.value;sel.innerHTML='<option value="">Sem vínculo</option>'+(id && id!=='__novo__' ? comprasDoFornecedor(id).map(function(c){return '<option value="'+esc(c.CompraID)+'">'+esc(nome('Compras',c))+'</option>';}).join('') : '');sel.value=anterior;}
  $('selFornecedor').addEventListener('change',preencherCompras);
+ /** Auditoria: Mostra vínculo administrativo na ficha do boleto sem alterar sua quitação/arquivo. */
  function vinculoHtml(b){
   if(!estado.dados)return '<p>Compras ainda carregando. Reabra esta ficha para vincular.</p>';
   var compras=comprasDoFornecedor(b.fornecedorID).filter(function(c){return b.fornecedorID || tabela('Fornecedores').some(function(f){return f.FornecedorID===c.FornecedorID && normalizar(f.FORNECEDORES)===normalizar(b.fornecedor);});});

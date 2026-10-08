@@ -1,9 +1,11 @@
 /** Fluxo comercial: agregados com controle de versão e plano recuperável. */
+/** Auditoria: Lê as tabelas do esquema em memória; alterações são feitas por planos separados desta leitura. */
 function dadosFluxo_(ss) {
   const base = {};
   ESQUEMA.forEach(d => { base[d.nome] = linhas_(tabela_(ss,d.nome)).filter(r => d.campos.some(c => r[c] !== '')); });
   return base;
 }
+/** Auditoria: Produz snapshot com todos os campos; datas civis usam o fuso da base e instantes usam UTC. */
 function serializarLinha_(nome,r,ss) {
   const d = definicao_(nome), o = {};
   d.campos.forEach(c => {
@@ -12,6 +14,7 @@ function serializarLinha_(nome,r,ss) {
   });
   return o;
 }
+/** Auditoria: Converte snapshot do plano para tipos de Sheets, sem converter um dia civil pelo fuso do navegador. */
 function desserializarLinha_(nome,r,ss) {
   const d = definicao_(nome), o = {};
   d.campos.forEach(c => {
@@ -22,6 +25,7 @@ function desserializarLinha_(nome,r,ss) {
   });
   return o;
 }
+/** Auditoria: Monta documento/itens/parcelas e revisão determinística; ordenar linhas não muda a revisão. */
 function agregado_(ss,base,tipo,id) {
   const c = CATALOGO_OPERACIONAL[tipo], encontrados = base[tipo].filter(r => r[c.chave] === id);
   if (encontrados.length !== 1) throw new Error('Registro ausente ou ID duplicado em ' + c.rotulo + '.');
@@ -30,11 +34,14 @@ function agregado_(ss,base,tipo,id) {
   const parcelas = c.parcelas ? base.ContasReceber.filter(r => r.NotaFiscalID === id).map(r => serializarLinha_('ContasReceber',r,ss)).sort((a,b) => String(a.ContaReceberID).localeCompare(String(b.ContaReceberID))) : [];
   return { id:id, versao:Number(registro.Versao), revisao:sha256_(JSON.stringify([registro,itens,parcelas])), registro:registro, itens:itens, parcelas:parcelas };
 }
+/** Auditoria: Obtém pedidos não finalizados, incluindo gravações parcialmente persistidas. */
 function pendenciasFluxo_(base) { return base.Operacoes.filter(o => o.OperacaoID && !['CONCLUIDA','RECUSADA'].includes(o.Estado)); }
+/** Auditoria: Bloqueia novas intenções até resolver o pedido original; evita consumir saldos provisórios. */
 function exigirSemPendenciasFluxo_(ss,id) {
   const p = linhas_(tabela_(ss,'Operacoes')).find(o => o.OperacaoID && o.OperacaoID !== id && !['CONCLUIDA','RECUSADA'].includes(o.Estado));
   if (p) throw new Error('Há um pedido em conferência (' + p.OperacaoID + '). Consulte e retome antes de gravar outro registro.');
 }
+/** Auditoria: Endpoint autenticado de leitura das fichas e contexto; progresso fica suspenso diante de pendência. */
 function obterFluxoOperacional() {
   autorizar_();
   return comTrava_(() => {
@@ -57,6 +64,7 @@ function obterFluxoOperacional() {
       pastaDocumentosID:configLer_(tabela_(ss,'Configuracoes'),'PastaDocumentosID') || pastaBoletos_(ss) };
   });
 }
+/** Auditoria: Converte moeda/quantidade em inteiro escalado, recusando negativos, precisão excessiva e valores inseguros. */
 function decimalInteiro_(v,escala,rotulo) {
   if (v === '' || v == null) return 0;
   const n = typeof v === 'number' ? v : Number(String(v).replace(',','.'));
@@ -64,15 +72,18 @@ function decimalInteiro_(v,escala,rotulo) {
   if (!Number.isFinite(n) || n < 0 || !Number.isSafeInteger(inteiro) || inteiro > 99999999999 || Math.abs(n * escala - inteiro) > 0.0001) throw new Error('Confira ' + rotulo + ': use até ' + (escala === 100 ? '2' : '3') + ' casas decimais e valor positivo.');
   return inteiro;
 }
+/** Auditoria: Multiplica quantidade em milésimos e preço em centavos; arredonda por linha com limite seguro. */
 function totalLinha_(q,v) {
   const produto = decimalInteiro_(q,1000,'quantidade') * decimalInteiro_(v,100,'preço');
   if (!Number.isSafeInteger(produto)) throw new Error('Quantidade × preço excede o limite seguro.');
   return Math.round(produto / 1000);
 }
+/** Auditoria: Soma totais de linhas; resultado por licitação usa somente quantidade ganha e preço final. */
 function totalItens_(tipo,itens) {
   const total = itens.reduce((s,i) => s + (tipo === 'Licitacoes' ? totalLinha_(i.QuantidadeGanha || 0,i.ValorFinalUnitario || 0) : totalLinha_(i.Quantidade || 0,i.ValorUnitario || 0)),0);
   if (!Number.isSafeInteger(total)) throw new Error('Total excede o limite seguro.'); return total;
 }
+/** Auditoria: Lista branca de campos, tipos, enums, datas e limites; cliente não controla metadados. */
 function limparCamposFluxo_(campos,entrada,ss) {
   entrada = entrada || {}; const o = {};
   campos.forEach(c => {
@@ -96,9 +107,11 @@ function limparCamposFluxo_(campos,entrada,ss) {
     o[c.nome] = v;
   }); return o;
 }
+/** Auditoria: Preserva criação original e incrementa versão; identifica a operação que produziu a mudança. */
 function metadadosFluxo_(depois,antes,chave,id,opID,agora) {
   return Object.assign({},antes || {},depois,{ [chave]:id,CriadoEm:antes ? (antes.CriadoEm == null ? '' : antes.CriadoEm) : agora,AtualizadoEm:agora,Versao:antes ? Number(antes.Versao) + 1 : 1,OperacaoID:opID });
 }
+/** Auditoria: Endpoint de agregado: valida vínculos/saldos/revisão e persiste plano de cabeçalho, itens e parcelas. */
 function salvarRegistroOperacional(dados) {
   const ator = autorizar_(); if (!dados || !CATALOGO_OPERACIONAL[dados.tipo]) throw new Error('Cadastro desconhecido.');
   const opID = idPedido_(dados.operacaoID), pedido = { tipo:dados.tipo,id:String(dados.id || ''),versao:dados.versao || '',revisao:dados.revisao || '',registro:dados.registro || {},itens:dados.itens || [],parcelas:dados.parcelas || [] };
@@ -125,6 +138,11 @@ function salvarRegistroOperacional(dados) {
     });
     if (new Set(parcelas.map(p => p.ContaReceberID)).size !== parcelas.length) throw new Error('Parcela repetida.');
     validarFluxo_(ss,base,pedido.tipo,id,registro,itens,parcelas,atual);
+    // Encerramento é humano: não reabrir silenciosamente ao editar documentos.
+    if (!['Orgaos','Fornecedores'].includes(pedido.tipo)) {
+      exigirVendaAberta_(base,pedido.tipo==='Licitacoes' ? (atual ? id : '') : licitacaoDoRegistro_(base,pedido.tipo,registro));
+      if (atual) exigirVendaAberta_(base,licitacaoDoRegistro_(base,pedido.tipo,atual.registro));
+    }
     const depois = metadadosFluxo_(registro,atual && atual.registro,c.chave,id,opID,agora), alteracoes = [{tabela:pedido.tipo,chave:c.chave,id:id,antes:atual ? atual.registro : null,depois:depois}];
     if (c.itens) {
       itens.forEach(i => alteracoes.push({ tabela:c.itensTabela,chave:c.itensChave,id:i[c.itensChave],antes:atual ? atual.itens.find(r => r[c.itensChave] === i[c.itensChave]) || null : null,depois:i }));
@@ -141,6 +159,7 @@ function salvarRegistroOperacional(dados) {
     const op = registrarOperacao_(ss,opID,'SALVAR_OPERACIONAL',hash,ator,plano); return executarOperacao_(ss,op,null);
   });
 }
+/** Auditoria: Aplica apenas linhas ainda no estado anterior; linhas já no depois são retomadas sem duplicar. */
 function aplicarPlanoFluxo_(ss,op,p) {
   for (let indice = 0; indice < p.alteracoes.length; indice++) {
     const a = p.alteracoes[indice], t = tabela_(ss,a.tabela), atual = localizar_(t,a.chave,a.id), serial = atual ? serializarLinha_(a.tabela,atual,ss) : null;
@@ -161,14 +180,17 @@ function aplicarPlanoFluxo_(ss,op,p) {
     checkpoint_(ss,op,{EtapaAtual:a.tabela + ':' + (indice+1)});
   }
 }
+/** Auditoria: Impede remover item referenciado por documentos; não apaga rastreabilidade comercial. */
 function exigirItemSemVinculos_(base,chave,id) {
   if (Object.keys(base).some(t => !['Operacoes','Historico'].includes(t) && base[t].some(r => Object.keys(r).some(c => c === chave && r[c] === id) && definicao_(t).campos[0] !== chave))) throw new Error('Item vinculado a outro documento não pode ser removido.');
 }
+/** Auditoria: Deriva o processo a partir dos vínculos reais para histórico e bloqueio de venda encerrada. */
 function licitacaoDoRegistro_(base,tipo,r) {
   if (tipo === 'Licitacoes') return r.LicitacaoID;
   if (tipo === 'Empenhos') return r.LicitacaoID;
   const e = base.Empenhos.find(x => x.EmpenhoID === r.EmpenhoID); return e ? e.LicitacaoID : '';
 }
+/** Auditoria: Calcula quantidades comprometidas/compradas/enviadas/aceitas/faturadas somente em estados válidos. */
 function progressoEmpenho_(base,a) {
   return a.itens.map(i => {
     const soma = (t,p,chave,estados,campo) => base[t].filter(x => x.ItemEmpenhoID === i.ItemEmpenhoID && base[p].some(r => r[chave] === x[chave] && estados.includes(r.Situacao))).reduce((s,x) => s + decimalInteiro_(x[campo],1000,'quantidade'),0)/1000;
@@ -178,6 +200,7 @@ function progressoEmpenho_(base,a) {
   });
 }
 
+/** Auditoria: Estima margem com valores informados; campo vazio não equivale a custo zero conhecido. */
 function estimativaLicitacao_(i) {
   const ganho=i.Resultado==='GANHO',q=ganho ? i.QuantidadeGanha : i.QuantidadePrevista,v=ganho ? i.ValorFinalUnitario : i.ValorPropostaUnitario;
   const completa=[q,v,i.CustoEstimadoUnitario,i.FreteEstimado,i.OutrosCustosEstimados,i.TributosEstimados].every(x=>x!=='' && x!=null);

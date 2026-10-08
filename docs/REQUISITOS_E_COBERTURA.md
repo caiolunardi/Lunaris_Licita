@@ -1,7 +1,7 @@
 # Requisitos e cobertura do planejamento
 
-**Data:** 07/10/2026, America/Sao_Paulo.  
-**Estado:** etapa 1 implementada; instalação/homologação no Google pendentes. Código e evidências em [RELATORIO_ETAPA_1.md](RELATORIO_ETAPA_1.md).
+**Atualização:** 08/10/2026.  
+**Estado:** app 0.3.0, três blocos de código entregues; homologação/implantação Google pendentes. Evidências em [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md).
 
 ## Pedido confirmado
 
@@ -13,15 +13,15 @@ O futuro script deverá criar automaticamente, na primeira execução autorizada
 
 | Parte do pedido | Documento de referência | Situação |
 | --- | --- | --- |
-| Sete etapas e suas funcionalidades | [ESCOPO_E_SETE_ETAPAS.md](ESCOPO_E_SETE_ETAPAS.md) | Detalhamento funcional proposto |
+| Sete etapas e suas funcionalidades | [ESCOPO_E_SETE_ETAPAS.md](ESCOPO_E_SETE_ETAPAS.md) | Plano original; escopos das etapas registram o comportamento entregue |
 | Abas, campos, tipos e vínculos | [MODELO_DE_DADOS.md](MODELO_DE_DADOS.md) | Esquema 1 implementado; não aplicado à base real |
 | Preparação automática no primeiro uso | [INICIALIZACAO_E_MIGRACAO.md](INICIALIZACAO_E_MIGRACAO.md) | Preparação implementada e testada localmente |
 | Preservar Boletos e Fornecedores | [INTEGRACAO_BOLETOS.md](INTEGRACAO_BOLETOS.md) | Adaptação por ID entregue; homologação pendente |
 | Visual, navegação, componentes, guias e FAQ | [INTERFACE_E_AJUDA.md](INTERFACE_E_AJUDA.md) | Direção GRADIP documentada; marca a decidir |
 | Decisões confirmadas e propostas em aberto | [DECISOES_E_PENDENCIAS.md](DECISOES_E_PENDENCIAS.md) | Separação explícita para discussão |
 | Continuidade entre conversas | [START_HERE.md](../START_HERE.md) e [CONTEXTO_ATUAL.md](CONTEXTO_ATUAL.md) | Entrada e próximo passo registrados |
-| Ordem de implementação futura | [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md) | Fase 1 entregue; fases 2–6 futuras |
-| Critérios de verificação e homologação | [VALIDACAO_E_HOMOLOGACAO.md](VALIDACAO_E_HOMOLOGACAO.md) | Cenários do todo + relatório dos testes da etapa 1 |
+| Ordem de implementação futura | [PLANO_DE_IMPLEMENTACAO.md](PLANO_DE_IMPLEMENTACAO.md) | Três blocos de código entregues; homologação real pendente |
+| Critérios de verificação e homologação | [VALIDACAO_E_HOMOLOGACAO.md](VALIDACAO_E_HOMOLOGACAO.md) | Critérios do todo + resultados atuais de 98 testes locais |
 | Origem das informações | [FONTES_E_RASTREABILIDADE.md](FONTES_E_RASTREABILIDADE.md) | Fontes, commits e limites das leituras registrados |
 
 ## Cobertura das sete áreas
@@ -48,7 +48,7 @@ Configuracoes, Orgaos, Historico e Operacoes complementam o conjunto. As abas t�
 - Poder repetir ou retomar a preparação sem duplicar a estrutura nem perder dados.
 - Conferir o resultado antes de declarar a versão do esquema concluída.
 
-Esses itens são critérios documentados para a implementação, não ações executadas nesta rodada.
+Esses critérios estão implementados/testados localmente; a entrega não os executou na planilha real.
 
 ## Discussão antes do código
 
@@ -56,4 +56,13 @@ Revisar primeiro o percurso mínimo e as relações: vários empenhos por licita
 
 Depois decidir o projeto Apps Script de destino, a transição do app de boletos, os usuários autorizados, a pasta dos demais documentos e a identidade visual. Se o marketplace ou pedido direto precisar entrar já na primeira versão, resolver P13 antes de implementar as referências obrigatórias.
 
-As etapas 1 e 2 foram autorizadas depois da documentação e estão implementadas em app 0.2.0. Áreas 1–6 e cadastros possuem telas/regras; NF gera parcelas, mas créditos reais ficam na etapa 3. As escolhas comerciais aplicadas estão em ESCOPO_ETAPA_2 e DECISOES_E_PENDENCIAS. Próximo passo: homologar a versão numa cópia do Google. Não houve acionador, implantação ou escrita real nesta entrega.
+As três etapas foram autorizadas depois da documentação e estão implementadas no app 0.3.0. Áreas 1–7, cadastros e Visão geral possuem telas/regras. Homologação numa cópia do Google permanece pendente; não houve acionador, implantação ou escrita real nesta entrega.
+
+## Pedidos adicionais da etapa 3
+
+| ID | Pedido | Cobertura |
+| --- | --- | --- |
+| R10 | Implementar financeiro e acabamento | [ESCOPO_ETAPA_3.md](ESCOPO_ETAPA_3.md), [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md), Financeiro.gs e clientes |
+| R11 | Todos os códigos comentados para auditoria | [AUDITORIA_CODIGO.md](AUDITORIA_CODIGO.md); fontes de produção/teste comentados; 259 funções nomeadas de produção verificadas |
+
+[Instalação atual](INSTALACAO_ETAPA_3.md) e [manual](MANUAL_OPERACAO.md) permitem atualizar e revisar o percurso completo. Testes simulados não constituem aprovação visual/Google/usuários reais.

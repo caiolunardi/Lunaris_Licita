@@ -1,5 +1,19 @@
 # Histórico
 
+## 0.3.0 — financeiro, acabamento e comentários de auditoria
+
+Autorizada por Caio em 08/10/2026, com exigência de comentários em todos os códigos.
+
+- Área 7 habilitada: créditos parciais, retenção confirmada, estorno integral e comprovantes.
+- Ajuste justificado de vencimento, cobrança interna e saldos por parcela/NF/empenho/processo.
+- Visão geral, alertas locais, encerramento/reabertura e fornecedores separados da venda.
+- Fechamento pela demanda empenhada; ganho sem empenho é aviso para revisão humana.
+- Revisões, fontes protegidas na retomada, diário/histórico e totais suspensos em pendências.
+- Guias/FAQ, manual de operação e mapa dos fontes comentados; JSON explicado sem comentários inválidos.
+- 21 arquivos do app, três novos; esquema 1 de 18 abas/294 campos preservado.
+- 98 testes locais e verificação estática aprovados. Browser não executado (binário ausente; instalação falhou); homologação Google/usuários pendente.
+- Código/documentação publicados para atualização; sem implantação, escrita real ou acionadores.
+
 ## 0.2.1 — escolha de navegação e clareza das fichas
 
 - Botão para escolher abas/menu lateral e preferência salva no navegador.

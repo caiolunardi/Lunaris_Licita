@@ -94,3 +94,9 @@ Cadastro e pagamento retornam o estado da operação; a leitura da lista acontec
 ## Integração entregue em 0.2.0
 
 Compra opcional no cadastro do boleto e vínculo/remoção na ficha de boleto existente. Exige compra confirmada e o mesmo FornecedorID; para boleto histórico sem FornecedorID, a escolha explícita da compra resolve apenas um fornecedor de nome equivalente. Não há fusão automática de nomes ambíguos. O vínculo grava somente a extensão G:S e incrementa versão/histórico, preservando A:F e dados financeiros. Vários boletos podem pertencer à mesma compra; seu nominal não é somado novamente ao custo comercial. A NF do fornecedor permanece na compra e a NF de venda na área Notas fiscais.
+
+## Situação no app 0.3.0
+
+O painel financeiro usa nominal, pagamento efetivo e data conhecidos separadamente do custo comercial. Legado pago sem esses dados fica preservado e sinalizado; não se infere saída de caixa pelo nominal. Fornecedor continua acompanhado depois do encerramento da venda. Pagamento parcial/rateio e conciliação bancária permanecem extensões.
+
+[RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md), [MANUAL_OPERACAO.md](MANUAL_OPERACAO.md).

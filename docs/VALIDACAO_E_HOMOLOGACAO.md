@@ -1,6 +1,6 @@
 # Validação e homologação planejadas
 
-**Situação:** critérios do sistema completo. Para os resultados da etapa 1, veja [RELATORIO_ETAPA_1.md](RELATORIO_ETAPA_1.md): 33 testes locais aprovados e verificação de arquivos. Homologação real e inspeção visual continuam pendentes. As listas abaixo não significam aprovação de funcionalidades futuras.
+**Situação atual:** app 0.3.0, três blocos de código entregues; 98 testes locais e verificação estática aprovados. Resultados em [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md). Homologação Google, inspeção visual e usuários reais pendentes. As listas abaixo são critérios, não evidências de execução.
 
 ## Preparação e migração
 
@@ -132,3 +132,13 @@ App 0.2.0: 50 testes locais aprovados, cobrindo regressões dos boletos, fluxo c
 ## Execução da revisão visual 0.2.1
 
 60 testes locais aprovados e verificação estática. Novos casos cobrem preferência visual, navegação/foco, bloqueio de armazenamento, manutenção da escolha no celular, ausência de RPC na troca, campos condicionais e preservação dos dados. Isso não constitui teste de usabilidade ou inspeção em navegador real. Conferir a implantação com usuários e nos dois visuais, conforme [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).
+
+## Execução da etapa 3
+
+98 testes locais aprovados: 60 regressões, 27 casos financeiros de integração e 11 de cliente financeiro. Sintaxe, referências, IDs, esquema/manifesto e comentários de funções conferidos. Serviços e DOM são simulados; dados sintéticos.
+
+O roteiro de navegador foi ampliado, mas não iniciou os cenários por falta do Chromium. A tentativa de instalação falhou com arquivo ZIP inválido. Não há inspeção visual ou teste de usabilidade aprovados nesta rodada.
+
+O roteiro de cópia em [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md) cobre as sete áreas, centavos/retencão, estorno no período original, comprovante, vencimento, cobrança interna, encerramento pela demanda empenhada, avisos de ganho sem empenho e fornecedor aberto. Registrar autorização/Drive, fuso, concorrência, diário/histórico, resultado incerto e ambos os visuais realmente usados.
+
+Nenhuma escrita/migração da planilha de trabalho, implantação ou instalação de acionadores foi realizada. Preservar essa distinção ao registrar a homologação futura.

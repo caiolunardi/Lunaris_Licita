@@ -61,10 +61,12 @@
   if (window.__gradipThemeControlInitialized) return;
   window.__gradipThemeControlInitialized = true;
 
+  /** Auditoria: Localiza os seletores de preferência de tema declarados pelo componente. */
   function getSelects() {
     return document.querySelectorAll("[data-gradip-theme-select]");
   }
 
+  /** Auditoria: Sincroniza seletores com o contrato GradipTheme após mudança local/sistema. */
   function syncControls() {
     if (!window.GradipTheme) return;
     var preference = window.GradipTheme.getPreference();

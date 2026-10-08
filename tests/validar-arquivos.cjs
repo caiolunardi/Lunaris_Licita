@@ -1,8 +1,15 @@
+/** Auditoria: Valida sintaxe, includes, elementos, esquema, JSON e links sem escrever na base ou executar o Web App. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const root=path.join(__dirname,'..'),app=path.join(root,'appsscript');
 for(const name of fs.readdirSync(app)){
  const text=fs.readFileSync(path.join(app,name),'utf8');
  if(name.endsWith('.gs'))new vm.Script(text,{filename:name});
+ // Auditoria: exigir documentação junto às funções declaradas, sem forçar comentários inválidos em JSON.
+ if(name.endsWith('.gs')||name.endsWith('.html')){
+  for(const m of text.matchAll(/^[ \t]*function\s+([\w$]+)\s*\(/gm)){
+   const anterior=text.slice(0,m.index).trimEnd();assert.ok(anterior.endsWith('*/'),'Função sem comentário: '+name+':'+m[1]);
+  }
+ }
  if(name.endsWith('.html')){
   for(const match of text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(match[1],{filename:name});
   for(const match of text.matchAll(/include_\('([^']+)'\)/g))assert.ok(fs.existsSync(path.join(app,match[1]+'.html')),'include ausente');
@@ -18,8 +25,9 @@ for(const d of schema){
 }
 const html=fs.readFileSync(path.join(app,'Index.html'),'utf8'),script=fs.readFileSync(path.join(app,'Script.html'),'utf8');
 const interfaceFluxo=fs.readFileSync(path.join(app,'InterfaceFluxo.html'),'utf8'),fluxo=fs.readFileSync(path.join(app,'Fluxo.html'),'utf8');
-const ids=[...(html+interfaceFluxo).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'ID HTML duplicado');
-for(const m of (script+fluxo).matchAll(/\$\(["']([^"']+)["']\)/g)){ if(m[1].startsWith('registro-'))continue; const combinado=html+interfaceFluxo+script+fluxo;assert.ok(combinado.includes('id="'+m[1]+'"')||combinado.includes('id=\\"'+m[1]+'\\"'),'Elemento ausente: '+m[1]); }
+const interfaceFinanceiro=fs.readFileSync(path.join(app,'InterfaceFinanceiro.html'),'utf8'),financeiro=fs.readFileSync(path.join(app,'FinanceiroCliente.html'),'utf8');
+const ids=[...(html+interfaceFluxo+interfaceFinanceiro).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'ID HTML duplicado');
+for(const m of (script+fluxo+financeiro).matchAll(/\$\(["']([^"']+)["']\)/g)){ if(m[1].startsWith('registro-'))continue; const combinado=html+interfaceFluxo+interfaceFinanceiro+script+fluxo+financeiro;assert.ok(combinado.includes('id="'+m[1]+'"')||combinado.includes('id=\\"'+m[1]+'\\"'),'Elemento ausente: '+m[1]); }
 const manifest=JSON.parse(fs.readFileSync(path.join(app,'appsscript.json'),'utf8'));assert.equal(manifest.webapp.access,'MYSELF');assert.equal(manifest.webapp.executeAs,'USER_ACCESSING');
 const docs=fs.readdirSync(path.join(root,'docs')).filter(n=>n.endsWith('.md')).map(n=>'docs/'+n).concat(['README.md','START_HERE.md','CHANGELOG.md']);
 for(const file of docs){const text=fs.readFileSync(path.join(root,file),'utf8');for(const m of text.matchAll(/\]\(([^)]+)\)/g)){if(/^https?:|^#|^app:/.test(m[1]))continue;const target=m[1].split('#')[0];if(target)assert.ok(fs.existsSync(path.resolve(root,path.dirname(file),target)),file+': link local ausente '+m[1]);}}

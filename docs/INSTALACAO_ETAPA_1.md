@@ -1,5 +1,7 @@
 # Instalação — etapa 1, versão 0.1.0
 
+**Guia histórico. Para a versão atual 0.3.0 completa, use [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md).**
+
 > Registro histórico da versão 0.1.0. A pasta appsscript contém agora 0.2.0; para instalar/atualizar use [INSTALACAO_ETAPA_2.md](INSTALACAO_ETAPA_2.md) e consulte o [relatório atual](RELATORIO_ETAPA_2.md).
 
 Esta entrega prepara as 18 abas do esquema 1 e adapta o controle de boletos. As outras seis etapas possuem tabelas e campos; suas telas e regras serão entregues depois. Os arquivos estão completos em [appsscript](../appsscript).

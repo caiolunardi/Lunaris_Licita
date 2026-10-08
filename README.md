@@ -2,53 +2,50 @@
 
 Controle simplificado de vendas ao governo, da licitação ao recebimento, usando Google Apps Script, Google Sheets e Google Drive.
 
-**Versão 0.2.1 — etapa 2 implementada:** licitação, empenho, compra, envio e NF, com cadastros, parcelas e integração dos boletos. Código/documentação publicados para atualização. A etapa 3 cobrirá recebimentos e visão geral. A planilha e o projeto Google reais não foram alterados nesta entrega.
+**Versão 0.3.0 — três etapas de implementação entregues:** base/boletos, fluxo operacional e financeiro/acabamento. Código e documentação para atualizar o projeto Google; publicação no GitHub não instala o app nem altera a planilha real.
 
-A prioridade é operar o fluxo real da empresa com menos infraestrutura que o Licita. Este projeto adapta seu domínio operacional; não transporta automaticamente a arquitetura Next.js, Supabase, Gabi ou o produto completo.
-
-A revisão 0.2.1 adiciona escolha entre abas/menu lateral, preferência individual e orientações mais claras. Veja [a revisão de navegação e UX](docs/RELATORIO_UX_0_2_1.md).
+A prioridade é operar com menos infraestrutura que o Licita. A solução adapta o domínio operacional, mantendo o visual dos sistemas GRADIP e a escolha individual entre abas/menu lateral.
 
 ## Comece aqui
 
-Para instalar ou atualizar, leia [INSTALACAO_ETAPA_2.md](docs/INSTALACAO_ETAPA_2.md). Código completo em [appsscript](appsscript) e evidências/limites em [RELATORIO_ETAPA_2.md](docs/RELATORIO_ETAPA_2.md). Para continuar o desenvolvimento, leia [START_HERE.md](START_HERE.md) e [o contexto atual](docs/CONTEXTO_ATUAL.md).
+Leia [o guia de instalação da versão completa](docs/INSTALACAO_ETAPA_3.md). Fontes em [appsscript](appsscript), instruções de uso em [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md) e responsabilidades do código comentado em [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md).
 
 | Documento | Conteúdo |
 | --- | --- |
-| [Escopo da etapa 2](docs/ESCOPO_ETAPA_2.md) | Escolhas do fluxo operacional e critérios de aceite |
-| [Requisitos e cobertura](docs/REQUISITOS_E_COBERTURA.md) | Onde está documentado cada pedido e o que será discutido antes de implementar |
-| [Escopo e sete etapas](docs/ESCOPO_E_SETE_ETAPAS.md) | Funcionalidades, relações, estados e exceções do fluxo |
-| [Modelo de dados](docs/MODELO_DE_DADOS.md) | Abas, campos, tipos e relacionamentos propostos |
-| [Inicialização e migração](docs/INICIALIZACAO_E_MIGRACAO.md) | Preparação automática da planilha existente no primeiro uso |
-| [Integração dos boletos](docs/INTEGRACAO_BOLETOS.md) | Compatibilidade com o app recebido e seus dados |
-| [Interface e ajuda](docs/INTERFACE_E_AJUDA.md) | Organização das telas, estilo, guias e FAQ |
-| [Plano de implementação](docs/PLANO_DE_IMPLEMENTACAO.md) | Entregas graduais após discussão |
-| [Validação e homologação](docs/VALIDACAO_E_HOMOLOGACAO.md) | Critérios verificáveis antes do uso |
-| [Decisões e pendências](docs/DECISOES_E_PENDENCIAS.md) | Requisitos confirmados e escolhas ainda propostas |
-| [Fontes e rastreabilidade](docs/FONTES_E_RASTREABILIDADE.md) | Referências efetivamente consultadas |
-| [Histórico](CHANGELOG.md) | Evolução do planejamento e, futuramente, do app |
+| [Relatório da etapa 3](docs/RELATORIO_ETAPA_3.md) | Entrega, verificações executadas e limites |
+| [Escopo da etapa 3](docs/ESCOPO_ETAPA_3.md) | Financeiro, encerramento e comentários para auditoria |
+| [Entrada para continuar](START_HERE.md) | Ordem de leitura e próximos passos |
+| [Contexto atual](docs/CONTEXTO_ATUAL.md) | Negócio, versões e decisões mais recentes |
+| [Requisitos e cobertura](docs/REQUISITOS_E_COBERTURA.md) | Rastreabilidade dos pedidos |
+| [Escopo e sete etapas](docs/ESCOPO_E_SETE_ETAPAS.md) | Áreas, relações, estados e exceções |
+| [Modelo de dados](docs/MODELO_DE_DADOS.md) | 18 abas, campos e relacionamentos |
+| [Inicialização e migração](docs/INICIALIZACAO_E_MIGRACAO.md) | Preparação automática preservadora |
+| [Integração dos boletos](docs/INTEGRACAO_BOLETOS.md) | Legado e contrato financeiro |
+| [Interface e ajuda](docs/INTERFACE_E_AJUDA.md) | Navegação, guias e FAQ |
+| [Plano de implementação](docs/PLANO_DE_IMPLEMENTACAO.md) | Três blocos e fases técnicas |
+| [Validação e homologação](docs/VALIDACAO_E_HOMOLOGACAO.md) | Evidência local e conferência no Google |
+| [Decisões e pendências](docs/DECISOES_E_PENDENCIAS.md) | Escolhas aplicadas e extensões |
+| [Fontes](docs/FONTES_E_RASTREABILIDADE.md) | Referências consultadas |
+| [Histórico](CHANGELOG.md) | Evolução documental e do app |
 
-## Fluxo solicitado
+## Fluxo
 
-1. Licitação.
-2. Empenho.
-3. Compra.
-4. Envio.
-5. Nota fiscal.
-6. Boleto do fornecedor.
-7. Acompanhamento do recebimento na conta.
+1. Licitação e resultado por produto.
+2. Empenho e demanda confirmada.
+3. Compra e fornecedores.
+4. Envio, aceite/recusa e ocorrências.
+5. Nota fiscal externa, apresentação e parcelas.
+6. Boleto do fornecedor e pagamento efetivo.
+7. Recebimentos, retenção confirmada e estorno de registro.
 
-Essas são sete áreas de acompanhamento. Boletos podem surgir na compra, e a nota pode existir antes do envio: a interface não deve impor uma sequência cronológica artificial.
+São áreas de acompanhamento: boleto pode surgir na compra e NF pode existir antes do despacho. Visão geral reúne prazos, saldos, documentos e encerramento/reabertura; o pagamento dos fornecedores permanece separado.
 
-## Base de dados existente
+## Base e entrega
 
-Planilha **Boletos**, ID `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk`.
+Planilha Boletos, ID 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk. A leitura inicial encontrou Boletos e Fornecedores. A preparação cria o esquema 1 completo — **18 abas/294 campos** — preservando o legado. A versão 0.3.0 usa essa estrutura, sem nova aba/migração numa base já pronta.
 
-A leitura realizada encontrou as abas **Boletos** e **Fornecedores**. O requisito confirmado é que o futuro script, no primeiro uso, crie automaticamente todas as abas e campos necessários às sete etapas, preservando os dados atuais.
+São **21 arquivos do Apps Script**, com três novos nesta versão. Fontes de produção e testes comentados; JSONs explicados no guia de auditoria. Gravações usam versões/revisões, pedidos recuperáveis e histórico.
 
-O esquema 1 prepara **18 abas ao todo: duas existentes e 16 novas**, com 294 campos. A preparação foi verificada em serviços simulados e preserva as colunas históricas. Ainda não foi executada na planilha real.
+**98 testes locais aprovados e verificação estática.** Homologação visual, com usuários e Google real pendente; o navegador de testes não executou por falta do binário. Não houve implantação, escrita na base real ou instalação de acionadores nesta entrega.
 
-O tema e os componentes dos apps GRADIP são referências diretas. A revisão complementar registra seus documentos e o contrato de preferência de tema no navegador. A possibilidade de entrada por marketplace permanece documentada como decisão futura, preservando o foco inicial nas sete etapas.
-
-## Limite desta entrega
-
-A versão atual prepara a base e habilita as áreas operacionais e boletos, com escolha entre abas e menu lateral. Confere quantidades parciais, documentos/parcelas e alterações de fichas. Mantém diário recuperável, histórico e o tema recebido. Passaram 60 testes locais e as verificações estáticas. A conferência visual em navegador e a homologação no Google estão pendentes. Não houve implantação, escrita na base real ou instalação de acionadores.
+Saldo comercial, custo, títulos e caixa informado são separados. O app não consulta banco, emite NF, calcula regras fiscais ou envia cobrança. Marketplace, documentos multiempenho e remessa de substituição permanecem extensões.

@@ -1,6 +1,7 @@
 /** Verificação da interface em Chromium, com dados sintéticos e backend simulado. */
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),http=require('node:http');
 const {chromium}=require('playwright');const {ambiente}=require('./servicos-simulados.cjs');
+/** Auditoria: Executa roteiro de interface em Chromium contra serviços sintéticos; fecha navegador/servidor em falha. */
 async function main(){
  const e=ambiente();e.prepare();
  let html=fs.readFileSync(path.join(__dirname,'../appsscript/Index.html'),'utf8');
@@ -23,6 +24,7 @@ async function main(){
  });
  await page.addInitScript(()=>{
   window.google={script:{run:new Proxy({},{get(_,name){
+    /** Auditoria: Simula handlers de google.script.run com resolução/rejeição assíncronas. */
     function runner(ok,bad){return new Proxy({},{get(__,method){
       if(method==='withSuccessHandler')return fn=>runner(fn,bad);
       if(method==='withFailureHandler')return fn=>runner(ok,fn);
@@ -36,7 +38,7 @@ async function main(){
  await page.waitForSelector('.cardBoleto');
  assert.equal(await page.locator('#contadorApagar').textContent(),'3');
  assert.equal((await page.locator('#totalMes').textContent()).replace(/\s/g,''),'R$7.001,98');
- assert.equal(await page.locator('#menuProcesso button:disabled').count(),1);
+ assert.equal(await page.locator('#menuProcesso button:disabled').count(),0);
  await page.locator('#btnNavegacao').click();assert.equal(await page.locator('#navEtapas').getAttribute('role'),'tablist');assert.equal(await page.locator('#navBoletos').getAttribute('aria-selected'),'true');await page.reload();await page.waitForSelector('.cardBoleto');assert.equal(await page.locator('#btnNavegacao').textContent(),'Usar menu lateral');await page.locator('#btnNavegacao').click();
  // Pay one distinct ID with an older date; recover a lost response and retain refresh warning.
  loseReply=true;
@@ -75,6 +77,27 @@ async function main(){
  const lic=e.rows('Licitacoes')[0];await page.locator('#registro-LicitacaoID').selectOption(lic.LicitacaoID);await page.locator('#registro-Numero').fill('NE001');await page.locator('#registro-Emissao').fill('2026-01-01');await page.locator('#registro-Situacao').selectOption('CONFIRMADO');await page.locator('#registro-ArquivoURL').fill('https://example.com/empenho.pdf');await page.locator('#registro-DataLimiteEntrega').fill('2026-12-01');await page.locator('#registro-EnderecoEntrega').fill('Rua de testes');await page.locator('#opsAdicionarItem').click();
  await page.locator('#item-0-ItemLicitacaoID').selectOption(e.rows('ItensLicitacao')[0].ItemLicitacaoID);assert.equal(await page.locator('#item-0-Quantidade').inputValue(),'6');assert.equal(await page.locator('#item-0-Especificacao').inputValue(),'220V');
  await page.locator('#opsSalvar').click();await page.waitForFunction(()=>document.getElementById('modalOperacional').hidden);assert.equal(e.rows('Empenhos').length,1);
+ // Auditoria: percurso restante em DOM real com serviços simulados; não acessa Google/banco.
+ const emp=e.rows('Empenhos')[0];
+ await page.locator('[data-pagina="Compras"]').click();await page.locator('#opsNovo').click();
+ await page.locator('#registro-EmpenhoID option[value="'+emp.EmpenhoID+'"]').waitFor({state:'attached'});await page.locator('#registro-EmpenhoID').selectOption(emp.EmpenhoID);
+ await page.locator('#registro-FornecedorID').selectOption(e.rows('Fornecedores')[0].FornecedorID);await page.locator('#registro-DataCompra').fill('2026-01-02');await page.locator('#registro-CondicaoPagamento').fill('Boleto');await page.locator('#registro-Situacao').selectOption('CONFIRMADA');
+ await page.locator('#opsAdicionarItem').click();await page.locator('#item-0-ItemEmpenhoID').selectOption(e.rows('ItensEmpenho')[0].ItemEmpenhoID);await page.locator('#item-0-ValorUnitario').fill('700');
+ await page.locator('#opsSalvar').click();await page.waitForFunction(()=>document.getElementById('modalOperacional').hidden);
+ await page.locator('[data-pagina="NotasFiscais"]').click();await page.locator('#opsNovo').click();await page.locator('#registro-EmpenhoID').selectOption(emp.EmpenhoID);await page.locator('#registro-Numero').fill('001');await page.locator('#registro-Emissao').fill('2026-01-03');await page.locator('#registro-Situacao').selectOption('EMITIDA');await page.locator('#registro-ArquivoPDFURL').fill('https://example.com/nf.pdf');await page.locator('#registro-ValorDocumento').fill('6000');
+ await page.locator('#opsAdicionarItem').click();await page.locator('#item-0-ItemEmpenhoID').selectOption(e.rows('ItensEmpenho')[0].ItemEmpenhoID);await page.locator('#opsAdicionarParcela').click();await page.locator('#parcela-0-Vencimento').fill('2026-12-01');
+ await page.locator('#opsSalvar').click();await page.waitForFunction(()=>document.getElementById('modalOperacional').hidden);
+ await page.locator('[data-pagina="Envios"]').click();await page.locator('#opsNovo').click();await page.locator('#registro-EmpenhoID').selectOption(emp.EmpenhoID);await page.locator('#registro-Situacao').selectOption('ENTREGUE');await page.locator('#registro-DataDespacho').fill('2026-01-04');await page.locator('#registro-DataEntrega').fill('2026-01-05');await page.locator('#opsAdicionarItem').click();await page.locator('#item-0-ItemCompraID').selectOption(e.rows('ItensCompra')[0].ItemCompraID);await page.locator('#item-0-QuantidadeAceita').fill('6');
+ await page.locator('#opsSalvar').click();await page.waitForFunction(()=>document.getElementById('modalOperacional').hidden);
+ await page.locator('[data-pagina="Recebimentos"]').click();await page.locator('#finLista [data-fin-conta]').waitFor();await page.locator('#finLista [data-fin-conta]').click();await page.locator('[data-fin-acao="RECEBIMENTO"]').click();await page.locator('#finCampo-DataCredito').fill('2026-01-10');await page.locator('#finCampo-ValorRecebido').fill('2000');await page.locator('#finSalvar').click();await page.waitForFunction(()=>document.getElementById('modalFinanceiro').hidden);
+ await page.waitForFunction(()=>document.getElementById('finLista').textContent.includes('4.000,00'));
+ await page.locator('#finLista [data-fin-conta]').click();await page.locator('[data-fin-acao="RECEBIMENTO"]').click();await page.locator('#finCampo-DataCredito').fill('2026-01-11');await page.locator('#finCampo-ValorRecebido').fill('3800');await page.locator('#finCampo-RetencaoConfirmada').fill('200');await page.locator('#finSalvar').click();await page.waitForFunction(()=>document.getElementById('modalFinanceiro').hidden);
+ await page.locator('#finFiltro').selectOption('QUITADA');await page.locator('#finLista [data-fin-conta]').waitFor();await page.locator('#finLista [data-fin-conta]').click();
+ const original=e.rows('Recebimentos').find(r=>r.ValorRecebido===2000);
+ await page.locator('[data-fin-estornar="'+original.RecebimentoID+'"]').click();await page.locator('#finCampo-Motivo').fill('Correção sintética');await page.locator('#finSalvar').click();await page.waitForFunction(()=>document.getElementById('modalFinanceiro').hidden);
+ await page.locator('#finFiltro').selectOption('ABERTAS');await page.waitForFunction(()=>document.getElementById('finLista').textContent.includes('2.000,00'));await page.locator('#finLista [data-fin-conta]').click();await page.locator('[data-fin-acao="RECEBIMENTO"]').click();await page.locator('#finCampo-DataCredito').fill('2026-01-12');await page.locator('#finCampo-ValorRecebido').fill('2000');await page.locator('#finSalvar').click();await page.waitForFunction(()=>document.getElementById('modalFinanceiro').hidden);
+ await page.locator('[data-pagina="VisaoGeral"]').click();await page.locator('#geralProcessos [data-fin-processo]:enabled').waitFor();await page.locator('#geralProcessos [data-fin-processo]').click();await page.locator('#finCampo-Motivo').fill('Entrega e créditos conferidos');await page.locator('#finSalvar').click();await page.waitForFunction(()=>document.getElementById('modalFinanceiro').hidden);assert.ok(e.rows('Licitacoes')[0].EncerradaEm);
+ assert.equal(e.rows('Recebimentos').length,4);assert.equal(e.rows('Recebimentos').filter(r=>r.TipoMovimento==='ESTORNO').length,1);
  await page.locator('[data-pagina="Boletos"]').click();
  // Safe output, no script URLs, modal keyboard, and base diagnostics.
  await page.locator('#btnBase').click();await page.waitForFunction(()=>document.getElementById('conteudoBase').textContent.includes('18. Operacoes'));
@@ -88,7 +111,7 @@ async function main(){
  await page.locator('#btnNavegacao').click();assert.equal(await page.locator('#navEtapas').getAttribute('role'),'tablist');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));await page.locator('#btnNavegacao').click();
  if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,'mobile.png'),fullPage:true});
  assert.deepEqual(errors,[]);
- console.log('Interface: cadastro, IDs, pagamento, resposta perdida, falha de recarga, busca, desfazer, menu, diagnóstico, teclado e mobile passaram.');
+ console.log('Interface: percurso completo, crédito parcial/retenção/estorno/encerramento, boletos, respostas incertas, navegação, diagnóstico, teclado e mobile passaram.');
  }finally{await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

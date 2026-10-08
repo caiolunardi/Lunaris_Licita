@@ -70,7 +70,7 @@ Para cada decisão, registrar data, responsável, escolha, motivo, documentos af
 
 ## Próxima atividade
 
-Homologar a etapa 2 numa cópia e registrar os resultados. As escolhas comerciais aplicadas estão abaixo; exceções, recebimentos e encerramento serão revistos na etapa 3.
+Homologar 0.3.0 numa cópia do Google e registrar resultados. As escolhas aplicadas nas três etapas estão abaixo; extensões e configuração real de produção permanecem pendentes.
 
 ## Registro da implementação — etapa 1
 
@@ -108,3 +108,21 @@ Mantidos esquema 1, manifesto privado, identidade do operador, tema original e l
 ## Pedido e entrega de 0.2.1
 
 Caio pediu escolha visual entre abas e sidebar e reforçou UX amigável para leigos. O Web App agora possui botão de alternância e preferência local. A revisão orienta as fichas por situação, explica resultados por produto/remessas parciais, indica campos obrigatórios, mostra campos pertinentes conservando valores e usa ações como Registrar entrega. O esquema e as regras comerciais permanecem. Não houve teste de usabilidade com usuários. [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).
+
+## Etapa 3 — autorização e decisões aplicadas em 08/10/2026
+
+Caio autorizou financeiro/acabamento e exigiu comentários em todos os códigos para auditoria. Isso autoriza concretizar a entrega; as escolhas abaixo são decisões de implementação, sem alegar resposta individual do usuário a cada pendência antiga.
+
+| Referência | Aplicado em 0.3.0 | Limite |
+| --- | --- | --- |
+| P09 | Créditos em centavos, parciais, retenção confirmada e estorno integral; prazo informado/ajuste justificado | Sem motor fiscal ou prazo jurídico automático |
+| P09 | Encerrar pela demanda de empenhos confirmados, com aceite/faturamento/liquidação completos e sem pendências; reabrir com motivo | Ganho ainda sem empenho é aviso explícito; novo empenho exige reabrir |
+| P09 | Fornecedor separado da venda, com documentação/valores conhecidos antes de afirmar pagamentos conferidos | Boleto aberto não impede fechamento; sem conciliação bancária |
+| P11 | Alertas locais por prazos e antecedência existente, cinco dias por padrão | Sem acionadores, e-mail, mensagens ou destinatários |
+| P12 | Custo comercial, nominal de títulos e caixa conhecido separados; saldo a receber bruto menos créditos/retenções confirmadas | Não afirma saldo bancário disponível nem lucro final |
+| R10 | Financeiro/acabamento entregue como terceiro bloco | Homologação Google e com usuários ainda pendente |
+| R11 | Fontes de produção/testes comentados; 259 funções de produção verificadas; JSON explicado em documento | Comentário não substitui evidência de comportamento |
+
+Estorno reproduz valores e data civil do original, retificando o período original. Não representa saída bancária. Correção parcial: estorno integral e novo registro correto. Um estorno por original, ambos preservados.
+
+Operações financeiras protegem versões/revisões e fontes fora do plano; intervenção manual bloqueia retomada sem apagar dados. Pendências/inconsistências suspendem indicadores. Instalação: [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md); evidências: [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md).

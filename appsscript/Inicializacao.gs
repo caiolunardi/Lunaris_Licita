@@ -1,12 +1,15 @@
 /** A preparação faz um lote por chamada; repetir completa o restante sem regenerar IDs. */
+/** Auditoria: Endpoint autenticado: executa um lote de preparação com trava; repetir preserva IDs e colunas antigas. */
 function prepararBase() {
   autorizar_();
   return comTrava_(() => prepararBase_(abrirBase_()));
 }
+/** Auditoria: Endpoint autenticado somente de leitura da estrutura/preparação; não inicia migração. */
 function diagnosticarBase() {
   autorizar_();
   return comTrava_(() => diagnostico_(abrirBase_()));
 }
+/** Auditoria: Detecta títulos conflitantes, fórmulas novas e IDs/versões inválidos antes de preparar dados. */
 function inspecionarEstrutura_(ss) {
   const conflitos = [];
   ESQUEMA.forEach(d => {
@@ -41,6 +44,7 @@ function inspecionarEstrutura_(ss) {
   });
   return conflitos;
 }
+/** Auditoria: Cria cabeçalhos/abas faltantes, migra extensões em lotes e só libera escrita após conferência completa. */
 function prepararBase_(ss) {
   const conflitos = inspecionarEstrutura_(ss);
   if (conflitos.length) return { pronta: false, estado: 'PRECISA_REVISAO', conflitos: conflitos, appVersao: CONFIG.APP_VERSAO };
@@ -141,6 +145,7 @@ function prepararBase_(ss) {
     return { pronta: false, estado: 'EM_ANDAMENTO', erro: mensagem_(e), criadas: criadas };
   }
 }
+/** Auditoria: Digest dos valores e fórmulas A:F de Boletos/A de Fornecedores para verificar preservação. */
 function assinaturaLegado_(ss) {
   return sha256_(JSON.stringify(['Boletos', 'Fornecedores'].map(nome => {
     const a = ss.getSheetByName(nome), n = nome === 'Boletos' ? 6 : 1;
@@ -149,17 +154,21 @@ function assinaturaLegado_(ss) {
     return [r.getValues(), r.getFormulas()];
   })));
 }
+/** Auditoria: Escreve uma linha apenas à direita do bloco legado, preservando células históricas. */
 function migrarExtensao_(t, r, novos, legadas) {
   // Uma escrita por linha no bloco novo, sem qualquer célula das colunas históricas.
   const campos = t.campos.slice(legadas);
   const valores = campos.map(c => textoCelula_(Object.prototype.hasOwnProperty.call(novos, c) ? novos[c] : r[c]));
   t.aba.getRange(r._linha, legadas + 1, 1, campos.length).setValues([valores]);
 }
+/** Auditoria: Distingue linha vazia de registro legado usando as seis colunas originais. */
 function registroBoleto_(r) { return ['Fornecedor', 'Valor', 'Vencimento', 'Pago', 'Arquivo', 'Pago em'].some(c => r[c] !== ''); }
+/** Auditoria: Conta metadados ainda ausentes para orientar retomada dos lotes. */
 function contarPendentes_(ss) {
   return linhas_(tabela_(ss, 'Fornecedores')).filter(r => r.FORNECEDORES && (!r.FornecedorID || !r.Versao || !r.Ativo || (!r.MigradoEm && !r.CriadoEm))).length +
     linhas_(tabela_(ss, 'Boletos')).filter(r => registroBoleto_(r) && (!r.BoletoID || !r.Versao || !r.Cancelado || (!r.MigradoEm && !r.CriadoEm))).length;
 }
+/** Auditoria: Formata tabelas novas/extensões pelos tipos do esquema; não reformata as colunas legadas. */
 function formatarTabela_(ss, d) {
   const aba = ss.getSheetByName(d.nome);
   const linhas = Math.max(1, aba.getMaxRows() - 1);
@@ -171,7 +180,9 @@ function formatarTabela_(ss, d) {
     aba.getRange(2, i + 1, linhas, 1).setNumberFormat(formato);
   });
 }
+/** Auditoria: Lê configuração por chave única; ausente retorna vazio e duplicata é conflito. */
 function configLer_(t, chave) { const r = localizar_(t, 'Chave', chave); return r ? String(r.Valor) : ''; }
+/** Auditoria: Atualiza configuração e seu instante apenas quando o valor muda; não guarda segredos. */
 function configDefinir_(t, chave, valor) {
   const r = localizar_(t, 'Chave', chave);
   if (r && String(r.Valor) === String(valor)) return;
@@ -179,7 +190,9 @@ function configDefinir_(t, chave, valor) {
   if (r) atualizarCampos_(t, r._linha, campos);
   else inserir_(t, Object.assign({ Chave: chave, Descricao: 'Configuração da preparação, esquema 1' }, campos));
 }
+/** Auditoria: Instala padrão somente se a chave não existe, conservando escolhas administrativas anteriores. */
 function configDefinirSeAusente_(t, chave, valor) { if (!localizar_(t, 'Chave', chave)) configDefinir_(t, chave, valor); }
+/** Auditoria: Consolida conflitos, abas ausentes e avisos históricos; não inventa dados faltantes. */
 function diagnostico_(ss) {
   const conflitos = inspecionarEstrutura_(ss);
   const ausentes = ESQUEMA.filter(d => !ss.getSheetByName(d.nome)).map(d => d.nome);
@@ -201,6 +214,7 @@ function diagnostico_(ss) {
   return { pronta: !!pronta, estado: pronta ? 'CONCLUIDA' : 'NAO_PREPARADA', conflitos: conflitos, ausentes: ausentes, avisos: avisos,
     appVersao: CONFIG.APP_VERSAO, esquemaVersao: cfg ? configLer_(cfg, 'VersaoEsquema') : '', abas: ss.getSheets().map(a => a.getName()) };
 }
+/** Auditoria: Porta de entrada das operações: cabeçalhos e versão devem estar preparados antes de gravar. */
 function exigirBasePronta_(ss) {
   // Caminho normal leve: cabeçalhos, versão e existência. Migração completa só na preparação.
   ESQUEMA.forEach(d => tabela_(ss, d.nome));

@@ -103,3 +103,7 @@ Disponível em Inicializacao.gs. Preflight inspeciona o conjunto antes de altera
 O acesso privado e sob as credenciais do operador está implementado. A entrada de dados do Web App prepara automaticamente se não houver versão concluída, mantendo o formulário bloqueado. Leitura normal confere cabeçalhos, versão e IDs necessários; não refaz a migração inteira. Diagnóstico completo é uma ação própria.
 
 Configurações desconhecidas e abas adicionais são preservadas. O fuso/localidade não são alterados. O esquema 1 verifica a ordem dos campos e não admite colunas reordenadas manualmente. A pasta dos outros documentos permanece vazia; não se criam subpastas nessa etapa. Limites e resultados executados estão no [relatório](RELATORIO_ETAPA_1.md).
+
+## Atualização 0.3.0
+
+As descrições da base observada acima são históricas. Esquema 1 e preparação continuam, sem novos campos nesta versão; uma base pronta não precisa de nova migração. Para instalar os 21 arquivos atuais, use [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md). A planilha real não foi novamente inspecionada nem alterada nesta entrega.

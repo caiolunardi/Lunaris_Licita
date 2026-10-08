@@ -14,6 +14,7 @@
     ? window.matchMedia("(prefers-color-scheme: dark)")
     : null;
 
+  /** Auditoria: Lê preferência válida do navegador; armazenamento indisponível mantém modo Sistema. */
   function safeReadPreference() {
     try {
       var stored = window.localStorage.getItem(STORAGE_KEY);
@@ -23,6 +24,7 @@
     }
   }
 
+  /** Auditoria: Persiste só preferência de tema local; falha de armazenamento não impede operar. */
   function safeWritePreference(preference) {
     try {
       if (preference === "system") {
@@ -35,6 +37,7 @@
     }
   }
 
+  /** Auditoria: Resolve Sistema a partir do navegador ou usa Claro/Escuro explícito. */
   function resolveTheme(preference) {
     if (preference === "light" || preference === "dark") {
       return preference;
@@ -42,6 +45,7 @@
     return media && media.matches ? "dark" : "light";
   }
 
+  /** Auditoria: Aplica atributos/tokens e emite evento de tema; não altera dados comerciais. */
   function applyPreference(preference, persist) {
     var safePreference = VALID_PREFERENCES[preference] ? preference : "system";
     var theme = resolveTheme(safePreference);
@@ -69,16 +73,19 @@
     return detail;
   }
 
+  /** Auditoria: Retorna escolha do usuário, distinguindo Sistema do tema resolvido. */
   function getPreference() {
     var current = document.documentElement.getAttribute("data-theme-preference");
     return VALID_PREFERENCES[current] ? current : safeReadPreference();
   }
 
+  /** Auditoria: Retorna Claro/Escuro efetivo para componentes, sem criar outra preferência. */
   function getResolvedTheme() {
     var current = document.documentElement.getAttribute("data-theme");
     return current === "dark" ? "dark" : "light";
   }
 
+  /** Auditoria: Valida e aplica escolha, persistindo-a localmente. */
   function setPreference(preference) {
     if (!VALID_PREFERENCES[preference]) {
       throw new Error("Preferência de tema inválida: " + preference);
@@ -86,6 +93,7 @@
     return applyPreference(preference, true);
   }
 
+  /** Auditoria: Acompanha tema do sistema apenas quando a preferência atual é Sistema. */
   function handleSystemChange() {
     if (getPreference() === "system") {
       applyPreference("system", false);

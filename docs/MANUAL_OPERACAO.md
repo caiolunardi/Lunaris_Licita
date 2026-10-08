@@ -1,0 +1,74 @@
+# Manual de operação — app 0.3.0
+
+O menu acompanha as sete áreas do negócio. Use Visão geral para acompanhar pendências e Cadastros para órgãos e fornecedores. A opção Abas/Menu lateral muda apenas a apresentação e guarda sua escolha no navegador.
+
+A operação pode ter documentos em ordens diferentes: boleto pode surgir na compra e NF pode ser emitida antes do despacho. Preencha os fatos e os prazos reais, sem criar registros só para completar uma sequência.
+
+## Percurso básico
+
+1. **Cadastros:** confira o órgão comprador e os fornecedores antes de abrir os documentos.
+2. **1 Licitação:** registre o processo e seus produtos. Em resultado, informe o que aconteceu com cada produto, sua quantidade ganha e o preço final. Ganhar não significa receber um empenho para toda a quantidade.
+3. **2 Empenho:** registre a demanda efetivamente confirmada pelo órgão, endereço, quantidade e prazo. Confira o produto comprometido; vários empenhos podem pertencer ao mesmo processo.
+4. **3 Compra:** informe fornecedor, produtos, quantidade, custo e condições. Vincule boletos existentes ou novos à compra sem duplicar o custo.
+5. **4 Envio:** registre o despacho real, rastreio e entrega. Uma remessa parcial é uma parte da quantidade, não um segundo pedido. Informe a quantidade aceita e recusada; a recusa exige motivo e mantém a ocorrência visível.
+6. **5 Nota fiscal:** cadastre a NF emitida externamente, seus produtos, apresentação e parcelas revisadas. O app não emite a NF. A retenção prevista é uma estimativa, sem quitar o saldo.
+7. **6 Boletos:** confira o título e registre o pagamento somente depois de pagar de fato. Informe a data e o valor efetivo, que podem diferir do nominal; comprovante é opcional.
+8. **7 Recebimentos:** selecione a parcela e registre o crédito depois de conferi-lo no extrato. Dinheiro que entrou e retenção confirmada são campos separados.
+
+Os detalhes opcionais guardam arquivos, condições e observações. Use a ajuda da própria área para entender uma situação antes de salvar.
+
+## Registrar um recebimento
+
+Abra a parcela, confira NF, órgão, valor e saldo. Informe data real do crédito, dinheiro creditado e retenção confirmada, se houver. A conta de destino é uma identificação informada; uma referência externa opcional ajuda a reconhecer o crédito. Não use como referência uma descrição genérica repetida.
+
+Exemplo: uma parcela de R$ 5.000,00 pode ser liquidada por R$ 2.000,00, depois R$ 2.800,00 e R$ 200,00 de retenção confirmada. O total que entrou é R$ 4.800,00; a parcela fica sem saldo porque dinheiro e retenção confirmada somam R$ 5.000,00.
+
+O app recusa data futura, valor acima do saldo e referência externa ativa repetida na mesma identificação de conta. Uma retenção apenas prevista não entra nesse cálculo.
+
+Depois de salvar, você pode anexar o comprovante ao crédito. O upload conserva seus valores, data e vínculos.
+
+## Corrigir um lançamento
+
+Use Estornar registro, confira o original e informe o motivo. O estorno cancela o efeito do registro inteiro, preservando ambos no histórico. Em seguida, se necessário, registre os valores corretos como uma nova intenção.
+
+O estorno não faz uma transferência bancária. Sua data civil e valores são os do original, para corrigir o mesmo período; a data de criação mostra quando a correção foi cadastrada. Cada original admite um estorno. Correção parcial também segue estorno integral e novo registro correto.
+
+Se a venda estiver encerrada, reabra com motivo antes de corrigir um crédito.
+
+## Vencimento e cobrança
+
+Ajuste o vencimento quando houver informação nova, com justificativa. Sem data significa Sem previsão; não significa vencida. O prazo é o informado por você, sem cálculo jurídico automático.
+
+Registrar cobrança guarda a anotação e a data no histórico. Não envia e-mail ou mensagem ao órgão. Use-a para manter o acompanhamento interno verificável.
+
+## Ler os indicadores
+
+| Informação | Como interpretar |
+| --- | --- |
+| Saldo de parcelas | Valor bruto menos dinheiro e retenção confirmada, líquidos de estornos |
+| Retenção prevista | Estimativa informativa; não baixa o saldo |
+| Entradas do período | Créditos pela data civil, corrigidos pelos estornos no período original |
+| Boletos abertos | Obrigações documentadas atuais; não são o custo inteiro das compras |
+| Pagamentos conhecidos do período | Valor efetivamente pago com data conhecida |
+| Custo das compras | Custo comercial informado, separado dos títulos e do caixa |
+| Alertas | Prazos informados, pendências de entrega/documentos e acompanhamento |
+
+Se boletos antigos estiverem pagos sem valor ou data conhecidos, o painel aponta a informação ausente e não presume que o nominal foi o desembolso. Pedidos pendentes ou inconsistências suspendem os totais para revisão. Esses indicadores não são saldo bancário conciliado nem lucro final.
+
+## Encerrar ou reabrir a venda
+
+Na Visão geral, abra o processo e confira os motivos de bloqueio e avisos. Encerrar exige resultados definidos, empenho confirmado, demanda empenhada aceita e faturada, parcelas liquidadas, documentos confirmados e ausência de ocorrências abertas ou rascunhos ativos.
+
+Quantidade ganha ainda sem empenho aparece como aviso para revisão humana. Ela não é demanda contratada artificialmente. Se encerrar nesse cenário, explique a decisão no motivo; para registrar novo empenho depois, reabra.
+
+O boleto do fornecedor pode continuar aberto após encerrar a venda. O app conserva esse acompanhamento separado. Também exige documentação/valores conhecidos antes de indicar pagamentos de compras documentados e conferidos.
+
+Reabrir exige motivo e conserva o fechamento anterior no histórico. Reabra antes de alterações comerciais, ajustes de vencimento, cobrança ou correções financeiras. É possível pagar o fornecedor de uma venda encerrada.
+
+## Se acontecer um erro
+
+Quando a gravação terminou e só a atualização da tela falhou, recarregue os dados. Se o resultado estiver desconhecido ou pendente, consulte o pedido original e use sua retomada específica; não recadastre como uma nova intenção para tentar resolver.
+
+O formulário é preservado em falhas. Fechar/Voltar pode pedir descarte explícito. Não edite diretamente as linhas envolvidas enquanto uma gravação/retomada está em andamento: a conferência recusa sobrescrever alterações externas.
+
+Guia de instalação: [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md). Regras técnicas e trilha: [AUDITORIA_CODIGO.md](AUDITORIA_CODIGO.md).

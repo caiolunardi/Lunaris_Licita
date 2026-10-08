@@ -1,6 +1,6 @@
 # Modelo de dados — esquema 1
 
-**Situação:** estrutura de 18 abas e 294 campos implementada em [Esquema.gs](../appsscript/Esquema.gs), app 0.1.0. Ainda não aplicada à planilha real. As tabelas comerciais e de recebimentos são preparadas vazias; suas relações e regras continuam pendentes de implementação/discussão nas próximas fases. Mudança de campos exige nova versão de esquema.
+**Situação:** esquema 1 de 18 abas/294 campos implementado em [Esquema.gs](../appsscript/Esquema.gs) e preservado no app 0.3.0. Relações operacionais/financeiras estão implementadas dentro dos escopos das etapas 2 e 3. A entrega não alterou a planilha real. Mudança de campos exige nova versão de esquema; os status do inventário descrevem a base inicial observada.
 
 ## Inventário
 
@@ -557,3 +557,13 @@ Um boleto aponta para uma compra. Se houver rateio entre compras, decidir uma ta
 Para entrada direta por pedido ou marketplace, a discussão P13 deve definir a entidade de operação, os documentos aplicáveis e o tratamento de empenho ausente. O modelo acima ainda exige origem de licitação/empenho; essa limitação está explícita e não deve ser contornada com registros fictícios. Se incluída na primeira versão, revisar todas as referências e o esquema antes de implementar.
 
 As 18 abas descritas serão preparadas juntas no primeiro uso do app integrado, mesmo que as telas sejam entregues por fatias. Novos campos posteriores serão migrações versionadas.
+
+## Regras derivadas de financeiro no app 0.3.0
+
+Não há mudança no dicionário físico. ContasReceber é o direito bruto/parcela; Recebimentos guarda créditos e estornos integrais vinculados. Dinheiro e retenção confirmada são somados em centavos e liquidados contra o bruto. RetencaoPrevista não liquida.
+
+Saldo, situação, atraso, indicadores, documentação de fornecedor e aptidão de encerramento são derivados na leitura, sem novas colunas. Vencimento vazio é sem previsão. Versao/revisões invalidam fichas após crédito, correção, prova, vencimento ou cobrança.
+
+EstornoDeID aponta um original da mesma parcela, preservando valores/data civil; CriadoEm indica a correção. EncerradaEm/MotivoEncerramento pertencem à licitação/processo e seu histórico conserva a reabertura.
+
+O painel separa custo de compra, nominal de boleto e pagamento efetivo conhecido. O encerramento usa demanda empenhada e avisa sobre ganhos não empenhados. Regras completas: [ESCOPO_ETAPA_3.md](ESCOPO_ETAPA_3.md), [AUDITORIA_CODIGO.md](AUDITORIA_CODIGO.md).

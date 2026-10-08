@@ -1,7 +1,9 @@
+/** Auditoria: Implementações mínimas de Sheets/Drive/Lock/Session para injetar falhas; não garantem comportamento de rede/quota do Google. */
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
+/** Auditoria: Faixa simulada com leitura/escrita, fórmulas e interrupção injetável; sem rede real. */
 class Range {
   constructor(sheet,r,c,n=1,m=1){Object.assign(this,{sheet,r,c,n,m});if(r+n-1>sheet.maxRows||c+m-1>sheet.maxCols)throw Error('Range fora da grade');}
   getValues(){return Array.from({length:this.n},(_,i)=>Array.from({length:this.m},(_,j)=>this.sheet.cells[this.r+i-1]?.[this.c+j-1] ?? ''));}
@@ -24,6 +26,7 @@ class Range {
   setNumberFormat(f){this.sheet.formats[`${this.r}:${this.c}:${this.n}:${this.m}`]=f;this.sheet.env.hit('format',this.sheet.name,this.r,this.c);return this;}
   setFontWeight(){return this;}
 }
+/** Auditoria: Grade em memória com as operações necessárias aos testes de preservação/planos. */
 class Sheet {
   constructor(env,name,cells=[]){Object.assign(this,{env,name,cells,maxRows:1000,maxCols:26,formats:{},literais:{}});}
   getName(){return this.name;}
@@ -37,6 +40,7 @@ class Sheet {
   insertColumnsAfter(pos,n){this.maxCols+=n;return this;}
   setFrozenRows(n){this.frozen=n;return this;}
 }
+/** Auditoria: Monta serviços e planilha sintéticos com ganchos de falha antes/depois de cada efeito. */
 function ambiente(options={}){
   const env={writes:0,fail:null,files:[],identity:options.identity??'dono@example.com',effective:options.effective??'dono@example.com',locked:false,folderError:false};
   env.hit=(...args)=>{if(env.fail)env.fail(...args);};
@@ -55,10 +59,12 @@ function ambiente(options={}){
     getActiveSheet(){return this.active||this.sheets[0];},setActiveSheet(s){this.active=s;return s;},
     moveActiveSheet(p){this.sheets.splice(this.sheets.indexOf(this.active),1);this.sheets.splice(p-1,0,this.active);}
   };env.ss=ss;
+  /** Auditoria: Simula formatação civil pelo fuso indicado usando Intl. */
   function formatDate(d,tz,f){
     const a=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(p=>[p.type,p.value]));
     return `${a.year}-${a.month}-${a.day}`;
   }
+  /** Auditoria: Simula interpretação de data civil no fuso da base, conservando o dia. */
   function parseDate(s,tz){
     const desired=new Date(s.replace(' ','T')+'Z');
     const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(desired).map(p=>[p.type,p.value]));
@@ -78,7 +84,7 @@ function ambiente(options={}){
       getUuid:()=>crypto.randomUUID(),formatDate,parseDate,base64Decode:s=>Array.from(Buffer.from(s,'base64')),newBlob:blob}
   };
   vm.createContext(ctx);
-  for(const f of ['Configuracao.gs','Esquema.gs','Utilitarios.gs','Inicializacao.gs','CatalogoOperacional.gs','FluxoOperacional.gs','ValidacaoFluxo.gs','DocumentosEVinculos.gs','Operacoes.gs','Boletos.gs','Codigo.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript',f),'utf8'),ctx,{filename:f});
+  for(const f of ['Configuracao.gs','Esquema.gs','Utilitarios.gs','Inicializacao.gs','CatalogoOperacional.gs','FluxoOperacional.gs','ValidacaoFluxo.gs','Financeiro.gs','DocumentosEVinculos.gs','Operacoes.gs','Boletos.gs','Codigo.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript',f),'utf8'),ctx,{filename:f});
   env.run=(s)=>vm.runInContext(s,ctx);env.api=ctx;env.folder=folder;
   env.table=n=>ctx.tabela_(ss,n);env.rows=n=>ctx.linhas_(env.table(n));
   env.prepare=()=>{let r;for(let i=0;i<20;i++){r=ctx.prepararBase();if(r.pronta||r.estado!=='EM_ANDAMENTO'||r.erro)return r;}throw Error('Migração sem conclusão');};

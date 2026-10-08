@@ -1,22 +1,28 @@
+/** Auditoria: Contrato de UI/IDs/respostas incertas em DOM mínimo; não valida layout visual nem permissões reais. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+/** Auditoria: Carrega o cliente com DOM/RPC simulados e permite controlar respostas/armazenamento. */
 function client(handler,options={}){
  const elements=new Map(),storage=new Map(Object.entries(options.saved||{})),requests=[];
+ /** Auditoria: Cria elemento mínimo instrumentado para seleções, foco, eventos e atributos. */
  function element(id){if(elements.has(id))return elements.get(id);const classes=new Set();const el={id,value:'',textContent:'',innerHTML:'',hidden:false,disabled:false,attrs:{},style:{},dataset:{},listeners:{},classList:{add:n=>classes.add(n),remove:n=>classes.delete(n),contains:n=>classes.has(n),toggle(n,v){const b=v??!classes.has(n);b?classes.add(n):classes.delete(n);return b;}},
   addEventListener(n,f){this.listeners[n]=f;},setAttribute(n,v){this.attrs[n]=v;},getAttribute(n){return this.attrs[n]||'';},removeAttribute(n){delete this.attrs[n];},focus(){doc.activeElement=this;},querySelector(){return element('fakeFocus');},querySelectorAll(){return [];},scrollIntoView(){},reset(){},contains(){return true;}};elements.set(id,el);return el;}
- const nav=['Licitacoes','Empenhos','Compras','Envios','NotasFiscais','Boletos'].map(t=>{const b=element('nav'+t);b.dataset.pagina=t;b.attrs['aria-controls']=t==='Boletos'?'painelBoletos':'painelOperacional';if(t==='Boletos')b.attrs['aria-current']='page';return b;});element('navRecebimentos').disabled=true;
+ const nav=['Licitacoes','Empenhos','Compras','Envios','NotasFiscais','Boletos','Recebimentos'].map(t=>{const b=element('nav'+t);b.dataset.pagina=t;b.attrs['aria-controls']=t==='Boletos'?'painelBoletos':t==='Recebimentos'?'painelFinanceiro':'painelOperacional';if(t==='Boletos')b.attrs['aria-current']='page';return b;});
  const doc={getElementById:element,querySelectorAll(s){return s==='#navEtapas [data-pagina]'?nav:[];},addEventListener(){},body:{classList:element('body').classList,contains(){return true;}},activeElement:null};
  element('aba-apagar').attrs['aria-controls']='painel-apagar';element('aba-pagos').attrs['aria-controls']='painel-pagos';
+ /** Auditoria: Simula handlers de google.script.run com resolução/rejeição assíncronas. */
  function runner(ok=()=>{},bad=()=>{}){return new Proxy({},{get(_,name){if(name==='withSuccessHandler')return fn=>runner(fn,bad);if(name==='withFailureHandler')return fn=>runner(ok,fn);return data=>{requests.push({name,data});Promise.resolve().then(()=>handler(name,data)).then(ok,bad);};}});}
  const ctx={document:doc,console,setTimeout(fn,ms){return 1;},clearTimeout(){},window:{crypto:require('node:crypto').webcrypto,addEventListener(){},matchMedia:()=>({matches:!!options.mobile})},crypto:require('node:crypto').webcrypto,Uint8Array,localStorage:{getItem:k=>{if(options.storageError)throw Error('Armazenamento bloqueado');return storage.get(k)||null;},setItem:(k,v)=>{if(options.storageError)throw Error('Armazenamento bloqueado');storage.set(k,v);},removeItem:k=>storage.delete(k)},google:{script:{run:runner()}}};
  let code=fs.readFileSync(__dirname+'/../appsscript/Script.html','utf8').replace(/^<script>/,'').replace(/<\/script>\s*$/,'');
  code=code.replace('  $("btnNovo").disabled = true;\n  carregar();','globalThis.ui={aplicarNavegacao,sincronizarNavegacao,aplicarDados,renderTudo,renderPendencias,soma,cardHtml,linkArquivoHtml,preencherFornecedores,fornecedorEscolhido,fornecedorExistente,salvarPagamento,enviarPedido,guardarPedido,liberarPedido,carregar,grupos,textoBusca,setBoleto(b){boletoAtual=b;},getEstado(){return estado;},getPedido(){return pedidoIncerto;}};');
  vm.createContext(ctx);vm.runInContext(code,ctx);return {ui:ctx.ui,e:element,requests,storage,doc,nav};
 }
+/** Auditoria: Fornece DTO sintético com estados financeiros distintos e sem dados reais. */
 function data(extra={}){return {hoje:'2026-10-08',preparacao:{pronta:true},fornecedores:[{id:'id-a',nome:'Friopeças',ativo:true},{id:'id-b',nome:' FRIOPECAS ',ativo:true}],boletos:[
  {id:'b1',versao:1,revisao:'x',fornecedor:'Friopeças',valor:0.1,vencimento:'2026-10-01',pago:false,arquivo:'https://example.com/b'},
  {id:'b2',versao:1,revisao:'y',fornecedor:'Friopeças',valor:0.2,vencimento:'2026-10-31',pago:false,arquivo:'javascript:alert(1)'},
  {id:'b3',valor:10,vencimento:'2026-11-01',pago:false},{id:'b4',valor:900,vencimento:'2026-09-01',pago:true},
  {id:'b5',valor:500,vencimento:'2026-09-01',pago:false,cancelado:true}],...extra};}
+/** Auditoria: Avança a fila de Promises para conferir respostas conhecidas/incertas no teste. */
 async function flush(){for(let i=0;i<15;i++)await Promise.resolve();}
 test('total mensal exclui futuros, pagos e cancelados; cálculo em centavos',()=>{const c=client(()=>{});c.ui.aplicarDados(data());assert.equal(c.ui.soma(c.ui.grupos().vencidos.concat(c.ui.grupos().esteMes)),.3);assert.equal(c.e('contadorApagar').textContent,3);assert.match(c.e('totalMes').textContent,/0,30/);});
 test('cards usam ID e escapam HTML; URLs perigosas não geram links',()=>{const c=client(()=>{});c.ui.aplicarDados(data());const html=c.ui.cardHtml({...data().boletos[0],fornecedor:'<img onerror=alert(1)>'});assert.match(html,/data-id="b1"/);assert.ok(!html.includes('data-linha'));assert.match(html,/&lt;img/);assert.equal(c.ui.linkArquivoHtml(data().boletos[1],true),'');});
@@ -45,8 +51,9 @@ test('troca de visual preserva formulário, arquivo, busca, etapa e pedido; não
 });
 test('abas permitem foco por setas/Home/End; a mudança de foco não abre outra etapa',()=>{
  const c=client(()=>{}, {saved:{'lunaris-navegacao-v1':'abas'}});let prevented=0;
- c.e('navEtapas').listeners.keydown({target:c.e('navBoletos'),key:'ArrowRight',preventDefault(){prevented++;}});assert.equal(c.doc.activeElement.id,'navLicitacoes');
- c.e('navEtapas').listeners.keydown({target:c.e('navLicitacoes'),key:'End',preventDefault(){prevented++;}});assert.equal(c.doc.activeElement.id,'navBoletos');assert.equal(c.e('navRecebimentos').tabIndex,-1);assert.equal(c.e('navBoletos').attrs['aria-current'],'page');assert.equal(c.requests.length,0);assert.equal(prevented,2);
+ c.e('navEtapas').listeners.keydown({target:c.e('navBoletos'),key:'ArrowRight',preventDefault(){prevented++;}});assert.equal(c.doc.activeElement.id,'navRecebimentos');
+ c.e('navEtapas').listeners.keydown({target:c.e('navLicitacoes'),key:'End',preventDefault(){prevented++;}});assert.equal(c.doc.activeElement.id,'navRecebimentos');assert.equal(c.e('navBoletos').attrs['aria-current'],'page');assert.equal(c.requests.length,0);assert.equal(prevented,2);
+ c.e('navBoletos').removeAttribute('aria-current');c.e('navRecebimentos').setAttribute('aria-current','page');c.ui.sincronizarNavegacao();assert.equal(c.e('painelFinanceiro').attrs['aria-labelledby'],'navRecebimentos');assert.equal(c.e('navRecebimentos').attrs['aria-selected'],'true');
 });
 test('armazenamento local bloqueado mantém a troca nesta visita e informa a limitação',()=>{
  const c=client(()=>{}, {storageError:true});c.e('btnNavegacao').listeners.click();assert.equal(c.e('body').classList.contains('navegacaoAbas'),true);assert.match(c.e('estadoNavegacao').textContent,/só nesta visita/);assert.equal(c.requests.length,0);

@@ -1,6 +1,7 @@
 /** Esquema 1: ordem física e campos do dicionário documentado. */
 const ESQUEMA = [
   {
+    // Auditoria: Processo de origem e encerramento humano; metadados preservam autoria/revisão.
     "nome": "Licitacoes",
     "campos": [
       "LicitacaoID",
@@ -55,6 +56,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Produtos, especificações e resultado independente; não misturar previsão e ganho.
     "nome": "ItensLicitacao",
     "campos": [
       "ItemLicitacaoID",
@@ -115,6 +117,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Demanda formal, destino e data limite conferidos; um processo pode ter vários.
     "nome": "Empenhos",
     "campos": [
       "EmpenhoID",
@@ -173,6 +176,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Snapshot do produto/preço comprometidos; chave liga ao item ganho.
     "nome": "ItensEmpenho",
     "campos": [
       "ItemEmpenhoID",
@@ -213,6 +217,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Compromisso comercial com fornecedor, custos e condições; não constitui saída bancária.
     "nome": "Compras",
     "campos": [
       "CompraID",
@@ -257,6 +262,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Produto adquirido e custo unitário efetivo; diferenças precisam de justificativa.
     "nome": "ItensCompra",
     "campos": [
       "ItemCompraID",
@@ -295,6 +301,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Remessa com despacho/entrega e ocorrência; entrega não presume aceite integral.
     "nome": "Envios",
     "campos": [
       "EnvioID",
@@ -345,6 +352,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Quantidades enviadas, aceitas e recusadas por produto comprado.
     "nome": "ItensEnvio",
     "campos": [
       "ItemEnvioID",
@@ -377,6 +385,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: NF da empresa emitida externamente; apresentação e emissão são marcos distintos.
     "nome": "NotasFiscais",
     "campos": [
       "NotaFiscalID",
@@ -427,6 +436,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Quantidade faturada do empenho; emissão antes do envio é permitida.
     "nome": "ItensNotaFiscal",
     "campos": [
       "ItemNotaFiscalID",
@@ -461,6 +471,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: A:F legadas permanecem fixas; extensões distinguem nominal, desembolso e vínculo.
     "nome": "Boletos",
     "campos": [
       "Fornecedor",
@@ -507,6 +518,7 @@ const ESQUEMA = [
     "legadas": 6
   },
   {
+    // Auditoria: Direito bruto da parcela; previsão de retenção não liquida saldo.
     "nome": "ContasReceber",
     "campos": [
       "ContaReceberID",
@@ -547,6 +559,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Movimentos imutáveis de crédito/estorno; retenção confirmada não é dinheiro.
     "nome": "Recebimentos",
     "campos": [
       "RecebimentoID",
@@ -587,6 +600,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Contatos/endereço são sugestões; documentos preservam seus próprios snapshots.
     "nome": "Orgaos",
     "campos": [
       "OrgaoID",
@@ -623,6 +637,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Nome legado na coluna A; identidade e metadados são extensões preservadoras.
     "nome": "Fornecedores",
     "campos": [
       "FORNECEDORES",
@@ -657,6 +672,7 @@ const ESQUEMA = [
     "legadas": 1
   },
   {
+    // Auditoria: Parâmetros administrativos sem segredos; preferências individuais ficam no navegador.
     "nome": "Configuracoes",
     "campos": [
       "Chave",
@@ -675,6 +691,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Eventos de auditoria e cobrança, com ID/ator/antes-depois; não armazena base64.
     "nome": "Historico",
     "campos": [
       "EventoID",
@@ -703,6 +720,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
+    // Auditoria: Planos/checkpoints de pedidos recuperáveis; conclusão exige histórico concluído.
     "nome": "Operacoes",
     "campos": [
       "OperacaoID",

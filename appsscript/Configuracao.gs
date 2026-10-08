@@ -1,13 +1,22 @@
 /** Configuração do aplicativo. Para homologar, troque PLANILHA_ID por uma cópia. */
 const CONFIG = Object.freeze({
-  APP_VERSAO: '0.2.1',
+  // Auditoria: Versão das funcionalidades entregues; independente do esquema/versão das linhas.
+  APP_VERSAO: '0.3.0',
+  // Auditoria: Contrato físico existente: 18 abas/294 campos; esta entrega não migra campos.
   ESQUEMA_VERSAO: '1',
+  // Auditoria: Única base de dados; em homologação, apontar para uma cópia.
   PLANILHA_ID: '1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk',
+  // Auditoria: Pasta existente de fallback; nenhum upload altera compartilhamento.
   PASTA_BOLETOS_ID: '1ZLkl8g9P-tIO4lAgJeRshUnw8_kkR72D',
+  // Auditoria: Fuso de referência de hoje; datas da base são lidas no fuso da própria planilha.
   TIMEZONE: 'America/Sao_Paulo',
+  // Auditoria: Limita trabalho de preparação por chamada para permitir retomada.
   LOTE_MIGRACAO: 200,
+  // Auditoria: Tempo máximo para adquirir trava deste projeto, não uma trava de edições manuais.
   LOCK_MS: 20000,
+  // Auditoria: Limite aplicado aos bytes, além da conferência do tamanho em base64.
   TAMANHO_MAX_ARQUIVO: 10 * 1024 * 1024,
+  // Auditoria: Lista explícita de MIME/extensão para uploads PDF/imagem.
   TIPOS_PERMITIDOS: Object.freeze({
     'application/pdf': '.pdf', 'image/jpeg': '.jpg', 'image/png': '.png',
     'image/webp': '.webp', 'image/gif': '.gif', 'image/heic': '.heic', 'image/heif': '.heif'

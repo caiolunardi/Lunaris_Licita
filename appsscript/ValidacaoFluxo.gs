@@ -1,4 +1,5 @@
 /** Regras operacionais. Prazos e retenções são informados pelo operador. */
+/** Auditoria: Regras de negócio antes dos efeitos: referências, estados, precisão, limites, parcelas e dependências. */
 function validarFluxo_(ss,b,tipo,id,r,itens,parcelas,atual) {
   const c = CATALOGO_OPERACIONAL[tipo], antigo = atual && atual.registro;
   const requer = (o,campos) => campos.forEach(k => { if (o[k] === '' || o[k] == null) throw new Error('Preencha ' + ((c.campos.concat(c.itens || [],c.parcelas || [])).find(f=>f.nome===k) || {rotulo:k}).rotulo + '.'); });
@@ -125,6 +126,7 @@ function validarFluxo_(ss,b,tipo,id,r,itens,parcelas,atual) {
     if (atual && b.Recebimentos.some(x=>atual.parcelas.some(p=>p.ContaReceberID===x.ContaReceberID)) && (cancelado || JSON.stringify(atual.itens.map(i=>[i.ItemEmpenhoID,i.Quantidade,i.ValorUnitario]))!==JSON.stringify(itens.map(i=>[i.ItemEmpenhoID,i.Quantidade,i.ValorUnitario])) || antigo.EmpenhoID!==r.EmpenhoID)) throw new Error('NF com recebimentos não admite cancelamento ou alteração dos itens.');
   }
 }
+/** Auditoria: Impede mudar produto/preço já comprometidos por documento dependente sem modelagem de revisão. */
 function protegerEspecificacao_(b,c,item,atual,campos,chave) {
   const antigo=atual && atual.itens.find(i=>i[c.itensChave]===item[c.itensChave]); if (!antigo) return;
   const usado=Object.keys(b).some(t=>!['Operacoes','Historico',c.itensTabela].includes(t) && b[t].some(r=>r[chave]===item[chave]));

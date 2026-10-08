@@ -51,24 +51,26 @@ Um único app web Apps Script, dividido internamente por módulo, usando a mesma
 
 A proposta mantém cadastros simples, documentos no Drive, identificadores estáveis e registros vinculados. Suporta vários empenhos, compras, envios e recebimentos quando necessários, com um percurso padrão curto para o caso de um único registro por etapa.
 
-## Estado dos artefatos — app 0.2.1 / esquema 1
+## Estado dos artefatos — app 0.3.0 / esquema 1
 
 | Artefato | Situação |
 | --- | --- |
-| ZIP recebido e temas | Referência da etapa 1; temas preservados por bytes |
-| Estrutura de 18 abas/294 campos | Implementada, inalterada na etapa 2; não aplicada à base real por esta entrega |
-| Inicialização e boletos | Preservados; compras vinculáveis sem alterar o legado financeiro |
-| Fluxo operacional | Órgãos, fornecedores, licitação, empenho, compra, envio, NF, parcelas e documentos implementados |
-| Quantidades e edição | Execução parcial, limites de saldo, revisão/versionamento, cancelamentos protegidos |
-| Operações/histórico | Planos de agregados e uploads recuperáveis; efeitos parciais e conflitos explícitos |
-| Navegação e UX | Escolha entre abas/menu lateral salva no navegador; fichas orientadas e linguagem revisada; áreas 1–6 e cadastros; recebimento futuro |
-| Testes | 60 locais aprovados e verificação estática; serviços e DOM simulados |
-| Navegador e Google reais | Homologação pendente; navegador de testes não instalado |
+| ZIP recebido e temas | Referência inicial; comportamento preservado, com comentários de auditoria |
+| Estrutura de 18 abas/294 campos | Implementada e preservada; não aplicada à base real por esta entrega |
+| Inicialização e boletos | Preparação em lotes, IDs e legado; pagamentos efetivos e compras vinculáveis |
+| Fluxo operacional | Cadastros, licitação/resultados, empenho, compra, envio, NF e parcelas |
+| Financeiro | Créditos parciais, retenção confirmada, estorno integral, comprovante, cobrança e vencimento |
+| Acompanhamento | Saldos por vínculo, Visão geral, alertas locais e encerramento/reabertura |
+| Operações/histórico | Planos recuperáveis, revisões e fontes protegidas; conflitos externos preservados |
+| Navegação e UX | Abas/menu lateral, áreas 1–7, cadastros, Visão geral e ajuda orientada |
+| Comentários | Fontes de produção/testes comentados; 259 funções de produção com comentário adjacente |
+| Testes | 98 locais aprovados e verificação estática; serviços e DOM simulados |
+| Navegador e Google reais | Homologação pendente; Chromium ausente e download de instalação inválido |
 | Implantação | Não realizada nesta entrega; ID do projeto/URL não verificados |
 
-Código em [appsscript](../appsscript), [atualização](INSTALACAO_ETAPA_2.md), [escopo](ESCOPO_ETAPA_2.md) e [relatório](RELATORIO_ETAPA_2.md). Serviços simulados usam dados sintéticos. Não houve leitura/escrita da base comercial ou da pasta reais nesta rodada.
+Código em [appsscript](../appsscript), [atualização](INSTALACAO_ETAPA_3.md), [manual](MANUAL_OPERACAO.md), [auditoria](AUDITORIA_CODIGO.md) e [relatório](RELATORIO_ETAPA_3.md). Serviços simulados usam dados sintéticos. Não houve leitura/escrita da base comercial ou da pasta reais nesta rodada.
 
-Caio aprovou a etapa 1 e autorizou “pode implementar a etapa 2 (fluxo operacional)”. O segundo bloco cobre as fases técnicas 2–4 do plano: até NF, com vínculo de boletos. A entrada por marketplace e documentos sem/multiempenho permanecem extensões; a operação entregue parte de licitação e itens ganhos.
+Caio autorizou as três etapas após revisar cada entrega. O app opera a partir de licitação/itens ganhos; marketplace/pedido direto e documentos sem/multiempenho permanecem extensões. A publicação do código não comprova qual versão está instalada no Google.
 
 ## Pedido posterior — ordem e sidebar
 
@@ -78,10 +80,20 @@ Foram documentadas duas possibilidades de sidebar: menu do Web App e navegação
 
 ## Ponto de retomada
 
-O próximo passo é instalar/homologar a etapa 2 numa cópia do Google e registrar seus resultados. O bloco seguinte será financeiro/acabamento: recebimentos parciais, retenções confirmadas, estornos, saldos, visão geral e encerramento. A instalação exige atualizar todos os 18 arquivos, publicar uma nova versão da implantação e manter um único projeto de escrita.
+Homologar 0.3.0 numa cópia do Google e registrar o percurso completo, os dois visuais, autorização, arquivos, diário e concorrência reais. Atualizar os 21 arquivos (três novos), publicar nova versão da implantação e manter um único projeto de escrita. Não há nova migração numa base pronta no esquema 1.
 
 As decisões mais recentes deste repositório prevalecem sobre sugestões antigas. Referências do Licita orientam o negócio, mas suas escolhas de infraestrutura não são automaticamente decisões do Apps Script.
 
 ## Revisão 0.2.1 — escolha visual e UX
 
 Caio pediu botão para alternar abas/sidebar e reforçou clareza para usuários leigos. A revisão preserva os mesmos painéis e dados; preferência local, orientações por etapa/situação, campos condicionais que conservam valores, ações específicas e menos identificadores técnicos nas seleções. 60 testes locais aprovados. Não houve teste com usuários ou conferência visual real. Atualização sem novas abas/arquivos: [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).
+
+## Etapa 3 — autorização e escolhas de 08/10/2026
+
+Caio aprovou a revisão visual e autorizou “Pode ir para a etapa 3 (Financeiro e acabamento)”, exigindo comentários em todos os códigos do GitHub. A versão 0.3.0 concretiza esse pedido.
+
+Saldo é bruto menos créditos/retenções confirmadas, líquidos de estornos; retenção prevista não quita. Estorno integral preserva o original e corrige seu período, sem devolução bancária. Valores/data/vínculos não são editados.
+
+Encerramento confere a demanda dos empenhos confirmados. Ganho ainda sem empenho é aviso explícito para revisão humana, sem criar obrigação fictícia; depois de fechar é necessário reabrir para novos empenhos. Boletos/fornecedores permanecem separados. O painel distingue custo, títulos e caixa informado; dados desconhecidos não são inferidos.
+
+As escolhas aplicadas a P09/P11/P12 e os limites estão em [DECISOES_E_PENDENCIAS.md](DECISOES_E_PENDENCIAS.md). Os três blocos de código estão entregues; a homologação real está pendente.
