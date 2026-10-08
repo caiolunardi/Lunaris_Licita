@@ -1,6 +1,6 @@
 # Plano de implementação por entregas
 
-**Estado atual: etapas 1 e 2 implementadas, app 0.2.0 / esquema 1; homologação e implantação Google pendentes.** Código em [appsscript](../appsscript), [atualização](INSTALACAO_ETAPA_2.md) e [relatório](RELATORIO_ETAPA_2.md).
+**Estado atual: etapas 1 e 2 implementadas, app 0.2.1 / esquema 1; homologação e implantação Google pendentes.** Código em [appsscript](../appsscript), [atualização](INSTALACAO_ETAPA_2.md) e [relatório](RELATORIO_ETAPA_2.md).
 
 | Bloco da conversa | Fases técnicas abaixo | Situação |
 | --- | --- | --- |
@@ -159,3 +159,5 @@ A versão do app, a versão do esquema e a versão de cada registro têm finalid
 | Documentação atualizada | Instalar, operar e continuar em outra conversa |
 
 A fase documental foi preservada. A implementação da etapa 1 foi autorizada posteriormente e agora está em appsscript. A conversa agrupou as entregas em três blocos. Base/boletos e operação estão implementados; financeiro/acabamento corresponde às fases técnicas 5–6 restantes.
+
+A revisão 0.2.1 acrescenta navegação escolhida pelo usuário e clareza das fichas, sem ampliar o escopo comercial ou antecipar o financeiro. [Relatório de UX](RELATORIO_UX_0_2_1.md).

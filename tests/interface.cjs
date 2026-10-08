@@ -37,6 +37,7 @@ async function main(){
  assert.equal(await page.locator('#contadorApagar').textContent(),'3');
  assert.equal((await page.locator('#totalMes').textContent()).replace(/\s/g,''),'R$7.001,98');
  assert.equal(await page.locator('#menuProcesso button:disabled').count(),1);
+ await page.locator('#btnNavegacao').click();assert.equal(await page.locator('#navEtapas').getAttribute('role'),'tablist');assert.equal(await page.locator('#navBoletos').getAttribute('aria-selected'),'true');await page.reload();await page.waitForSelector('.cardBoleto');assert.equal(await page.locator('#btnNavegacao').textContent(),'Usar menu lateral');await page.locator('#btnNavegacao').click();
  // Pay one distinct ID with an older date; recover a lost response and retain refresh warning.
  loseReply=true;
  await page.locator('.cardBoleto').first().click();await page.getByRole('button',{name:'Marcar como pago',exact:false}).click();
@@ -84,6 +85,7 @@ async function main(){
  if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,'desktop.png'),fullPage:true});
  await page.setViewportSize({width:390,height:844});await page.locator('#btnMenu').click();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
+ await page.locator('#btnNavegacao').click();assert.equal(await page.locator('#navEtapas').getAttribute('role'),'tablist');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));await page.locator('#btnNavegacao').click();
  if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,'mobile.png'),fullPage:true});
  assert.deepEqual(errors,[]);
  console.log('Interface: cadastro, IDs, pagamento, resposta perdida, falha de recarga, busca, desfazer, menu, diagnóstico, teclado e mobile passaram.');

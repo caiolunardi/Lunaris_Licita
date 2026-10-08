@@ -900,6 +900,44 @@
     var recolhido = document.body.classList.toggle("menuRecolhido");
     this.setAttribute("aria-expanded", recolhido ? "false" : "true");
   });
+  // Preferência local. Trocar a apresentação não chama o servidor ou recarrega a ficha.
+  var modoNavegacao = "sidebar", chaveNavegacao = "lunaris-navegacao-v1";
+  function sincronizarNavegacao() {
+    var abas = modoNavegacao === "abas", selecionado;
+    document.querySelectorAll('#navEtapas [data-pagina]').forEach(function(b) {
+      var atual = b.getAttribute('aria-current') === 'page';
+      if (abas) { b.setAttribute('role','tab'); b.setAttribute('aria-selected',atual ? 'true' : 'false'); b.tabIndex = atual ? 0 : -1; }
+      else { b.removeAttribute('role'); b.removeAttribute('aria-selected'); b.tabIndex = 0; }
+      if (atual) selecionado = b;
+    });
+    if (abas) $('navEtapas').setAttribute('role','tablist'); else $('navEtapas').removeAttribute('role');
+    if (abas && !selecionado) { var primeira = document.querySelectorAll('#navEtapas [data-pagina]')[0]; if (primeira) primeira.tabIndex = 0; }
+    if (abas) { $('navRecebimentos').setAttribute('role','tab'); $('navRecebimentos').setAttribute('aria-selected','false'); $('navRecebimentos').tabIndex = -1; }
+    else { $('navRecebimentos').removeAttribute('role'); $('navRecebimentos').removeAttribute('aria-selected'); }
+    ['painelBoletos','painelOperacional'].forEach(function(id) {
+      var p = $(id);
+      if (abas && selecionado) { p.setAttribute('role','tabpanel'); if (selecionado && selecionado.getAttribute('aria-controls') === id) p.setAttribute('aria-labelledby',selecionado.id); }
+      else { p.removeAttribute('role'); if (id === 'painelOperacional') p.setAttribute('aria-labelledby','tituloOperacional'); else p.removeAttribute('aria-labelledby'); }
+    });
+  }
+  function aplicarNavegacao(modo, persistir) {
+    modoNavegacao = modo === 'abas' ? 'abas' : 'sidebar';
+    document.body.classList.toggle('navegacaoAbas', modoNavegacao === 'abas');
+    $('btnMenu').hidden = modoNavegacao === 'abas';
+    $('btnNavegacao').textContent = modoNavegacao === 'abas' ? 'Usar menu lateral' : 'Usar abas';
+    $('estadoNavegacao').textContent = 'Navegação: ' + (modoNavegacao === 'abas' ? 'abas' : 'menu lateral');
+    sincronizarNavegacao();
+    if (persistir) { try { localStorage.setItem(chaveNavegacao, modoNavegacao); } catch(e) { $('estadoNavegacao').textContent += ' · preferência disponível só nesta visita'; } }
+  }
+  $('btnNavegacao').addEventListener('click',function() { aplicarNavegacao(modoNavegacao === 'abas' ? 'sidebar' : 'abas',true); });
+  $('navEtapas').addEventListener('keydown',function(e) {
+    if (modoNavegacao !== 'abas' || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
+    var botoes = Array.from(document.querySelectorAll('#navEtapas [data-pagina]')).filter(function(b) { return !b.disabled; });
+    var i = botoes.indexOf(e.target); if (i < 0) return;
+    var proximo = e.key === 'Home' ? 0 : e.key === 'End' ? botoes.length-1 : (i+(e.key === 'ArrowRight' ? 1 : botoes.length-1)) % botoes.length;
+    e.preventDefault(); botoes.forEach(function(b,n) { b.tabIndex = n === proximo ? 0 : -1; }); botoes[proximo].focus();
+    // Enter/Espaço usam o clique nativo para abrir a etapa; setas só movem o foco.
+  });
   $("btnBase").addEventListener("click", function() {
     $("conteudoBase").textContent = "Conferindo…";
     abrirModal($("modalBase"));
@@ -926,7 +964,9 @@
   if (window.matchMedia && window.matchMedia('(max-width:900px)').matches) {
     document.body.classList.add('menuRecolhido'); $('btnMenu').setAttribute('aria-expanded', 'false');
   }
-  window.Lunaris = {rpc:rpc,enviarPedido:enviarPedido,novoID:novoID,esc:esc,toast:toast,abrirModal:abrirModal,fecharModal:fecharModal,lerBase64:lerBase64,
+  var preferenciaNavegacao; try { preferenciaNavegacao = localStorage.getItem(chaveNavegacao); } catch(e) {}
+  aplicarNavegacao(preferenciaNavegacao,false);
+  window.Lunaris = {sincronizarNavegacao:sincronizarNavegacao,rpc:rpc,enviarPedido:enviarPedido,novoID:novoID,esc:esc,toast:toast,abrirModal:abrirModal,fecharModal:fecharModal,lerBase64:lerBase64,
     getEstado:function(){return estado;},getPedido:function(){return pedidoIncerto;},carregar:carregar,renderPendencias:renderPendencias};
   $("btnNovo").disabled = true;
   carregar();

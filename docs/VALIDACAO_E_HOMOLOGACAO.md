@@ -128,3 +128,7 @@ Relatório final informa o que foi executado, o que apenas foi inspecionado, evi
 ## Execução da etapa 2
 
 App 0.2.0: 50 testes locais aprovados, cobrindo regressões dos boletos, fluxo completo até NF/parcelas, saldos, vínculos, revisão e falhas recuperáveis. Verificação estática aprovada. DOM simulado não comprova foco/layout real; test:browser encerrou por ausência do executável Chromium, antes de abrir a página. Google real permanece pendente. Evidências e limites em [RELATORIO_ETAPA_2.md](RELATORIO_ETAPA_2.md); roteiro de atualização/homologação em [INSTALACAO_ETAPA_2.md](INSTALACAO_ETAPA_2.md).
+
+## Execução da revisão visual 0.2.1
+
+60 testes locais aprovados e verificação estática. Novos casos cobrem preferência visual, navegação/foco, bloqueio de armazenamento, manutenção da escolha no celular, ausência de RPC na troca, campos condicionais e preservação dos dados. Isso não constitui teste de usabilidade ou inspeção em navegador real. Conferir a implantação com usuários e nos dois visuais, conforme [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).

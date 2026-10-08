@@ -104,3 +104,7 @@ Caio autorizou o fluxo operacional após aprovar a etapa 1. As escolhas concreti
 | P14 | Sidebar do Web App habilita áreas 1–6 e cadastros | Navegação auxiliar no editor Sheets |
 
 Mantidos esquema 1, manifesto privado, identidade do operador, tema original e legado de boletos. Novas operações bloqueiam diante de pendência, confiam em IDs/versões/revisões e recusam sobrescrever dados alterados fora do plano. Documentos principais não têm exclusão física. Instalação e limites: [INSTALACAO_ETAPA_2.md](INSTALACAO_ETAPA_2.md), [RELATORIO_ETAPA_2.md](RELATORIO_ETAPA_2.md).
+
+## Pedido e entrega de 0.2.1
+
+Caio pediu escolha visual entre abas e sidebar e reforçou UX amigável para leigos. O Web App agora possui botão de alternância e preferência local. A revisão orienta as fichas por situação, explica resultados por produto/remessas parciais, indica campos obrigatórios, mostra campos pertinentes conservando valores e usa ações como Registrar entrega. O esquema e as regras comerciais permanecem. Não houve teste de usabilidade com usuários. [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).

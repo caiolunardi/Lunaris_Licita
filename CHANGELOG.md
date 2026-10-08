@@ -1,5 +1,14 @@
 # Histórico
 
+## 0.2.1 — escolha de navegação e clareza das fichas
+
+- Botão para escolher abas/menu lateral e preferência salva no navegador.
+- Troca visual sem recarregar tela, perder rascunho ou gravar na planilha; foco de abas por teclado.
+- Orientações por área/situação, campos obrigatórios indicados, resultados e entregas explicados, ações específicas.
+- Campos de ganho/entrega condicionais que preservam valores existentes; menos identificadores nas opções.
+- Esquema/regras comerciais/temas mantidos; atualização sem arquivos novos no Apps Script.
+- 60 testes locais aprovados. Teste de usabilidade, inspeção visual e Google reais pendentes.
+
 ## 0.2.0 — implementação da etapa 2
 
 Autorizada por Caio após conferir a etapa 1.

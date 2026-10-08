@@ -390,11 +390,13 @@ body.semRolagem{ overflow:hidden; }
   .contadorAba{ display:none; }
 }
 /* Navegação do Web App; a planilha mantém suas abas nativas. */
-#btnMenu{ margin:12px; }
+#barraNavegacao{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px;}
+#estadoNavegacao{color:var(--gradip-text-muted);font-size:13px;}
+#menuProcesso nav+nav{margin-top:16px;}
 #menuProcesso{ position:fixed; left:0; top:160px; bottom:100px; width:235px; overflow:auto; padding:16px; background:var(--gradip-surface); border-right:1px solid var(--gradip-border); }
 #menuProcesso nav{ display:flex; flex-direction:column; gap:8px; }
 #menuProcesso button{ text-align:left; padding:10px; border:0; border-radius:8px; color:var(--gradip-text); background:transparent; cursor:pointer; }
-#menuProcesso button[aria-current]{ background:var(--gradip-header-bg); font-weight:bold; }
+#menuProcesso button[aria-current]{ background:var(--gradip-info-bg); font-weight:bold; }
 #menuProcesso button:disabled{ opacity:.55; cursor:default; }
 #menuProcesso button:focus-visible{ outline:3px solid var(--gradip-focus); }
 body:not(.menuRecolhido) #conteudo{ margin-left:255px; }
@@ -405,6 +407,17 @@ body.menuRecolhido #menuProcesso{ display:none; }
  #menuProcesso{ position:static; width:auto; margin:0 12px; border:1px solid var(--gradip-border); border-radius:10px; }
  body:not(.menuRecolhido) #conteudo{ margin-left:auto; }
 }
+
+/* A mesma navegação muda de posição sem recriar telas ou formulários. */
+body.navegacaoAbas #menuProcesso{display:block;position:static;width:auto;margin:0 12px;max-width:calc(100% - 24px);padding:12px;border:1px solid var(--gradip-border);border-radius:10px;}
+body.navegacaoAbas #navEtapas{flex-direction:row;overflow-x:auto;gap:4px;padding:4px 3px 8px;}
+body.navegacaoAbas #navEtapas button{flex:0 0 auto;white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:3px solid transparent;min-height:44px;}
+body.navegacaoAbas #navEtapas button[aria-selected="true"]{border-bottom-color:var(--gradip-link);background:var(--gradip-surface-2);}
+body.navegacaoAbas .rotuloEtapas{display:none;}
+body.navegacaoAbas #navApoio{flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px;margin-top:8px;}
+body.navegacaoAbas #conteudo{margin-left:auto;}
+body.navegacaoAbas #btnMenu{display:none;}
+@media(max-width:640px){#estadoNavegacao{flex-basis:100%;}#barraNavegacao button{min-height:44px;}body.navegacaoAbas #menuProcesso{padding:8px;}}
 </style>
 </head>
 <body>
@@ -423,17 +436,23 @@ body.menuRecolhido #menuProcesso{ display:none; }
 </header>
 <div class="barraAzul"></div>
 
-<button type="button" id="btnMenu" class="botaoSecundario" aria-controls="menuProcesso" aria-expanded="true">☰ Menu</button>
+<div id="barraNavegacao">
+ <button type="button" id="btnMenu" class="botaoSecundario" aria-controls="menuProcesso" aria-expanded="true">☰ Menu</button>
+ <button type="button" id="btnNavegacao" class="botaoSecundario" aria-controls="menuProcesso" aria-describedby="estadoNavegacao">Usar abas</button>
+ <span id="estadoNavegacao" aria-live="polite">Navegação: menu lateral</span>
+</div>
 <aside id="menuProcesso" aria-label="Processo licitatório">
-  <nav>
-    <strong>Etapas</strong>
-    <button type="button" data-pagina="Licitacoes">1. Licitações</button>
-    <button type="button" data-pagina="Empenhos">2. Empenhos</button>
-    <button type="button" data-pagina="Compras">3. Compras</button>
-    <button type="button" data-pagina="Envios">4. Envios</button>
-    <button type="button" data-pagina="NotasFiscais">5. Notas fiscais</button>
-    <button type="button" data-pagina="Boletos" aria-current="page">6. Boletos do fornecedor</button>
-    <button type="button" disabled>7. Recebimento · em breve</button>
+  <nav id="navEtapas" aria-label="Etapas do processo">
+    <strong class="rotuloEtapas">Etapas</strong>
+    <button type="button" id="navLicitacoes" aria-controls="painelOperacional" data-pagina="Licitacoes">1. Licitações</button>
+    <button type="button" id="navEmpenhos" aria-controls="painelOperacional" data-pagina="Empenhos">2. Empenhos</button>
+    <button type="button" id="navCompras" aria-controls="painelOperacional" data-pagina="Compras">3. Compras</button>
+    <button type="button" id="navEnvios" aria-controls="painelOperacional" data-pagina="Envios">4. Envios</button>
+    <button type="button" id="navNotasFiscais" aria-controls="painelOperacional" data-pagina="NotasFiscais">5. Notas fiscais</button>
+    <button type="button" id="navBoletos" aria-controls="painelBoletos" data-pagina="Boletos" aria-current="page">6. Boletos do fornecedor</button>
+    <button type="button" id="navRecebimentos" disabled>7. Recebimento · em breve</button>
+  </nav>
+  <nav id="navApoio" aria-label="Cadastros e ajuda">
     <strong>Cadastros</strong><button type="button" data-pagina="Orgaos">Órgãos</button><button type="button" data-pagina="Fornecedores">Fornecedores</button>
     <button type="button" id="btnBase">Conferir base</button>
     <button type="button" id="btnAjuda">Ajuda</button>
@@ -587,6 +606,7 @@ body.menuRecolhido #menuProcesso{ display:none; }
  <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="tituloAjuda">
   <div class="modalCabecalho"><h2 id="tituloAjuda">Ajuda — operação</h2><button type="button" id="fecharAjuda" class="botaoFechar" aria-label="Fechar">×</button></div>
   <div class="modalCorpo">
+   <p><strong>Visual:</strong> use “Usar abas” ou “Usar menu lateral” para escolher a navegação. A preferência fica neste navegador e a troca mantém a tela e seus dados.</p>
    <p><strong>Fluxo:</strong> cadastre órgão e fornecedor; registre licitação e resultado por item; confirme empenho; registre compras e envios parciais. Use a ficha do empenho para conferir comprado, enviado, aceito, recusado e faturado.</p>
    <p><strong>Documentos:</strong> salve um rascunho, abra a ficha e anexe os arquivos ou cole links HTTPS. Para confirmar empenho, confira endereço, documento e data limite de entrega.</p>
    <p><strong>Nota fiscal:</strong> registre a NF emitida fora do app, seus itens e parcelas. Ela pode anteceder o envio. Os vencimentos são informados; o app não calcula regras de dias úteis.</p>

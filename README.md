@@ -2,9 +2,11 @@
 
 Controle simplificado de vendas ao governo, da licitação ao recebimento, usando Google Apps Script, Google Sheets e Google Drive.
 
-**Versão 0.2.0 — etapa 2 implementada:** licitação, empenho, compra, envio e NF, com cadastros, parcelas e integração dos boletos. Código/documentação publicados para atualização. A etapa 3 cobrirá recebimentos e visão geral. A planilha e o projeto Google reais não foram alterados nesta entrega.
+**Versão 0.2.1 — etapa 2 implementada:** licitação, empenho, compra, envio e NF, com cadastros, parcelas e integração dos boletos. Código/documentação publicados para atualização. A etapa 3 cobrirá recebimentos e visão geral. A planilha e o projeto Google reais não foram alterados nesta entrega.
 
 A prioridade é operar o fluxo real da empresa com menos infraestrutura que o Licita. Este projeto adapta seu domínio operacional; não transporta automaticamente a arquitetura Next.js, Supabase, Gabi ou o produto completo.
+
+A revisão 0.2.1 adiciona escolha entre abas/menu lateral, preferência individual e orientações mais claras. Veja [a revisão de navegação e UX](docs/RELATORIO_UX_0_2_1.md).
 
 ## Comece aqui
 
@@ -49,4 +51,4 @@ O tema e os componentes dos apps GRADIP são referências diretas. A revisão co
 
 ## Limite desta entrega
 
-A versão atual prepara a base e habilita as áreas operacionais e boletos na sidebar. Confere quantidades parciais, documentos/parcelas e alterações de fichas. Mantém diário recuperável, histórico e o tema recebido. Passaram 50 testes locais e as verificações estáticas. A conferência visual em navegador e a homologação no Google estão pendentes. Não houve implantação, escrita na base real ou instalação de acionadores.
+A versão atual prepara a base e habilita as áreas operacionais e boletos, com escolha entre abas e menu lateral. Confere quantidades parciais, documentos/parcelas e alterações de fichas. Mantém diário recuperável, histórico e o tema recebido. Passaram 60 testes locais e as verificações estáticas. A conferência visual em navegador e a homologação no Google estão pendentes. Não houve implantação, escrita na base real ou instalação de acionadores.

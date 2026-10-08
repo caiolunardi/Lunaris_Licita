@@ -140,3 +140,7 @@ A sidebar do editor Sheets não foi implementada. Tema e controle de aparência 
 ## Interface entregue em 0.2.0
 
 Sidebar do Web App habilita licitações, empenhos, compras, envios, NF, boletos e cadastros. As áreas operacionais têm listas com busca/filtro e fichas com itens, detalhes opcionais, parcelas, links/upload, contexto e histórico. O empenho apresenta a conferência de quantidades; a compra compara o produto comprado com o comprometido e mostra boletos vinculados. A ajuda da versão explica NF externa, recusa, prazos informados e recuperação de pedidos. Temas originais preservados. DOM local testado; inspeção visual/teclado/celular em navegador real ainda pendente, conforme relatório atual.
+
+## Pedido e entrega de 0.2.1
+
+Caio pediu escolha visual entre abas e sidebar e reforçou UX amigável para leigos. O Web App agora possui botão de alternância e preferência local. A revisão orienta as fichas por situação, explica resultados por produto/remessas parciais, indica campos obrigatórios, mostra campos pertinentes conservando valores e usa ações como Registrar entrega. O esquema e as regras comerciais permanecem. Não houve teste de usabilidade com usuários. [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).

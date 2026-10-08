@@ -1,4 +1,4 @@
-# Atualização — etapa 2, app 0.2.0 / esquema 1
+# Atualização — etapa 2, app 0.2.1 / esquema 1
 
 Código completo em [appsscript](../appsscript). Esta versão acrescenta o fluxo de licitação até NF e integra compras/boletos. Mantém as 18 abas/294 campos e os IDs existentes; não exige recriar a planilha.
 
@@ -25,7 +25,7 @@ No editor Apps Script, use **+ → Script** para os `.gs` e **+ → HTML** para 
 3. Execute `diagnosticarBase`. Se a etapa 1 já preparou a base, ela continua pronta e os IDs permanecem. Se faltam abas/campos/IDs, execute `prepararBase` até concluir. Não apague ou renomeie as abas para atualizar.
 4. Opcionalmente, na aba **Configuracoes**, localize a linha cuja Chave é `PastaDocumentosID` e preencha apenas seu Valor com o ID de uma pasta existente onde a conta pode criar arquivos. Sem valor, os documentos operacionais usam a pasta configurada de boletos. Isso é configuração administrativa, feita fora de pedidos pendentes; o app não cria pastas nem altera compartilhamento.
 5. Em **Implantar → Gerenciar implantações**, edite a implantação do Web App e selecione **Nova versão**. Mantenha a execução como usuário que acessa e acesso somente ao implantador, conforme o manifesto. Salve e reabra a URL da implantação. Salvar código no editor, sozinho, não atualiza a versão publicada.
-6. Abra **Conferir base** e confirme **App 0.2.0 / Esquema 1**. A sidebar deve habilitar Licitações, Empenhos, Compras, Envios, Notas fiscais, Boletos, Órgãos e Fornecedores. Recebimento continua para a etapa 3.
+6. Abra **Conferir base** e confirme **App 0.2.1 / Esquema 1**. A navegação deve habilitar Licitações, Empenhos, Compras, Envios, Notas fiscais, Boletos, Órgãos e Fornecedores. Use “Usar abas” ou “Usar menu lateral” para escolher o visual. Recebimento continua para a etapa 3.
 7. Execute o roteiro operacional abaixo na cópia. Só depois aplique a atualização ao projeto de trabalho, com cópia recente e sem duas versões gravando na mesma base.
 
 Para instalação do zero e detalhes da migração, use também [INSTALACAO_ETAPA_1.md](INSTALACAO_ETAPA_1.md), substituindo sua lista de arquivos pela lista atual desta página.
@@ -58,3 +58,9 @@ A ficha do empenho mostra quantidades empenhada, comprada, enviada, aceita, recu
 Na cópia, confira dois itens com resultado parcial, dois empenhos, compras em fornecedores distintos, dois envios parciais com recusa, NF parcial anterior ao envio, duas parcelas e dois boletos da mesma compra. Reabra cada ficha e confira os IDs, valores e histórico. Confira upload PDF/XML, tema, foco/teclado, celular, autorização e permissões.
 
 A entrega foi testada localmente com serviços e DOM simulados. Não foi implantada ou executada na planilha real; a inspeção visual em navegador real ainda está pendente. Consulte [RELATORIO_ETAPA_2.md](RELATORIO_ETAPA_2.md) para as evidências e limites.
+
+## Revisão visual 0.2.1
+
+Escolha “Usar abas” ou “Usar menu lateral”. A preferência fica no navegador; campos e telas usam os mesmos registros nos dois visuais. A revisão orienta o preenchimento por situação e explica os produtos/resultados, remessas e parcelas.
+
+Para quem já instalou 0.2.0, substitua Index.html, Script.html, Fluxo.html e InterfaceFluxo.html; atualize somente APP_VERSAO em Configuracao.gs para 0.2.1, preservando sua configuração. Publique uma nova versão. Não há arquivo/aba/campo novo. Evidências e limites em [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).

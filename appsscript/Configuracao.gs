@@ -1,6 +1,6 @@
-/** Configuração da etapa 1. Para homologar, troque PLANILHA_ID por uma cópia. */
+/** Configuração do aplicativo. Para homologar, troque PLANILHA_ID por uma cópia. */
 const CONFIG = Object.freeze({
-  APP_VERSAO: '0.2.0',
+  APP_VERSAO: '0.2.1',
   ESQUEMA_VERSAO: '1',
   PLANILHA_ID: '1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk',
   PASTA_BOLETOS_ID: '1ZLkl8g9P-tIO4lAgJeRshUnw8_kkR72D',

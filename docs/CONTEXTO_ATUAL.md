@@ -51,7 +51,7 @@ Um único app web Apps Script, dividido internamente por módulo, usando a mesma
 
 A proposta mantém cadastros simples, documentos no Drive, identificadores estáveis e registros vinculados. Suporta vários empenhos, compras, envios e recebimentos quando necessários, com um percurso padrão curto para o caso de um único registro por etapa.
 
-## Estado dos artefatos — app 0.2.0 / esquema 1
+## Estado dos artefatos — app 0.2.1 / esquema 1
 
 | Artefato | Situação |
 | --- | --- |
@@ -61,8 +61,8 @@ A proposta mantém cadastros simples, documentos no Drive, identificadores está
 | Fluxo operacional | Órgãos, fornecedores, licitação, empenho, compra, envio, NF, parcelas e documentos implementados |
 | Quantidades e edição | Execução parcial, limites de saldo, revisão/versionamento, cancelamentos protegidos |
 | Operações/histórico | Planos de agregados e uploads recuperáveis; efeitos parciais e conflitos explícitos |
-| Menu lateral | Web App recolhível; áreas 1–6 e cadastros habilitados; recebimento futuro |
-| Testes | 50 locais aprovados e verificação estática; serviços e DOM simulados |
+| Navegação e UX | Escolha entre abas/menu lateral salva no navegador; fichas orientadas e linguagem revisada; áreas 1–6 e cadastros; recebimento futuro |
+| Testes | 60 locais aprovados e verificação estática; serviços e DOM simulados |
 | Navegador e Google reais | Homologação pendente; navegador de testes não instalado |
 | Implantação | Não realizada nesta entrega; ID do projeto/URL não verificados |
 
@@ -81,3 +81,7 @@ Foram documentadas duas possibilidades de sidebar: menu do Web App e navegação
 O próximo passo é instalar/homologar a etapa 2 numa cópia do Google e registrar seus resultados. O bloco seguinte será financeiro/acabamento: recebimentos parciais, retenções confirmadas, estornos, saldos, visão geral e encerramento. A instalação exige atualizar todos os 18 arquivos, publicar uma nova versão da implantação e manter um único projeto de escrita.
 
 As decisões mais recentes deste repositório prevalecem sobre sugestões antigas. Referências do Licita orientam o negócio, mas suas escolhas de infraestrutura não são automaticamente decisões do Apps Script.
+
+## Revisão 0.2.1 — escolha visual e UX
+
+Caio pediu botão para alternar abas/sidebar e reforçou clareza para usuários leigos. A revisão preserva os mesmos painéis e dados; preferência local, orientações por etapa/situação, campos condicionais que conservam valores, ações específicas e menos identificadores técnicos nas seleções. 60 testes locais aprovados. Não houve teste com usuários ou conferência visual real. Atualização sem novas abas/arquivos: [RELATORIO_UX_0_2_1.md](RELATORIO_UX_0_2_1.md).

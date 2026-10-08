@@ -6,7 +6,68 @@
  var novos={Licitacoes:'Nova licitação',Empenhos:'Novo empenho',Compras:'Nova compra',Envios:'Novo envio',NotasFiscais:'Nova nota fiscal',Orgaos:'Novo órgão',Fornecedores:'Novo fornecedor'};
  var titulos={Licitacoes:'1. Licitações',Empenhos:'2. Empenhos',Compras:'3. Compras',Envios:'4. Envios',NotasFiscais:'5. Notas fiscais',Orgaos:'Órgãos',Fornecedores:'Fornecedores'};
  var descricoes={Licitacoes:'Cadastre o processo, os produtos ofertados e o resultado de cada item.',Empenhos:'Confira o documento, o destino e o prazo. Acompanhe compras, entregas e faturamento por item.',Compras:'Registre pedidos por fornecedor, com o produto e custo efetivamente contratados.',Envios:'Controle remessas parciais, rastreio, aceite e recusa na entrega.',NotasFiscais:'Registre a NF de venda emitida fora do app e suas parcelas. A NF pode anteceder o envio.',Orgaos:'Mantenha contatos e endereço padrão de entrega.',Fornecedores:'Mantenha os fornecedores utilizados em compras e boletos.'};
- var opcoes={SIM:'Sim','NÃO':'Não',PENDENTE:'Pendente',PARTICIPAR:'Participar',NAO_PARTICIPAR:'Não participar',EM_ANALISE:'Em análise',EM_PREPARACAO:'Em preparação',AGUARDANDO_DISPUTA:'Aguardando disputa',RESULTADO_PENDENTE:'Resultado pendente',GANHO:'Ganho',PERDIDO:'Perdido',RASCUNHO:'Rascunho',CONFIRMADO:'Confirmado',CONFIRMADA:'Confirmada',PLANEJADO:'Planejado',DESPACHADO:'Despachado',ENTREGUE:'Entregue',EMITIDA:'Emitida',APRESENTADA:'Apresentada',CANCELADO:'Cancelado',CANCELADA:'Cancelada',CORRIDOS:'Dias corridos',UTEIS:'Dias úteis',DATA_FIXA:'Data fixa'};
+ var opcoes={SIM:'Sim','NÃO':'Não',PENDENTE:'Ainda sem resultado',PARTICIPAR:'Participar',NAO_PARTICIPAR:'Não participar',EM_ANALISE:'Em análise',EM_PREPARACAO:'Em preparação',AGUARDANDO_DISPUTA:'Aguardando disputa',RESULTADO_PENDENTE:'Resultado pendente',GANHO:'Ganhamos este produto',PERDIDO:'Não ganhamos este produto',RASCUNHO:'Rascunho',CONFIRMADO:'Confirmado',CONFIRMADA:'Confirmada',PLANEJADO:'Preparando o envio',DESPACHADO:'Já despachado',ENTREGUE:'Entregue',EMITIDA:'Emitida',APRESENTADA:'Apresentada',CANCELADO:'Cancelado',CANCELADA:'Cancelada',CORRIDOS:'Dias corridos',UTEIS:'Dias úteis',DATA_FIXA:'Data fixa'};
+ var rotulosCampos={Objeto:'O que o órgão quer comprar?',DecisaoParticipacao:'Vamos participar?',DescricaoExigida:'Produto solicitado no edital',ProdutoOfertado:'Produto que vamos oferecer',EspecificacaoExigida:'Características exigidas',EspecificacaoOfertada:'Características do produto ofertado',Resultado:'Resultado deste produto',QuantidadePrevista:'Quantidade pedida no edital',QuantidadeGanha:'Quantidade que ganhamos',ValorFinalUnitario:'Preço final de uma unidade (R$)',ItemLicitacaoID:'Produto que ganhamos na licitação',Origem:'Quem envia',Descricao:'Descrição do produto',Especificacao:'Características do produto',ApresentadaEm:'Data em que a NF foi enviada ao órgão',ValorBruto:'Valor da parcela antes de descontos (R$)',MarcoPagamento:'Quando começa o prazo de pagamento?',MarcoPrazoEntrega:'Quando começa o prazo de entrega?'};
+ var ajudasCampos={
+  NumeroItem:'Use o número que aparece no edital.',Unidade:'Ex.: UN para unidade. Mantenha a unidade indicada no documento.',
+  Objeto:'Ex.: fornecimento de aparelhos de ar-condicionado.',DescricaoExigida:'Copie a descrição do produto solicitado no edital.',
+  EspecificacaoExigida:'Ex.: 12.000 BTU, 220 V, quente/frio. Confira os requisitos do edital.',EspecificacaoOfertada:'Informe as características do produto oferecido; confira especialmente tensão e capacidade.',
+  Resultado:'Cada produto tem seu próprio resultado: podemos ganhar um e perder outro.',QuantidadeGanha:'Pode ser menor que a quantidade pedida. Informe o que foi efetivamente ganho.',
+  ValorPropostaUnitario:'Preço oferecido para uma unidade. O total é calculado pela quantidade.',ValorFinalUnitario:'Preço de uma unidade após a disputa ou negociação.',
+  DataLimiteEntrega:'Informe a data limite confirmada com o órgão. O app não calcula o prazo automaticamente.',EnderecoEntrega:'Confira o destino deste documento; o endereço do cadastro é apenas uma sugestão.',
+  CondicaoPagamento:'Ex.: dois boletos, com vencimentos em 30 e 60 dias.',Frete:'Valor do frete desta compra inteira.',
+  QuantidadeAceita:'Quantas unidades o órgão recebeu e aceitou.',QuantidadeRecusada:'Quantas unidades foram recusadas. Informe também o motivo.',MotivoRecusa:'Ex.: avaria ou tensão diferente da solicitada.',
+  Ocorrencia:'Registre o problema e o andamento da solução. A recusa não libera quantidade para enviar outra remessa automaticamente.',
+  ValorDocumento:'Confira o valor total no documento; quando informado, ele deve coincidir com os produtos.',
+  Parcela:'Cada pagamento esperado do órgão é uma parcela. Use 1, 2, 3…',RetencaoPrevista:'Previsão do valor que será descontado do pagamento. Não registra dinheiro recebido.',
+  Vencimento:'Data combinada para o pagamento desta parcela.',Observacoes:'Use para informações adicionais ou para explicar uma correção.'
+ };
+ var guias={
+  Orgaos:'Comece pelo nome do órgão. Complete os contatos e o endereço para facilitar as próximas fichas.',
+  Fornecedores:'Comece pelo nome do fornecedor. Os contatos podem ser completados depois.',
+  Licitacoes:'Escolha o órgão e identifique o edital. Adicione os produtos e registre o resultado de cada um. Se ainda não houve resultado, deixe “Ainda sem resultado”.',
+  Empenhos:'Escolha a licitação e os produtos que ganhamos. Confira quantidade, preço e destino no documento do órgão. Salve um rascunho se ainda falta completar a ficha.',
+  Compras:'Escolha o empenho e o fornecedor. Selecione os produtos, informe o custo contratado e confira as características antes de confirmar a compra.',
+  Envios:'Use “Preparando o envio” antes do despacho. Depois registre “Já despachado” e, ao receber a confirmação de entrega, “Entregue”. Você pode enviar apenas parte dos produtos agora.',
+  NotasFiscais:'Registre aqui a nota fiscal de venda emitida fora do app. Confira os produtos e o valor; depois informe as parcelas e suas datas de pagamento. A NF pode ser registrada antes do envio.'
+ };
+ function rotuloCampo(f){return f.nome==='ValorUnitario' && estado.editor.tipo==='Compras' ? 'Custo de uma unidade (R$)' : rotulosCampos[f.nome] || f.rotulo;}
+ function camposObrigatorios(prefixo,reg,dado){
+  var tipo=estado.editor.tipo,sit=reg.Situacao,confirmado=['CONFIRMADO','CONFIRMADA','DESPACHADO','ENTREGUE','EMITIDA','APRESENTADA'].includes(sit);
+  if(prefixo.startsWith('registro-')){
+   var campos=({Orgaos:['Nome'],Fornecedores:['FORNECEDORES'],Licitacoes:['OrgaoID','Numero','Ano','Objeto'],Empenhos:['LicitacaoID','Numero','Ano'],Compras:['EmpenhoID','FornecedorID'],Envios:['EmpenhoID'],NotasFiscais:['EmpenhoID']})[tipo].slice();
+   if(confirmado)campos=campos.concat(({Empenhos:['Emissao','ArquivoURL','DataLimiteEntrega','EnderecoEntrega'],Compras:['DataCompra','CondicaoPagamento'],Envios:['DataDespacho','EnderecoEntrega'],NotasFiscais:['Numero','Emissao','ArquivoPDFURL','ValorDocumento']})[tipo] || []);
+   if(sit==='ENTREGUE')campos.push('DataEntrega');if(sit==='APRESENTADA')campos.push('ApresentadaEm');
+   if(tipo!=='Licitacoes' && ['CANCELADO','CANCELADA'].includes(sit))campos.push('Observacoes');if(tipo==='Licitacoes' && (reg.DecisaoParticipacao==='NAO_PARTICIPAR' || reg.SituacaoParticipacao==='CANCELADA'))campos.push('MotivoDecisao');return campos;
+  }
+  if(prefixo.startsWith('parcela-'))return ['Parcela','ValorBruto'].concat(['EMITIDA','APRESENTADA'].includes(sit) ? ['Vencimento'] : []);
+  var itens=({Licitacoes:['NumeroItem','DescricaoExigida','Unidade','QuantidadePrevista'],Empenhos:['ItemLicitacaoID','Descricao','Especificacao','Unidade','Quantidade','ValorUnitario'],Compras:['ItemEmpenhoID','ProdutoComprado','Especificacao','Unidade','Quantidade','ValorUnitario'],Envios:['ItemCompraID','Quantidade'],NotasFiscais:['ItemEmpenhoID','Descricao','Unidade','Quantidade','ValorUnitario']})[tipo] || [];
+  if(tipo==='Licitacoes' && dado.Resultado==='GANHO')itens=itens.concat(['ProdutoOfertado','EspecificacaoOfertada','QuantidadeGanha','ValorFinalUnitario']);
+  if(tipo==='Envios' && Number(dado.QuantidadeRecusada)>0)itens=itens.concat(['MotivoRecusa']);return itens;
+ }
+ function apenasQuando(f,prefixo){
+  if(estado.editor.tipo==='Licitacoes' && prefixo.startsWith('item-') && ['QuantidadeGanha','ValorFinalUnitario'].includes(f.nome))return 'ganho';
+  if(estado.editor.tipo==='Envios' && (prefixo.startsWith('registro-') ? ['DataEntrega','ArquivoEntregaURL','Recebedor'] : ['QuantidadeAceita','QuantidadeRecusada','MotivoRecusa']).includes(f.nome))return 'entrega';return '';
+ }
+ function mostrarCampo(condicao,v,reg,dado){return !condicao || (condicao==='ganho' ? dado.Resultado==='GANHO' : reg.Situacao==='ENTREGUE') || (v!=='' && v!=null && v!==0 && v!=='0');}
+ function acaoSalvar(tipo,situacao,atual){
+  if(atual && (atual.registro.Situacao || atual.registro.SituacaoParticipacao)===situacao)return 'Salvar alterações';
+  if(['CANCELADO','CANCELADA'].includes(situacao))return 'Cancelar '+catalogo(tipo).singular.toLowerCase();
+  return ({Empenhos:{RASCUNHO:'Salvar rascunho',CONFIRMADO:'Confirmar empenho'},Compras:{RASCUNHO:'Salvar rascunho',CONFIRMADA:'Confirmar compra'},Envios:{PLANEJADO:'Salvar planejamento',DESPACHADO:'Registrar despacho',ENTREGUE:'Registrar entrega'},NotasFiscais:{RASCUNHO:'Salvar rascunho',EMITIDA:'Registrar NF emitida',APRESENTADA:'Registrar apresentação da NF'}})[tipo]?.[situacao] || 'Salvar '+catalogo(tipo).singular.toLowerCase();
+ }
+ function orientarSituacao(){
+  var ed=estado.editor;if(!ed)return;var s=ed.registro.Situacao || ed.registro.SituacaoParticipacao,m='';
+  if(s==='RASCUNHO')m='Rascunho: prepare a ficha antes de confirmar. Os vínculos e dados básicos continuam obrigatórios.';
+  if(ed.tipo==='Empenhos' && s==='CONFIRMADO')m='Para confirmar: inclua os produtos e confira emissão, documento, endereço e data limite de entrega.';
+  if(ed.tipo==='Compras' && s==='CONFIRMADA')m='Para confirmar: confira produtos, data da compra e condição de pagamento.';
+  if(ed.tipo==='Envios' && s==='DESPACHADO')m='Informe os produtos enviados, o destino e a data em que foram despachados.';
+  if(ed.tipo==='Envios' && s==='ENTREGUE')m='Informe a data de entrega e quantas unidades foram aceitas ou recusadas. Explique qualquer recusa.';
+  if(ed.tipo==='NotasFiscais' && ['EMITIDA','APRESENTADA'].includes(s))m='Confira número, emissão, PDF e valor. As parcelas precisam somar o valor dos produtos e ter vencimento.';
+  if(['CANCELADO','CANCELADA'].includes(s))m='Explique o motivo '+(ed.tipo==='Licitacoes' ? 'em “Motivo da decisão / cancelamento”' : 'nas observações')+'. O app verifica os documentos relacionados antes de cancelar.';
+  $('opsGuiaSituacao').textContent=m;$('opsGuiaSituacao').hidden=!m;$('opsSalvar').textContent=acaoSalvar(ed.tipo,s,ed.atual);$('opsSalvar').className=$('opsSalvar').textContent.startsWith('Cancelar ') ? 'botaoPerigo' : 'botaoPrimario';
+  var atualizar=function(campos,valores,prefixo){var obrigatorios=camposObrigatorios(prefixo,ed.registro,valores);campos.forEach(function(f){var el=$(prefixo+f.nome),marca=$(prefixo+f.nome+'-obrigatorio'),wrap=$(prefixo+f.nome+'-campo');if(!el || !marca || !wrap)return;var exigido=obrigatorios.includes(f.nome);marca.hidden=!exigido;el.setAttribute('aria-required',exigido ? 'true' : 'false');if(exigido){var detalhe=el.closest('details');if(detalhe)detalhe.open=true;}wrap.hidden=!mostrarCampo(apenasQuando(f,prefixo),valores[f.nome],ed.registro,valores);});};
+  atualizar(ed.c.campos,ed.registro,'registro-');ed.itens.forEach(function(i,n){atualizar(ed.c.itens,i,'item-'+n+'-');});ed.parcelas.forEach(function(p,n){atualizar(ed.c.parcelas,p,'parcela-'+n+'-');});
+ }
  var moeda=function(c){return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});};
  function erro(e){return String(e && e.message || e || 'Erro desconhecido').replace(/^Error:\s*/,'');}
  function tabela(t){return estado.dados && estado.dados.tabelas[t] || [];}
@@ -33,6 +94,7 @@
  function pagina(t){
   estado.pagina=t;$('painelBoletos').hidden=t!=='Boletos';$('painelOperacional').hidden=t==='Boletos';$('barraInferior').hidden=t!=='Boletos';
   document.querySelectorAll('#menuProcesso [data-pagina]').forEach(function(b){if(b.dataset.pagina===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if (L.sincronizarNavegacao) L.sincronizarNavegacao();
   if(t!=='Boletos'){
    $('tituloOperacional').textContent=titulos[t];$('opsDescricao').textContent=descricoes[t];$('opsBusca').value='';$('opsFiltro').value='';
    var estados=estado.dados ? Array.from(new Set(estado.dados.registros[t].map(function(a){return situacao(a.registro);}))) : [];
@@ -58,11 +120,16 @@
   if(t==='Empenhos')lista=lista.filter(function(i){return i.Situacao==='CONFIRMADO';});
   return lista.filter(function(r){return r.Situacao!=='CANCELADO' && r.Situacao!=='CANCELADA' && r.SituacaoParticipacao!=='CANCELADA' && r.Ativo!=='NÃO';});
  }
- function campoHtml(f,v,prefixo,reg){
-  if(v==null)v=f.padrao==null ? '' : f.padrao;var id=prefixo+f.nome,attrs=' id="'+esc(id)+'" data-campo="'+esc(f.nome)+'"';
+ function rotuloOpcao(f,r,reg){
+  var texto=nome(f.referencia,r),iguais=fontes(f,reg).filter(function(x){return nome(f.referencia,x)===texto;});
+  if(iguais.length>1)texto+=' · '+(r.CNPJ ? 'CNPJ '+r.CNPJ : 'registro '+String(r[chave(f.referencia)]).slice(0,6));return texto;
+ }
+ function campoHtml(f,v,prefixo,reg,dado){
+  dado=dado || reg;
+  if(v==null)v=f.padrao==null ? '' : f.padrao;var id=prefixo+f.nome,obrigatorio=camposObrigatorios(prefixo,reg,dado).includes(f.nome),ajuda=f.tipo==='instante' ? 'Informe o horário no fuso da planilha ('+estado.dados.fuso+').' : ajudasCampos[f.nome],attrs=' id="'+esc(id)+'" data-campo="'+esc(f.nome)+'" aria-required="'+obrigatorio+'"'+(ajuda ? ' aria-describedby="'+esc(id)+'-ajuda"' : '');
   var controle='',valor=String(v);
   if(f.tipo==='referencia' || f.tipo==='selecao'){
-   var opts=f.tipo==='referencia' ? fontes(f,reg).map(function(r){return {valor:r[chave(f.referencia)],texto:nome(f.referencia,r)+' · '+String(r[chave(f.referencia)]).slice(0,6)};}) : f.opcoes.filter(function(x){return x!=='';}).map(function(x){return {valor:x,texto:opcoes[x] || x};});
+   var opts=f.tipo==='referencia' ? fontes(f,reg).map(function(r){return {valor:r[chave(f.referencia)],texto:rotuloOpcao(f, r,reg)};}) : f.opcoes.filter(function(x){return x!=='';}).map(function(x){return {valor:x,texto:f.nome==='DecisaoParticipacao' && x==='PENDENTE' ? 'Ainda não decidimos' : opcoes[x] || x};});
    if(valor && !opts.some(function(o){return o.valor===valor;}))opts.push({valor:valor,texto:'Vínculo indisponível / inativo · '+rotuloRef(f.referencia,valor)});
    controle='<select'+attrs+'><option value="">Selecione…</option>'+opts.map(function(o){return '<option value="'+esc(o.valor)+'"'+(o.valor===valor ? ' selected' : '')+'>'+esc(o.texto)+'</option>';}).join('')+'</select>';
   }else if(f.longo)controle='<textarea'+attrs+' maxlength="2500">'+esc(valor)+'</textarea>';
@@ -70,14 +137,14 @@
    var tipo=f.tipo==='data' ? 'date' : f.tipo==='instante' ? 'datetime-local' : f.tipo==='url' ? 'url' : ['moeda','quantidade','inteiro'].includes(f.tipo) ? 'number' : 'text';
    if(f.tipo==='instante' && valor.endsWith('Z')){var p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:estado.dados.fuso,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(valor)).map(function(p){return [p.type,p.value];}));valor=p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;}
    // Instantes editados usam o fuso da base; o original UTC é conservado até a edição.
-   controle='<input'+attrs+' type="'+tipo+'" value="'+esc(valor)+'"'+(v && f.tipo==='instante' ? ' data-original="'+esc(v)+'" data-exibido="'+esc(valor)+'"' : '')+(tipo==='number' ? ' min="0" step="'+(f.tipo==='moeda' ? '0.01' : f.tipo==='quantidade' ? '0.001' : '1')+'"' : ' maxlength="500"')+'>';
+   controle='<input'+attrs+' type="'+tipo+'" value="'+esc(valor)+'"'+(v && f.tipo==='instante' ? ' data-original="'+esc(v)+'" data-exibido="'+esc(valor)+'"' : '')+(tipo==='number' ? ' min="0" step="'+(f.tipo==='moeda' ? '0.01' : f.tipo==='quantidade' ? '0.001' : '1')+'"' : ' maxlength="500"')+(f.tipo==='moeda' || f.tipo==='quantidade' ? ' inputmode="decimal"' : '')+'>';
   }
-  if(f.documento){controle+='<div class="opsDoc">'+(/^https:\/\/[^\s<>]+$/i.test(v) ? '<a class="botaoSecundario" href="'+esc(v)+'" target="_blank" rel="noopener noreferrer">Abrir documento</a>' : '')+'<button type="button" class="botaoSecundario" data-anexar="'+esc(f.nome)+'"'+(!estado.editor.atual ? ' disabled' : '')+'>Anexar arquivo</button></div><p class="ajudaCampo">'+(estado.editor.atual ? 'Salve alterações antes de anexar. Até 10 MB.' : 'Cole um link ou salve um rascunho para anexar um arquivo.')+'</p>';}
-  return '<div class="campo'+(f.longo ? ' longo' : '')+'"><label for="'+esc(id)+'">'+esc(f.rotulo)+'</label>'+controle+'</div>';
+  if(f.documento){var antesAnexar=estado.editor.tipo==='Envios' ? 'o planejamento' : ['Empenhos','Compras','NotasFiscais'].includes(estado.editor.tipo) ? 'um rascunho' : 'a ficha';controle+='<div class="opsDoc">'+(/^https:\/\/[^\s<>]+$/i.test(v) ? '<a class="botaoSecundario" href="'+esc(v)+'" target="_blank" rel="noopener noreferrer">Abrir documento</a>' : '')+'<button type="button" class="botaoSecundario" data-anexar="'+esc(f.nome)+'"'+(!estado.editor.atual ? ' disabled' : '')+'>Anexar arquivo</button></div><p class="ajudaCampo">'+(estado.editor.atual ? 'Salve alterações antes de anexar. Até 10 MB.' : 'Cole um link ou salve '+antesAnexar+'; depois reabra para anexar um arquivo.')+'</p>';}
+  return '<div id="'+esc(id)+'-campo" class="campo'+(f.longo ? ' longo' : '')+'"'+(!mostrarCampo(apenasQuando(f,prefixo),v,reg,dado) ? ' hidden' : '')+'><label for="'+esc(id)+'">'+esc(rotuloCampo(f))+' <span id="'+esc(id)+'-obrigatorio" class="obrigatorio"'+(!obrigatorio ? ' hidden' : '')+' aria-hidden="true">*</span></label>'+controle+(ajuda ? '<div id="'+esc(id)+'-ajuda" class="ajudaCampo">'+esc(ajuda)+'</div>' : '')+'</div>';
  }
  function camposHtml(campos,valores,prefixo,reg){
-  var render=function(lista){return '<div class="opsGrade">'+lista.map(function(f){return campoHtml(f,valores[f.nome],prefixo,reg);}).join('')+'</div>';};
-  var avancados=campos.filter(function(f){return f.avancado;});return render(campos.filter(function(f){return !f.avancado;}))+(avancados.length ? '<details><summary>Mais detalhes</summary>'+render(avancados)+'</details>' : '');
+  var render=function(lista){return '<div class="opsGrade">'+lista.map(function(f){return campoHtml(f,valores[f.nome],prefixo,reg,valores);}).join('')+'</div>';};
+  var extras=['MarcoPrazoEntrega','RecebidoEm','MarcoPagamento','DataBasePagamento'];var avancado=function(f){return (f.avancado || extras.includes(f.nome)) && !camposObrigatorios(prefixo,reg,valores).includes(f.nome);};var avancados=campos.filter(avancado);return render(campos.filter(function(f){return !avancado(f);}))+(avancados.length ? '<details><summary>Mais detalhes</summary>'+render(avancados)+'</details>' : '');
  }
  function valores(el){var o={};el.querySelectorAll('[data-campo]').forEach(function(n){o[n.dataset.campo]=n.dataset.original && n.value===n.dataset.exibido ? n.dataset.original : n.value;});return o;}
  function coletar(){var ed=estado.editor;if(!ed)return;
@@ -86,12 +153,12 @@
  }
  function renderEditor(){
   var ed=estado.editor,c=ed.c;$('opsTitulo').textContent=ed.atual ? c.singular : novos[ed.tipo];
-  $('opsOrientacao').textContent='Salve como rascunho para preparar o documento. Ao confirmar, o app confere vínculos e quantidades. As datas limite e os vencimentos são informados por você. Horários seguem o fuso da planilha ('+estado.dados.fuso+').';
-  $('opsCampos').innerHTML=camposHtml(c.campos,ed.registro,'registro-',ed.registro);renderItens();contexto();estado.sujo=false;
+  $('opsOrientacao').textContent=guias[ed.tipo];$('opsAjudaItens').textContent=ed.tipo==='Licitacoes' ? 'Cada produto pode ter um resultado diferente. Registre separadamente o que ganhamos e o que não ganhamos.' : ed.tipo==='Envios' ? 'Informe só as unidades desta remessa. O restante pode ser enviado depois, em outra ficha.' : 'Selecione os produtos do documento anterior e confira as quantidades desta ficha.';
+  $('opsCampos').innerHTML=camposHtml(c.campos,ed.registro,'registro-',ed.registro);renderItens();contexto();orientarSituacao();estado.sujo=false;
  }
  function renderItens(){var ed=estado.editor,c=ed.c;$('opsSecaoItens').hidden=!c.itens;$('opsSecaoParcelas').hidden=!c.parcelas;
-  $('opsItens').innerHTML=ed.itens.map(function(i,n){return '<div class="opsItem" data-item="'+n+'"><h3>Item '+(n+1)+'</h3>'+comparacaoItem(i)+camposHtml(c.itens,i,'item-'+n+'-',ed.registro)+'<button type="button" class="botaoSecundario" data-remover-item="'+n+'">Remover item</button></div>';}).join('');
-  $('opsParcelas').innerHTML=ed.parcelas.map(function(p,n){return '<div class="opsItem" data-parcela="'+n+'"><h3>Parcela '+(n+1)+'</h3>'+camposHtml(c.parcelas,p,'parcela-'+n+'-',ed.registro)+'<button type="button" class="botaoSecundario" data-remover-parcela="'+n+'">Remover parcela</button></div>';}).join('');resumo();
+  $('opsItens').innerHTML=ed.itens.map(function(i,n){return '<div class="opsItem" data-item="'+n+'"><h3>Produto '+(n+1)+'</h3>'+comparacaoItem(i)+camposHtml(c.itens,i,'item-'+n+'-',ed.registro)+'<button type="button" class="botaoSecundario" data-remover-item="'+n+'">Remover produto</button></div>';}).join('');
+  $('opsParcelas').innerHTML=ed.parcelas.map(function(p,n){return '<div class="opsItem" data-parcela="'+n+'"><h3>Parcela '+(n+1)+'</h3>'+camposHtml(c.parcelas,p,'parcela-'+n+'-',ed.registro)+'<button type="button" class="botaoSecundario" data-remover-parcela="'+n+'">Remover parcela</button></div>';}).join('');resumo();orientarSituacao();
  }
  function comparacaoItem(i){var ed=estado.editor;if(ed.tipo!=='Compras' || !i.ItemEmpenhoID)return '';var o=tabela('ItensEmpenho').find(function(x){return x.ItemEmpenhoID===i.ItemEmpenhoID;});return o ? '<p class="ajudaCampo"><strong>Comprometido no empenho:</strong> '+esc([o.Descricao,o.Marca,o.Modelo,o.Especificacao,o.Unidade].filter(Boolean).join(' · '))+'. Diferenças precisam de justificativa no item.</p>' : '';}
  function somaItens(tipo,itens){return itens.reduce(function(s,i){var q=Number(tipo==='Licitacoes' ? i.QuantidadeGanha || 0 : i.Quantidade || 0),p=Number(tipo==='Licitacoes' ? i.ValorFinalUnitario || 0 : i.ValorUnitario || 0);return s+Math.round(Math.round(q*1000)*Math.round(p*100)/1000);},0);}
@@ -102,14 +169,14 @@
  function botaoAbrir(t,id,texto){return '<button type="button" class="botaoSecundario" data-destino="'+esc(t)+'" data-registro="'+esc(id)+'">'+esc(texto)+'</button>';}
  function contexto(){var ed=estado.editor,a=ed.atual,h='';
   if(a && a.pendente)h='<p class="alerta alerta--aviso">Pedido em conferência. Conclua a recuperação antes de editar.</p>';
-  if(a && a.progresso){h+='<h3>Conferência por item</h3><div class="opsRolagem"><table class="opsTabela"><thead><tr><th>Item</th><th>Empenhado</th><th>Comprado</th><th>Enviado</th><th>Aceito</th><th>Recusado</th><th>Faturado</th></tr></thead><tbody>'+a.progresso.map(function(p){return '<tr>'+['item','quantidade','comprada','enviada','aceita','recusada','faturada'].map(function(k){return '<td>'+esc(p[k])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
+  if(a && a.progresso){h+='<h3>Andamento dos produtos</h3><p class="ajudaCampo">Cada linha acompanha um produto. As compras, entregas e notas fiscais podem ser feitas em partes.</p><div class="opsRolagem"><table class="opsTabela"><thead><tr><th>Item</th><th>Pedido pelo órgão</th><th>Comprado</th><th>Enviado</th><th>Aceito pelo órgão</th><th>Recusado</th><th>Incluído na NF</th></tr></thead><tbody>'+a.progresso.map(function(p){return '<tr>'+['item','quantidade','comprada','enviada','aceita','recusada','faturada'].map(function(k){return '<td>'+esc(p[k])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
   if(a && ed.tipo==='Licitacoes'){
    h+='<details><summary>Estimativas informadas por item</summary><p class="ajudaCampo">Preencha custo unitário, frete, outros custos e tributos para conferir a margem. Use zero quando o custo for conhecido e não existir. Não representa lucro ou saldo bancário.</p>'+(a.estimativas || []).map(function(e){return '<p>Item '+esc(e.item)+': '+(e.completa ? 'receita '+moeda(e.receitaCentavos)+' · custos '+moeda(e.custoCentavos)+' · margem estimada '+moeda(e.margemCentavos) : 'estimativa incompleta')+'</p>';}).join('')+'</details>';
    h+='<div class="opsAcoes"><button type="button" class="botaoSecundario" data-criar="Empenhos">Novo empenho desta licitação</button></div>';
    tabela('Empenhos').filter(function(e){return e.LicitacaoID===a.id;}).forEach(function(e){h+=botaoAbrir('Empenhos',e.EmpenhoID,nome('Empenhos',e));});
   }
   if(a && ed.tipo==='Empenhos'){
-   h+='<div class="opsAcoes">'+['Compras','Envios','NotasFiscais'].map(function(t){return '<button type="button" class="botaoSecundario" data-criar="'+t+'">'+esc('Novo '+catalogo(t).singular.toLowerCase())+'</button>';}).join('')+'</div>';
+   h+='<div class="opsAcoes">'+['Compras','Envios','NotasFiscais'].map(function(t){return '<button type="button" class="botaoSecundario" data-criar="'+t+'">'+esc(novos[t])+'</button>';}).join('')+'</div>';
    ['Compras','Envios','NotasFiscais'].forEach(function(t){tabela(t).filter(function(r){return r.EmpenhoID===a.id;}).forEach(function(r){h+=botaoAbrir(t,r[chave(t)],nome(t,r));});});
   }
   if(a && ed.tipo==='Compras'){
@@ -140,12 +207,12 @@
   item.Quantidade=Math.max(0,Number(ed.tipo==='Empenhos' ? origem.QuantidadeGanha : origem.Quantidade)-usado-reservado);renderItens();
  }
  function bloquear(sim){estado.ocupado=sim;var form=$('opsFormulario');form.querySelectorAll('input,select,textarea,button').forEach(function(n){n.disabled=sim;});if(!sim && estado.editor && !estado.editor.atual)form.querySelectorAll('[data-anexar]').forEach(function(n){n.disabled=true;});$('opsFechar').disabled=sim;}
- function falhou(msg){bloquear(false);$('opsErro').innerHTML='<div class="alerta alerta--erro">'+esc(msg)+'</div>';$('opsConferirPedido').hidden=!L.getPedido();$('opsSalvar').disabled=!!L.getPedido();$('modalOperacional').scrollTop=0;}
+ function falhou(msg){var ed=estado.editor;if(ed)ed.c.campos.concat(ed.c.itens || [],ed.c.parcelas || []).forEach(function(f){var rotulo=rotuloCampo(f);if(rotulo!==f.rotulo)msg=String(msg).split(f.rotulo).join(rotulo);});bloquear(false);$('opsErro').innerHTML='<div class="alerta alerta--erro">'+esc(msg)+'<p>Os dados continuam nesta ficha. Confira a mensagem antes de tentar novamente.</p></div>';$('opsConferirPedido').hidden=!L.getPedido();$('opsSalvar').disabled=!!L.getPedido();orientarSituacao();$('modalOperacional').scrollTop=0;}
  function enviar(nome,pedido){bloquear(true);$('opsErro').textContent='';L.enviarPedido(nome,pedido,function(){bloquear(false);estado.sujo=false;L.fecharModal();},falhou);}
  $('opsFormulario').addEventListener('submit',function(e){e.preventDefault();if(estado.ocupado || L.getPedido())return;coletar();var ed=estado.editor;
   var p={operacaoID:L.novoID(),tipo:ed.tipo,registro:ed.registro,itens:ed.itens,parcelas:ed.parcelas};if(ed.atual)Object.assign(p,{id:ed.atual.id,versao:ed.atual.versao,revisao:ed.atual.revisao});enviar('salvarRegistroOperacional',p);
  });
- $('opsFormulario').addEventListener('input',function(){estado.sujo=true;coletar();resumo();});
+ $('opsFormulario').addEventListener('input',function(){estado.sujo=true;coletar();resumo();orientarSituacao();});
  $('opsFormulario').addEventListener('change',function(e){if(estado.ocupado)return;estado.sujo=true;coletar();var ed=estado.editor,n=e.target.closest('[data-item]');
   if(n && e.target.dataset.campo)prepararSnapshot(Number(n.dataset.item),e.target.dataset.campo);
   if(e.target.closest('#opsCampos') && ['LicitacaoID','EmpenhoID'].includes(e.target.dataset.campo)){
@@ -153,6 +220,7 @@
    if(!ed.atual && !ed.registro.EnderecoEntrega && (emp || org)){ed.registro.EnderecoEntrega=emp ? emp.EnderecoEntrega : org.EnderecoEntregaPadrao;$('registro-EnderecoEntrega').value=ed.registro.EnderecoEntrega || '';}
    renderItens();
   }
+  orientarSituacao();
  });
  $('opsAdicionarItem').addEventListener('click',function(){if(estado.ocupado)return;coletar();estado.editor.itens.push({});estado.sujo=true;renderItens();var ultimo=$('opsItens').lastElementChild;if(ultimo){var f=ultimo.querySelector('input,select,textarea');if(f)f.focus();}});
  $('opsAdicionarParcela').addEventListener('click',function(){if(estado.ocupado)return;coletar();var ed=estado.editor,total=somaItens(ed.tipo,ed.itens),usado=ed.parcelas.reduce(function(s,p){return s+Math.round(Number(p.ValorBruto || 0)*100);},0);ed.parcelas.push({Parcela:ed.parcelas.length+1,ValorBruto:Math.max(0,total-usado)/100});estado.sujo=true;renderItens();});

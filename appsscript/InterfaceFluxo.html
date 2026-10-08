@@ -25,6 +25,7 @@
 .opsDoc{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
 .opsStatus{color:var(--gradip-text-muted);font-size:14px;}
 #opsErro{overflow-wrap:anywhere;}
+.opsGuia{padding:12px;border:1px solid var(--gradip-info-border);border-radius:8px;background:var(--gradip-info-bg);font-size:14px;}
 @media(max-width:640px){.opsGrade{grid-template-columns:1fr;}.opsBarra>*{width:100%;}.opsTabela{font-size:13px;}#opsResumo{position:static;}}
 </style>
 <div class="modalOverlay" id="modalOperacional" hidden>
@@ -34,10 +35,12 @@
    <div class="modalCorpo">
     <div id="opsErro" role="alert"></div>
     <p id="opsOrientacao" class="ajudaCampo"></p>
+    <p class="ajudaCampo">Os campos marcados com * são obrigatórios para a situação escolhida.</p>
+    <p id="opsGuiaSituacao" class="opsGuia" aria-live="polite" hidden></p>
     <div id="opsContexto"></div>
     <div id="opsCampos" class="opsCampos"></div>
-    <section id="opsSecaoItens"><h2>Itens</h2><div id="opsItens"></div><button type="button" id="opsAdicionarItem" class="botaoSecundario">Adicionar item</button></section>
-    <section id="opsSecaoParcelas"><h2>Parcelas a receber</h2><p class="ajudaCampo">Informe o vencimento acordado. O crédito efetivo será acompanhado na próxima etapa.</p><div id="opsParcelas"></div><button type="button" id="opsAdicionarParcela" class="botaoSecundario">Adicionar parcela</button></section>
+    <section id="opsSecaoItens"><h2>Produtos desta ficha</h2><p id="opsAjudaItens" class="ajudaCampo"></p><div id="opsItens"></div><button type="button" id="opsAdicionarItem" class="botaoSecundario">Adicionar produto</button></section>
+    <section id="opsSecaoParcelas"><h2>Parcelas a receber</h2><p class="ajudaCampo">Cada parcela é um pagamento esperado do órgão. Ex.: duas parcelas de R$ 1.500,00. Informe a data combinada para cada uma.</p><div id="opsParcelas"></div><button type="button" id="opsAdicionarParcela" class="botaoSecundario">Adicionar parcela</button></section>
     <div id="opsResumo" aria-live="polite"></div>
     <div id="opsHistorico"></div>
    </div>
