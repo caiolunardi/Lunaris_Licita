@@ -1,5 +1,18 @@
 # Histórico
 
+## 0.2.0 — implementação da etapa 2
+
+Autorizada por Caio após conferir a etapa 1.
+
+- Cadastros de órgãos/fornecedores e fluxo licitação → empenho → compra → envio → NF.
+- Itens ganhos, produtos comprometidos, custos informados, remessas/faturamento parciais, aceite/recusa e parcelas.
+- Boletos novos/existentes vinculáveis à compra, sem alterar pagamento/nominal nem duplicar custo.
+- Fichas, busca/filtros, sidebar habilitada, histórico e anexos PDF/imagem/XML recuperáveis.
+- Plano de agregado, versões/revisões e recuperação de falhas; cancelamentos e alterações protegidos.
+- Esquema 1 mantido: 18 abas/294 campos; temas originais preservados.
+- 50 testes locais aprovados e conferência estática; Google/browser real ainda pendentes. Sem escrita na base real ou implantação.
+- Atualização, escopo, relatório e continuidade documentados.
+
 ## 0.1.0 — implementação da etapa 1
 
 Autorizada por Caio após a documentação inicial.

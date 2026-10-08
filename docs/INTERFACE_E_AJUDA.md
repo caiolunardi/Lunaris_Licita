@@ -136,3 +136,7 @@ A pessoa deve conseguir operar o caso completo sem abrir as abas técnicas, comp
 Index.html/Script.html preservam os componentes de boletos e acrescentam menu lateral recolhível no Web App. Mostra as sete etapas em ordem, com Boletos disponível e outras seis em breve; não transforma as 18 tabelas em 18 telas. Em tela menor, inicia recolhido. Há atualização da lista, diagnóstico e ajuda de boletos/recuperação.
 
 A sidebar do editor Sheets não foi implementada. Tema e controle de aparência são os mesmos do ZIP, com preferência no navegador. Busca/FAQ e ajuda específica das outras etapas continuarão a nascer com essas funcionalidades. Verificação visual, foco real e acessibilidade no navegador permanecem pendentes; os testes de código cliente em DOM simulado não comprovam layout.
+
+## Interface entregue em 0.2.0
+
+Sidebar do Web App habilita licitações, empenhos, compras, envios, NF, boletos e cadastros. As áreas operacionais têm listas com busca/filtro e fichas com itens, detalhes opcionais, parcelas, links/upload, contexto e histórico. O empenho apresenta a conferência de quantidades; a compra compara o produto comprado com o comprometido e mostra boletos vinculados. A ajuda da versão explica NF externa, recusa, prazos informados e recuperação de pedidos. Temas originais preservados. DOM local testado; inspeção visual/teclado/celular em navegador real ainda pendente, conforme relatório atual.

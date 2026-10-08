@@ -103,3 +103,15 @@ Referências oficiais do Google verificadas para identidade, escrita literal, ar
 - [Manifesto de Web App: MYSELF e USER_ACCESSING](https://developers.google.com/apps-script/manifest/web-app-api-executable).
 
 A confirmação documental das APIs não substitui a execução do app no Google. Node local, serviços e DOM simulados produziram as evidências descritas no relatório.
+
+## Fontes da implementação da etapa 2
+
+Partida: Lunaris_APPSCRIPT, etapa 1 no commit `2e9e26f5e4754fdbb7fc99b8385e324286400228`. Foram relidos modelo, fluxo, plano, decisões e os arquivos implementados. Não houve nova inspeção da base real ou adoção de infraestrutura do Licita.
+
+Referências oficiais conferidas para APIs usadas nesta entrega:
+
+- [Sheet: deleteRow](https://developers.google.com/apps-script/reference/spreadsheet/sheet).
+- [Utilities: parseDate](https://developers.google.com/apps-script/reference/utilities/utilities).
+- [Comunicação do HTML Service: chamadas assíncronas e tipos transportados](https://developers.google.com/apps-script/guides/html/communication).
+
+As fontes confirmam contratos das APIs; as evidências executadas são os serviços/DOM simulados do [RELATORIO_ETAPA_2.md](RELATORIO_ETAPA_2.md). Homologação visual e Google reais não executadas.

@@ -416,7 +416,7 @@ body.menuRecolhido #menuProcesso{ display:none; }
     </div>
     <div style="min-width:0">
       <div class="tituloSistema">Lunaris</div>
-      <div class="subtituloSistema">Controle de boletos do fornecedor</div>
+      <div class="subtituloSistema">Licitações · operação · financeiro</div>
     </div>
   </div>
   <?!= include_('GradipTemaControle') ?>
@@ -427,13 +427,14 @@ body.menuRecolhido #menuProcesso{ display:none; }
 <aside id="menuProcesso" aria-label="Processo licitatório">
   <nav>
     <strong>Etapas</strong>
-    <button type="button" disabled>1. Licitação · em breve</button>
-    <button type="button" disabled>2. Empenho · em breve</button>
-    <button type="button" disabled>3. Compra · em breve</button>
-    <button type="button" disabled>4. Envio · em breve</button>
-    <button type="button" disabled>5. Nota fiscal · em breve</button>
-    <button type="button" aria-current="page">6. Boletos do fornecedor</button>
+    <button type="button" data-pagina="Licitacoes">1. Licitações</button>
+    <button type="button" data-pagina="Empenhos">2. Empenhos</button>
+    <button type="button" data-pagina="Compras">3. Compras</button>
+    <button type="button" data-pagina="Envios">4. Envios</button>
+    <button type="button" data-pagina="NotasFiscais">5. Notas fiscais</button>
+    <button type="button" data-pagina="Boletos" aria-current="page">6. Boletos do fornecedor</button>
     <button type="button" disabled>7. Recebimento · em breve</button>
+    <strong>Cadastros</strong><button type="button" data-pagina="Orgaos">Órgãos</button><button type="button" data-pagina="Fornecedores">Fornecedores</button>
     <button type="button" id="btnBase">Conferir base</button>
     <button type="button" id="btnAjuda">Ajuda</button>
   </nav>
@@ -443,6 +444,7 @@ body.menuRecolhido #menuProcesso{ display:none; }
   <div id="pendencias" aria-live="polite"></div>
   <button type="button" id="btnAtualizar" class="botaoSecundario">Atualizar lista</button>
 
+  <div id="painelBoletos">
   <div class="barraFerramentas">
     <div class="abas" role="tablist" aria-label="Boletos">
       <button class="aba" role="tab" id="aba-apagar" aria-controls="painel-apagar" aria-selected="true">
@@ -474,6 +476,13 @@ body.menuRecolhido #menuProcesso{ display:none; }
     <p class="resultadoBusca" id="resultadoBusca" aria-live="polite"></p>
     <ul class="lista" id="listaPagos"></ul>
   </section>
+</div>
+<section id="painelOperacional" hidden aria-labelledby="tituloOperacional">
+ <h1 id="tituloOperacional">Fluxo operacional</h1>
+ <p id="opsDescricao" class="ajudaCampo"></p>
+ <div class="opsBarra"><label for="opsBusca" class="srOnly">Buscar registros</label><input type="search" id="opsBusca" placeholder="Buscar por número, órgão ou descrição…"><label for="opsFiltro" class="srOnly">Filtrar situação</label><select id="opsFiltro"><option value="">Todas as situações</option></select><button type="button" id="opsNovo" class="botaoPrimario" disabled>Novo registro</button></div>
+ <div id="opsAviso" role="status"></div><div id="opsLista" class="opsLista"></div>
+</section>
 </main>
 
 <!-- Barra inferior: total do mês -->
@@ -511,6 +520,7 @@ body.menuRecolhido #menuProcesso{ display:none; }
           <div class="erroCampo" id="erroFornecedor">Selecione o fornecedor.</div>
         </div>
 
+        <div class="campo"><label for="selCompraBoleto">Compra vinculada (opcional)</label><select id="selCompraBoleto"><option value="">Sem vínculo</option></select><p class="ajudaCampo">Selecione o fornecedor para ver as compras confirmadas.</p></div>
         <div class="campo" id="campoValor">
           <label for="inpValor">2. Valor <span class="obrigatorio" aria-hidden="true">*</span></label>
           <div class="campoValor">
@@ -543,7 +553,7 @@ body.menuRecolhido #menuProcesso{ display:none; }
           <div class="erroCampo" id="erroArquivo">Anexe o arquivo do boleto.</div>
         </div>
 
-        <p class="ajudaCampo" style="margin:0">Todos os campos são obrigatórios.</p>
+        <p class="ajudaCampo" style="margin:0">Fornecedor, valor, vencimento e arquivo são obrigatórios.</p>
       </div>
       <div class="modalRodape">
         <button type="submit" class="botaoPrimario" id="btnSalvar">Salvar boleto</button>
@@ -575,8 +585,13 @@ body.menuRecolhido #menuProcesso{ display:none; }
 </div>
 <div class="modalOverlay" id="modalAjuda" hidden>
  <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="tituloAjuda">
-  <div class="modalCabecalho"><h2 id="tituloAjuda">Ajuda — boletos</h2><button type="button" id="fecharAjuda" class="botaoFechar" aria-label="Fechar">×</button></div>
+  <div class="modalCabecalho"><h2 id="tituloAjuda">Ajuda — operação</h2><button type="button" id="fecharAjuda" class="botaoFechar" aria-label="Fechar">×</button></div>
   <div class="modalCorpo">
+   <p><strong>Fluxo:</strong> cadastre órgão e fornecedor; registre licitação e resultado por item; confirme empenho; registre compras e envios parciais. Use a ficha do empenho para conferir comprado, enviado, aceito, recusado e faturado.</p>
+   <p><strong>Documentos:</strong> salve um rascunho, abra a ficha e anexe os arquivos ou cole links HTTPS. Para confirmar empenho, confira endereço, documento e data limite de entrega.</p>
+   <p><strong>Nota fiscal:</strong> registre a NF emitida fora do app, seus itens e parcelas. Ela pode anteceder o envio. Os vencimentos são informados; o app não calcula regras de dias úteis.</p>
+   <p><strong>Recusa:</strong> informe quantidade e motivo na entrega. Uma recusa não libera automaticamente saldo para outro envio; acompanhe a troca na ocorrência.</p>
+   <p><strong>Boleto e compra:</strong> vincule apenas boletos do mesmo fornecedor. Vários boletos podem pertencer a uma compra. O vínculo não acrescenta novamente o custo da compra.</p>
    <p><strong>Cadastrar:</strong> selecione o fornecedor, informe valor e vencimento e anexe um PDF ou imagem de até 10 MB. Dois boletos iguais podem ser registros diferentes; confira o aviso antes de confirmar.</p>
    <p><strong>Falta pagar no mês:</strong> soma os boletos abertos vencidos e os que vencem no mês atual, pelo valor nominal.</p>
    <p><strong>Pagamento:</strong> depois de pagar fora do app, informe a data efetiva e o valor desembolsado. O link do comprovante é opcional. A confirmação registra quitação integral.</p>
@@ -586,9 +601,11 @@ body.menuRecolhido #menuProcesso{ display:none; }
   </div>
  </div>
 </div>
-<input type="file" id="arquivoRecuperacao" accept="application/pdf,image/*" hidden>
+<input type="file" id="arquivoRecuperacao" accept="application/pdf,image/*,.xml" hidden>
+<?!= include_('InterfaceFluxo') ?>
 <div id="toast" role="status" hidden></div>
 
 <?!= include_('Script') ?>
+<?!= include_('Fluxo') ?>
 </body>
 </html>

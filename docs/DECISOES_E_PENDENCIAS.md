@@ -70,7 +70,7 @@ Para cada decisão, registrar data, responsável, escolha, motivo, documentos af
 
 ## Próxima atividade
 
-Homologar a etapa 1 e decidir as relações comerciais (P02/P13) antes da fase 2. A autorização para a primeira implementação foi recebida após a fase documental, conforme o registro abaixo.
+Homologar a etapa 2 numa cópia e registrar os resultados. As escolhas comerciais aplicadas estão abaixo; exceções, recebimentos e encerramento serão revistos na etapa 3.
 
 ## Registro da implementação — etapa 1
 
@@ -87,3 +87,20 @@ Caio autorizou “então pode mandar bala na etapa 1”. A entrega corresponde �
 | P14 | Menu lateral recolhível do Web App, etapas na ordem e diagnóstico/ajuda | Sidebar no editor Sheets não entregue |
 
 App 0.1.0, esquema 1, 33 testes locais aprovados. A implementação não confirmou automaticamente o tratamento de marketplace, empenho sem licitação, regras de recebimento ou fechamento financeiro.
+
+## Registro da implementação — etapa 2
+
+Caio autorizou o fluxo operacional após aprovar a etapa 1. As escolhas concretizam o pedido; não são respostas explícitas a cada pendência do planejamento.
+
+| Referência | Aplicado em 0.2.0 | Permanece aberto |
+| --- | --- | --- |
+| P02 | Empenho ligado a licitação/itens ganhos; um empenho por compra, envio ou NF; vários documentos por empenho | Documentos sem licitação e multiempenho |
+| P03 | Dados e arquivo de proposta, preços/custos informados e estimativa identificada | Template e geração |
+| P04 | Compra opcional no boleto; vínculo administrativo de boleto novo/antigo; mesmo fornecedor, sem dupla despesa | Rateio, parcial e outras formas de pagar |
+| P07 | Upload de documento em ficha salva, pasta existente configurável via PastaDocumentosID; fallback para pasta de boletos | Organização definitiva, compartilhamento e seletor de pasta na UI |
+| P08 | Aceite/recusa com motivo e ocorrência; recusa não libera automaticamente saldo de envio | Remessa de substituição/devolução e seu saldo |
+| P09 | NF externa e parcelas revisadas, sem crédito automático; prazo informado | Créditos, estornos, retenções confirmadas e encerramento na etapa 3 |
+| P13 | Operação padrão parte da licitação; não cria licitação fictícia | Entrada direta/marketplace como extensão |
+| P14 | Sidebar do Web App habilita áreas 1–6 e cadastros | Navegação auxiliar no editor Sheets |
+
+Mantidos esquema 1, manifesto privado, identidade do operador, tema original e legado de boletos. Novas operações bloqueiam diante de pendência, confiam em IDs/versões/revisões e recusam sobrescrever dados alterados fora do plano. Documentos principais não têm exclusão física. Instalação e limites: [INSTALACAO_ETAPA_2.md](INSTALACAO_ETAPA_2.md), [RELATORIO_ETAPA_2.md](RELATORIO_ETAPA_2.md).

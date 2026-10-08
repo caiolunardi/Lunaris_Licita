@@ -2,16 +2,17 @@
 
 Controle simplificado de vendas ao governo, da licitação ao recebimento, usando Google Apps Script, Google Sheets e Google Drive.
 
-**Versão 0.1.0 — etapa 1 implementada:** preparação automática da base e controle de boletos adaptado. Código e documentação publicados para instalação e homologação. As demais etapas operacionais serão entregues depois; a planilha real ainda não foi alterada nesta entrega.
+**Versão 0.2.0 — etapa 2 implementada:** licitação, empenho, compra, envio e NF, com cadastros, parcelas e integração dos boletos. Código/documentação publicados para atualização. A etapa 3 cobrirá recebimentos e visão geral. A planilha e o projeto Google reais não foram alterados nesta entrega.
 
 A prioridade é operar o fluxo real da empresa com menos infraestrutura que o Licita. Este projeto adapta seu domínio operacional; não transporta automaticamente a arquitetura Next.js, Supabase, Gabi ou o produto completo.
 
 ## Comece aqui
 
-Para instalar, leia [INSTALACAO_ETAPA_1.md](docs/INSTALACAO_ETAPA_1.md). Código completo em [appsscript](appsscript) e evidências/limites em [RELATORIO_ETAPA_1.md](docs/RELATORIO_ETAPA_1.md). Para continuar o desenvolvimento, leia [START_HERE.md](START_HERE.md) e [o contexto atual](docs/CONTEXTO_ATUAL.md).
+Para instalar ou atualizar, leia [INSTALACAO_ETAPA_2.md](docs/INSTALACAO_ETAPA_2.md). Código completo em [appsscript](appsscript) e evidências/limites em [RELATORIO_ETAPA_2.md](docs/RELATORIO_ETAPA_2.md). Para continuar o desenvolvimento, leia [START_HERE.md](START_HERE.md) e [o contexto atual](docs/CONTEXTO_ATUAL.md).
 
 | Documento | Conteúdo |
 | --- | --- |
+| [Escopo da etapa 2](docs/ESCOPO_ETAPA_2.md) | Escolhas do fluxo operacional e critérios de aceite |
 | [Requisitos e cobertura](docs/REQUISITOS_E_COBERTURA.md) | Onde está documentado cada pedido e o que será discutido antes de implementar |
 | [Escopo e sete etapas](docs/ESCOPO_E_SETE_ETAPAS.md) | Funcionalidades, relações, estados e exceções do fluxo |
 | [Modelo de dados](docs/MODELO_DE_DADOS.md) | Abas, campos, tipos e relacionamentos propostos |
@@ -48,4 +49,4 @@ O tema e os componentes dos apps GRADIP são referências diretas. A revisão co
 
 ## Limite desta entrega
 
-A etapa 1 inclui inicialização em lotes, IDs, boletos, fornecedores selecionáveis por ID, pagamento integral manual, histórico, consulta/retomada e menu lateral do Web App. Passaram 33 testes locais e as verificações de arquivos. A conferência visual em navegador e a homologação no Google estão pendentes. Não houve implantação, escrita na base real ou instalação de acionadores.
+A versão atual prepara a base e habilita as áreas operacionais e boletos na sidebar. Confere quantidades parciais, documentos/parcelas e alterações de fichas. Mantém diário recuperável, histórico e o tema recebido. Passaram 50 testes locais e as verificações estáticas. A conferência visual em navegador e a homologação no Google estão pendentes. Não houve implantação, escrita na base real ou instalação de acionadores.

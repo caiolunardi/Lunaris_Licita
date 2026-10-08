@@ -264,6 +264,7 @@
       (dados.avisoLocale ? '<div class="alerta alerta--aviso">' + esc(dados.avisoLocale) + '</div>' : '');
     renderTudo(); renderPendencias(dados.operacoesPendentes || []);
     conferirPedidoGuardado();
+    if (window.Fluxo) window.Fluxo.carregar();
   }
   function carregar(aposSalvar) {
     rpc("obterDados").then(function(dados) {
@@ -448,6 +449,7 @@
       rodape = '<button type="button" class="botaoPrimario" disabled><span class="spinner" aria-hidden="true"></span>Salvando…</button>';
     }
 
+    if (modo === "ver" && window.Fluxo) corpo += window.Fluxo.vinculoHtml(b);
     $("corpoDetalhe").innerHTML = corpo;
     $("rodapeDetalhe").innerHTML = rodape;
     $("fecharDetalhe").disabled = modo === "salvando";
@@ -533,6 +535,7 @@
     if (!estado.carregado || pedidoIncerto) return;
     limparCadastro();
     preencherFornecedores();
+    if (window.Fluxo) window.Fluxo.preencherCompras();
     abrirModal($("modalCadastro"), { travado: true, focar: $("selFornecedor") });
   });
 
@@ -761,7 +764,7 @@
       enviarPedido("cadastrarBoleto", {
         operacaoID: novoID(), fornecedor: fornecedor,
         fornecedorID: $("selFornecedor").value === NOVO_FORNECEDOR ? "" : $("selFornecedor").value,
-        valorCentavos: cad.centavos, vencimento: venc,
+        compraID: $("selCompraBoleto").value || "", valorCentavos: cad.centavos, vencimento: venc,
         arquivo: { nome: arq.file.name, mimeType: arq.tipo, base64: base64 }
       }, function () {
         definirSalvando(false); fecharModal(); limparCadastro(); selecionarAba($("aba-apagar"));
@@ -923,6 +926,8 @@
   if (window.matchMedia && window.matchMedia('(max-width:900px)').matches) {
     document.body.classList.add('menuRecolhido'); $('btnMenu').setAttribute('aria-expanded', 'false');
   }
+  window.Lunaris = {rpc:rpc,enviarPedido:enviarPedido,novoID:novoID,esc:esc,toast:toast,abrirModal:abrirModal,fecharModal:fecharModal,lerBase64:lerBase64,
+    getEstado:function(){return estado;},getPedido:function(){return pedidoIncerto;},carregar:carregar,renderPendencias:renderPendencias};
   $("btnNovo").disabled = true;
   carregar();
 })();

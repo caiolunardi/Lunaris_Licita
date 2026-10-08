@@ -1,0 +1,48 @@
+<style>
+[hidden]{display:none!important;}
+.opsBarra{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 20px;}
+.opsBarra input,.opsBarra select{min-height:44px;padding:8px;border:1px solid var(--gradip-border-strong);border-radius:8px;background:var(--gradip-input-bg);color:var(--gradip-text);font:inherit;}
+.opsBarra input{flex:1;min-width:180px;}
+.opsLista{display:grid;gap:12px;}
+.opsCard{border:1px solid var(--gradip-border);border-radius:10px;background:var(--gradip-surface);padding:16px;}
+.opsCard h3{margin:0 0 8px;overflow-wrap:anywhere;}
+.opsCard p{margin:8px 0;color:var(--gradip-text-muted);overflow-wrap:anywhere;}
+.opsAcoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;}
+.opsGrade{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;}
+.opsGrade .campo.longo{grid-column:1/-1;}
+.opsGrade textarea,.opsGrade input{width:100%;min-height:44px;padding:10px;border:1px solid var(--gradip-border-strong);border-radius:8px;background:var(--gradip-input-bg);color:var(--gradip-text);font:inherit;}
+.opsGrade textarea{min-height:80px;resize:vertical;}
+.opsGrade :is(input,textarea):focus-visible{outline:3px solid var(--gradip-focus);outline-offset:1px;}
+#modalOperacional .modalPainel{max-width:920px;}
+.opsItem{border:1px solid var(--gradip-border);border-radius:10px;padding:14px;margin:14px 0;background:var(--gradip-surface);}
+.opsItem h3{margin-top:0;}
+.opsItem details,.opsCampos details{grid-column:1/-1;margin-bottom:14px;}
+.opsItem summary,.opsCampos summary{cursor:pointer;padding:10px 0;font-weight:bold;}
+.opsTabela{width:100%;border-collapse:collapse;}
+.opsTabela th,.opsTabela td{padding:8px;text-align:left;border-bottom:1px solid var(--gradip-border);}
+.opsRolagem{overflow-x:auto;}
+#opsResumo{position:sticky;bottom:0;padding:12px;background:var(--gradip-surface-elevated);border-top:1px solid var(--gradip-border);font-weight:bold;}
+.opsDoc{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;}
+.opsStatus{color:var(--gradip-text-muted);font-size:14px;}
+#opsErro{overflow-wrap:anywhere;}
+@media(max-width:640px){.opsGrade{grid-template-columns:1fr;}.opsBarra>*{width:100%;}.opsTabela{font-size:13px;}#opsResumo{position:static;}}
+</style>
+<div class="modalOverlay" id="modalOperacional" hidden>
+ <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="opsTitulo">
+  <div class="modalCabecalho"><h2 id="opsTitulo">Registro operacional</h2><button type="button" id="opsFechar" class="botaoFechar" aria-label="Fechar">×</button></div>
+  <form id="opsFormulario" novalidate>
+   <div class="modalCorpo">
+    <div id="opsErro" role="alert"></div>
+    <p id="opsOrientacao" class="ajudaCampo"></p>
+    <div id="opsContexto"></div>
+    <div id="opsCampos" class="opsCampos"></div>
+    <section id="opsSecaoItens"><h2>Itens</h2><div id="opsItens"></div><button type="button" id="opsAdicionarItem" class="botaoSecundario">Adicionar item</button></section>
+    <section id="opsSecaoParcelas"><h2>Parcelas a receber</h2><p class="ajudaCampo">Informe o vencimento acordado. O crédito efetivo será acompanhado na próxima etapa.</p><div id="opsParcelas"></div><button type="button" id="opsAdicionarParcela" class="botaoSecundario">Adicionar parcela</button></section>
+    <div id="opsResumo" aria-live="polite"></div>
+    <div id="opsHistorico"></div>
+   </div>
+   <div class="modalRodape"><button type="button" id="opsConferirPedido" class="botaoSecundario" hidden>Conferir pedido</button><button type="submit" id="opsSalvar" class="botaoPrimario">Salvar registro</button></div>
+  </form>
+ </div>
+</div>
+<input type="file" id="opsArquivo" accept="application/pdf,image/*,.xml" hidden>

@@ -36,7 +36,7 @@ async function main(){
  await page.waitForSelector('.cardBoleto');
  assert.equal(await page.locator('#contadorApagar').textContent(),'3');
  assert.equal((await page.locator('#totalMes').textContent()).replace(/\s/g,''),'R$7.001,98');
- assert.equal(await page.locator('#menuProcesso button:disabled').count(),6);
+ assert.equal(await page.locator('#menuProcesso button:disabled').count(),1);
  // Pay one distinct ID with an older date; recover a lost response and retain refresh warning.
  loseReply=true;
  await page.locator('.cardBoleto').first().click();await page.getByRole('button',{name:'Marcar como pago',exact:false}).click();
@@ -60,6 +60,21 @@ async function main(){
  await page.locator('#btnSalvar').click();await page.waitForFunction(()=>document.getElementById('modalCadastro').hidden);
  assert.equal(e.files.length,1);assert.equal(e.api.obterDados().boletos.length,5);
  await page.waitForFunction(()=>document.getElementById('contadorApagar').textContent==='4');
+ // Fluxo operacional no DOM real: órgão, licitação ganha e empenho confirmado.
+ await page.locator('[data-pagina="Orgaos"]').click();await page.locator('#opsNovo').click();
+ await page.locator('#registro-Nome').fill('Órgão sintético');await page.locator('#registro-EnderecoEntregaPadrao').fill('Rua de testes');
+ await page.locator('#opsSalvar').click();await page.waitForFunction(()=>document.getElementById('modalOperacional').hidden);
+ await page.waitForFunction(()=>document.getElementById('opsLista').textContent.includes('Órgão sintético'));
+ const org=e.rows('Orgaos')[0];
+ await page.locator('[data-pagina="Licitacoes"]').click();await page.locator('#opsNovo').click();
+ await page.locator('#registro-OrgaoID').selectOption(org.OrgaoID);await page.locator('#registro-Numero').fill('001');await page.locator('#registro-Objeto').fill('Compra de ar condicionado');
+ await page.locator('#opsAdicionarItem').click();await page.locator('#item-0-NumeroItem').fill('1');await page.locator('#item-0-DescricaoExigida').fill('Ar condicionado');await page.locator('#item-0-QuantidadePrevista').fill('6');await page.locator('#item-0-ProdutoOfertado').fill('Ar A');await page.locator('#item-0-EspecificacaoOfertada').fill('220V');await page.locator('#item-0-Resultado').selectOption('GANHO');await page.locator('#item-0-QuantidadeGanha').fill('6');await page.locator('#item-0-ValorFinalUnitario').fill('1000');
+ await page.locator('#opsSalvar').click();await page.waitForFunction(()=>document.getElementById('modalOperacional').hidden);await page.waitForFunction(()=>document.getElementById('opsLista').textContent.includes('001/'));
+ await page.locator('#opsLista [data-abrir]').click();await page.locator('[data-criar="Empenhos"]').click();
+ const lic=e.rows('Licitacoes')[0];await page.locator('#registro-LicitacaoID').selectOption(lic.LicitacaoID);await page.locator('#registro-Numero').fill('NE001');await page.locator('#registro-Emissao').fill('2026-01-01');await page.locator('#registro-Situacao').selectOption('CONFIRMADO');await page.locator('#registro-ArquivoURL').fill('https://example.com/empenho.pdf');await page.locator('#registro-DataLimiteEntrega').fill('2026-12-01');await page.locator('#registro-EnderecoEntrega').fill('Rua de testes');await page.locator('#opsAdicionarItem').click();
+ await page.locator('#item-0-ItemLicitacaoID').selectOption(e.rows('ItensLicitacao')[0].ItemLicitacaoID);assert.equal(await page.locator('#item-0-Quantidade').inputValue(),'6');assert.equal(await page.locator('#item-0-Especificacao').inputValue(),'220V');
+ await page.locator('#opsSalvar').click();await page.waitForFunction(()=>document.getElementById('modalOperacional').hidden);assert.equal(e.rows('Empenhos').length,1);
+ await page.locator('[data-pagina="Boletos"]').click();
  // Safe output, no script URLs, modal keyboard, and base diagnostics.
  await page.locator('#btnBase').click();await page.waitForFunction(()=>document.getElementById('conteudoBase').textContent.includes('18. Operacoes'));
  await page.keyboard.press('Escape');assert.equal(await page.locator('#modalBase').isVisible(),false);

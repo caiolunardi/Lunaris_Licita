@@ -6,13 +6,14 @@ class Range {
   constructor(sheet,r,c,n=1,m=1){Object.assign(this,{sheet,r,c,n,m});if(r+n-1>sheet.maxRows||c+m-1>sheet.maxCols)throw Error('Range fora da grade');}
   getValues(){return Array.from({length:this.n},(_,i)=>Array.from({length:this.m},(_,j)=>this.sheet.cells[this.r+i-1]?.[this.c+j-1] ?? ''));}
   getValue(){return this.getValues()[0][0];}
-  getFormulas(){return this.getValues().map(row=>row.map(v=>typeof v==='string'&&v.startsWith('=')?v:''));}
+  getFormulas(){return this.getValues().map((row,i)=>row.map((v,j)=>typeof v==='string'&&v.startsWith('=')&&!this.sheet.literais[`${this.r+i}:${this.c+j}`]?v:''));}
   setValues(rows){
     if(rows.length!==this.n||rows.some(r=>r.length!==this.m))throw Error('Dimensões inválidas');
     this.sheet.env.hit('before-write',this.sheet.name,this.r,this.c,rows);
     rows.forEach((row,i)=>row.forEach((v,j)=>{
       this.sheet.cells[this.r+i-1] ||= [];
       // O apóstrofo de escape de entrada não faz parte do valor retornado pelo Sheets.
+      this.sheet.literais[`${this.r+i}:${this.c+j}`]=typeof v==='string'&&v.startsWith("'");
       this.sheet.cells[this.r+i-1][this.c+j-1] = typeof v==='string'&&v.startsWith("'")?v.slice(1):v;
     }));
     this.sheet.env.writes++;
@@ -24,13 +25,14 @@ class Range {
   setFontWeight(){return this;}
 }
 class Sheet {
-  constructor(env,name,cells=[]){Object.assign(this,{env,name,cells,maxRows:1000,maxCols:26,formats:{}});}
+  constructor(env,name,cells=[]){Object.assign(this,{env,name,cells,maxRows:1000,maxCols:26,formats:{},literais:{}});}
   getName(){return this.name;}
   getRange(...args){return new Range(this,...args);}
   getMaxRows(){return this.maxRows;}
   getMaxColumns(){return this.maxCols;}
   getLastRow(){let n=this.cells.length;while(n&&!(this.cells[n-1]||[]).some(v=>v!==''&&v!=null))n--;return n;}
   getLastColumn(){return Math.max(0,...this.cells.map(r=>{let n=r.length;while(n&&(r[n-1]===''||r[n-1]==null))n--;return n;}));}
+  deleteRow(pos){this.env.hit('before-delete',this.name,pos);this.cells.splice(pos-1,1);this.maxRows--;this.env.hit('after-delete',this.name,pos);return this;}
   insertRowsAfter(pos,n){this.maxRows+=n;return this;}
   insertColumnsAfter(pos,n){this.maxCols+=n;return this;}
   setFrozenRows(n){this.frozen=n;return this;}
@@ -76,7 +78,7 @@ function ambiente(options={}){
       getUuid:()=>crypto.randomUUID(),formatDate,parseDate,base64Decode:s=>Array.from(Buffer.from(s,'base64')),newBlob:blob}
   };
   vm.createContext(ctx);
-  for(const f of ['Configuracao.gs','Esquema.gs','Utilitarios.gs','Inicializacao.gs','Operacoes.gs','Boletos.gs','Codigo.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript',f),'utf8'),ctx,{filename:f});
+  for(const f of ['Configuracao.gs','Esquema.gs','Utilitarios.gs','Inicializacao.gs','CatalogoOperacional.gs','FluxoOperacional.gs','ValidacaoFluxo.gs','DocumentosEVinculos.gs','Operacoes.gs','Boletos.gs','Codigo.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript',f),'utf8'),ctx,{filename:f});
   env.run=(s)=>vm.runInContext(s,ctx);env.api=ctx;env.folder=folder;
   env.table=n=>ctx.tabela_(ss,n);env.rows=n=>ctx.linhas_(env.table(n));
   env.prepare=()=>{let r;for(let i=0;i<20;i++){r=ctx.prepararBase();if(r.pronta||r.estado!=='EM_ANDAMENTO'||r.erro)return r;}throw Error('Migração sem conclusão');};

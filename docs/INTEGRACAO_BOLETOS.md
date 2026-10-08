@@ -90,3 +90,7 @@ O ZIP foi recuperado e seu hash conferido nesta implementação. A interface foi
 Data efetiva e valor pago são obrigatórios no novo registro integral; comprovante é link HTTPS opcional. Desfazer guarda antes/depois e não representa estorno bancário. Cancelado é respeitado pelos totais, mas não há ação de cancelamento nesta entrega. CompraID existe no esquema, sem tela/ação de vínculo até a fase comercial.
 
 Cadastro e pagamento retornam o estado da operação; a leitura da lista acontece separadamente. Consulta não retoma por conta própria. A retomada explícita verifica o plano, usa um nome de arquivo com ID e não elimina arquivos automaticamente. Hash/tamanho/tipo precisam corresponder ao arquivo original para reenviar. Os casos pertinentes foram testados localmente, conforme [relatório](RELATORIO_ETAPA_1.md); homologação no Google permanece pendente.
+
+## Integração entregue em 0.2.0
+
+Compra opcional no cadastro do boleto e vínculo/remoção na ficha de boleto existente. Exige compra confirmada e o mesmo FornecedorID; para boleto histórico sem FornecedorID, a escolha explícita da compra resolve apenas um fornecedor de nome equivalente. Não há fusão automática de nomes ambíguos. O vínculo grava somente a extensão G:S e incrementa versão/histórico, preservando A:F e dados financeiros. Vários boletos podem pertencer à mesma compra; seu nominal não é somado novamente ao custo comercial. A NF do fornecedor permanece na compra e a NF de venda na área Notas fiscais.

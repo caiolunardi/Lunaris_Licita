@@ -56,4 +56,4 @@ Revisar primeiro o percurso mínimo e as relações: vários empenhos por licita
 
 Depois decidir o projeto Apps Script de destino, a transição do app de boletos, os usuários autorizados, a pasta dos demais documentos e a identidade visual. Se o marketplace ou pedido direto precisar entrar já na primeira versão, resolver P13 antes de implementar as referências obrigatórias.
 
-A etapa 1 foi autorizada depois da documentação e seus arquivos estão publicados. Próximo passo: homologar no Google e tratar as escolhas da fase comercial. Não houve acionador ou implantação real nesta entrega.
+As etapas 1 e 2 foram autorizadas depois da documentação e estão implementadas em app 0.2.0. Áreas 1–6 e cadastros possuem telas/regras; NF gera parcelas, mas créditos reais ficam na etapa 3. As escolhas comerciais aplicadas estão em ESCOPO_ETAPA_2 e DECISOES_E_PENDENCIAS. Próximo passo: homologar a versão numa cópia do Google. Não houve acionador, implantação ou escrita real nesta entrega.

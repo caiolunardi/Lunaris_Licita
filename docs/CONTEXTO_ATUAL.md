@@ -51,21 +51,24 @@ Um único app web Apps Script, dividido internamente por módulo, usando a mesma
 
 A proposta mantém cadastros simples, documentos no Drive, identificadores estáveis e registros vinculados. Suporta vários empenhos, compras, envios e recebimentos quando necessários, com um percurso padrão curto para o caso de um único registro por etapa.
 
-## Estado dos artefatos — app 0.1.0 / esquema 1
+## Estado dos artefatos — app 0.2.0 / esquema 1
 
 | Artefato | Situação |
 | --- | --- |
-| ZIP recebido | Recuperado nesta entrega; SHA-256 conferido; tema copiado sem alterações |
-| Fluxo das sete etapas | Documentado; telas comerciais e recebimentos ainda futuros |
-| Estrutura de 18 abas/294 campos | Implementada no esquema; não aplicada à base real |
-| Inicialização automática | Implementada em lotes, com conflitos e preservação conferidos |
-| Backend/interface de boletos | Adaptados a IDs e pedidos recuperáveis |
-| Menu lateral | Web App, recolhível; demais telas aparecem como em breve |
-| Testes | 33 testes locais aprovados; sintaxe/arquivos/dicionário conferidos |
-| Navegador e Google reais | Homologação pendente; navegador de testes não pôde ser instalado |
-| Implantação | Não realizada; ID do projeto real e URL vigente ainda desconhecidos |
+| ZIP recebido e temas | Referência da etapa 1; temas preservados por bytes |
+| Estrutura de 18 abas/294 campos | Implementada, inalterada na etapa 2; não aplicada à base real por esta entrega |
+| Inicialização e boletos | Preservados; compras vinculáveis sem alterar o legado financeiro |
+| Fluxo operacional | Órgãos, fornecedores, licitação, empenho, compra, envio, NF, parcelas e documentos implementados |
+| Quantidades e edição | Execução parcial, limites de saldo, revisão/versionamento, cancelamentos protegidos |
+| Operações/histórico | Planos de agregados e uploads recuperáveis; efeitos parciais e conflitos explícitos |
+| Menu lateral | Web App recolhível; áreas 1–6 e cadastros habilitados; recebimento futuro |
+| Testes | 50 locais aprovados e verificação estática; serviços e DOM simulados |
+| Navegador e Google reais | Homologação pendente; navegador de testes não instalado |
+| Implantação | Não realizada nesta entrega; ID do projeto/URL não verificados |
 
-Código em [appsscript](../appsscript), [instalação](INSTALACAO_ETAPA_1.md) e [relatório](RELATORIO_ETAPA_1.md). Serviços simulados usam dados sintéticos. Não houve nova leitura da base comercial nem escrita na planilha/pasta reais.
+Código em [appsscript](../appsscript), [atualização](INSTALACAO_ETAPA_2.md), [escopo](ESCOPO_ETAPA_2.md) e [relatório](RELATORIO_ETAPA_2.md). Serviços simulados usam dados sintéticos. Não houve leitura/escrita da base comercial ou da pasta reais nesta rodada.
+
+Caio aprovou a etapa 1 e autorizou “pode implementar a etapa 2 (fluxo operacional)”. O segundo bloco cobre as fases técnicas 2–4 do plano: até NF, com vínculo de boletos. A entrada por marketplace e documentos sem/multiempenho permanecem extensões; a operação entregue parte de licitação e itens ganhos.
 
 ## Pedido posterior — ordem e sidebar
 
@@ -75,6 +78,6 @@ Foram documentadas duas possibilidades de sidebar: menu do Web App e navegação
 
 ## Ponto de retomada
 
-O próximo passo é homologar a etapa 1 em uma cópia no Google, depois avançar para licitações e empenhos. As pendências de relações e de entrada por pedido direto/marketplace devem ser decididas antes de validar os vínculos comerciais. A instalação real exige escolher o projeto e retirar as escritas pela versão antiga.
+O próximo passo é instalar/homologar a etapa 2 numa cópia do Google e registrar seus resultados. O bloco seguinte será financeiro/acabamento: recebimentos parciais, retenções confirmadas, estornos, saldos, visão geral e encerramento. A instalação exige atualizar todos os 18 arquivos, publicar uma nova versão da implantação e manter um único projeto de escrita.
 
 As decisões mais recentes deste repositório prevalecem sobre sugestões antigas. Referências do Licita orientam o negócio, mas suas escolhas de infraestrutura não são automaticamente decisões do Apps Script.

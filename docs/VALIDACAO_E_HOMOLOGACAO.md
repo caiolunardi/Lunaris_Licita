@@ -124,3 +124,7 @@ Acesso, acionadores e implantação reais devem ser documentados a partir da con
 A versão candidata deve passar os casos pertinentes à fatia e as regressões afetadas. Para uso completo, o percurso das sete etapas e a migração devem estar homologados no Google.
 
 Relatório final informa o que foi executado, o que apenas foi inspecionado, evidências e limitações. Não publicar uma lista de testes planejados como se fossem testes aprovados.
+
+## Execução da etapa 2
+
+App 0.2.0: 50 testes locais aprovados, cobrindo regressões dos boletos, fluxo completo até NF/parcelas, saldos, vínculos, revisão e falhas recuperáveis. Verificação estática aprovada. DOM simulado não comprova foco/layout real; test:browser encerrou por ausência do executável Chromium, antes de abrir a página. Google real permanece pendente. Evidências e limites em [RELATORIO_ETAPA_2.md](RELATORIO_ETAPA_2.md); roteiro de atualização/homologação em [INSTALACAO_ETAPA_2.md](INSTALACAO_ETAPA_2.md).

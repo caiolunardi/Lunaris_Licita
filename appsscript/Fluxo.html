@@ -1,0 +1,190 @@
+<script>
+(function(){
+ 'use strict';
+ var L=window.Lunaris,$=function(id){return document.getElementById(id);},esc=L.esc;
+ var estado={dados:null,pagina:'Boletos',carregando:false,editor:null,ocupado:false,sujo:false};
+ var novos={Licitacoes:'Nova licitação',Empenhos:'Novo empenho',Compras:'Nova compra',Envios:'Novo envio',NotasFiscais:'Nova nota fiscal',Orgaos:'Novo órgão',Fornecedores:'Novo fornecedor'};
+ var titulos={Licitacoes:'1. Licitações',Empenhos:'2. Empenhos',Compras:'3. Compras',Envios:'4. Envios',NotasFiscais:'5. Notas fiscais',Orgaos:'Órgãos',Fornecedores:'Fornecedores'};
+ var descricoes={Licitacoes:'Cadastre o processo, os produtos ofertados e o resultado de cada item.',Empenhos:'Confira o documento, o destino e o prazo. Acompanhe compras, entregas e faturamento por item.',Compras:'Registre pedidos por fornecedor, com o produto e custo efetivamente contratados.',Envios:'Controle remessas parciais, rastreio, aceite e recusa na entrega.',NotasFiscais:'Registre a NF de venda emitida fora do app e suas parcelas. A NF pode anteceder o envio.',Orgaos:'Mantenha contatos e endereço padrão de entrega.',Fornecedores:'Mantenha os fornecedores utilizados em compras e boletos.'};
+ var opcoes={SIM:'Sim','NÃO':'Não',PENDENTE:'Pendente',PARTICIPAR:'Participar',NAO_PARTICIPAR:'Não participar',EM_ANALISE:'Em análise',EM_PREPARACAO:'Em preparação',AGUARDANDO_DISPUTA:'Aguardando disputa',RESULTADO_PENDENTE:'Resultado pendente',GANHO:'Ganho',PERDIDO:'Perdido',RASCUNHO:'Rascunho',CONFIRMADO:'Confirmado',CONFIRMADA:'Confirmada',PLANEJADO:'Planejado',DESPACHADO:'Despachado',ENTREGUE:'Entregue',EMITIDA:'Emitida',APRESENTADA:'Apresentada',CANCELADO:'Cancelado',CANCELADA:'Cancelada',CORRIDOS:'Dias corridos',UTEIS:'Dias úteis',DATA_FIXA:'Data fixa'};
+ var moeda=function(c){return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});};
+ function erro(e){return String(e && e.message || e || 'Erro desconhecido').replace(/^Error:\s*/,'');}
+ function tabela(t){return estado.dados && estado.dados.tabelas[t] || [];}
+ function catalogo(t){return estado.dados.catalogo[t];}
+ function chave(t){return catalogo(t) ? catalogo(t).chave : ({ItensLicitacao:'ItemLicitacaoID',ItensEmpenho:'ItemEmpenhoID',ItensCompra:'ItemCompraID'})[t];}
+ function nome(t,r){
+  if(t==='Orgaos')return r.Nome;
+  if(t==='Fornecedores')return r.FORNECEDORES;
+  if(t==='Licitacoes')return r.Numero+'/'+r.Ano+' · '+rotuloRef('Orgaos',r.OrgaoID)+' · '+r.Objeto;
+  if(t==='Empenhos')return r.Numero+'/'+r.Ano+' · '+rotuloRef('Licitacoes',r.LicitacaoID);
+  if(t==='Compras')return (r.NumeroPedido || 'Compra')+' · '+rotuloRef('Fornecedores',r.FornecedorID)+' · '+rotuloRef('Empenhos',r.EmpenhoID);
+  if(t==='Envios')return (r.CodigoRastreio || 'Envio')+' · '+rotuloRef('Empenhos',r.EmpenhoID);
+  if(t==='NotasFiscais')return 'NF '+(r.Numero || 'em rascunho')+(r.Serie ? ' / série '+r.Serie : '')+' · '+rotuloRef('Empenhos',r.EmpenhoID);
+  if(t==='ItensLicitacao')return 'Item '+r.NumeroItem+' · '+r.DescricaoExigida+' · '+r.EspecificacaoOfertada;
+  if(t==='ItensEmpenho')return r.Descricao+' · '+r.Especificacao+' · '+rotuloRef('Empenhos',r.EmpenhoID);
+  return r.ProdutoComprado+' · '+r.Especificacao+' · '+rotuloRef('Compras',r.CompraID);
+ }
+ function rotuloRef(t,id){if(!id)return '—';var r=tabela(t).find(function(x){return x[chave(t)]===id;});return r ? nome(t,r) : 'Vínculo indisponível';}
+ function normalizar(v){return String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+ function carregar(){
+  if(estado.carregando)return;estado.carregando=true;$('opsNovo').disabled=true;
+  return L.rpc('obterFluxoOperacional').then(function(d){estado.dados=d;estado.carregando=false;$('opsAviso').textContent='';renderLista();preencherCompras();}).catch(function(e){estado.carregando=false;$('opsAviso').innerHTML='<div class="alerta alerta--erro">'+esc(erro(e))+' Clique em Atualizar lista para conferir novamente.</div>';});
+ }
+ function pagina(t){
+  estado.pagina=t;$('painelBoletos').hidden=t!=='Boletos';$('painelOperacional').hidden=t==='Boletos';$('barraInferior').hidden=t!=='Boletos';
+  document.querySelectorAll('#menuProcesso [data-pagina]').forEach(function(b){if(b.dataset.pagina===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  if(t!=='Boletos'){
+   $('tituloOperacional').textContent=titulos[t];$('opsDescricao').textContent=descricoes[t];$('opsBusca').value='';$('opsFiltro').value='';
+   var estados=estado.dados ? Array.from(new Set(estado.dados.registros[t].map(function(a){return situacao(a.registro);}))) : [];
+   $('opsFiltro').innerHTML='<option value="">Todas as situações</option>'+estados.map(function(s){return '<option value="'+esc(s)+'">'+esc(opcoes[s] || s)+'</option>';}).join('');renderLista();if(!estado.dados)carregar();
+  }
+ }
+ function situacao(r){return r.Situacao || r.SituacaoParticipacao || (r.Ativo==='NÃO' ? 'NÃO' : 'SIM');}
+ function renderLista(){
+  if(estado.pagina==='Boletos')return;
+  var t=estado.pagina, c=estado.dados && catalogo(t);$('opsNovo').disabled=!c || !!L.getPedido() || !!estado.dados.pendencias.length;
+  $('opsNovo').textContent=c ? novos[t] : 'Carregando…';
+  if(!c){$('opsLista').innerHTML='<p>Carregando registros…</p>';return;}
+  var busca=normalizar($('opsBusca').value),filtro=$('opsFiltro').value;
+  var estados=Array.from(new Set(estado.dados.registros[t].map(function(a){return situacao(a.registro);})));$('opsFiltro').innerHTML='<option value="">Todas as situações</option>'+estados.map(function(s){return '<option value="'+esc(s)+'"'+(s===filtro ? ' selected' : '')+'>'+esc(opcoes[s] || s)+'</option>';}).join('');
+  var lista=estado.dados.registros[t].filter(function(a){return (!filtro || situacao(a.registro)===filtro) && normalizar(nome(t,a.registro)+' '+a.registro.Observacoes).includes(busca);}).slice().reverse();
+  $('opsLista').innerHTML=lista.length ? lista.map(function(a){var r=a.registro;return '<article class="opsCard"><h3>'+esc(nome(t,r))+'</h3><span class="opsStatus">'+esc(a.pendente ? 'Em conferência — valores provisórios' : opcoes[situacao(r)] || situacao(r))+'</span>'+(!a.pendente && a.totalCentavos!==null ? '<p><strong>'+moeda(a.totalCentavos)+'</strong>'+(t==='Licitacoes' ? ' · itens ganhos' : '')+'</p>' : '')+(r.DataLimiteEntrega ? '<p>Entrega até '+esc(r.DataLimiteEntrega.split('-').reverse().join('/'))+(r.DataLimiteEntrega<estado.dados.hoje ? ' · prazo ultrapassado; confira o andamento' : '')+'</p>' : '')+(r.Ocorrencia ? '<p>Ocorrência: '+esc(r.Ocorrencia)+(r.OcorrenciaResolvidaEm ? ' · resolução registrada' : '')+'</p>' : '')+'<div class="opsAcoes"><button type="button" class="botaoSecundario" data-abrir="'+esc(a.id)+'">Abrir ficha</button></div></article>';}).join('') : '<p>Nenhum registro encontrado. Use “Novo” para começar.</p>';
+ }
+ function fontes(campo,reg){
+  var t=campo.referencia,lista=tabela(t);
+  if(t==='ItensLicitacao')lista=lista.filter(function(i){return i.LicitacaoID===reg.LicitacaoID && i.Resultado==='GANHO';});
+  if(t==='ItensEmpenho')lista=lista.filter(function(i){return i.EmpenhoID===reg.EmpenhoID;});
+  if(t==='ItensCompra')lista=lista.filter(function(i){return tabela('Compras').some(function(c){return c.CompraID===i.CompraID && c.EmpenhoID===reg.EmpenhoID && c.Situacao==='CONFIRMADA';});});
+  if(t==='Empenhos')lista=lista.filter(function(i){return i.Situacao==='CONFIRMADO';});
+  return lista.filter(function(r){return r.Situacao!=='CANCELADO' && r.Situacao!=='CANCELADA' && r.SituacaoParticipacao!=='CANCELADA' && r.Ativo!=='NÃO';});
+ }
+ function campoHtml(f,v,prefixo,reg){
+  if(v==null)v=f.padrao==null ? '' : f.padrao;var id=prefixo+f.nome,attrs=' id="'+esc(id)+'" data-campo="'+esc(f.nome)+'"';
+  var controle='',valor=String(v);
+  if(f.tipo==='referencia' || f.tipo==='selecao'){
+   var opts=f.tipo==='referencia' ? fontes(f,reg).map(function(r){return {valor:r[chave(f.referencia)],texto:nome(f.referencia,r)+' · '+String(r[chave(f.referencia)]).slice(0,6)};}) : f.opcoes.filter(function(x){return x!=='';}).map(function(x){return {valor:x,texto:opcoes[x] || x};});
+   if(valor && !opts.some(function(o){return o.valor===valor;}))opts.push({valor:valor,texto:'Vínculo indisponível / inativo · '+rotuloRef(f.referencia,valor)});
+   controle='<select'+attrs+'><option value="">Selecione…</option>'+opts.map(function(o){return '<option value="'+esc(o.valor)+'"'+(o.valor===valor ? ' selected' : '')+'>'+esc(o.texto)+'</option>';}).join('')+'</select>';
+  }else if(f.longo)controle='<textarea'+attrs+' maxlength="2500">'+esc(valor)+'</textarea>';
+  else{
+   var tipo=f.tipo==='data' ? 'date' : f.tipo==='instante' ? 'datetime-local' : f.tipo==='url' ? 'url' : ['moeda','quantidade','inteiro'].includes(f.tipo) ? 'number' : 'text';
+   if(f.tipo==='instante' && valor.endsWith('Z')){var p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:estado.dados.fuso,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(valor)).map(function(p){return [p.type,p.value];}));valor=p.year+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute;}
+   // Instantes editados usam o fuso da base; o original UTC é conservado até a edição.
+   controle='<input'+attrs+' type="'+tipo+'" value="'+esc(valor)+'"'+(v && f.tipo==='instante' ? ' data-original="'+esc(v)+'" data-exibido="'+esc(valor)+'"' : '')+(tipo==='number' ? ' min="0" step="'+(f.tipo==='moeda' ? '0.01' : f.tipo==='quantidade' ? '0.001' : '1')+'"' : ' maxlength="500"')+'>';
+  }
+  if(f.documento){controle+='<div class="opsDoc">'+(/^https:\/\/[^\s<>]+$/i.test(v) ? '<a class="botaoSecundario" href="'+esc(v)+'" target="_blank" rel="noopener noreferrer">Abrir documento</a>' : '')+'<button type="button" class="botaoSecundario" data-anexar="'+esc(f.nome)+'"'+(!estado.editor.atual ? ' disabled' : '')+'>Anexar arquivo</button></div><p class="ajudaCampo">'+(estado.editor.atual ? 'Salve alterações antes de anexar. Até 10 MB.' : 'Cole um link ou salve um rascunho para anexar um arquivo.')+'</p>';}
+  return '<div class="campo'+(f.longo ? ' longo' : '')+'"><label for="'+esc(id)+'">'+esc(f.rotulo)+'</label>'+controle+'</div>';
+ }
+ function camposHtml(campos,valores,prefixo,reg){
+  var render=function(lista){return '<div class="opsGrade">'+lista.map(function(f){return campoHtml(f,valores[f.nome],prefixo,reg);}).join('')+'</div>';};
+  var avancados=campos.filter(function(f){return f.avancado;});return render(campos.filter(function(f){return !f.avancado;}))+(avancados.length ? '<details><summary>Mais detalhes</summary>'+render(avancados)+'</details>' : '');
+ }
+ function valores(el){var o={};el.querySelectorAll('[data-campo]').forEach(function(n){o[n.dataset.campo]=n.dataset.original && n.value===n.dataset.exibido ? n.dataset.original : n.value;});return o;}
+ function coletar(){var ed=estado.editor;if(!ed)return;
+  ed.registro=valores($('opsCampos'));ed.itens=Array.from($('opsItens').querySelectorAll('[data-item]')).map(function(n){var antigo=ed.itens[Number(n.dataset.item)] || {},v=valores(n);if(antigo[ed.c.itensChave])v[ed.c.itensChave]=antigo[ed.c.itensChave];return v;});
+  ed.parcelas=Array.from($('opsParcelas').querySelectorAll('[data-parcela]')).map(function(n){var antigo=ed.parcelas[Number(n.dataset.parcela)] || {},v=valores(n);if(antigo.ContaReceberID)v.ContaReceberID=antigo.ContaReceberID;return v;});
+ }
+ function renderEditor(){
+  var ed=estado.editor,c=ed.c;$('opsTitulo').textContent=ed.atual ? c.singular : novos[ed.tipo];
+  $('opsOrientacao').textContent='Salve como rascunho para preparar o documento. Ao confirmar, o app confere vínculos e quantidades. As datas limite e os vencimentos são informados por você. Horários seguem o fuso da planilha ('+estado.dados.fuso+').';
+  $('opsCampos').innerHTML=camposHtml(c.campos,ed.registro,'registro-',ed.registro);renderItens();contexto();estado.sujo=false;
+ }
+ function renderItens(){var ed=estado.editor,c=ed.c;$('opsSecaoItens').hidden=!c.itens;$('opsSecaoParcelas').hidden=!c.parcelas;
+  $('opsItens').innerHTML=ed.itens.map(function(i,n){return '<div class="opsItem" data-item="'+n+'"><h3>Item '+(n+1)+'</h3>'+comparacaoItem(i)+camposHtml(c.itens,i,'item-'+n+'-',ed.registro)+'<button type="button" class="botaoSecundario" data-remover-item="'+n+'">Remover item</button></div>';}).join('');
+  $('opsParcelas').innerHTML=ed.parcelas.map(function(p,n){return '<div class="opsItem" data-parcela="'+n+'"><h3>Parcela '+(n+1)+'</h3>'+camposHtml(c.parcelas,p,'parcela-'+n+'-',ed.registro)+'<button type="button" class="botaoSecundario" data-remover-parcela="'+n+'">Remover parcela</button></div>';}).join('');resumo();
+ }
+ function comparacaoItem(i){var ed=estado.editor;if(ed.tipo!=='Compras' || !i.ItemEmpenhoID)return '';var o=tabela('ItensEmpenho').find(function(x){return x.ItemEmpenhoID===i.ItemEmpenhoID;});return o ? '<p class="ajudaCampo"><strong>Comprometido no empenho:</strong> '+esc([o.Descricao,o.Marca,o.Modelo,o.Especificacao,o.Unidade].filter(Boolean).join(' · '))+'. Diferenças precisam de justificativa no item.</p>' : '';}
+ function somaItens(tipo,itens){return itens.reduce(function(s,i){var q=Number(tipo==='Licitacoes' ? i.QuantidadeGanha || 0 : i.Quantidade || 0),p=Number(tipo==='Licitacoes' ? i.ValorFinalUnitario || 0 : i.ValorUnitario || 0);return s+Math.round(Math.round(q*1000)*Math.round(p*100)/1000);},0);}
+ function resumo(){var ed=estado.editor;if(!ed)return;var total=somaItens(ed.tipo,ed.itens);if(ed.tipo==='Compras')total+=Math.round(Number(ed.registro.Frete || 0)*100)+Math.round(Number(ed.registro.OutrosCustos || 0)*100);
+  $('opsResumo').hidden=!ed.c.itens;$('opsResumo').textContent=ed.tipo==='Envios' ? 'Quantidade enviada: '+ed.itens.reduce(function(s,i){return s+Number(i.Quantidade || 0);},0).toLocaleString('pt-BR') : 'Total '+(ed.tipo==='Licitacoes' ? 'ganho' : 'dos itens e custos')+': '+moeda(total);
+  if(ed.c.parcelas){var soma=ed.parcelas.reduce(function(s,p){return s+Math.round(Number(p.ValorBruto || 0)*100);},0);$('opsResumo').textContent+=' · Parcelas: '+moeda(soma)+' · Diferença: '+moeda(total-soma);}
+ }
+ function botaoAbrir(t,id,texto){return '<button type="button" class="botaoSecundario" data-destino="'+esc(t)+'" data-registro="'+esc(id)+'">'+esc(texto)+'</button>';}
+ function contexto(){var ed=estado.editor,a=ed.atual,h='';
+  if(a && a.pendente)h='<p class="alerta alerta--aviso">Pedido em conferência. Conclua a recuperação antes de editar.</p>';
+  if(a && a.progresso){h+='<h3>Conferência por item</h3><div class="opsRolagem"><table class="opsTabela"><thead><tr><th>Item</th><th>Empenhado</th><th>Comprado</th><th>Enviado</th><th>Aceito</th><th>Recusado</th><th>Faturado</th></tr></thead><tbody>'+a.progresso.map(function(p){return '<tr>'+['item','quantidade','comprada','enviada','aceita','recusada','faturada'].map(function(k){return '<td>'+esc(p[k])+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div>';}
+  if(a && ed.tipo==='Licitacoes'){
+   h+='<details><summary>Estimativas informadas por item</summary><p class="ajudaCampo">Preencha custo unitário, frete, outros custos e tributos para conferir a margem. Use zero quando o custo for conhecido e não existir. Não representa lucro ou saldo bancário.</p>'+(a.estimativas || []).map(function(e){return '<p>Item '+esc(e.item)+': '+(e.completa ? 'receita '+moeda(e.receitaCentavos)+' · custos '+moeda(e.custoCentavos)+' · margem estimada '+moeda(e.margemCentavos) : 'estimativa incompleta')+'</p>';}).join('')+'</details>';
+   h+='<div class="opsAcoes"><button type="button" class="botaoSecundario" data-criar="Empenhos">Novo empenho desta licitação</button></div>';
+   tabela('Empenhos').filter(function(e){return e.LicitacaoID===a.id;}).forEach(function(e){h+=botaoAbrir('Empenhos',e.EmpenhoID,nome('Empenhos',e));});
+  }
+  if(a && ed.tipo==='Empenhos'){
+   h+='<div class="opsAcoes">'+['Compras','Envios','NotasFiscais'].map(function(t){return '<button type="button" class="botaoSecundario" data-criar="'+t+'">'+esc('Novo '+catalogo(t).singular.toLowerCase())+'</button>';}).join('')+'</div>';
+   ['Compras','Envios','NotasFiscais'].forEach(function(t){tabela(t).filter(function(r){return r.EmpenhoID===a.id;}).forEach(function(r){h+=botaoAbrir(t,r[chave(t)],nome(t,r));});});
+  }
+  if(a && ed.tipo==='Compras'){
+   var boletos=L.getEstado().boletos.filter(function(b){return b.compraID===a.id && !b.cancelado;}),nominal=boletos.reduce(function(s,b){return s+Math.round((b.valor || 0)*100);},0);
+   h+='<p>Boletos vinculados: '+boletos.length+' · nominal '+moeda(nominal)+'. O custo desta compra é registrado uma única vez.</p>'+boletos.map(function(b){return '<p>'+esc(b.fornecedor)+' · '+moeda(Math.round(b.valor*100))+' · '+(b.pago ? 'Pago' : 'A pagar')+'</p>';}).join('');
+  }
+  $('opsContexto').innerHTML=h;
+  var hist=a ? estado.dados.historico.filter(function(e){return e.entidadeID===a.id;}).slice(0,8) : [];
+  $('opsHistorico').innerHTML=hist.length ? '<details><summary>Histórico recente</summary>'+hist.map(function(e){return '<p>'+esc(e.resumo)+' · '+esc(e.data)+' · '+esc(e.ator)+'</p>';}).join('')+'</details>' : '';
+ }
+ function abrir(t,id,prefill){
+  if(!estado.dados){L.toast('Aguarde carregar os registros.');return;}
+  var c=catalogo(t),a=id && estado.dados.registros[t].find(function(r){return r.id===id;});if(id && !a){L.toast('Registro indisponível. Atualize a lista.');return;}
+  var r=a ? Object.assign({},a.registro) : Object.assign({},prefill || {});c.campos.forEach(function(f){if(r[f.nome]==null)r[f.nome]=f.padrao==null ? '' : f.padrao;});
+  if(!a && c.campos.some(function(f){return f.nome==='Ano';}))r.Ano=Number(estado.dados.hoje.slice(0,4));
+  if(!a && !r.EnderecoEntrega && c.campos.some(function(f){return f.nome==='EnderecoEntrega';})){var emp=tabela('Empenhos').find(function(e){return e.EmpenhoID===r.EmpenhoID;}),lic=tabela('Licitacoes').find(function(l){return l.LicitacaoID===r.LicitacaoID;}),org=lic && tabela('Orgaos').find(function(o){return o.OrgaoID===lic.OrgaoID;});r.EnderecoEntrega=emp ? emp.EnderecoEntrega : org ? org.EnderecoEntregaPadrao : '';}
+  estado.editor={tipo:t,c:c,atual:a || null,registro:r,itens:a ? a.itens.map(function(i){return Object.assign({},i);}) : [],parcelas:a ? a.parcelas.filter(function(p){return p.MotivoCancelamento!=='Parcela substituída';}).map(function(p){return Object.assign({},p);}) : []};
+  estado.ocupado=false;$('opsErro').textContent='';$('opsSalvar').disabled=!!L.getPedido() || !!estado.dados.pendencias.length;$('opsFechar').disabled=false;$('opsConferirPedido').hidden=!L.getPedido();renderEditor();L.abrirModal($('modalOperacional'),{travado:true});
+ }
+ function prepararSnapshot(n,campo){
+  var ed=estado.editor,ref=ed.c.itens.find(function(f){return f.nome===campo;});if(!ref || !ref.referencia)return;
+  var item=ed.itens[n],origem=tabela(ref.referencia).find(function(i){return i[chave(ref.referencia)]===item[campo];});if(!origem)return;
+  var map=ed.tipo==='Empenhos' ? {NumeroItemDocumento:'NumeroItem',Descricao:'ProdutoOfertado',Unidade:'Unidade',Marca:'MarcaOfertada',Modelo:'ModeloOfertado',Especificacao:'EspecificacaoOfertada',ValorUnitario:'ValorFinalUnitario'} : ed.tipo==='Compras' ? {ProdutoComprado:'Descricao',Unidade:'Unidade',Marca:'Marca',Modelo:'Modelo',Especificacao:'Especificacao'} : ed.tipo==='NotasFiscais' ? {Descricao:'Descricao',Unidade:'Unidade',ValorUnitario:'ValorUnitario',NumeroItemDocumento:'NumeroItemDocumento'} : {};
+  Object.keys(map).forEach(function(k){item[k]=origem[map[k]] || '';});
+  var t=ed.c.itensTabela,parent=ed.tipo,ck=ed.c.chave,estados=ed.tipo==='Empenhos' ? ['CONFIRMADO'] : ed.tipo==='Compras' ? ['CONFIRMADA'] : ed.tipo==='Envios' ? ['DESPACHADO','ENTREGUE'] : ['EMITIDA','APRESENTADA'];
+  var usado=tabela(t).filter(function(i){return i[campo]===item[campo] && (!ed.atual || i[ck]!==ed.atual.id) && tabela(parent).some(function(h){return h[ck]===i[ck] && estados.includes(h.Situacao);});}).reduce(function(s,i){return s+Number(i.Quantidade || 0);},0);
+  var reservado=ed.itens.reduce(function(s,i,idx){return s+(idx!==n && i[campo]===item[campo] ? Number(i.Quantidade || 0) : 0);},0);
+  item.Quantidade=Math.max(0,Number(ed.tipo==='Empenhos' ? origem.QuantidadeGanha : origem.Quantidade)-usado-reservado);renderItens();
+ }
+ function bloquear(sim){estado.ocupado=sim;var form=$('opsFormulario');form.querySelectorAll('input,select,textarea,button').forEach(function(n){n.disabled=sim;});if(!sim && estado.editor && !estado.editor.atual)form.querySelectorAll('[data-anexar]').forEach(function(n){n.disabled=true;});$('opsFechar').disabled=sim;}
+ function falhou(msg){bloquear(false);$('opsErro').innerHTML='<div class="alerta alerta--erro">'+esc(msg)+'</div>';$('opsConferirPedido').hidden=!L.getPedido();$('opsSalvar').disabled=!!L.getPedido();$('modalOperacional').scrollTop=0;}
+ function enviar(nome,pedido){bloquear(true);$('opsErro').textContent='';L.enviarPedido(nome,pedido,function(){bloquear(false);estado.sujo=false;L.fecharModal();},falhou);}
+ $('opsFormulario').addEventListener('submit',function(e){e.preventDefault();if(estado.ocupado || L.getPedido())return;coletar();var ed=estado.editor;
+  var p={operacaoID:L.novoID(),tipo:ed.tipo,registro:ed.registro,itens:ed.itens,parcelas:ed.parcelas};if(ed.atual)Object.assign(p,{id:ed.atual.id,versao:ed.atual.versao,revisao:ed.atual.revisao});enviar('salvarRegistroOperacional',p);
+ });
+ $('opsFormulario').addEventListener('input',function(){estado.sujo=true;coletar();resumo();});
+ $('opsFormulario').addEventListener('change',function(e){if(estado.ocupado)return;estado.sujo=true;coletar();var ed=estado.editor,n=e.target.closest('[data-item]');
+  if(n && e.target.dataset.campo)prepararSnapshot(Number(n.dataset.item),e.target.dataset.campo);
+  if(e.target.closest('#opsCampos') && ['LicitacaoID','EmpenhoID'].includes(e.target.dataset.campo)){
+   var emp=tabela('Empenhos').find(function(x){return x.EmpenhoID===ed.registro.EmpenhoID;});var lic=tabela('Licitacoes').find(function(x){return x.LicitacaoID===ed.registro.LicitacaoID;});var org=lic && tabela('Orgaos').find(function(x){return x.OrgaoID===lic.OrgaoID;});
+   if(!ed.atual && !ed.registro.EnderecoEntrega && (emp || org)){ed.registro.EnderecoEntrega=emp ? emp.EnderecoEntrega : org.EnderecoEntregaPadrao;$('registro-EnderecoEntrega').value=ed.registro.EnderecoEntrega || '';}
+   renderItens();
+  }
+ });
+ $('opsAdicionarItem').addEventListener('click',function(){if(estado.ocupado)return;coletar();estado.editor.itens.push({});estado.sujo=true;renderItens();var ultimo=$('opsItens').lastElementChild;if(ultimo){var f=ultimo.querySelector('input,select,textarea');if(f)f.focus();}});
+ $('opsAdicionarParcela').addEventListener('click',function(){if(estado.ocupado)return;coletar();var ed=estado.editor,total=somaItens(ed.tipo,ed.itens),usado=ed.parcelas.reduce(function(s,p){return s+Math.round(Number(p.ValorBruto || 0)*100);},0);ed.parcelas.push({Parcela:ed.parcelas.length+1,ValorBruto:Math.max(0,total-usado)/100});estado.sujo=true;renderItens();});
+ $('opsFormulario').addEventListener('click',function(e){var n=e.target.closest('button');if(!n || estado.ocupado)return;
+  if(n.dataset.removerItem!==undefined){coletar();estado.editor.itens.splice(Number(n.dataset.removerItem),1);estado.sujo=true;renderItens();}
+  if(n.dataset.removerParcela!==undefined){coletar();estado.editor.parcelas.splice(Number(n.dataset.removerParcela),1);estado.sujo=true;renderItens();}
+  if(n.dataset.anexar){if(estado.sujo){falhou('Salve as alterações e reabra a ficha antes de anexar.');return;}var ed=estado.editor;if(!ed.atual || L.getPedido())return;$('opsArquivo').dataset.campo=n.dataset.anexar;$('opsArquivo').accept=n.dataset.anexar==='ArquivoXMLURL' ? '.xml,application/xml,text/xml' : 'application/pdf,image/*';$('opsArquivo').click();}
+  if(n.dataset.destino || n.dataset.criar){if(estado.sujo){falhou('Salve as alterações antes de abrir outro documento.');return;}var ed=estado.editor;L.fecharModal();if(n.dataset.destino)abrir(n.dataset.destino,n.dataset.registro);else {var p={};p[ed.tipo==='Licitacoes' ? 'LicitacaoID' : 'EmpenhoID']=ed.atual.id;if(ed.tipo==='Empenhos' && n.dataset.criar==='Envios')p.EnderecoEntrega=ed.registro.EnderecoEntrega;abrir(n.dataset.criar,null,p);}}
+ });
+ $('opsArquivo').addEventListener('change',function(){var f=this.files[0],campo=this.dataset.campo,ed=estado.editor;this.value='';if(!f || !ed || !ed.atual || estado.ocupado || L.getPedido())return;
+  if(f.size>10*1024*1024 || !f.size){falhou('Use um arquivo de até 10 MB.');return;}bloquear(true);
+  L.lerBase64(f).then(function(base64){var tipo=campo==='ArquivoXMLURL' ? (f.type==='text/xml' ? 'text/xml' : 'application/xml') : f.type;if(!tipo && /\.pdf$/i.test(f.name))tipo='application/pdf';enviar('anexarDocumentoOperacional',{operacaoID:L.novoID(),tipo:ed.tipo,id:ed.atual.id,versao:ed.atual.versao,revisao:ed.atual.revisao,campo:campo,arquivo:{nome:f.name,mimeType:tipo,base64:base64}});}).catch(function(e){falhou(erro(e));});
+ });
+ $('opsFechar').addEventListener('click',function(){if(estado.ocupado)return;if(estado.sujo && !L.getPedido()){$('opsErro').innerHTML='<div class="alerta alerta--aviso">Há alterações sem salvar. <button type="button" id="opsDescartar" class="botaoSecundario">Descartar e fechar</button></div>';$('opsDescartar').addEventListener('click',function(){estado.sujo=false;L.fecharModal();});$('opsDescartar').focus();return;}L.fecharModal();});
+ $('opsConferirPedido').addEventListener('click',function(){L.fecharModal();var b=$('pendencias').querySelector('button');if(b)b.focus();});
+ document.querySelectorAll('#menuProcesso [data-pagina]').forEach(function(b){b.addEventListener('click',function(){pagina(b.dataset.pagina);});});
+ $('opsNovo').addEventListener('click',function(){if(!L.getPedido())abrir(estado.pagina);});
+ $('opsBusca').addEventListener('input',renderLista);$('opsFiltro').addEventListener('change',renderLista);
+ $('opsLista').addEventListener('click',function(e){var n=e.target.closest('[data-abrir]');if(n)abrir(estado.pagina,n.dataset.abrir);});
+ $('btnAtualizar').addEventListener('click',carregar);
+ function comprasDoFornecedor(id){return tabela('Compras').filter(function(c){return c.Situacao==='CONFIRMADA' && (!id || c.FornecedorID===id);});}
+ function preencherCompras(){var sel=$('selCompraBoleto'),id=$('selFornecedor').value,anterior=sel.value;sel.innerHTML='<option value="">Sem vínculo</option>'+(id && id!=='__novo__' ? comprasDoFornecedor(id).map(function(c){return '<option value="'+esc(c.CompraID)+'">'+esc(nome('Compras',c))+'</option>';}).join('') : '');sel.value=anterior;}
+ $('selFornecedor').addEventListener('change',preencherCompras);
+ function vinculoHtml(b){
+  if(!estado.dados)return '<p>Compras ainda carregando. Reabra esta ficha para vincular.</p>';
+  var compras=comprasDoFornecedor(b.fornecedorID).filter(function(c){return b.fornecedorID || tabela('Fornecedores').some(function(f){return f.FornecedorID===c.FornecedorID && normalizar(f.FORNECEDORES)===normalizar(b.fornecedor);});});
+  return '<section class="campo" style="margin-top:18px"><label for="compraVinculo">Compra vinculada</label><select id="compraVinculo"><option value="">Sem vínculo</option>'+compras.map(function(c){return '<option value="'+esc(c.CompraID)+'"'+(b.compraID===c.CompraID ? ' selected' : '')+'>'+esc(nome('Compras',c))+'</option>';}).join('')+'</select><div class="opsAcoes"><button type="button" class="botaoSecundario" data-vincular-boleto="'+esc(b.id)+'">Salvar vínculo</button></div><p class="ajudaCampo">Vincular ou remover a compra preserva valor, arquivo e pagamento do boleto.</p><div id="erroVinculo" role="alert"></div></section>';
+ }
+ $('corpoDetalhe').addEventListener('click',function(e){var n=e.target.closest('[data-vincular-boleto]');if(!n || L.getPedido())return;var b=L.getEstado().boletos.find(function(x){return x.id===n.dataset.vincularBoleto;}),id=$('compraVinculo').value,c=tabela('Compras').find(function(x){return x.CompraID===id;});n.disabled=true;$('fecharDetalhe').disabled=true;
+  L.enviarPedido('vincularBoletoCompra',{operacaoID:L.novoID(),boletoID:b.id,compraID:id,fornecedorID:c ? c.FornecedorID : '',versao:b.versao,revisao:b.revisao},function(){$('fecharDetalhe').disabled=false;L.fecharModal();},function(msg){n.disabled=false;$('fecharDetalhe').disabled=false;$('erroVinculo').textContent=msg;});
+ });
+ window.Fluxo={carregar:carregar,abrir:abrir,pagina:pagina,preencherCompras:preencherCompras,vinculoHtml:vinculoHtml};
+ if(L.getEstado().carregado)carregar();
+})();
+</script>

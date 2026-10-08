@@ -1,6 +1,14 @@
 # Plano de implementação por entregas
 
-**Estado atual: fase 1 implementada, app 0.1.0 / esquema 1; homologação e implantação pendentes.** Código em [appsscript](../appsscript), [instalação](INSTALACAO_ETAPA_1.md) e [relatório](RELATORIO_ETAPA_1.md). As sete etapas são áreas do negócio; as fases abaixo são entregas técnicas propostas, com ordem escolhida por dependência e preservação da operação.
+**Estado atual: etapas 1 e 2 implementadas, app 0.2.0 / esquema 1; homologação e implantação Google pendentes.** Código em [appsscript](../appsscript), [atualização](INSTALACAO_ETAPA_2.md) e [relatório](RELATORIO_ETAPA_2.md).
+
+| Bloco da conversa | Fases técnicas abaixo | Situação |
+| --- | --- | --- |
+| Etapa 1 — base e boletos | Fase 1 | Implementada em 0.1.0, preservada em 0.2.0 |
+| Etapa 2 — fluxo operacional | Fases 2–4 | Implementada em 0.2.0, conforme ESCOPO_ETAPA_2; geração de proposta e remessa de troca fora do escopo |
+| Etapa 3 — financeiro/acabamento | Fases 5–6 | Próxima entrega; créditos/estornos/painel/encerramento e homologação integrada |
+
+As sete etapas numeradas na sidebar são áreas do negócio; não são os três blocos de desenvolvimento. As listas abaixo preservam o planejamento técnico; o relatório registra o que foi efetivamente entregue e seus limites.
 
 ## Regras de trabalho propostas
 
@@ -150,4 +158,4 @@ A versão do app, a versão do esquema e a versão de cada registro têm finalid
 | Evidências reprodutíveis | Relacionar teste ao código entregue |
 | Documentação atualizada | Instalar, operar e continuar em outra conversa |
 
-A fase documental foi preservada. A implementação da etapa 1 foi autorizada posteriormente e agora está em appsscript. A conversa agrupou as futuras entregas em três blocos (base/boletos, operação e financeiro/acabamento); as fases técnicas 2–6 deste documento continuam detalhando o trabalho desses dois blocos restantes.
+A fase documental foi preservada. A implementação da etapa 1 foi autorizada posteriormente e agora está em appsscript. A conversa agrupou as entregas em três blocos. Base/boletos e operação estão implementados; financeiro/acabamento corresponde às fases técnicas 5–6 restantes.

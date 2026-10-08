@@ -17,8 +17,9 @@ for(const d of schema){
  assert.deepEqual(Array.from(d.campos),fields,'dicionário diferente em '+d.nome);
 }
 const html=fs.readFileSync(path.join(app,'Index.html'),'utf8'),script=fs.readFileSync(path.join(app,'Script.html'),'utf8');
-const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'ID HTML duplicado');
-for(const m of script.matchAll(/\$\("([^"]+)"\)/g))assert.ok((html+script).includes('id="'+m[1]+'"')||(html+script).includes('id=\\"'+m[1]+'\\"'),'Elemento ausente: '+m[1]);
+const interfaceFluxo=fs.readFileSync(path.join(app,'InterfaceFluxo.html'),'utf8'),fluxo=fs.readFileSync(path.join(app,'Fluxo.html'),'utf8');
+const ids=[...(html+interfaceFluxo).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'ID HTML duplicado');
+for(const m of (script+fluxo).matchAll(/\$\(["']([^"']+)["']\)/g)){ if(m[1].startsWith('registro-'))continue; const combinado=html+interfaceFluxo+script+fluxo;assert.ok(combinado.includes('id="'+m[1]+'"')||combinado.includes('id=\\"'+m[1]+'\\"'),'Elemento ausente: '+m[1]); }
 const manifest=JSON.parse(fs.readFileSync(path.join(app,'appsscript.json'),'utf8'));assert.equal(manifest.webapp.access,'MYSELF');assert.equal(manifest.webapp.executeAs,'USER_ACCESSING');
 const docs=fs.readdirSync(path.join(root,'docs')).filter(n=>n.endsWith('.md')).map(n=>'docs/'+n).concat(['README.md','START_HERE.md','CHANGELOG.md']);
 for(const file of docs){const text=fs.readFileSync(path.join(root,file),'utf8');for(const m of text.matchAll(/\]\(([^)]+)\)/g)){if(/^https?:|^#|^app:/.test(m[1]))continue;const target=m[1].split('#')[0];if(target)assert.ok(fs.existsSync(path.resolve(root,path.dirname(file),target)),file+': link local ausente '+m[1]);}}

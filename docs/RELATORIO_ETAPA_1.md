@@ -1,5 +1,7 @@
 # Relatório — etapa 1
 
+> Registro histórico da versão 0.1.0. A pasta appsscript contém agora 0.2.0; para instalar/atualizar use [INSTALACAO_ETAPA_2.md](INSTALACAO_ETAPA_2.md) e consulte o [relatório atual](RELATORIO_ETAPA_2.md).
+
 **App:** 0.1.0. **Esquema:** 1. **Referência de autorização:** mensagem de Caio “então pode mandar bala na etapa 1”, em 07/10/2026, America/Sao_Paulo.
 
 ## Resultado entregue

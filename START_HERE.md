@@ -1,42 +1,42 @@
 # Entrada para retomar o projeto
 
 **Projeto:** Lunaris Apps Script — controle de licitações e pós-venda.  
-**Versão:** app 0.1.0; esquema 1.  
-**Situação:** etapa 1 implementada e publicada, com testes locais; ainda não implantada no Google.
+**Versão:** app 0.2.0; esquema 1.  
+**Situação:** etapas 1 e 2 implementadas, com testes locais; implantação/homologação no Google não realizadas por esta entrega.
 
 ## Ler primeiro
 
 1. [CONTEXTO_ATUAL.md](docs/CONTEXTO_ATUAL.md): negócio e ponto de retomada.
-2. [RELATORIO_ETAPA_1.md](docs/RELATORIO_ETAPA_1.md): escopo concluído, evidências e limites.
-3. [INSTALACAO_ETAPA_1.md](docs/INSTALACAO_ETAPA_1.md): arquivos completos e transição.
-4. [DECISOES_E_PENDENCIAS.md](docs/DECISOES_E_PENDENCIAS.md): escolhas da entrega e decisões futuras.
+2. [RELATORIO_ETAPA_2.md](docs/RELATORIO_ETAPA_2.md): entrega, evidências e limites.
+3. [INSTALACAO_ETAPA_2.md](docs/INSTALACAO_ETAPA_2.md): arquivos completos e atualização.
+4. [ESCOPO_ETAPA_2.md](docs/ESCOPO_ETAPA_2.md) e [DECISOES_E_PENDENCIAS.md](docs/DECISOES_E_PENDENCIAS.md): escolhas aplicadas e exceções futuras.
 5. [MODELO_DE_DADOS.md](docs/MODELO_DE_DADOS.md) e [INICIALIZACAO_E_MIGRACAO.md](docs/INICIALIZACAO_E_MIGRACAO.md): esquema e preservação.
-6. [PLANO_DE_IMPLEMENTACAO.md](docs/PLANO_DE_IMPLEMENTACAO.md): próximas entregas.
+6. [PLANO_DE_IMPLEMENTACAO.md](docs/PLANO_DE_IMPLEMENTACAO.md): mapeamento de blocos e trabalho restante.
 
 ## O que já existe
 
-- Sete etapas documentadas e 18 abas/294 campos no esquema 1.
-- Código em [appsscript](appsscript), sem bibliotecas externas de produção.
-- Preparação em lotes, preservação do legado e IDs estáveis.
-- Boletos: cadastro, upload, A pagar/Pagos, busca, pagamento com data/valor efetivos, comprovante opcional por URL e desfazer.
-- Diário com pedido único, consulta, retomada, histórico e revisão de conflitos.
-- Menu lateral do Web App com as sete etapas; boletos é a tela disponível nesta entrega.
-- Tema recebido preservado e preferência individual no navegador.
-- 33 testes locais aprovados e verificação estática dos arquivos.
+- Sete áreas documentadas; esquema 1 com 18 abas/294 campos, preparação preservadora em lotes e IDs estáveis.
+- Código completo em [appsscript](appsscript), sem dependências externas de produção.
+- Órgãos/fornecedores; licitações e resultados por item; empenhos; compras; envios; NF externa, apresentação, parcelas e contas a receber.
+- Quantidades parciais e limites de saldo, produto/endereço no documento, prazos informados e alterações justificadas.
+- Boletos: cadastro/upload, A pagar/Pagos, busca, pagamento efetivo e desfazer, compra opcional e vínculo de boleto existente.
+- Gravações por pedido único, versões/revisões, consulta/retomada, histórico, anexos PDF/imagem/XML recuperáveis e conflitos preservados.
+- Sidebar do Web App, fichas com contexto/histórico, tema original e preferência individual no navegador.
+- 50 testes locais aprovados e verificação estática; browser real indisponível nesta rodada.
 
-## O que não está concluído
+## Limites conhecidos
 
-- Homologação em Apps Script/Sheets/Drive reais e inspeção visual em navegador.
-- Implantação na base de Caio; não assumir que as 18 abas já existem nela.
-- Telas/regras de licitação, empenho, compra, envio, NF e recebimento.
-- Vínculo operacional de boleto com compra, alertas, emissão fiscal ou integração bancária.
-- Navegação auxiliar na própria planilha; a sidebar entregue é do Web App.
-- Definição de pedido direto/marketplace, exceções de documentos e acesso multiusuário.
+- Homologação visual/teclado/celular e Apps Script/Sheets/Drive reais pendentes. Não assumir que a base já foi migrada ou o projeto instalado apenas porque o código existe no GitHub.
+- Recebimentos, estornos, retenção confirmada, painel e encerramento ficam na etapa 3.
+- Remessa de troca/devolução, NF multiempenho, origem direta/marketplace, proposta gerada, emissão fiscal, conciliação bancária e alertas externos não implementados.
+- Empenho tem licitação e itens ganhos; compra/envio/NF pertencem a um empenho. Essas são escolhas aplicadas ao escopo autorizado, sem resposta explícita do usuário a cada pendência histórica.
+- PastaDocumentosID é configurável na aba Configuracoes; vazia usa a pasta existente de boletos.
+- Limites: 40 itens, 24 parcelas, plano JSON até 45.000 caracteres. Leitura em memória; medir volumes maiores antes de ampliar.
+- Uma pendência bloqueia novas gravações; não há abandono automático de pedido ou exclusão de arquivo órfão.
+- Sidebar entregue é do Web App; não instala navegação no editor Sheets.
 
 ## Próximo passo
 
-Homologar a etapa 1 em uma cópia usando o roteiro de instalação. Depois avançar para os cadastros, licitações e empenhos da fase 2. Resolver P02/P13 antes de impor origem de licitação/empenho aos registros comerciais. Não transportar escolhas de infraestrutura do Licita para este app.
+Instalar/homologar a versão 0.2.0 numa cópia e registrar resultados reais. Preparar a etapa 3 (financeiro/acabamento) quando autorizada, preservando o esquema e os contratos de gravação. Resolver regras de recebimentos/encerramento e distinguir saldo comercial de saldo bancário.
 
-Caio autorizou a etapa 1 com “então pode mandar bala na etapa 1”. Não é necessário pedir novamente permissão para corrigir ou concluir essa entrega. Uma nova fase e uma implantação real devem ser tratadas conforme o pedido vigente.
-
-Ao concluir cada rodada, atualizar contexto, decisões, plano e changelog. Distinguir código publicado, testes simulados, homologação e implantação real.
+Caio autorizou a etapa 2 com “pode implementar a etapa 2 (fluxo operacional)”. Não pedir novamente autorização para corrigir ou concluir essa entrega. Ao concluir cada rodada, atualizar contexto, decisões, plano e changelog. Distinguir código publicado, testes simulados, homologação e implantação real.

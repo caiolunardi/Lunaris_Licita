@@ -42,14 +42,15 @@ function retomarOperacao(id) {
 function reenviarArquivoOperacao(dados) {
   const ator = autorizar_();
   const id = idPedido_(dados && dados.operacaoID);
-  const arquivo = validarArquivo_(dados && dados.arquivo);
+  const entradaArquivo = dados && dados.arquivo;
   return comTrava_(() => {
     const ss = abrirBase_(); exigirBasePronta_(ss);
     const op = obterOperacao_(ss, id);
     if (!op) throw new Error('Pedido não encontrado.');
     conferirOperacao_(op, ator);
-    if (op.Tipo !== 'CADASTRAR_BOLETO') throw new Error('Este pedido não recebe arquivo.');
+    if (!['CADASTRAR_BOLETO','ANEXAR_DOCUMENTO'].includes(op.Tipo)) throw new Error('Este pedido não recebe arquivo.');
     const p = JSON.parse(op.PlanoJSON);
+    const arquivo = op.Tipo === 'ANEXAR_DOCUMENTO' ? validarArquivoDocumento_(entradaArquivo,p.campo) : validarArquivo_(entradaArquivo);
     if (arquivo.sha256 !== p.arquivo.sha256 || arquivo.mimeType !== p.arquivo.mimeType || arquivo.tamanho !== p.arquivo.tamanho) throw new Error('O arquivo difere do original. Selecione o mesmo conteúdo.');
     return executarOperacao_(ss, op, arquivo.bytes);
   });
@@ -62,9 +63,11 @@ function executarOperacao_(ss, op, bytes) {
     const p = JSON.parse(op.PlanoJSON);
     if (op.Tipo === 'CADASTRAR_BOLETO') aplicarCadastro_(ss, op, p, bytes);
     else if (op.Tipo === 'PAGAR_BOLETO' || op.Tipo === 'DESFAZER_PAGAMENTO') aplicarPagamento_(ss, op, p);
+    else if (op.Tipo === 'SALVAR_OPERACIONAL') aplicarPlanoFluxo_(ss,op,p);
+    else if (op.Tipo === 'ANEXAR_DOCUMENTO') aplicarDocumentoFluxo_(ss,op,p,bytes);
     else throw new Error('Tipo de operação não suportado nesta versão.');
     registrarHistorico_(ss, op, p);
-    checkpoint_(ss, op, { Estado: 'CONCLUIDA', EtapaAtual: 'HISTORICO', Erro: '', ResultadoJSON: jsonSeguro_({ boletoID: p.boletoID, mensagem: p.resumo }) });
+    checkpoint_(ss, op, { Estado: 'CONCLUIDA', EtapaAtual: 'HISTORICO', Erro: '', ResultadoJSON: jsonSeguro_({ boletoID: p.boletoID || '', tipo: p.entidadeTipo || 'Boletos', id:p.entidadeID || p.boletoID, mensagem:p.resumo }) });
   } catch (e) {
     // Pode haver efeitos já persistidos. Nunca remover o arquivo ou afirmar que nada foi salvo.
     try { checkpoint_(ss, op, { Estado: 'PENDENTE_REVISAO', Erro: mensagem_(e) }); }
@@ -75,9 +78,9 @@ function executarOperacao_(ss, op, bytes) {
 function registrarHistorico_(ss, op, p) {
   const t = tabela_(ss, 'Historico');
   if (localizar_(t, 'EventoID', p.eventoID)) return;
-  inserir_(t, { EventoID: p.eventoID, TipoEntidade: 'Boleto', EntidadeID: p.boletoID, Acao: op.Tipo, DataHora: new Date(),
+  inserir_(t, { EventoID: p.eventoID, TipoEntidade: p.entidadeTipo || 'Boleto', EntidadeID: p.entidadeID || p.boletoID, LicitacaoID:p.licitacaoID || '', Acao: op.Tipo, DataHora: new Date(),
     Ator: op.Ator, OperacaoID: op.OperacaoID, Resumo: p.resumo,
-    AlteracoesJSON: jsonSeguro_({ antes: p.antes || null, depois: p.depois || p.dados }) });
+    AlteracoesJSON: jsonSeguro_(p.alteracoes || { antes: p.antes || null, depois: p.depois || p.dados }) });
 }
 function impedirOutraPendencia_(ss, boletoID, operacaoID) {
   const pendente = linhas_(tabela_(ss, 'Operacoes')).find(o => {

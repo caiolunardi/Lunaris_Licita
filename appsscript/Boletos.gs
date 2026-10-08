@@ -36,7 +36,7 @@ function inspecionarCabecalhos_(ss) {
 }
 function revisaoBoleto_(r, ss) {
   return sha256_(JSON.stringify([r.BoletoID, r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()),
-    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.Versao, r.OperacaoID]));
+    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.CompraID, r.FornecedorID, r.Versao, r.OperacaoID]));
 }
 function apresentarBoleto_(r, ss) {
   return { id: r.BoletoID, versao: Number(r.Versao), revisao: revisaoBoleto_(r, ss), fornecedor: String(r.Fornecedor || ''), fornecedorID: String(r.FornecedorID || ''),
@@ -62,7 +62,7 @@ function validarCadastro_(dados) {
   const fornecedorID = String(dados.fornecedorID || '');
   if (!fornecedorID && (!nome || nome.length > 120)) throw new Error('Selecione ou informe o fornecedor (até 120 caracteres).');
   const arquivo = validarArquivo_(dados.arquivo);
-  const pedido = { fornecedorID: fornecedorID, fornecedor: nome, valorCentavos: centavos, vencimento: dados.vencimento,
+  const pedido = { compraID:String(dados.compraID || ''), fornecedorID: fornecedorID, fornecedor: nome, valorCentavos: centavos, vencimento: dados.vencimento,
     arquivo: { sha256: arquivo.sha256, tamanho: arquivo.tamanho, mimeType: arquivo.mimeType, nomeOriginal: arquivo.nomeOriginal } };
   return { id: id, pedido: pedido, arquivo: arquivo, hash: sha256_(JSON.stringify(pedido)) };
 }
@@ -73,6 +73,7 @@ function cadastrarBoleto(dados) {
     const ss = abrirBase_(); exigirBasePronta_(ss);
     const anterior = obterOperacao_(ss, d.id);
     if (anterior) { conferirOperacao_(anterior, ator, d.hash); return executarOperacao_(ss, anterior, d.arquivo.bytes); }
+    exigirSemPendenciasFluxo_(ss,d.id);
     const fs = tabela_(ss, 'Fornecedores');
     let fornecedor;
     if (d.pedido.fornecedorID) fornecedor = localizar_(fs, 'FornecedorID', d.pedido.fornecedorID);
@@ -84,9 +85,10 @@ function cadastrarBoleto(dados) {
     if (d.pedido.fornecedorID && !fornecedor) throw new Error('Fornecedor não encontrado. Atualize a lista.');
     if (fornecedor && normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor inativo.');
     if (fornecedor && !fornecedor.FornecedorID) throw new Error('Fornecedor sem ID. Prepare a base.');
+    validarCompraBoleto_(ss,d.pedido.compraID,fornecedor && fornecedor.FornecedorID);
     DriveApp.getFolderById(pastaBoletos_(ss)).getName(); // Diagnóstico de acesso antes de registrar o pedido.
     const nome = fornecedor ? String(fornecedor.FORNECEDORES) : d.pedido.fornecedor;
-    const plano = { boletoID: uuid_(), fornecedorID: fornecedor ? fornecedor.FornecedorID : uuid_(), novoFornecedor: !fornecedor,
+    const plano = { compraID:d.pedido.compraID, boletoID: uuid_(), fornecedorID: fornecedor ? fornecedor.FornecedorID : uuid_(), novoFornecedor: !fornecedor,
       eventoID: uuid_(), criadoEm: new Date().toISOString(), resumo: 'Boleto cadastrado', pastaID: pastaBoletos_(ss),
       dados: { fornecedor: nome, valorCentavos: d.pedido.valorCentavos, vencimento: d.pedido.vencimento },
       arquivo: Object.assign({}, d.pedido.arquivo, { nomeFinal: montarNomeArquivo_(nome, d.pedido.valorCentavos / 100, d.pedido.vencimento) + ' [' + d.id + ']' + CONFIG.TIPOS_PERMITIDOS[d.arquivo.mimeType] }) };
@@ -126,7 +128,7 @@ function aplicarCadastro_(ss, op, p, bytes) {
     if (normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor ficou inativo.');
     checkpoint_(ss, op, { EtapaAtual: 'FORNECEDOR' });
     inserir_(bs, { Fornecedor: p.dados.fornecedor, Valor: p.dados.valorCentavos / 100, Vencimento: dataCivil_(p.dados.vencimento, ss), Pago: 'NÃO', Arquivo: arquivo.getUrl(),
-      BoletoID: p.boletoID, FornecedorID: p.fornecedorID, Cancelado: 'NÃO', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
+      BoletoID: p.boletoID, CompraID:p.compraID || '', FornecedorID: p.fornecedorID, Cancelado: 'NÃO', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
     boleto = localizar_(bs, 'BoletoID', p.boletoID);
   }
   if (boleto.OperacaoID !== op.OperacaoID) throw new Error('O boleto deste pedido já foi alterado. Revise o histórico pendente.');
@@ -155,6 +157,7 @@ function solicitarPagamento_(dados, pago) {
     const ss = abrirBase_(); exigirBasePronta_(ss);
     const opAntiga = obterOperacao_(ss, id);
     if (opAntiga) { conferirOperacao_(opAntiga, ator, hash); return executarOperacao_(ss, opAntiga, null); }
+    exigirSemPendenciasFluxo_(ss,id);
     const t = tabela_(ss, 'Boletos'), r = localizar_(t, 'BoletoID', boletoID);
     if (!r) throw new Error('Boleto não encontrado. Atualize a lista.');
     impedirOutraPendencia_(ss, boletoID, id);
