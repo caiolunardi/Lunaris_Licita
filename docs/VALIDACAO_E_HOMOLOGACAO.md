@@ -18,6 +18,7 @@
 | Linha vazia | Não criar registro/ID |
 | Legado pago sem data | Preservar Pago e não inventar data |
 | Permissão insuficiente na planilha | Sem sucesso falso; diagnóstico claro |
+| Pessoa sem acesso tenta abrir/preparar | Não criar abas nem migrar registros; apresentar o estado de acesso conforme P10 |
 | Pasta inacessível | Pendência distinta da criação de abas |
 | Duas execuções simultâneas no mesmo projeto | Uma mudança de estrutura por vez; resultado consistente |
 | Base maior que um lote | Retomar por lotes, sem anunciar versão final antes de concluir |
@@ -81,6 +82,8 @@ O diário não deve ser apenas decorativo: testar o percurso que grava, falha, r
 
 Preservar as seis colunas, fornecedores e anexos atuais. Confirmar A pagar / Pagos, busca, agrupamento, total mensal, confirmação de pagamento, desfazer e proteção de rascunho.
 
+Registrar um pagamento com data efetiva anterior a hoje e conferir a preservação da coluna Pago em. Diferenciar valor nominal, valor efetivo e comprovante, sem inferir os campos desconhecidos dos boletos históricos.
+
 Dois boletos com mesmo fornecedor/valor/vencimento devem ser selecionados separadamente. Novos boletos devem receber ID e metadados. Mudanças em estado de cancelamento precisam ser refletidas nos totais e na lista, inclusive depois de reabrir.
 
 ## Interface e ajuda
@@ -90,6 +93,7 @@ Dois boletos com mesmo fornecedor/valor/vencimento devem ser selecionados separa
 - Fechar ajuda devolve foco à origem.
 - Abrir ajuda mantém arquivo escolhido e dados não salvos.
 - Tema permanece legível nas variantes aprovadas.
+- Preferência individual acompanha o contrato GRADIP: Sistema por padrão, persistência local e nenhuma gravação na planilha para trocar o tema.
 - Ações importantes continuam acessíveis em tela menor.
 - Mensagens não afirmam recarga feita quando a leitura falhou.
 - Ajuda trata resultado incerto e gravação parcial sem prometer que nada mudou.

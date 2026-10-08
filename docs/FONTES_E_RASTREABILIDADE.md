@@ -24,12 +24,29 @@ Commit observado: `7fd0d5864c0631874336d730260aefc2d8af3ca7`.
 
 Os estados do README e de documentos do Licita podem refletir etapas distintas de desenvolvimento. Para este planejamento, eles foram usados como referências de domínio e não como comprovação de módulo completo funcionando.
 
+## Sistemas GradIP — referências diretas
+
+Repositório: https://github.com/caiolunardi/Sistemas_IPUSP_GoogleScript  
+Commit consultado na revisão complementar: `5d961f4069e74eec16369860c3da74a79195af93`.
+
+| Documento consultado | Aplicação proposta neste projeto |
+| --- | --- |
+| [UX_DESIGN_SYSTEM.md](https://github.com/caiolunardi/Sistemas_IPUSP_GoogleScript/blob/5d961f4069e74eec16369860c3da74a79195af93/docs/UX_DESIGN_SYSTEM.md) | Hierarquia visual, temas, estados legíveis, teclado e responsividade |
+| [UX_COMPONENT_RECIPES.md](https://github.com/caiolunardi/Sistemas_IPUSP_GoogleScript/blob/5d961f4069e74eec16369860c3da74a79195af93/docs/UX_COMPONENT_RECIPES.md) | Cards, tabelas, botões, campos, alertas e modais |
+| [THEME_IMPLEMENTATION.md](https://github.com/caiolunardi/Sistemas_IPUSP_GoogleScript/blob/5d961f4069e74eec16369860c3da74a79195af93/docs/THEME_IMPLEMENTATION.md) | Sistema/Claro/Escuro; preferência individual no navegador, independente de servidor |
+| [HELP_ARCHITECTURE.md](https://github.com/caiolunardi/Sistemas_IPUSP_GoogleScript/blob/5d961f4069e74eec16369860c3da74a79195af93/docs/ajuda/HELP_ARCHITECTURE.md) | Conteúdo, estilos e UI separados; abertura/busca local; ajuda contextual |
+| [HELP_CONTENT_MODEL.md](https://github.com/caiolunardi/Sistemas_IPUSP_GoogleScript/blob/5d961f4069e74eec16369860c3da74a79195af93/docs/ajuda/HELP_CONTENT_MODEL.md) | Guias por tarefa, FAQ, problemas comuns e limites das promessas |
+
+Os padrões são referências de interface e manutenção. Regras acadêmicas, nomes de serviços e marcas institucionais não passam a ser funcionalidades ou identidade comercial deste aplicativo.
+
 ## Pacote de Gestão de Boletos
 
 Nome: `GestaoBoletos_AppsScript (1).zip`.  
 SHA-256: `097b1bb475609b377795e5d5a2851c43dcc698e22af69098b05822aa1ba0f669`.
 
 Arquivos consultados: Codigo.gs, Index.html, Script.html, GradipTema.html, GradipTemaControle.html e LEIAME.md. Os componentes de tema são identificados no próprio pacote como derivados dos componentes compartilhados GRADIP.
+
+Referência persistente do anexo informado na conversa: `libfile_6211dc95e1f881918b38e921a2371d92` (GestaoBoletos_AppsScript (1).zip). O identificador ajuda a localizar a mesma fonte em uma futura retomada; conferir o hash registrado acima antes de substituir a base. O hash pertence ao registro da leitura inicial e não foi recalculado nesta revisão.
 
 O pacote é uma referência externa. Não foi instalado, alterado nem incluído como código do aplicativo neste repositório. Para retomar a implementação, obter os mesmos arquivos ou uma versão mais recente explicitamente identificada.
 
@@ -69,3 +86,7 @@ Os IDs de aba registram o snapshot observado; a implementação deverá localiza
 Ler o contexto e as decisões atualizadas deste repositório antes de confiar em memória de conversa. Se o pacote ou a planilha mudou, atualizar o snapshot e registrar a mudança.
 
 Distinguir fonte consultada, inferência de projeto e decisão do usuário. Não atribuir ao usuário o desenho de campos feito nesta rodada.
+
+## Revisão documental complementar
+
+Em 07/10/2026, foram recuperados os 13 documentos do planejamento inicial a partir do commit `13c8f38b54029883e1318e21f9f4dc96e6b135bb` de Lunaris_APPSCRIPT. Esta revisão consultou diretamente os cinco documentos GRADIP listados acima. As observações da planilha, do ZIP e as referências Licita foram preservadas como registros das leituras anteriores; não houve nova inspeção da planilha, nova execução do app ou homologação operacional.

@@ -12,6 +12,7 @@ Leia [START_HERE.md](START_HERE.md) e [o contexto atual](docs/CONTEXTO_ATUAL.md)
 
 | Documento | Conteúdo |
 | --- | --- |
+| [Requisitos e cobertura](docs/REQUISITOS_E_COBERTURA.md) | Onde está documentado cada pedido e o que será discutido antes de implementar |
 | [Escopo e sete etapas](docs/ESCOPO_E_SETE_ETAPAS.md) | Funcionalidades, relações, estados e exceções do fluxo |
 | [Modelo de dados](docs/MODELO_DE_DADOS.md) | Abas, campos, tipos e relacionamentos propostos |
 | [Inicialização e migração](docs/INICIALIZACAO_E_MIGRACAO.md) | Preparação automática da planilha existente no primeiro uso |
@@ -42,6 +43,8 @@ Planilha **Boletos**, ID `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk`.
 A leitura realizada encontrou as abas **Boletos** e **Fornecedores**. O requisito confirmado é que o futuro script, no primeiro uso, crie automaticamente todas as abas e campos necessários às sete etapas, preservando os dados atuais.
 
 A proposta inicial tem **18 abas ao todo: duas existentes e 16 novas**. Os nomes e campos estão documentados para revisão; ainda não foram criados na planilha.
+
+O tema e os componentes dos apps GRADIP são referências diretas. A revisão complementar registra seus documentos e o contrato de preferência de tema no navegador. A possibilidade de entrada por marketplace permanece documentada como decisão futura, preservando o foco inicial nas sete etapas.
 
 ## Limite desta entrega
 

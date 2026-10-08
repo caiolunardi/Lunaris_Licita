@@ -11,6 +11,7 @@
 | R05 | Criar automaticamente todas as abas/campos necessários no primeiro uso | Mensagem atual |
 | R06 | Documentar em Lunaris_APPSCRIPT antes de criar lógica/código | Mensagem atual |
 | R07 | Discutir as implementações depois da documentação | Mensagem atual |
+| R08 | Usar os sistemas GradIP como referência da adaptação e da interface | Pedido original, antes desta rodada documental |
 
 A preservação dos dados existentes decorre da ampliação solicitada e do reaproveitamento do módulo; não há pedido para limpar ou substituir a base.
 
@@ -25,6 +26,7 @@ A preservação dos dados existentes decorre da ampliação solicitada e do reap
 | E05 | O pacote atual não guarda ID estável, compra ou licitação em cada boleto |
 | E06 | O Licita documenta os ciclos de pós-venda e financeiro, com partes ainda planejadas |
 | E07 | O repositório de destino estava vazio antes desta documentação |
+| E08 | A revisão complementar encontrou 13 documentos já publicados e consultou diretamente as diretrizes GRADIP |
 
 ## Propostas deste planejamento
 
@@ -47,15 +49,16 @@ Ainda não aprovadas como implementação:
 | P01 | Modelo de abas/campos | Revisar as 18 abas; manter tabelas de itens e IDs para relações | Antes da fase 1 |
 | P02 | Relações e exceções de documentos | Um empenho por compra/envio/NF; vários registros por empenho. Empenho sem licitação e documento com vários empenhos precisam de decisão | Antes da fase 2; revisar antes da fase 4 |
 | P03 | Proposta comercial | Primeiro guardar dados e arquivo; definir template, Word/Google Docs/PDF e momento de geração | Antes de implementar geração |
-| P04 | Boletos e outras formas de pagar | Uma compra por boleto; pagamento integral. Confirmar rateio, parcial, PIX/cartão e obrigações sem arquivo | Antes da fase 3 |
+| P04 | Boletos e outras formas de pagar | Uma compra por boleto; pagamento integral com data real, valor efetivo e comprovante. Confirmar obrigatoriedade dos campos, rateio, parcial, PIX/cartão e obrigações sem arquivo | Antes da fase 3 |
 | P05 | Projeto e transição do app | Escolher projeto existente ou novo; uma única implantação responsável por escrita | Antes da fase 1 |
-| P06 | Identidade visual | Preservar tema/comportamento do app existente e adaptar marca; decidir uso da paleta Lunaris | Antes do shell visual |
+| P06 | Identidade visual | Preservar tema/comportamento do app existente e adaptar marca; decidir uso da paleta Lunaris. Preferência individual permanece local ao navegador | Antes do shell visual |
 | P07 | Pasta dos documentos | Preservar pasta de boletos; definir pasta-base para edital, empenho, pedido, envio e NF | Antes dos uploads novos |
 | P08 | Recusa, troca e devolução | Registrar ocorrência no MVP; decidir controle de remessa de substituição e saldo sem dupla contagem | Antes da fase 4 |
 | P09 | Recebimento e encerramento | Confirmar marco do prazo, retenções, créditos parciais e distinção venda/financeiro encerrados | Antes da fase 5 |
 | P10 | Acesso ao app | Confirmar usuários e configuração real; não copiar automaticamente a exposição sugerida no ZIP | Antes de implantar |
 | P11 | Alertas | Indicadores na tela primeiro; antecedência proposta 5 dias. Canal externo e destinatários a decidir | Antes de ativar acionador/envio |
 | P12 | Caixa e margem | Indicadores separados e saldo bancário manual identificado; caixa conciliado exige escopo adicional | Antes de chamar qualquer indicador de saldo disponível |
+| P13 | Pedido direto ou marketplace | Confirmar se a entrada genérica de operação será parte da primeira versão ou extensão posterior. Definir documento de origem e empenho opcional, sem criar licitação fictícia | Antes de fechar o modelo aprovado, caso incluído no MVP |
 
 Essas pendências orientam a conversa; não é necessário responder a todas para começar a discutir. Resolver primeiro as que afetam a base e o percurso mínimo.
 

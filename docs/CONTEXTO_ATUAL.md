@@ -37,6 +37,14 @@ A leitura de cabeçalhos não equivale a uma auditoria de todos os registros. Du
 - A pasta foi identificada pelo código, sem teste de acesso ou listagem de seu conteúdo nesta rodada.
 - O ZIP não comprova qual versão está implantada no Apps Script. ID do projeto, URL do web app e configuração real de acesso ainda não foram verificados.
 
+## Revisão documental complementar — 07/10/2026
+
+Nesta revisão, o repositório já continha os 13 documentos iniciais no commit `13c8f38b54029883e1318e21f9f4dc96e6b135bb`. Todos foram recuperados para conferência de cobertura e consistência. A tabela de observações acima descreve a leitura inicial registrada naquele planejamento; a planilha e o ZIP não foram novamente inspecionados nesta revisão.
+
+Foram consultadas diretamente as diretrizes de interface, componentes, tema e ajuda de `caiolunardi/Sistemas_IPUSP_GoogleScript`, no commit `5d961f4069e74eec16369860c3da74a79195af93`.
+
+A revisão acrescenta a matriz de cobertura do pedido e as fontes GRADIP, esclarece o registro proposto da data real/valor/comprovante de pagamento e corrige a preferência individual de tema para permanecer no navegador. A adaptação para pedido direto/marketplace foi explicitada como pendência, sem alterar a quantidade proposta de 18 abas ou confirmar uma arquitetura nova. Somente documentos foram alterados.
+
 ## Proposta de arquitetura
 
 Um único app web Apps Script, dividido internamente por módulo, usando a mesma planilha. O usuário trabalha nas telas; a quantidade de abas técnicas não deve aparecer como complexidade na operação cotidiana.

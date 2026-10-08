@@ -6,6 +6,10 @@ Manter a linguagem simples do app de boletos: cabeçalho, ações claras, filtro
 
 A base recebida oferece Claro / Escuro / Sistema com componentes GRADIP. O Licita possui identidade Lunaris e tema escuro próprio. São referências diferentes; a escolha visual final está em P06. A proposta inicial é preservar o comportamento do tema atual e adaptar nome/identidade ao contexto comercial.
 
+As referências diretas estão em [FONTES_E_RASTREABILIDADE.md](FONTES_E_RASTREABILIDADE.md). O reaproveitamento cobre tokens visuais, componentes e comportamento, com nome/marca adequados à empresa. Os ativos USP/IPUSP não são a identidade deste app comercial.
+
+O contrato GRADIP mantém a preferência individual no navegador: Sistema por padrão, Claro/Escuro persistidos localmente, acompanhamento do sistema operacional e tema independente do backend. A troca não grava preferências em Sheets nem solicita autenticação adicional.
+
 ## Navegação principal
 
 | Tela | Conteúdo |
@@ -56,6 +60,8 @@ O uso inicial privilegia desktop. Layout em telas menores deve continuar legíve
 ## Central de Ajuda planejada
 
 Conteúdo local da interface, sem chamada ao servidor para abrir um assunto. O texto ficará sincronizado com documentação operacional de usuário produzida durante a implementação.
+
+A referência GRADIP separa conteúdo, estilos e comportamento da ajuda em arquivos próprios. Adotar três níveis: orientação curta junto ao campo, botão contextual para o assunto certo e Central de Ajuda com busca/guias/FAQ. Esses nomes e responsabilidades orientam a implementação futura; nenhum arquivo HTML foi criado nesta rodada.
 
 | Grupo | Guias mínimos |
 | --- | --- |

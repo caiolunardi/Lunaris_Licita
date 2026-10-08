@@ -38,6 +38,7 @@ Os 10 MB são a regra do pacote recebido, não uma afirmação sobre a quota ger
 - A leitura pode usar a primeira/segunda aba como fallback quando o nome não é encontrado. A versão integrada deve conferir nomes e esquemas explícitos.
 - Não há ligação com compra, empenho ou licitação.
 - A data de pagamento antiga pode estar ausente.
+- A função recebida grava a data do dia da marcação. O app integrado deverá permitir informar a data efetiva, preservando a coluna Pago em.
 - A resposta do cadastro depende de uma leitura posterior. Falha dessa leitura não demonstra, por si só, ausência de gravação.
 - O fluxo atual tenta remover o arquivo quando a gravação falha; essa tentativa não é garantia de transação ou rollback entre Drive e Sheets.
 
@@ -65,6 +66,10 @@ Se o projeto atual for reutilizado, preservar o acesso anterior enquanto a vers�
 ## Pagamento e correção
 
 O MVP proposto mantém pagamento integral. Registra confirmação, data e histórico antes/depois. “Desfazer” corrige uma marcação equivocada; não representa estorno realizado no banco.
+
+Na proposta complementar, a confirmação sugere hoje, mas permite registrar uma data anterior real. O valor nominal do boleto permanece em Valor; ValorPago guarda o desembolso efetivo informado, e ComprovantePagamentoURL guarda a evidência, quando disponível. Juros/descontos não são calculados automaticamente. A obrigatoriedade desses campos e sua apresentação ficam em P04. Não inferir comprovante, valor pago ou data para registros antigos.
+
+O indicador “Falta pagar no mês” continua baseado no valor nominal dos boletos abertos. Indicadores futuros de pagamento efetivo usam os valores efetivos conhecidos e identificam lacunas do legado, sem chamar esses dados de caixa bancário conciliado.
 
 Boletos pagos não serão cancelados ou alterados em valor por ação silenciosa. Cancelamento administrativo precisa de motivo e de uma regra aprovada. Pagamentos parciais e rateio exigem desenho próprio antes da implementação.
 

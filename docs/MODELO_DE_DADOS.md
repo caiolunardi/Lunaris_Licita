@@ -63,11 +63,13 @@ Obrigações de pagamento ao fornecedor, preservando o módulo existente.
 | Vencimento | data | Sim | Coluna C; dia civil. |
 | Pago | SIM/NÃO | Sim | Coluna D; pagamento integral informado manualmente. |
 | Arquivo | URL | Sim no cadastro atual | Coluna E; link atual do boleto no Drive. |
-| Pago em | data | Condicional | Coluna F; não inventar data ausente de boleto antigo. |
+| Pago em | data | Condicional | Coluna F; data real informada pelo operador, com hoje como sugestão editável. Não inventar data ausente de boleto antigo. |
 | BoletoID | ID | Sistema | Coluna G proposta; identificador definitivo. |
 | CompraID | ID | Não | Compra vinculada; vazio em boleto avulso/legado. |
 | FornecedorID | ID | Novos registros | Fornecedor único; ambiguidades antigas ficam para revisão. |
 | Observacoes | texto | Não | Informação complementar. |
+| ValorPago | moeda | Condicional | Valor efetivo informado no pagamento integral, que pode diferir do nominal por juros/desconto. Legado desconhecido permanece vazio; não liquidar parcialmente por este campo. |
+| ComprovantePagamentoURL | URL | Não | Comprovante da baixa manual; distinto do arquivo do boleto. Obrigatoriedade pendente P04. |
 | Cancelado | SIM/NÃO | Sistema | Padrão NÃO para registro válido; motivo obrigatório ao cancelar. |
 | MotivoCancelamento | texto | Condicional | Não eliminar o histórico de pagamento. |
 | MigradoEm | instante | Legado | Data da identificação inicial; não substitui data de criação. |
@@ -512,10 +514,11 @@ Identificações externas como número de empenho ou NF precisam de chave contex
 | AntecedenciaEntregaDias | Padrão proposto 5; confirmar na discussão |
 | AntecedenciaFinanceiroDias | Padrão proposto 5; confirmar na discussão |
 | RazaoSocialEmpresa / CNPJEmpresa | Informados pelo usuário antes da proposta comercial |
-| TemaPreferido | Definir conforme decisão visual |
 | SaldoBancarioInformado / SaldoInformadoEm | Opcionais; informação manual, sem conciliação |
 
 Dados comerciais reais, senhas, tokens e certificados não pertencem ao repositório.
+
+A preferência individual Sistema/Claro/Escuro não integra Configuracoes: segue o contrato GRADIP e permanece no navegador. Uma eventual política visual geral da aplicação deve ser decidida separadamente, sem gravar preferências individuais na planilha.
 
 ## Valores derivados: não criar segunda fonte de verdade
 
@@ -544,5 +547,7 @@ A proposta não cria catálogo de produtos, estoque, tabela de contas bancárias
 Cada compra/envio/NF pertence a um empenho no MVP. Se a operação exigir documento abrangendo vários empenhos, acrescentar relações próprias antes de implementar; não colocar lista de IDs em uma célula como substituto.
 
 Um boleto aponta para uma compra. Se houver rateio entre compras, decidir uma tabela de alocação e conservação do valor antes da integração. Pagamento parcial de boleto exigirá movimentos próprios; não simular com múltiplas cópias do mesmo boleto.
+
+Para entrada direta por pedido ou marketplace, a discussão P13 deve definir a entidade de operação, os documentos aplicáveis e o tratamento de empenho ausente. O modelo acima ainda exige origem de licitação/empenho; essa limitação está explícita e não deve ser contornada com registros fictícios. Se incluída na primeira versão, revisar todas as referências e o esquema antes de implementar.
 
 As 18 abas descritas serão preparadas juntas no primeiro uso do app integrado, mesmo que as telas sejam entregues por fatias. Novos campos posteriores serão migrações versionadas.

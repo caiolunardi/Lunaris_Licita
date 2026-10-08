@@ -1,5 +1,18 @@
 # Histórico
 
+## 2026-10-07 — Revisão documental complementar
+
+- Conferidos os 13 documentos já publicados no commit `13c8f38`, preservando o planejamento inicial.
+- Acrescentada matriz de cobertura do pedido para facilitar revisão e continuidade.
+- Registradas referências diretas do GradIP com commit fixo.
+- Esclarecidos data efetiva, valor pago e comprovante na proposta de integração dos boletos.
+- Retirada a preferência individual de tema das configurações de Sheets, conforme o contrato GRADIP.
+- Explicitada a pendência de origem por pedido direto/marketplace, sem aprovar mudança do modelo.
+- Mantido o requisito de criação automática de toda a estrutura aprovada e preservação dos dados existentes.
+- Conferidos vínculos internos e consistência documental. Não foram realizados testes do aplicativo.
+
+**Entrega:** somente documentação. Nenhum código, implantação ou alteração operacional na planilha.
+
 ## 2026-10-07 — Planejamento inicial
 
 - Registrados objetivo, limites da rodada e ponto de retomada.

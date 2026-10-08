@@ -64,6 +64,7 @@ Entregas propostas:
 - Pendência de compra com condições/boletos incompletos.
 - Visão por processo e por fornecedor.
 - Histórico de cadastro, vínculo, pagamento e correção.
+- Data efetiva do pagamento, valor pago conhecido e comprovante conforme P04, preservando as colunas e os dados antigos.
 
 Aceite: uma compra parcelada com dois boletos; outra compra de fornecedor diferente; boleto legado sem vínculo ainda visível e pagável. Vínculo não duplica a despesa. Cliques/repetições com mesmo pedido não duplicam registro ou upload.
 

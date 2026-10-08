@@ -18,6 +18,8 @@ A configuração de IDs e a autorização inicial do Google podem ser necessári
 
 A entrada normal do app deverá garantir a preparação antes de liberar gravações. A autorização não será tratada como sucesso da migração.
 
+A preparação só pode ser iniciada por uma entrada autorizada conforme o mecanismo de acesso a decidir em P10. A visita de pessoa sem acesso não pode criar abas ou migrar registros. A verificação periódica de uma estrutura já preparada deve ser leve; não repetir o percurso completo de migração a cada consulta.
+
 1. Abrir a planilha pelo ID explícito.
 2. Adquirir a trava compartilhada do projeto para inspeção e mudança de estrutura.
 3. Identificar abas e cabeçalhos por nome e esquema; não usar a posição da aba como identidade.

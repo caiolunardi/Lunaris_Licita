@@ -141,6 +141,7 @@ Extensões propostas:
 - Manter boletos antigos sem relação comercial como “sem vínculo”.
 - Exibir vencidos, vencimento próximo e pendências de compra.
 - Preservar confirmação de pagamento e registrar histórico de mudanças.
+- Informar a data real do pagamento e, quando conhecido, o valor efetivo e o comprovante, conservando valor nominal e arquivo original do boleto.
 - Permitir cancelamento administrativo documentado, com tratamento que não altere retroativamente o dinheiro pago.
 
 O pagamento integral continua sendo o comportamento inicial. Pagamento parcial, PIX/cartão e rateio entre compras dependem de discussão.
@@ -210,6 +211,8 @@ A primeira conta fica liquidada por R$ 5.000,00, mas o dinheiro creditado foi R$
 Se apenas um boleto foi pago, a venda pode ter entrega e recebimento concluídos, enquanto R$ 3.500,00 continuam a pagar ao fornecedor. Nenhuma dessas somas comprova, isoladamente, margem final ou saldo bancário disponível.
 
 ## Fora do MVP proposto
+
+Pedido direto ou marketplace é uma possibilidade motivadora do projeto, ainda pendente P13. O fluxo pós-venda deve poder ser reaproveitado em uma evolução, mas esta documentação não afirma que o modelo atual já aceita empenho ausente ou origem genérica. Essa adaptação deve ser decidida antes de desenvolver os vínculos afetados.
 
 Gabi/IA, OCR, extração automática do edital, importação PNCP, extensão Vigia, disputa automática, resposta a pregoeiro, emissão fiscal, Open Finance, pagamento bancário, SaaS multiempresa, estoque geral, contabilidade completa e geração de recursos administrativos.
 

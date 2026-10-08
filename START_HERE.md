@@ -34,6 +34,8 @@
 
 Discutir com Caio as escolhas prioritárias em [DECISOES_E_PENDENCIAS.md](docs/DECISOES_E_PENDENCIAS.md), especialmente vínculo dos boletos, condições de recebimento, identidade visual e formato da proposta comercial. Atualizar a documentação com a decisão antes de implementar a fatia correspondente.
 
+Para conferir rapidamente o pedido completo, ler [REQUISITOS_E_COBERTURA.md](docs/REQUISITOS_E_COBERTURA.md). O desenho das 18 abas é proposta, e a preparação automática da estrutura aprovada é requisito confirmado. Tema individual ficará no navegador; pedido direto/marketplace é a pendência P13.
+
 ## Regra de continuidade
 
 Ao concluir cada rodada, atualizar o contexto, as decisões, o plano e o histórico. Registrar arquivos alterados, versão, validações realmente executadas, limitações e próximo passo. Não transformar um plano em funcionalidade concluída apenas porque o documento foi escrito.
