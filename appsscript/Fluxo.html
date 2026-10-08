@@ -113,6 +113,8 @@
   if (L.sincronizarNavegacao) L.sincronizarNavegacao();
   if (['Recebimentos','VisaoGeral'].includes(t)) { $('painelOperacional').hidden=true;if(window.Financeiro)window.Financeiro.pagina(t);return; }
   if(t!=='Boletos'){
+   // Auditoria: Só direciona o guia; nenhuma coleta/salvamento é acionada por ajuda.
+   if(window.LunarisAjuda)$('opsAjudaPagina').setAttribute('data-gradip-help-open',window.LunarisAjuda.sectionFor(t));
    $('tituloOperacional').textContent=titulos[t];$('opsDescricao').textContent=descricoes[t];$('opsBusca').value='';$('opsFiltro').value='';
    var estados=estado.dados ? Array.from(new Set(estado.dados.registros[t].map(function(a){return situacao(a.registro);}))) : [];
    $('opsFiltro').innerHTML='<option value="">Todas as situações</option>'+estados.map(function(s){return '<option value="'+esc(s)+'">'+esc(opcoes[s] || s)+'</option>';}).join('');renderLista();if(!estado.dados)carregar();
@@ -179,6 +181,8 @@
  /** Auditoria: Prepara ficha e orientação por área; usa snapshot independente do cadastro de contatos. */
  function renderEditor(){
   var ed=estado.editor,c=ed.c;$('opsTitulo').textContent=ed.atual ? c.singular : novos[ed.tipo];
+  // Auditoria: Ajuda contextual usa a área da ficha, mesmo quando aberta por documento relacionado.
+  if(window.LunarisAjuda)$('opsAjudaFicha').setAttribute('data-gradip-help-open',window.LunarisAjuda.sectionFor(ed.tipo));
   $('opsOrientacao').textContent=guias[ed.tipo];$('opsAjudaItens').textContent=ed.tipo==='Licitacoes' ? 'Cada produto pode ter um resultado diferente. Registre separadamente o que ganhamos e o que não ganhamos.' : ed.tipo==='Envios' ? 'Informe só as unidades desta remessa. O restante pode ser enviado depois, em outra ficha.' : 'Selecione os produtos do documento anterior e confira as quantidades desta ficha.';
   $('opsCampos').innerHTML=camposHtml(c.campos,ed.registro,'registro-',ed.registro);renderItens();contexto();orientarSituacao();estado.sujo=false;
  }

@@ -115,3 +115,11 @@ Referências oficiais conferidas para APIs usadas nesta entrega:
 - [Comunicação do HTML Service: chamadas assíncronas e tipos transportados](https://developers.google.com/apps-script/guides/html/communication).
 
 As fontes confirmam contratos das APIs; as evidências executadas são os serviços/DOM simulados do [RELATORIO_ETAPA_2.md](RELATORIO_ETAPA_2.md). Homologação visual e Google reais não executadas.
+
+## Leitura para a implementação da ajuda — 08/10/2026
+
+Sistemas_IPUSP_GoogleScript foi relido em main 5d961f4069e74eec16369860c3da74a79195af93. Foram consultados README/CLAUDE, quatro diretrizes UX/tema, docs/ajuda (sete documentos), shared/ajuda (README e três HTMLs), três fontes de ajuda do Painel, visão geral de segurança/política e AJUDA.md da Estrutura Curricular.
+
+A referência define o mecanismo e o modelo editorial; as regras comerciais vêm do Lunaris 0.3.0, 78bc470d5f0b74a79c9d2e885720170d1165fb5f. O registro da Estrutura Curricular descreve escopo futuro e não prova implementação universal já homologada.
+
+Fontes vinculadas, adaptações e manutenção: [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md). A central local foi implementada na revisão 0.3.1; antigos registros de ajuda futura nesta página são históricos.

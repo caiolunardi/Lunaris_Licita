@@ -1,7 +1,7 @@
 /** Configuração do aplicativo. Para homologar, troque PLANILHA_ID por uma cópia. */
 const CONFIG = Object.freeze({
   // Auditoria: Versão das funcionalidades entregues; independente do esquema/versão das linhas.
-  APP_VERSAO: '0.3.0',
+  APP_VERSAO: '0.3.1',
   // Auditoria: Contrato físico existente: 18 abas/294 campos; esta entrega não migra campos.
   ESQUEMA_VERSAO: '1',
   // Auditoria: Única base de dados; em homologação, apontar para uma cópia.

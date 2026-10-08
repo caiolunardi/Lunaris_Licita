@@ -1,5 +1,17 @@
 # Histórico
 
+## 0.3.1 — Central de Ajuda GRADIP no Lunaris
+
+- Referência IPUSP relida em commit fixo; mecanismo adaptado à operação comercial.
+- Três novos HTMLs: conteúdo, estilos e comportamento da central.
+- Home/atalhos, 13 seções, guias das sete áreas, problemas e 17 FAQs.
+- Busca local por acentos/sinônimos/texto, resultados contados, FAQ/ARIA e abertura contextual.
+- Diálogo independente preserva ficha, rascunho, arquivo, foco e rolagem; sem RPC ou storage da ajuda.
+- Fontes comentados, 275 funções nomeadas de produção verificadas; 24 arquivos completos.
+- 117 testes locais e conferência estática aprovados. Layout/Google/usuários reais pendentes.
+- Backend preservado, exceto constante de versão; temas/manifesto/esquema inalterados.
+- Atualização, arquitetura/fontes e relatório documentados; sem implantação ou escrita real.
+
 ## 0.3.0 — financeiro, acabamento e comentários de auditoria
 
 Autorizada por Caio em 08/10/2026, com exigência de comentários em todos os códigos.

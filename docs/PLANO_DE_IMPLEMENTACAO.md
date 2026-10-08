@@ -1,6 +1,6 @@
 # Plano de implementação por entregas
 
-**Estado atual: três blocos de código entregues, app 0.3.0 / esquema 1; homologação e implantação Google pendentes.** [Atualização](INSTALACAO_ETAPA_3.md), [relatório](RELATORIO_ETAPA_3.md) e [auditoria](AUDITORIA_CODIGO.md).
+**Estado atual: três blocos de código entregues, app 0.3.1 / esquema 1; homologação e implantação Google pendentes.** [Atualização](INSTALACAO_AJUDA_0_3_1.md), [relatório](RELATORIO_ETAPA_3.md) e [auditoria](AUDITORIA_CODIGO.md).
 
 | Bloco da conversa | Fases técnicas abaixo | Situação |
 | --- | --- | --- |
@@ -167,3 +167,7 @@ A revisão 0.2.1 acrescenta navegação escolhida pelo usuário e clareza das fi
 Recebimentos, retenções confirmadas, estornos, comprovantes, vencimento/cobrança, indicadores e encerramento/reabertura implementados. Fontes comentados e manual/instalação/auditoria atualizados. 98 testes locais e verificação estática aprovados.
 
 Resta homologar a versão integrada numa cópia do Google e registrar resultados visuais, de uso e serviços reais. Extensões comerciais/integrações permanecem fora desta entrega. [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md).
+
+## Revisão 0.3.1 — pedido posterior de ajuda
+
+Central GRADIP implementada, com guias/contexto e comentários preservados; 117 testes locais. Nenhuma fase comercial nova nem alteração do esquema. Homologar a versão atual integrada numa cópia do Google. [Relatório](RELATORIO_AJUDA_0_3_1.md).

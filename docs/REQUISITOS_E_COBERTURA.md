@@ -1,7 +1,7 @@
 # Requisitos e cobertura do planejamento
 
 **Atualização:** 08/10/2026.  
-**Estado:** app 0.3.0, três blocos de código entregues; homologação/implantação Google pendentes. Evidências em [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md).
+**Estado:** app 0.3.1, três blocos de código entregues; homologação/implantação Google pendentes. Evidências em [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md).
 
 ## Pedido confirmado
 
@@ -66,3 +66,9 @@ As três etapas foram autorizadas depois da documentação e estão implementada
 | R11 | Todos os códigos comentados para auditoria | [AUDITORIA_CODIGO.md](AUDITORIA_CODIGO.md); fontes de produção/teste comentados; 259 funções nomeadas de produção verificadas |
 
 [Instalação atual](INSTALACAO_ETAPA_3.md) e [manual](MANUAL_OPERACAO.md) permitem atualizar e revisar o percurso completo. Testes simulados não constituem aprovação visual/Google/usuários reais.
+
+## R12 — Central de Ajuda GRADIP
+
+Pedido de 08/10/2026: ler o repositório de referência e implementar ajuda/guia/FAQ. Cobertura em [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md), [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md) e [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md).
+
+Guias das sete etapas, problemas reais, FAQ e ajuda contextual, busca local/ARIA e proteção de rascunho. 117 testes locais; homologação real permanece pendente.

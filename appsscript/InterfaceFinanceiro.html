@@ -21,6 +21,7 @@
 <!-- Estes painéis ficam no mesmo main das outras etapas, preservando a navegação escolhida. -->
 <section id="painelFinanceiro" hidden aria-labelledby="tituloFinanceiro">
  <h1 id="tituloFinanceiro">7. Recebimentos na conta</h1>
+ <button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-recebimentos">Entenda créditos, retenções e correções</button>
  <p class="finAjuda">Confira o extrato e registre o dinheiro que entrou. Uma nota pode ser paga em partes. Retenção confirmada liquida parte da parcela, mas não é dinheiro creditado.</p>
  <div class="finBarra">
   <div class="campo"><label for="finBusca">Buscar parcela</label><input type="search" id="finBusca" placeholder="Órgão, NF ou empenho…"></div>
@@ -33,6 +34,7 @@
 
 <section id="painelVisaoGeral" hidden aria-labelledby="tituloVisaoGeral">
  <h1 id="tituloVisaoGeral">Visão geral</h1>
+ <button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-encerramento">Guia dos indicadores e encerramento</button>
  <p class="ajudaCampo">A receber e a pagar mostram os saldos atuais. As entradas e os pagamentos abaixo usam o período escolhido. São registros conferidos manualmente; não representam saldo bancário ou lucro.</p>
  <form id="geralPeriodo" class="finBarra">
   <div class="campo"><label for="geralInicio">Período — de</label><input type="date" id="geralInicio" required></div>
@@ -54,6 +56,7 @@
   <div class="modalCabecalho"><h2 id="finTituloFicha">Parcela a receber</h2><button type="button" id="finFechar" class="botaoFechar" aria-label="Fechar ficha financeira">×</button></div>
   <form id="finFormulario" novalidate>
    <div class="modalCorpo">
+    <button type="button" id="finAjudaFicha" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-recebimentos">Entenda esta ação</button>
     <div id="finErro" role="alert"></div><div id="finResumoFicha"></div>
     <div id="finAcoesFicha" class="finAcoes"></div>
     <section id="finEdicao" hidden><h3 id="finTituloAcao"></h3><p id="finAjudaAcao" class="finAjuda"></p><div id="finCampos" class="finGrade"></div></section>

@@ -1,6 +1,6 @@
 # Validação e homologação planejadas
 
-**Situação atual:** app 0.3.0, três blocos de código entregues; 98 testes locais e verificação estática aprovados. Resultados em [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md). Homologação Google, inspeção visual e usuários reais pendentes. As listas abaixo são critérios, não evidências de execução.
+**Situação atual:** app 0.3.1, três blocos de código entregues; 117 testes locais e verificação estática aprovados. Resultados em [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md). Homologação Google, inspeção visual e usuários reais pendentes. As listas abaixo são critérios, não evidências de execução.
 
 ## Preparação e migração
 
@@ -142,3 +142,11 @@ O roteiro de navegador foi ampliado, mas não iniciou os cenários por falta do 
 O roteiro de cópia em [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md) cobre as sete áreas, centavos/retencão, estorno no período original, comprovante, vencimento, cobrança interna, encerramento pela demanda empenhada, avisos de ganho sem empenho e fornecedor aberto. Registrar autorização/Drive, fuso, concorrência, diário/histórico, resultado incerto e ambos os visuais realmente usados.
 
 Nenhuma escrita/migração da planilha de trabalho, implantação ou instalação de acionadores foi realizada. Preservar essa distinção ao registrar a homologação futura.
+
+## Execução da Central de Ajuda 0.3.1
+
+117 testes locais aprovados (98 regressões, 18 da central e um contextual financeiro); verificação estática. Parser LinkeDOM com foco/visibilidade simulados não constitui engine visual.
+
+Roteiro de navegador ampliado para ajuda sobre cadastro, anexo, busca/FAQ e temas/360–1280 px, mas não executado. Chromium padrão ausente/download inválido; alternativa encerrou antes de iniciar cenários. Não há aprovação visual ou captura validada.
+
+Para homologação real, siga [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md). Evidências, arquivos preservados e limitações: [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md).

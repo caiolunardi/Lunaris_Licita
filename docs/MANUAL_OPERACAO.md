@@ -1,4 +1,4 @@
-# Manual de operação — app 0.3.0
+# Manual de operação — app 0.3.1
 
 O menu acompanha as sete áreas do negócio. Use Visão geral para acompanhar pendências e Cadastros para órgãos e fornecedores. A opção Abas/Menu lateral muda apenas a apresentação e guarda sua escolha no navegador.
 
@@ -71,4 +71,12 @@ Quando a gravação terminou e só a atualização da tela falhou, recarregue os
 
 O formulário é preservado em falhas. Fechar/Voltar pode pedir descarte explícito. Não edite diretamente as linhas envolvidas enquanto uma gravação/retomada está em andamento: a conferência recusa sobrescrever alterações externas.
 
-Guia de instalação: [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md). Regras técnicas e trilha: [AUDITORIA_CODIGO.md](AUDITORIA_CODIGO.md).
+Guia de instalação: [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md). Regras técnicas e trilha: [AUDITORIA_CODIGO.md](AUDITORIA_CODIGO.md).
+
+## Encontrar uma orientação no app
+
+Abra Ajuda no cabeçalho. Comece aqui oferece atalhos por tarefa; os guias acompanham as sete áreas. Use Entenda esta etapa/Guia desta ficha para abrir o assunto correspondente sem fechar seu cadastro.
+
+Busque termos como entrega parcial, retenção ou salvei. A busca ignora acentos e maiúsculas; Limpar volta ao guia anterior. Perguntas frequentes abrem por botão. Fechar a central por ESC, botão ou fundo devolve você à ficha, preservando campos e arquivo escolhido.
+
+Se a dúvida envolve uma falha, procure Problemas comuns antes de repetir uma gravação. A ajuda orienta; não executa mudanças na venda.

@@ -15,7 +15,7 @@ function cliente(d=snapshot(),handler){
  /** Parseia somente controles do formulário; preserva valor digitado até uma renderização nova. */
  function element(id){
   if(els.has(id))return els.get(id);let html='';
-  const n={id,value:'',textContent:'',dataset:{},hidden:false,disabled:false,listeners:{},files:[],focus(){foco=id;},click(){},closest(){return this;},
+  const n={id,value:'',textContent:'',dataset:{},hidden:false,disabled:false,listeners:{},files:[],attrs:{},setAttribute(k,v){this.attrs[k]=v;},getAttribute(k){return this.attrs[k]??null;},focus(){foco=id;},click(){},closest(){return this;},
    addEventListener(k,f){(this.listeners[k]||=[]).push(f);},emit(k,e={}){for(const f of this.listeners[k]||[])f(e);},
    querySelectorAll(s){
     if(s==='[data-fin-campo]'){
@@ -84,4 +84,10 @@ test('falha de leitura impede gravar no snapshot antigo; resposta antiga de carg
  let falhar=false;const d=snapshot(),c=cliente(d,async()=>{if(falhar)throw Error('Sem conexão');return d;});await c.F.carregar();falhar=true;await c.F.carregar();c.F.abrirConta('conta1');c.ui.mostrarAcao('RECEBIMENTO');assert.equal(c.e('finEdicao').hidden,true);assert.match(c.e('finAviso').innerHTML,/desatualizados/);
  let resolver;const antigo={...snapshot(),hoje:'2026-10-07'},novo={...snapshot(),hoje:'2026-10-08'};let n=0;const c2=cliente(novo,()=>++n===1 ? new Promise(r=>{resolver=r;}) : novo);
  const a=c2.F.carregar();await c2.F.carregar();resolver(antigo);await a;assert.equal(c2.ui.estado.dados.hoje,'2026-10-08');
+});
+
+// Auditoria: a mesma ficha financeira aponta para recebimentos ou encerramento conforme sua ação real.
+test('ajuda contextual financeira acompanha parcela e encerramento sem gravar',async()=>{
+ const c=cliente();await c.F.carregar();c.ui.abrirProcesso('lic1');assert.equal(c.e('finAjudaFicha').getAttribute('data-gradip-help-open'),'ajuda-encerramento');
+ c.F.abrirConta('conta1');assert.equal(c.e('finAjudaFicha').getAttribute('data-gradip-help-open'),'ajuda-recebimentos');assert.equal(c.calls.length,1);
 });

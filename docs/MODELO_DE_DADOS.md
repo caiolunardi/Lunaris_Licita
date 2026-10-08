@@ -1,6 +1,6 @@
 # Modelo de dados — esquema 1
 
-**Situação:** esquema 1 de 18 abas/294 campos implementado em [Esquema.gs](../appsscript/Esquema.gs) e preservado no app 0.3.0. Relações operacionais/financeiras estão implementadas dentro dos escopos das etapas 2 e 3. A entrega não alterou a planilha real. Mudança de campos exige nova versão de esquema; os status do inventário descrevem a base inicial observada.
+**Situação:** esquema 1 de 18 abas/294 campos implementado em [Esquema.gs](../appsscript/Esquema.gs) e preservado no app 0.3.1. Relações operacionais/financeiras estão implementadas dentro dos escopos das etapas 2 e 3. A entrega não alterou a planilha real. Mudança de campos exige nova versão de esquema; os status do inventário descrevem a base inicial observada.
 
 ## Inventário
 

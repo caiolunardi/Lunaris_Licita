@@ -60,6 +60,13 @@ async function main(){
  await page.locator('#btnNovo').click();await page.locator('#selFornecedor').selectOption(e.rows('Fornecedores')[0].FornecedorID);
  await page.locator('#inpValor').fill('99000');await page.locator('#inpVencimento').fill('2026-10-20');
  await page.locator('#inpArquivo').setInputFiles({name:'novo.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4 synthetic')});
+ // Auditoria: ajuda em cima do cadastro conserva campo/anexo e ESC não fecha o formulário.
+ const callsBeforeHelp=calls.length;
+ await page.locator('#modalCadastro [data-gradip-help-open]').click();
+ await page.locator('#ajudaBusca').fill('RÉTENÇÃO');assert.ok(Number((await page.locator('#ajudaBuscaStatus').textContent()).split(' ')[0])>0);
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#modalCadastro').isVisible(),true);
+ assert.equal(await page.locator('#inpValor').inputValue(),'990,00');assert.equal(await page.locator('#inpArquivo').evaluate(el=>el.files[0].name),'novo.pdf');
+ assert.equal(calls.length,callsBeforeHelp);
  await page.locator('#btnSalvar').click();await page.waitForFunction(()=>document.getElementById('modalCadastro').hidden);
  assert.equal(e.files.length,1);assert.equal(e.api.obterDados().boletos.length,5);
  await page.waitForFunction(()=>document.getElementById('contadorApagar').textContent==='4');
@@ -102,7 +109,12 @@ async function main(){
  // Safe output, no script URLs, modal keyboard, and base diagnostics.
  await page.locator('#btnBase').click();await page.waitForFunction(()=>document.getElementById('conteudoBase').textContent.includes('18. Operacoes'));
  await page.keyboard.press('Escape');assert.equal(await page.locator('#modalBase').isVisible(),false);
- await page.locator('#btnAjuda').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#btnAjuda').evaluate(el=>el===document.activeElement),true);
+ // Auditoria: central global, busca, FAQ e navegação sem RPC; referência de foco é preservada.
+ const helpCalls=calls.length;await page.locator('#btnAjuda').click();
+ await page.locator('#ajudaBusca').fill('voltagem');assert.ok(Number((await page.locator('#ajudaBuscaStatus').textContent()).split(' ')[0])>0);
+ await page.locator('.lunarisAjudaNav [data-gradip-help-target="ajuda-faq"]').click();
+ const faq=page.locator('[data-gradip-help-faq-toggle]').first();await faq.click();assert.equal(await faq.getAttribute('aria-expanded'),'true');
+ await page.keyboard.press('Escape');assert.equal(await page.locator('#btnAjuda').evaluate(el=>el===document.activeElement),true);assert.equal(calls.length,helpCalls);
  // Mobile and both themes remain scrollable; no horizontal overflow.
  const screenshotDir=process.env.LUNARIS_SCREENSHOTS;if(screenshotDir)fs.mkdirSync(screenshotDir,{recursive:true});
  if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,'desktop.png'),fullPage:true});
@@ -110,8 +122,20 @@ async function main(){
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));
  await page.locator('#btnNavegacao').click();assert.equal(await page.locator('#navEtapas').getAttribute('role'),'tablist');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth));await page.locator('#btnNavegacao').click();
  if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,'mobile.png'),fullPage:true});
+ // Auditoria: conferência da ajuda nos temas e larguras prescritos pelo GRADIP; não é Google real.
+ for(const width of [360,390,480,768,1280]){
+  await page.setViewportSize({width,height:900});
+  for(const theme of ['light','dark']){
+   await page.evaluate(t=>window.GradipTheme.setPreference(t),theme);
+   await page.locator('#btnAjuda').click();await page.locator('.lunarisAjudaNav [data-gradip-help-target="ajuda-recebimentos"]').click();
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   assert.ok(await page.locator('[data-gradip-help-dialog]').evaluate(el=>el.scrollWidth<=el.clientWidth));
+   if(screenshotDir)await page.screenshot({path:path.join(screenshotDir,'ajuda-'+width+'-'+theme+'.png'),fullPage:true});
+   await page.keyboard.press('Escape');
+  }
+ }
  assert.deepEqual(errors,[]);
- console.log('Interface: percurso completo, crédito parcial/retenção/estorno/encerramento, boletos, respostas incertas, navegação, diagnóstico, teclado e mobile passaram.');
+ console.log('Interface: percurso completo, crédito parcial/retenção/estorno/encerramento, boletos, respostas incertas, navegação, diagnóstico, central de ajuda, rascunho/anexo, teclado, temas e mobile passaram.');
  }finally{await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

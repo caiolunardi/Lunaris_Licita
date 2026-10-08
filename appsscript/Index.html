@@ -8,6 +8,7 @@
 <!-- Tema GRADIP (Claro/Escuro/Sistema) — carregado antes de qualquer
      estilo que use var(--gradip-...) para evitar "flash" de tema. -->
 <?!= include_('GradipTema') ?>
+<?!= include_('LunarisAjudaEstilos') ?>
 
 <style>
 *{ box-sizing:border-box; }
@@ -433,7 +434,10 @@ body.navegacaoAbas #btnMenu{display:none;}
       <div class="subtituloSistema">Licitações · operação · financeiro</div>
     </div>
   </div>
-  <?!= include_('GradipTemaControle') ?>
+  <div class="lunarisAjudaHeaderAcoes">
+   <button type="button" id="btnAjuda" class="lunarisAjudaContexto" data-gradip-help-open>Ajuda</button>
+   <?!= include_('GradipTemaControle') ?>
+  </div>
 </header>
 <div class="barraAzul"></div>
 
@@ -457,7 +461,6 @@ body.navegacaoAbas #btnMenu{display:none;}
     <button type="button" data-pagina="VisaoGeral">Visão geral</button>
     <strong>Cadastros</strong><button type="button" data-pagina="Orgaos">Órgãos</button><button type="button" data-pagina="Fornecedores">Fornecedores</button>
     <button type="button" id="btnBase">Conferir base</button>
-    <button type="button" id="btnAjuda">Ajuda</button>
   </nav>
 </aside>
 <main id="conteudo">
@@ -466,6 +469,7 @@ body.navegacaoAbas #btnMenu{display:none;}
   <button type="button" id="btnAtualizar" class="botaoSecundario">Atualizar lista</button>
 
   <div id="painelBoletos">
+  <div class="lunarisAjudaLinha"><button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-boletos">Entenda os boletos</button></div>
   <div class="barraFerramentas">
     <div class="abas" role="tablist" aria-label="Boletos">
       <button class="aba" role="tab" id="aba-apagar" aria-controls="painel-apagar" aria-selected="true">
@@ -500,7 +504,7 @@ body.navegacaoAbas #btnMenu{display:none;}
 </div>
 <section id="painelOperacional" hidden aria-labelledby="tituloOperacional">
  <h1 id="tituloOperacional">Fluxo operacional</h1>
- <p id="opsDescricao" class="ajudaCampo"></p>
+ <div class="lunarisAjudaLinha"><p id="opsDescricao" class="ajudaCampo"></p><button type="button" id="opsAjudaPagina" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-inicio">Entenda esta etapa</button></div>
  <div class="opsBarra"><label for="opsBusca" class="srOnly">Buscar registros</label><input type="search" id="opsBusca" placeholder="Buscar por número, órgão ou descrição…"><label for="opsFiltro" class="srOnly">Filtrar situação</label><select id="opsFiltro"><option value="">Todas as situações</option></select><button type="button" id="opsNovo" class="botaoPrimario" disabled>Novo registro</button></div>
  <div id="opsAviso" role="status"></div><div id="opsLista" class="opsLista"></div>
 </section>
@@ -576,6 +580,7 @@ body.navegacaoAbas #btnMenu{display:none;}
         </div>
 
         <p class="ajudaCampo" style="margin:0">Fornecedor, valor, vencimento e arquivo são obrigatórios.</p>
+        <button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-boletos">Guia de cadastro e pagamento</button>
       </div>
       <div class="modalRodape">
         <button type="submit" class="botaoPrimario" id="btnSalvar">Salvar boleto</button>
@@ -605,42 +610,12 @@ body.navegacaoAbas #btnMenu{display:none;}
   <div class="modalRodape"><button type="button" id="btnPreparar" class="botaoSecundario">Conferir e completar preparação</button></div>
  </div>
 </div>
-<div class="modalOverlay" id="modalAjuda" hidden>
- <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="tituloAjuda">
-  <div class="modalCabecalho"><h2 id="tituloAjuda">Ajuda — operação</h2><button type="button" id="fecharAjuda" class="botaoFechar" aria-label="Fechar">×</button></div>
-  <div class="modalCorpo">
-   <p><strong>Visual:</strong> use “Usar abas” ou “Usar menu lateral” para escolher a navegação. A preferência fica neste navegador e a troca mantém a tela e seus dados.</p>
-   <p><strong>Fluxo:</strong> cadastre órgão e fornecedor; registre licitação e resultado por item; confirme empenho; registre compras e envios parciais. Use a ficha do empenho para conferir comprado, enviado, aceito, recusado e faturado.</p>
-   <p><strong>Documentos:</strong> salve um rascunho, abra a ficha e anexe os arquivos ou cole links HTTPS. Para confirmar empenho, confira endereço, documento e data limite de entrega.</p>
-   <p><strong>Nota fiscal:</strong> registre a NF emitida fora do app, seus itens e parcelas. Ela pode anteceder o envio. Os vencimentos são informados; o app não calcula regras de dias úteis.</p>
-   <p><strong>Recusa:</strong> informe quantidade e motivo na entrega. Uma recusa não libera automaticamente saldo para outro envio; acompanhe a troca na ocorrência.</p>
-   <p><strong>Boleto e compra:</strong> vincule apenas boletos do mesmo fornecedor. Vários boletos podem pertencer a uma compra. O vínculo não acrescenta novamente o custo da compra.</p>
-   <p><strong>Cadastrar:</strong> selecione o fornecedor, informe valor e vencimento e anexe um PDF ou imagem de até 10 MB. Dois boletos iguais podem ser registros diferentes; confira o aviso antes de confirmar.</p>
-   <p><strong>Falta pagar no mês:</strong> soma os boletos abertos vencidos e os que vencem no mês atual, pelo valor nominal.</p>
-   <p><strong>Pagamento:</strong> depois de pagar fora do app, informe a data efetiva e o valor desembolsado. O link do comprovante é opcional. A confirmação registra quitação integral.</p>
-   <p><strong>Desfazer:</strong> corrige uma marcação equivocada e guarda o histórico. Nenhum estorno é executado no banco.</p>
-   <p><strong>Recebimentos:</strong> abra a parcela da NF e registre somente o crédito conferido no extrato. O app desconta o crédito e a retenção confirmada do saldo. Retenção prevista não quita a parcela.</p>
-   <p><strong>Pagamento em partes:</strong> parcela de R$ 5.000,00 com créditos de R$ 2.000,00 e R$ 2.800,00, mais R$ 200,00 de retenção confirmada: saldo zero e dinheiro creditado de R$ 4.800,00.</p>
-   <p><strong>Corrigir crédito:</strong> use Estornar registro, com motivo, e registre os valores corretos. O original permanece; a correção recalcula também o período original e não faz devolução bancária.</p>
-   <p><strong>Cobrança e prazo:</strong> anote contatos e respostas na ficha. Ajuste o vencimento com justificativa; sem data significa sem previsão. A anotação não envia e-mail.</p>
-   <p><strong>Encerrar:</strong> na Visão geral, confira o que falta e justifique o encerramento. A venda exige entrega aceita, faturamento e parcelas completas. O pagamento ao fornecedor é acompanhado separadamente. Reabra antes de corrigir a operação ou os créditos.</p>
-   <p><strong>Resposta incerta:</strong> consulte o pedido exibido antes de criar outro. Retomar usa o mesmo pedido. Se o arquivo não chegou, use “Reenviar arquivo original”.</p>
-   <p><strong>Transição:</strong> use apenas esta versão para gravar depois da preparação. Evite editar as linhas diretamente enquanto alguém opera o app.</p>
-   <!-- Auditoria: FAQ operacional explica decisões do usuário, sem expor detalhes de implementação na operação. -->
-   <h3>Dúvidas comuns</h3>
-   <details><summary>O órgão pagou apenas uma parte. O que faço?</summary><p>Abra a parcela em Recebimentos na conta e registre só o valor que entrou. Depois registre o próximo crédito na mesma parcela. O saldo mostra o que ainda falta.</p></details>
-   <details><summary>Por que a parcela está liquidada, mas o dinheiro recebido é menor?</summary><p>Uma retenção confirmada pode liquidar parte da obrigação sem entrar na conta. A ficha mostra dinheiro creditado e retenção separadamente. A retenção prevista é apenas estimativa.</p></details>
-   <details><summary>Recebi do órgão. Posso encerrar mesmo com boleto aberto?</summary><p>Se entrega aceita, faturamento e recebimento estiverem completos, sim. A Visão geral confere os requisitos. O boleto permanece a pagar e precisa ser acompanhado separadamente.</p></details>
-   <details><summary>Digitei o crédito errado. Posso apagar?</summary><p>Use Estornar registro e explique o motivo. O original permanece no histórico. Depois registre o valor correto. Em venda encerrada, reabra primeiro com justificativa.</p></details>
-   <details><summary>Salvei, mas a lista não atualizou. Devo salvar de novo?</summary><p>Confira a mensagem. Se a ação foi concluída, clique em Atualizar lista. Se o resultado está incerto, use Conferir pedido e consulte o pedido original antes de tentar outra ação.</p></details>
-   <details><summary>O sistema acompanha o banco automaticamente?</summary><p>Você confere o extrato e registra os créditos manualmente. O app organiza os registros; não acessa extrato, movimenta dinheiro ou calcula saldo bancário conciliado.</p></details>
-  </div>
- </div>
-</div>
+<?!= include_('LunarisAjuda') ?>
 <input type="file" id="arquivoRecuperacao" accept="application/pdf,image/*,.xml" hidden>
 <?!= include_('InterfaceFluxo') ?>
 <div id="toast" role="status" hidden></div>
 
+<?!= include_('LunarisAjudaUI') ?>
 <?!= include_('Script') ?>
 <?!= include_('Fluxo') ?>
 <?!= include_('FinanceiroCliente') ?>

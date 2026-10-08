@@ -51,7 +51,7 @@ Um único app web Apps Script, dividido internamente por módulo, usando a mesma
 
 A proposta mantém cadastros simples, documentos no Drive, identificadores estáveis e registros vinculados. Suporta vários empenhos, compras, envios e recebimentos quando necessários, com um percurso padrão curto para o caso de um único registro por etapa.
 
-## Estado dos artefatos — app 0.3.0 / esquema 1
+## Estado dos artefatos — app 0.3.1 / esquema 1
 
 | Artefato | Situação |
 | --- | --- |
@@ -62,13 +62,13 @@ A proposta mantém cadastros simples, documentos no Drive, identificadores está
 | Financeiro | Créditos parciais, retenção confirmada, estorno integral, comprovante, cobrança e vencimento |
 | Acompanhamento | Saldos por vínculo, Visão geral, alertas locais e encerramento/reabertura |
 | Operações/histórico | Planos recuperáveis, revisões e fontes protegidas; conflitos externos preservados |
-| Navegação e UX | Abas/menu lateral, áreas 1–7, cadastros, Visão geral e ajuda orientada |
-| Comentários | Fontes de produção/testes comentados; 259 funções de produção com comentário adjacente |
-| Testes | 98 locais aprovados e verificação estática; serviços e DOM simulados |
+| Navegação e UX | Abas/menu lateral, áreas 1–7, cadastros, Visão geral e central de ajuda GRADIP |
+| Comentários | Fontes de produção/testes comentados; 275 funções de produção com comentário adjacente |
+| Testes | 117 locais aprovados e verificação estática; serviços e DOM simulados |
 | Navegador e Google reais | Homologação pendente; Chromium ausente e download de instalação inválido |
 | Implantação | Não realizada nesta entrega; ID do projeto/URL não verificados |
 
-Código em [appsscript](../appsscript), [atualização](INSTALACAO_ETAPA_3.md), [manual](MANUAL_OPERACAO.md), [auditoria](AUDITORIA_CODIGO.md) e [relatório](RELATORIO_ETAPA_3.md). Serviços simulados usam dados sintéticos. Não houve leitura/escrita da base comercial ou da pasta reais nesta rodada.
+Código em [appsscript](../appsscript), [atualização](INSTALACAO_AJUDA_0_3_1.md), [manual](MANUAL_OPERACAO.md), [auditoria](AUDITORIA_CODIGO.md) e [relatório](RELATORIO_ETAPA_3.md). Serviços simulados usam dados sintéticos. Não houve leitura/escrita da base comercial ou da pasta reais nesta rodada.
 
 Caio autorizou as três etapas após revisar cada entrega. O app opera a partir de licitação/itens ganhos; marketplace/pedido direto e documentos sem/multiempenho permanecem extensões. A publicação do código não comprova qual versão está instalada no Google.
 
@@ -80,7 +80,7 @@ Foram documentadas duas possibilidades de sidebar: menu do Web App e navegação
 
 ## Ponto de retomada
 
-Homologar 0.3.0 numa cópia do Google e registrar o percurso completo, os dois visuais, autorização, arquivos, diário e concorrência reais. Atualizar os 21 arquivos (três novos), publicar nova versão da implantação e manter um único projeto de escrita. Não há nova migração numa base pronta no esquema 1.
+Homologar 0.3.1 numa cópia do Google e registrar o percurso completo, os dois visuais, autorização, arquivos, diário e concorrência reais. O projeto completo tem 24 arquivos; a revisão de ajuda atualiza sete e acrescenta três HTMLs. Publique nova versão da implantação e mantenha um único projeto de escrita. Não há nova migração numa base pronta no esquema 1.
 
 As decisões mais recentes deste repositório prevalecem sobre sugestões antigas. Referências do Licita orientam o negócio, mas suas escolhas de infraestrutura não são automaticamente decisões do Apps Script.
 
@@ -97,3 +97,11 @@ Saldo é bruto menos créditos/retenções confirmadas, líquidos de estornos; r
 Encerramento confere a demanda dos empenhos confirmados. Ganho ainda sem empenho é aviso explícito para revisão humana, sem criar obrigação fictícia; depois de fechar é necessário reabrir para novos empenhos. Boletos/fornecedores permanecem separados. O painel distingue custo, títulos e caixa informado; dados desconhecidos não são inferidos.
 
 As escolhas aplicadas a P09/P11/P12 e os limites estão em [DECISOES_E_PENDENCIAS.md](DECISOES_E_PENDENCIAS.md). Os três blocos de código estão entregues; a homologação real está pendente.
+
+## Revisão 0.3.1 — Central de Ajuda
+
+Caio pediu ler Sistemas_IPUSP_GoogleScript e implementar seu sistema de ajuda/guia/FAQ. A referência foi relida no commit 5d961f4069e74eec16369860c3da74a79195af93, incluindo documentos universais, componentes compartilhados e exemplo Painel.
+
+Central com conteúdo/estilos/UI separados; 13 seções, guias das sete áreas, problemas e 17 FAQs. Busca local por texto/sinônimos, atalhos e abertura contextual. Diálogo independente para preservar o modal comercial, campos, arquivos e rolagem. Sem RPC/armazenamento para ajuda.
+
+117 testes locais aprovados e verificações estáticas. Navegador padrão/alternativo não executaram os cenários; layout/usuários/Google reais pendentes. [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md), [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md).

@@ -1,6 +1,6 @@
-# Guia de auditoria do código — 0.3.0
+# Guia de auditoria do código — 0.3.1
 
-Caio pediu todos os códigos do GitHub comentados. Os fontes de produção e os scripts de teste agora explicam responsabilidades, regras e efeitos relevantes. As 259 funções nomeadas declaradas nos fontes de produção têm comentário adjacente; a verificação estática exige essa condição. Grupos de dados, controladores e callbacks também têm orientação por blocos.
+Caio pediu todos os códigos do GitHub comentados. Os fontes de produção e os scripts de teste agora explicam responsabilidades, regras e efeitos relevantes. As 275 funções nomeadas declaradas nos fontes de produção têm comentário adjacente; a verificação estática exige essa condição. Grupos de dados, controladores e callbacks também têm orientação por blocos.
 
 Comentários facilitam a leitura; a evidência de comportamento está nos testes, na revisão do código e nos registros de Operacoes/Historico. Não substituem homologação.
 
@@ -28,6 +28,9 @@ Comentários facilitam a leitura; a evidência de comportamento está nos testes
 | [FinanceiroCliente.html](../appsscript/FinanceiroCliente.html) | Leitura financeira, intenções, crédito/estorno e encerramento |
 | [GradipTema.html](../appsscript/GradipTema.html) | Estilos do tema recebido; comentários sem mudar as regras |
 | [GradipTemaControle.html](../appsscript/GradipTemaControle.html) | Preferência individual de tema no navegador |
+| [LunarisAjuda.html](../appsscript/LunarisAjuda.html) | Conteúdo estático/semântica dos guias e FAQ |
+| [LunarisAjudaEstilos.html](../appsscript/LunarisAjudaEstilos.html) | Tokens, diálogo, gatilhos e responsividade |
+| [LunarisAjudaUI.html](../appsscript/LunarisAjudaUI.html) | Busca, FAQ, foco, fundo e mapa contextual; sem RPC |
 | [appsscript.json](../appsscript/appsscript.json) | Manifesto explicado abaixo, sem comentários inválidos |
 | [tests](../tests) | Serviços/DOM simulados, integração, verificador estático e roteiro de navegador |
 | [package.json](../package.json) | Comandos e dependência de desenvolvimento, explicados abaixo |
@@ -64,13 +67,14 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 
 | Propriedade de package.json | Finalidade |
 | --- | --- |
-| name / version | Identificação local; versão 0.3.0 |
+| name / version | Identificação local; versão 0.3.1 |
 | private | Evita publicação acidental como pacote npm |
 | description | Escopo financeiro e acabamento |
-| scripts.test | 98 testes de lógica/cliente em serviços simulados |
+| scripts.test | 117 testes de lógica/cliente em serviços simulados |
 | scripts.check | Sintaxe, inclusões, IDs, comentários, esquema e vínculos de documentos |
 | scripts.test:browser | Roteiro opcional no navegador real |
 | engines.node: >=20 | Runtime dos comandos de desenvolvimento |
+| devDependencies.linkedom: 0.18.12 | Parser DOM apenas dos testes; foco/visibilidade adaptados, sem layout |
 | devDependencies.playwright: 1.62.1 | Ferramenta local de navegador; não é dependência do Web App |
 
 IDs de planilha e pastas permanecem em Configuracao.gs. Não há credencial bancária. A preferência de visual/tema é local; formulários financeiros e arquivos não são guardados em localStorage.
@@ -88,4 +92,10 @@ O navegador é opcional ao teste local e exige seu executável:
     npx playwright install chromium
     npm run test:browser
 
-Nesta entrega passaram 98 testes locais e as verificações estáticas. O navegador não executou os cenários por ausência do binário; sua instalação tentou baixar um arquivo inválido. Os simuladores não comprovam permissões, quotas, rede, layout, acessibilidade ou usabilidade reais. Veja [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md) e o roteiro de cópia em [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md).
+Nesta entrega passaram 117 testes locais e as verificações estáticas. O navegador não executou os cenários por ausência do binário; sua instalação tentou baixar um arquivo inválido. Os simuladores não comprovam permissões, quotas, rede, layout, acessibilidade ou usabilidade reais. Veja [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md) e o roteiro de cópia em [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md).
+
+## Auditoria da central
+
+Ajuda tem diálogo independente do controlador comercial. Guarda/restaura inert, aria-hidden, overflow e foco; consome ESC/Tab em captura. Não altera campos, arquivos, revisão ou pedido. Busca usa texto + sinônimos + título; resultados FAQ ficam legíveis e sua limpeza restaura os estados anteriores.
+
+Todos os .gs, exceto a constante APP_VERSAO, permanecem idênticos à base 0.3.0. Tema/manifesto também. [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md).

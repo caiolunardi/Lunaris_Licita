@@ -26,8 +26,13 @@ for(const d of schema){
 const html=fs.readFileSync(path.join(app,'Index.html'),'utf8'),script=fs.readFileSync(path.join(app,'Script.html'),'utf8');
 const interfaceFluxo=fs.readFileSync(path.join(app,'InterfaceFluxo.html'),'utf8'),fluxo=fs.readFileSync(path.join(app,'Fluxo.html'),'utf8');
 const interfaceFinanceiro=fs.readFileSync(path.join(app,'InterfaceFinanceiro.html'),'utf8'),financeiro=fs.readFileSync(path.join(app,'FinanceiroCliente.html'),'utf8');
-const ids=[...(html+interfaceFluxo+interfaceFinanceiro).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'ID HTML duplicado');
-for(const m of (script+fluxo+financeiro).matchAll(/\$\(["']([^"']+)["']\)/g)){ if(m[1].startsWith('registro-'))continue; const combinado=html+interfaceFluxo+interfaceFinanceiro+script+fluxo+financeiro;assert.ok(combinado.includes('id="'+m[1]+'"')||combinado.includes('id=\\"'+m[1]+'\\"'),'Elemento ausente: '+m[1]); }
+const ajuda=fs.readFileSync(path.join(app,'LunarisAjuda.html'),'utf8'),ajudaUI=fs.readFileSync(path.join(app,'LunarisAjudaUI.html'),'utf8');
+const ids=[...(html+interfaceFluxo+interfaceFinanceiro+ajuda).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'ID HTML duplicado');
+for(const m of (script+fluxo+financeiro).matchAll(/\$\(["']([^"']+)["']\)/g)){ if(m[1].startsWith('registro-'))continue; const combinado=html+interfaceFluxo+interfaceFinanceiro+ajuda+script+fluxo+financeiro+ajudaUI;assert.ok(combinado.includes('id="'+m[1]+'"')||combinado.includes('id=\\"'+m[1]+'\\"'),'Elemento ausente: '+m[1]); }
+// Auditoria: destinos semânticos e painéis FAQ precisam existir; abertura nunca aponta para ID técnico externo.
+const ajudaCombinada=html+interfaceFluxo+interfaceFinanceiro+ajuda;
+for(const m of ajudaCombinada.matchAll(/(?:data-gradip-help-(?:open|target)|aria-controls)="(ajuda-[^"]+)"/g))assert.ok(ids.includes(m[1]),'Destino de ajuda ausente: '+m[1]);
+assert.ok(!/google\.script\.run|localStorage|fetch\(/.test(ajudaUI),'Mecanismo de ajuda deve ser local');
 const manifest=JSON.parse(fs.readFileSync(path.join(app,'appsscript.json'),'utf8'));assert.equal(manifest.webapp.access,'MYSELF');assert.equal(manifest.webapp.executeAs,'USER_ACCESSING');
 const docs=fs.readdirSync(path.join(root,'docs')).filter(n=>n.endsWith('.md')).map(n=>'docs/'+n).concat(['README.md','START_HERE.md','CHANGELOG.md']);
 for(const file of docs){const text=fs.readFileSync(path.join(root,file),'utf8');for(const m of text.matchAll(/\]\(([^)]+)\)/g)){if(/^https?:|^#|^app:/.test(m[1]))continue;const target=m[1].split('#')[0];if(target)assert.ok(fs.existsSync(path.resolve(root,path.dirname(file),target)),file+': link local ausente '+m[1]);}}

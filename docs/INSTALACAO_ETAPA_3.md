@@ -1,5 +1,7 @@
 # Instalação e atualização — etapa 3
 
+**Guia histórico da base 0.3.0. A revisão atual 0.3.1 acrescenta três HTMLs de ajuda; use [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md) para a lista completa e atualização.**
+
 **App 0.3.0; esquema 1.** Esta versão reúne as três entregas: base/boletos, operação e financeiro/acabamento. A publicação no GitHub não altera o projeto Apps Script nem a planilha real.
 
 ## Arquivos no editor Apps Script

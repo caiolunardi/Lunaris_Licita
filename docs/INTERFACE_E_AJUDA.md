@@ -154,3 +154,9 @@ Visão geral é apoio ao processo, separado das sete áreas; apresenta saldos at
 Ajuda/FAQ explicam retenção prevista versus confirmada, crédito parcial, correção sem transferência bancária, pagamento de fornecedor separado e recuperação. Rascunhos/arquivos não são descartados por leitura com erro ou troca de visual; descarte é explícito. Valores financeiros não ficam em armazenamento local.
 
 A interface usa linguagem orientada à ação, sem exigir preenchimento das abas técnicas. Os testes locais incluem DOM simulado; layout real, teclado, telas menores e usabilidade com leigos continuam pendentes. [Manual](MANUAL_OPERACAO.md), [relatório](RELATORIO_ETAPA_3.md).
+
+## Central entregue em 0.3.1
+
+O padrão GRADIP foi lido e adaptado: conteúdo/estilo/UI separados, home, guias por área, busca, problemas, 17 FAQs e entradas contextuais. A ajuda antiga em bloco único foi substituída.
+
+Diálogo próprio preserva o controlador da ficha; ESC fecha apenas ajuda, Tab permanece nela, fundo/rolagem/foco são restaurados. Conteúdo usa regras reais, sem promessas acadêmicas/bancárias ou contatos inventados. [Arquitetura e fontes](CENTRAL_DE_AJUDA.md), [atualização](INSTALACAO_AJUDA_0_3_1.md), [evidências e limites](RELATORIO_AJUDA_0_3_1.md).

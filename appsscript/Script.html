@@ -490,6 +490,8 @@
     }
 
     if (modo === "ver" && window.Fluxo) corpo += window.Fluxo.vinculoHtml(b);
+    // Auditoria: Gatilho local abre o guia sem recriar nem fechar a confirmação de pagamento.
+    corpo += '<button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-boletos">Entenda o pagamento e as correções</button>';
     $("corpoDetalhe").innerHTML = corpo;
     $("rodapeDetalhe").innerHTML = rodape;
     $("fecharDetalhe").disabled = modo === "salvando";
@@ -1019,8 +1021,7 @@
     }).catch(function(e) { $("btnPreparar").disabled = false; $("conteudoBase").textContent = mensagemErro(e); });
   });
   $("fecharBase").addEventListener("click", fecharModal);
-  $("btnAjuda").addEventListener("click", function() { abrirModal($("modalAjuda")); });
-  $("fecharAjuda").addEventListener("click", fecharModal);
+  // Auditoria: Ajuda é controlada por LunarisAjudaUI para preservar a ficha subjacente.
 
   /* =====================================================
      INÍCIO

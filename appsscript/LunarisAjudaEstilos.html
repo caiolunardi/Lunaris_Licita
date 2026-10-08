@@ -1,0 +1,36 @@
+<!-- Auditoria: Central e gatilhos consomem o tema existente; nenhum estilo altera os formulários. -->
+<style>
+.lunarisAjudaOverlay[hidden],.lunarisAjudaOverlay [hidden]{display:none!important;}
+.lunarisAjudaContexto{min-height:44px;padding:8px 12px;border:1px solid var(--gradip-border-strong);border-radius:8px;background:var(--gradip-surface);color:var(--gradip-link);font:inherit;cursor:pointer;}
+.lunarisAjudaContexto:hover{background:var(--gradip-surface-2);}
+.lunarisAjudaLinha{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 14px;}
+.lunarisAjudaLinha p{flex:1;margin:0;min-width:180px;}
+.lunarisAjudaHeaderAcoes{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.lunarisAjudaOverlay{position:fixed;inset:0;z-index:10000;display:flex;justify-content:center;align-items:center;padding:16px;background:var(--gradip-overlay);}
+.lunarisAjudaDialog{display:flex;flex-direction:column;width:min(1100px,100%);max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:hidden;background:var(--gradip-surface-elevated);color:var(--gradip-text);border:1px solid var(--gradip-border);border-radius:12px;}
+.lunarisAjudaHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--gradip-border);}
+.lunarisAjudaHeader h2{font-size:22px;margin:2px 0 0;}.lunarisAjudaHeader p{font-size:13px;color:var(--gradip-text-muted);margin:0;}
+.lunarisAjudaFechar{width:44px;min-height:44px;flex:0 0 44px;border:1px solid var(--gradip-border-strong);border-radius:8px;background:var(--gradip-surface);color:var(--gradip-text);font:inherit;font-size:26px;cursor:pointer;}
+.lunarisAjudaBusca{padding:12px 20px;border-bottom:1px solid var(--gradip-border);}.lunarisAjudaBusca label{display:block;margin-bottom:6px;font-weight:700;}
+.lunarisAjudaBuscaLinha{display:flex;align-items:center;gap:8px;}.lunarisAjudaBusca input{min-width:0;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--gradip-border-strong);border-radius:8px;background:var(--gradip-input-bg);color:var(--gradip-input-text);font:inherit;}
+.lunarisAjudaBusca input::placeholder{color:var(--gradip-text-muted);}.lunarisAjudaBusca p{margin:6px 0 0;min-height:20px;color:var(--gradip-text-muted);font-size:13px;}
+.lunarisAjudaLayout{display:grid;grid-template-columns:220px minmax(0,1fr);flex:1;min-height:0;}
+.lunarisAjudaNav{overflow:auto;padding:12px;border-right:1px solid var(--gradip-border);background:var(--gradip-surface-2);}
+.lunarisAjudaNav button{width:100%;min-height:44px;padding:9px 10px;margin-bottom:4px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--gradip-text);font:inherit;text-align:left;cursor:pointer;}
+.lunarisAjudaNav button:hover,.lunarisAjudaNav button[aria-current]{border-color:var(--gradip-border-strong);background:var(--gradip-surface-elevated);}
+.lunarisAjudaMain{overflow:auto;min-width:0;padding:20px;overscroll-behavior:contain;}
+.lunarisAjudaSection>h3{font-size:20px;margin:0 0 14px;}.lunarisAjudaCard,.lunarisAjudaFaq{border:1px solid var(--gradip-border);border-radius:10px;margin:0 0 12px;padding:14px;background:var(--gradip-surface);overflow-wrap:anywhere;}
+.lunarisAjudaCard h4{font-size:16px;margin:0 0 8px;}.lunarisAjudaCard p{line-height:1.6;margin:8px 0;}.lunarisAjudaCard ol,.lunarisAjudaCard ul{padding-left:24px;line-height:1.6;margin:8px 0;}.lunarisAjudaCard li{margin:6px 0;}
+.lunarisAjudaAtalhos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0;}
+.lunarisAjudaAtalhos button,.lunarisAjudaMain [data-gradip-help-target]{min-height:44px;padding:10px 12px;border:1px solid var(--gradip-border-strong);border-radius:8px;background:var(--gradip-surface-2);color:var(--gradip-link);font:inherit;text-align:left;white-space:normal;cursor:pointer;}
+.lunarisAjudaAtalhos button:hover,.lunarisAjudaMain [data-gradip-help-target]:hover{background:var(--gradip-surface-elevated);}
+.lunarisAjudaFaq{padding:0;}.lunarisAjudaFaq button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:14px;border:0;border-radius:10px;background:transparent;color:var(--gradip-text);font:inherit;font-weight:700;text-align:left;cursor:pointer;}
+.lunarisAjudaFaqResposta{padding:0 14px 14px;line-height:1.6;}.lunarisAjudaFaqResposta p{margin:8px 0;}.lunarisAjudaChevron{flex-shrink:0;transition:transform .15s ease;}.lunarisAjudaFaq button[aria-expanded="true"] .lunarisAjudaChevron{transform:rotate(180deg);}
+.lunarisAjudaVazio{padding:20px 0;line-height:1.6;}
+.lunarisAjudaOverlay :is(button,input,a):focus-visible,.lunarisAjudaContexto:focus-visible{outline:3px solid var(--gradip-focus);outline-offset:2px;}
+.lunarisAjudaSection>h3:focus{outline:2px solid var(--gradip-focus);outline-offset:4px;}
+@media(max-width:768px){.lunarisAjudaOverlay{padding:0;}.lunarisAjudaDialog{width:100%;height:100vh;height:100dvh;max-height:none;border-radius:0;}.lunarisAjudaHeader{padding:12px 14px;}.lunarisAjudaBusca{padding:10px 14px;}.lunarisAjudaLayout{display:flex;flex-direction:column;}.lunarisAjudaNav{flex:0 0 auto;display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px 14px;border-right:0;border-bottom:1px solid var(--gradip-border);}.lunarisAjudaNav button{width:auto;white-space:nowrap;flex-shrink:0;margin:0;}.lunarisAjudaMain{padding:16px 14px;}.lunarisAjudaHeaderAcoes{gap:6px;}}
+@media(max-width:640px){#headerSistema{flex-wrap:wrap;}.lunarisAjudaHeaderAcoes{margin-left:auto;}}
+@media(max-width:480px){.lunarisAjudaAtalhos{grid-template-columns:1fr;}.lunarisAjudaHeader h2{font-size:20px;}}
+@media(prefers-reduced-motion:reduce){.lunarisAjudaChevron{transition:none;}}
+</style>

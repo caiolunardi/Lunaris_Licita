@@ -126,3 +126,11 @@ Caio autorizou financeiro/acabamento e exigiu comentários em todos os códigos 
 Estorno reproduz valores e data civil do original, retificando o período original. Não representa saída bancária. Correção parcial: estorno integral e novo registro correto. Um estorno por original, ambos preservados.
 
 Operações financeiras protegem versões/revisões e fontes fora do plano; intervenção manual bloqueia retomada sem apagar dados. Pendências/inconsistências suspendem indicadores. Instalação: [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md); evidências: [RELATORIO_ETAPA_3.md](RELATORIO_ETAPA_3.md).
+
+## Revisão de ajuda 0.3.1
+
+Pedido de Caio: ler o repositório IPUSP e implementar ajuda/guia/FAQ no Lunaris. Decisão R12: aplicar o mecanismo GRADIP com conteúdo comercial conferido contra a versão existente. Três camadas e busca local, sem dependência de backend.
+
+Particularidade do Lunaris: ajuda independente do modal comercial para preservar ficha, pedido, rascunho e arquivo. IDs anteriores de botão/overlay/título/fechar conservados; abrir não altera negócio. Guia contextual usa um mapa único por área. Busca expande FAQ encontrado e depois restaura seus estados.
+
+117 testes locais aprovados; homologação visual/Google/usuários continua pendente. [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md).

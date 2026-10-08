@@ -1,0 +1,205 @@
+<script>
+/**
+ * Central de Ajuda Lunaris: adaptação do contrato GRADIP, apenas no navegador.
+ * Conteúdo fica em LunarisAjuda.html; este arquivo não lê/grava dados do negócio.
+ * A ajuda tem seu próprio diálogo para não substituir o modal da ficha aberta.
+ */
+(function () {
+  'use strict';
+  if (window.LunarisAjuda) return;
+  var overlay = document.querySelector('[data-gradip-help-overlay]');
+  if (!overlay) return;
+  var dialog = overlay.querySelector('[data-gradip-help-dialog]');
+  var search = overlay.querySelector('[data-gradip-help-search]');
+  var status = overlay.querySelector('[data-gradip-help-search-status]');
+  var clear = overlay.querySelector('[data-gradip-help-clear]');
+  var empty = overlay.querySelector('[data-gradip-help-no-results]');
+  var main = overlay.querySelector('[data-gradip-help-main]');
+  var sections = Array.from(overlay.querySelectorAll('[data-gradip-help-section]'));
+  var activeSection = 'ajuda-inicio', sectionBeforeSearch = activeSection;
+  var previousFocus = null, previousOverflow = '', background = [], faqBeforeSearch = null;
+
+  /** Mapa único de tela para guia; identificadores técnicos nunca viram texto da ajuda. */
+  function sectionFor(page) {
+    return ({Licitacoes: 'ajuda-licitacoes', Empenhos: 'ajuda-empenhos', Compras: 'ajuda-compras',
+      Envios: 'ajuda-envios', NotasFiscais: 'ajuda-notas', Boletos: 'ajuda-boletos',
+      Recebimentos: 'ajuda-recebimentos', VisaoGeral: 'ajuda-encerramento', Orgaos: 'ajuda-cadastros',
+      Fornecedores: 'ajuda-cadastros'})[page] || 'ajuda-inicio';
+  }
+
+  /** Normaliza caixa/acentos e espaços; texto exibido e sinônimos compõem o corpus. */
+  function normalizeText(value) {
+    return String(value || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+
+  /** Localiza somente uma seção da central; IDs externos não podem deslocar o foco. */
+  function findSection(id) {
+    return sections.find(function (section) { return section.id === id; });
+  }
+
+  /** Mantém pergunta e resposta coerentes pelo estado ARIA, sem criar HTML dinâmico. */
+  function setFaq(button, expanded) {
+    var panel = overlay.querySelector('#' + button.getAttribute('aria-controls'));
+    if (!panel) return;
+    button.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+    panel.hidden = !expanded;
+  }
+
+  /** Restaura os acordeões como estavam antes da busca, inclusive respostas fechadas. */
+  function restoreFaq() {
+    if (faqBeforeSearch) faqBeforeSearch.forEach(function (state) { setFaq(state.button, state.expanded); });
+    faqBeforeSearch = null;
+  }
+
+  /** Limpa o filtro local; não altera formulários, anexos, dados ou armazenamento. */
+  function resetSearch() {
+    search.value = ''; clear.hidden = true; empty.hidden = true; status.textContent = '';
+    restoreFaq();
+    overlay.querySelectorAll('[data-gradip-help-search-item]').forEach(function (item) { item.hidden = false; });
+  }
+
+  /** Indica a seção atual na navegação; na busca nenhuma seção tem seleção exclusiva. */
+  function markNavigation(id) {
+    overlay.querySelectorAll('.lunarisAjudaNav [data-gradip-help-target]').forEach(function (button) {
+      if (button.getAttribute('data-gradip-help-target') === id) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    });
+  }
+
+  /** Exibe um guia por vez; abrir assunto sempre remove um filtro que o esconderia. */
+  function showSection(id, focus) {
+    var section = findSection(id) || findSection('ajuda-inicio');
+    resetSearch(); activeSection = section.id; sectionBeforeSearch = section.id;
+    sections.forEach(function (candidate) { candidate.hidden = candidate !== section; });
+    markNavigation(section.id); main.scrollTop = 0;
+    if (focus) section.querySelector('h3').focus({preventScroll: true});
+  }
+
+  /** Busca por todos os termos, em texto + metadados + título; anuncia unidades encontradas. */
+  function applySearch() {
+    var query = normalizeText(search.value);
+    if (!query) { showSection(sectionBeforeSearch, false); return; }
+    if (!faqBeforeSearch) {
+      sectionBeforeSearch = activeSection;
+      faqBeforeSearch = Array.from(overlay.querySelectorAll('[data-gradip-help-faq-toggle]')).map(function (button) {
+        return {button: button, expanded: button.getAttribute('aria-expanded') === 'true'};
+      });
+    }
+    var terms = query.split(' '), total = 0;
+    sections.forEach(function (section) {
+      var count = 0, title = section.querySelector('h3').textContent;
+      section.querySelectorAll('[data-gradip-help-search-item]').forEach(function (item) {
+        var corpus = normalizeText(title + ' ' + (item.getAttribute('data-search') || '') + ' ' + item.textContent);
+        var matches = terms.every(function (term) { return corpus.indexOf(term) !== -1; });
+        item.hidden = !matches;
+        if (matches) {
+          count += 1;
+          // Resposta encontrada também precisa ser legível, mesmo quando a pergunta estava fechada.
+          var faq = item.querySelector('[data-gradip-help-faq-toggle]');
+          if (faq) setFaq(faq, true);
+        }
+      });
+      section.hidden = count === 0; total += count;
+    });
+    clear.hidden = false; empty.hidden = total !== 0;
+    status.textContent = total + (total === 1 ? ' orientação encontrada.' : ' orientações encontradas.');
+    markNavigation(''); main.scrollTop = 0;
+  }
+
+  /** Visibilidade considera ancestrais: foco não pode voltar a ficha fechada ou campo oculto. */
+  function isVisible(element) {
+    if (!element || !element.isConnected || element.disabled) return false;
+    var ancestor = element;
+    while (ancestor && ancestor !== document) {
+      if (ancestor.hidden || ancestor.hasAttribute && ancestor.hasAttribute('inert')) return false;
+      ancestor = ancestor.parentElement;
+    }
+    return element.getClientRects().length > 0;
+  }
+
+  /** Enumera controles alcançáveis por Tab, já filtrados por estado/visibilidade real. */
+  function focusable() {
+    return Array.from(dialog.querySelectorAll('button, a[href], input, select, textarea, [tabindex]')).filter(function (element) {
+      return element.tabIndex >= 0 && isVisible(element);
+    });
+  }
+
+  /** Preserva atributos de fundo para devolver exatamente o estado do app/ficha ao fechar. */
+  function protectBackground() {
+    background = Array.from(document.body.children).filter(function (element) {
+      return element !== overlay && !['SCRIPT', 'STYLE'].includes(element.tagName);
+    }).map(function (element) {
+      var state = {element: element, inert: element.getAttribute('inert'), aria: element.getAttribute('aria-hidden')};
+      element.setAttribute('inert', ''); element.setAttribute('aria-hidden', 'true');
+      return state;
+    });
+  }
+
+  /** Restaura atributo ausente versus presente; não remove o bloqueio de rolagem de outra ficha. */
+  function restoreBackground() {
+    background.forEach(function (state) {
+      if (state.inert === null) state.element.removeAttribute('inert'); else state.element.setAttribute('inert', state.inert);
+      if (state.aria === null) state.element.removeAttribute('aria-hidden'); else state.element.setAttribute('aria-hidden', state.aria);
+    });
+    background = [];
+  }
+
+  /** Abre por botão/API sem substituir o controlador de modais comerciais nem salvar nada. */
+  function openHelp(id) {
+    if (overlay.hidden) {
+      previousFocus = document.activeElement; previousOverflow = document.body.style.overflow;
+      protectBackground(); document.body.style.overflow = 'hidden'; overlay.hidden = false;
+    }
+    showSection(id || 'ajuda-inicio', !!id);
+    if (!id) search.focus({preventScroll: true});
+  }
+
+  /** Fecha só a ajuda: devolve foco à origem ou ao botão global, sem executar descarte. */
+  function closeHelp() {
+    if (overlay.hidden) return;
+    overlay.hidden = true; restoreBackground(); document.body.style.overflow = previousOverflow;
+    var target = isVisible(previousFocus) ? previousFocus : document.getElementById('btnAjuda');
+    previousFocus = null;
+    if (isVisible(target)) target.focus({preventScroll: true});
+  }
+
+  /** Limpeza explícita da busca restaura o guia anterior e deixa o cursor no campo. */
+  function clearSearch() {
+    showSection(sectionBeforeSearch, false); search.focus({preventScroll: true});
+  }
+
+  // Delegação inclui ajuda contextual criada junto com fichas dinâmicas; eventos só atuam na central.
+  document.addEventListener('click', function (event) {
+    var trigger = event.target.closest && event.target.closest('[data-gradip-help-open]');
+    if (trigger) { event.preventDefault(); openHelp(trigger.getAttribute('data-gradip-help-open')); return; }
+    if (overlay.hidden || !overlay.contains(event.target)) return;
+    if (event.target === overlay || event.target.closest('[data-gradip-help-close]')) { event.preventDefault(); closeHelp(); return; }
+    trigger = event.target.closest('[data-gradip-help-target]');
+    if (trigger) { event.preventDefault(); showSection(trigger.getAttribute('data-gradip-help-target'), true); return; }
+    trigger = event.target.closest('[data-gradip-help-faq-toggle]');
+    if (trigger) { event.preventDefault(); setFaq(trigger, trigger.getAttribute('aria-expanded') !== 'true'); return; }
+    if (event.target.closest('[data-gradip-help-clear]')) { event.preventDefault(); clearSearch(); }
+  });
+
+  // Captura consome ESC/Tab antes do modal subjacente: ajuda não fecha nem move foco para a ficha.
+  document.addEventListener('keydown', function (event) {
+    if (overlay.hidden) return;
+    if (event.key === 'Escape') { event.preventDefault(); event.stopImmediatePropagation(); closeHelp(); return; }
+    if (event.key !== 'Tab') return;
+    event.stopImmediatePropagation();
+    var elements = focusable(), first = elements[0], last = elements[elements.length - 1], active = document.activeElement;
+    if (!elements.length) { event.preventDefault(); dialog.focus(); return; }
+    if (!elements.includes(active)) { event.preventDefault(); (event.shiftKey ? last : first).focus(); }
+    else if (event.shiftKey && active === first) { event.preventDefault(); last.focus(); }
+    else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
+  }, true);
+
+  // Redireciona foco programático externo enquanto a ajuda estiver aberta; inert cobre interação nativa.
+  document.addEventListener('focusin', function (event) {
+    if (!overlay.hidden && !dialog.contains(event.target)) dialog.focus({preventScroll: true});
+  });
+  search.addEventListener('input', applySearch);
+  showSection('ajuda-inicio', false);
+  window.LunarisAjuda = Object.freeze({open: openHelp, close: closeHelp, clearSearch: clearSearch, sectionFor: sectionFor, isOpen: function () { return !overlay.hidden; }});
+})();
+</script>
