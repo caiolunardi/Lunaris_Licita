@@ -1,5 +1,11 @@
 # Contexto atual
 
+## Última revisão — 10/10/2026, navegação 0.4.2
+
+Caio aprovou a aparência anterior e pediu ícones prontos em todas as opções do menu/abas, com brilho e elevação ao passar o mouse. Foram incorporados 13 ícones Lucide Static 1.55.0 em Index.html, com avisos de licença, rótulos/IDs preservados e sem carregamento externo. A mesma navegação usa o novo visual em ambas as posições. Hover sobe 3 px, com sombra e brilho; foco destacado, toque sem elevação e movimento reduzido respeitado. Layout revisado para acomodar os nomes.
+
+App 0.4.2, esquema 2, cálculo 1, 30 fontes do Apps Script. 136 testes existentes, verificação estática e roteiro Chromium aprovados; temas/abas/menu/celular inspecionados. Nenhuma escrita na base nesta rodada. Atualização concreta: Index.html e APP_VERSAO, seguida de nova versão da implantação Google. [Revisão e instruções](REFINO_NAVEGACAO_0_4_2.md). Não inferir implantação pelo GitHub; o projeto Google continua sem acesso direto do agente.
+
 ## Última correção — 10/10/2026, motor 0.4.1
 
 Caio enviou imagem do editor BOLETOS com `ParseError: Unexpected token ILLEGAL`, linha 24 de PrecificacaoMotor.gs. O literal `10n` e as outras 27 ocorrências de literais BigInt foram substituídos por BigInt(valor); a cópia HTML foi regenerada. Os testes anteriores em Node/Chromium não cobriam essa rejeição do editor. Agora, teste de regressão e verificação estática analisam ambos os motores com Acorn em perfil ES2019 conservador, sem alegar emulação do Google.

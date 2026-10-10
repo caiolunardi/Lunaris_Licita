@@ -1,5 +1,9 @@
 # Decisões e pendências
 
+## Revisão visual — 0.4.2
+
+Usar ícones prontos Lucide Static, incorporados no HTML com licença; sem fonte/CDN ou biblioteca de produção. Brilho e elevação de 3 px no mouse, foco visível e sem movimento com a preferência de acessibilidade. Os rótulos e a navegação existente continuam orientando o operador. Atualização em Index.html e APP_VERSAO; nenhuma migração adicional. [Detalhes](REFINO_NAVEGACAO_0_4_2.md).
+
 ## Correção de compatibilidade — 0.4.1
 
 Usar BigInt(valor) no motor, sem literais com sufixo n que o editor recusou na imagem enviada por Caio. Preservar cálculo 1/esquema 2 e regenerar o cliente da fonte GS. Validação sintática ES2019 acrescentada aos testes e à conferência estática; Acorn é somente dependência de desenvolvimento. A execução no Google continua sendo uma verificação separada. [Correção](CORRECAO_PRECIFICACAO_0_4_1.md).

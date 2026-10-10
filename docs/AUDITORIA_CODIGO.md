@@ -1,4 +1,4 @@
-# Guia de auditoria do código — 0.4.1
+# Guia de auditoria do código — 0.4.2
 
 Caio pediu todos os códigos do GitHub comentados. Os fontes de produção e os scripts de teste explicam responsabilidades, regras e efeitos relevantes. Funções nomeadas declaradas nos fontes de produção têm comentário adjacente; a verificação estática exige essa condição. Grupos de dados, controladores e callbacks também têm orientação por blocos.
 
@@ -26,7 +26,7 @@ Comentários facilitam a leitura; a evidência de comportamento está nos testes
 | [InterfaceCalculadora.html](../appsscript/InterfaceCalculadora.html) | Campos, resultados e histórico no diálogo |
 | [CalculadoraEstilos.html](../appsscript/CalculadoraEstilos.html) | Layout responsivo e tokens existentes |
 | [CalculadoraUI.html](../appsscript/CalculadoraUI.html) | Somente X fecha, preservação de foco/rascunho, simulação, pedidos, busca e reutilização |
-| [Index.html](../appsscript/Index.html) | Shell, navegação, ajuda e FAQ |
+| [Index.html](../appsscript/Index.html) | Shell, navegação, ícones prontos com licença, brilho/elevação, ajuda e FAQ |
 | [Script.html](../appsscript/Script.html) | Estado comum do cliente, boletos, RPC e recuperação |
 | [InterfaceFluxo.html](../appsscript/InterfaceFluxo.html) | Estrutura e apresentação das fichas operacionais |
 | [Fluxo.html](../appsscript/Fluxo.html) | Formulários operacionais, navegação, anexos e histórico |
@@ -73,7 +73,7 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 
 | Propriedade de package.json | Finalidade |
 | --- | --- |
-| name / version | Identificação local; versão 0.4.1 |
+| name / version | Identificação local; versão 0.4.2 |
 | private | Evita publicação acidental como pacote npm |
 | description | Escopo financeiro e acabamento |
 | scripts.test | 136 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
@@ -87,6 +87,8 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 | devDependencies.acorn: 8.15.0 | Parser de desenvolvimento; perfil ES2019 dos motores, sem emular execução no Google |
 
 IDs de planilha e pastas permanecem em Configuracao.gs. Não há credencial bancária. A preferência de visual/tema é local; formulários financeiros e arquivos não são guardados em localStorage.
+
+Os 13 ícones Lucide Static 1.55.0 da revisão visual são cópias dos gráficos do catálogo dentro de Index.html, com atributos de acessibilidade. Não há dependência npm de ícones no app nem carregamento externo. Os avisos de licença estão no próprio HTML. [Revisão visual](REFINO_NAVEGACAO_0_4_2.md).
 
 ## Verificação reprodutível
 

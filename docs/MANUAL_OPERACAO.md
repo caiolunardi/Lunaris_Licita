@@ -1,4 +1,6 @@
-# Manual de operação — app 0.4.1
+# Manual de operação — app 0.4.2
+
+O menu e as abas usam ícones acompanhados dos nomes. Passar o mouse destaca e eleva a opção; o item selecionado mantém sua marcação. O efeito respeita a preferência de reduzir movimento. A escolha **Usar abas / Usar menu lateral** continua no topo; no celular, deslize a faixa horizontal para acessar as demais etapas.
 
 ## Calculadora de preços
 

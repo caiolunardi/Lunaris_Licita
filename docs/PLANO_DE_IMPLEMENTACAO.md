@@ -1,6 +1,10 @@
 # Plano de implementação por entregas
 
-**Estado atual: sete áreas, ajuda e calculadora/histórico entregues, app 0.4.1 / esquema 2; erro de sintaxe do motor corrigido; implantação e homologação Google da nova versão pendentes.** [Correção 0.4.1](CORRECAO_PRECIFICACAO_0_4_1.md), [instalação completa](INSTALACAO_CALCULADORA_0_4_0.md), [relatório 0.4.0](RELATORIO_CALCULADORA_0_4_0.md) e [auditoria](AUDITORIA_CODIGO.md).
+**Estado atual: sete áreas, ajuda e calculadora/histórico entregues, app 0.4.2 / esquema 2; navegação com ícones e elevação entregue; aplicação no projeto Google da nova revisão pendente.** [Visual 0.4.2](REFINO_NAVEGACAO_0_4_2.md), [correção 0.4.1](CORRECAO_PRECIFICACAO_0_4_1.md), [instalação completa](INSTALACAO_CALCULADORA_0_4_0.md), [relatório 0.4.0](RELATORIO_CALCULADORA_0_4_0.md) e [auditoria](AUDITORIA_CODIGO.md).
+
+## Revisão visual 0.4.2
+
+Ícones e efeitos aplicados no HTML; verificações existentes e inspeção visual concluídas. Substituir Index.html, ajustar a versão e publicar a implantação; conferir no ambiente do usuário. Não exige mudança de esquema ou de cálculo.
 
 ## Correção 0.4.1
 

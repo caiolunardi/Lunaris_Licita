@@ -1,5 +1,13 @@
 # Histórico
 
+## 0.4.2 — Ícones e elevação na navegação
+
+- 13 ícones prontos Lucide Static 1.55.0 no menu lateral, abas e opções de apoio, incorporados no HTML com suas licenças.
+- Detalhes em azul, seleção marcada, elevação de 3 px, brilho e sombra com mouse; foco por teclado destacado.
+- Layout acomodado aos rótulos e à rolagem das abas; movimento reduzido/toque tratados pelo CSS.
+- 136 testes existentes, verificação estática e roteiro Chromium aprovados; inspeção visual nos temas e celular.
+- Atualização: Index.html e APP_VERSAO; esquema 2, cálculo 1 e 30 arquivos do Apps Script mantidos.
+
 ## 0.4.1 — Correção de sintaxe do motor no Apps Script
 
 - Imagem enviada por Caio revelou ParseError na linha 24 de PrecificacaoMotor.gs, com literal `10n`.

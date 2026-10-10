@@ -2,16 +2,17 @@
 
 Controle simplificado de vendas ao governo, da licitação ao recebimento, usando Google Apps Script, Google Sheets e Google Drive.
 
-**Versão 0.4.1 — correção de sintaxe do motor da calculadora**, com histórico pesquisável, base/boletos, fluxo operacional, financeiro e ajuda GRADIP. A aba de cotações foi acrescentada à base real; os fontes devem ser instalados no projeto Google para ativar a calculadora no Web App.
+**Versão 0.4.2 — navegação com ícones, brilho e elevação**, com calculadora/histórico, base/boletos, fluxo operacional, financeiro e ajuda GRADIP. A aba de cotações foi acrescentada à base real; os fontes devem ser instalados no projeto Google para atualizar o Web App.
 
 A prioridade é operar com menos infraestrutura que o Licita. A solução adapta o domínio operacional, mantendo o visual dos sistemas GRADIP e a escolha individual entre abas/menu lateral.
 
 ## Comece aqui
 
-Para corrigir o erro na linha 24, leia [a atualização 0.4.1](docs/CORRECAO_PRECIFICACAO_0_4_1.md). Para a instalação completa, use [o guia da calculadora](docs/INSTALACAO_CALCULADORA_0_4_0.md) com os fontes atuais. Fontes em [appsscript](appsscript), instruções de uso em [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md) e responsabilidades do código comentado em [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md).
+Para atualizar o visual, leia [a revisão 0.4.2](docs/REFINO_NAVEGACAO_0_4_2.md): Index.html e constante de versão. A [correção 0.4.1](docs/CORRECAO_PRECIFICACAO_0_4_1.md) trata do erro no motor. Para a instalação completa, use [o guia da calculadora](docs/INSTALACAO_CALCULADORA_0_4_0.md) com os fontes atuais. Fontes em [appsscript](appsscript), instruções de uso em [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md) e responsabilidades do código comentado em [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md).
 
 | Documento | Conteúdo |
 | --- | --- |
+| [Visual da navegação 0.4.2](docs/REFINO_NAVEGACAO_0_4_2.md) | Ícones prontos, brilho, elevação e atualização do HTML |
 | [Correção 0.4.1](docs/CORRECAO_PRECIFICACAO_0_4_1.md) | Erro de sintaxe, dois motores atualizados e conferência no Google |
 | [Calculadora de preços](docs/CALCULADORA_DE_PRECOS.md) | Experiência, matemática, precisão e histórico |
 | [Relatório da calculadora](docs/RELATORIO_CALCULADORA_0_4_0.md) | Testes executados, criação real da aba e implantação |
