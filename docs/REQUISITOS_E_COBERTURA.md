@@ -1,7 +1,22 @@
 # Requisitos e cobertura do planejamento
 
 **Atualização:** 08/10/2026.  
-**Estado:** app 0.3.1, três blocos de código entregues; homologação/implantação Google pendentes. Evidências em [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md).
+**Estado:** app 0.4.0, sete áreas, ajuda e calculadora/histórico entregues; nova aba criada na base real. Instalação/homologação/implantação da nova versão Google pendentes. Evidências em [RELATORIO_CALCULADORA_0_4_0.md](RELATORIO_CALCULADORA_0_4_0.md).
+
+## Cobertura adicional — calculadora
+
+| Requisito | Implementação / evidência |
+| --- | --- |
+| Ícone e UX prática | Cabeçalho, modal com áreas de simulação/histórico e resumo no celular |
+| Compra, venda, fretes e impostos | Grupos separados, custos por unidade/total e conferência das bases |
+| Margem percentual e lucro nominal | Cinco objetivos, resultados unitários/totais, meta verificada em centavos |
+| Fechar somente pelo X | Controlador independente e teste Chromium de fundo/Escape/salvar/consulta |
+| Buscar e visualizar anteriores | Busca/paginação e consulta do snapshot confirmado |
+| Armazenar na mesma base | CotacoesPrecos criada/conferida; Esquema.gs e migração 1 → 2 |
+| Preservar cotações | Reutilização com origem cria nova linha; testes de imutabilidade/retomada |
+| Documentar e auditar | Contrato antes do código, dicionário, comentários, manual e guia de instalação |
+
+[Contrato](CALCULADORA_DE_PRECOS.md), [teste matemático/persistência](../tests/precificacao.test.cjs), [teste de interface](../tests/calculadora-interface.cjs).
 
 ## Pedido confirmado
 
@@ -72,3 +87,4 @@ As três etapas foram autorizadas depois da documentação e estão implementada
 Pedido de 08/10/2026: ler o repositório de referência e implementar ajuda/guia/FAQ. Cobertura em [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md), [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md) e [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md).
 
 Guias das sete etapas, problemas reais, FAQ e ajuda contextual, busca local/ARIA e proteção de rascunho. 117 testes locais; homologação real permanece pendente.
+

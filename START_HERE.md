@@ -1,38 +1,39 @@
 # Entrada para retomar o projeto
 
 **Projeto:** Lunaris Apps Script — controle de licitações e pós-venda.  
-**Versão:** app 0.3.1; esquema 1.  
-**Situação:** três blocos de código entregues; 117 testes locais aprovados. Homologação e implantação Google pendentes nesta entrega.
+**Versão:** app 0.4.0; esquema 2; cálculo 1.
+**Situação:** sete áreas, ajuda e calculadora com histórico implementadas; 135 testes locais aprovados. CotacoesPrecos criada na base real; instalação/preparação/publicação do novo Apps Script pendentes.
 
 ## Ler primeiro
 
 1. [CONTEXTO_ATUAL.md](docs/CONTEXTO_ATUAL.md): negócio, autorizações e ponto de retomada.
-2. [RELATORIO_AJUDA_0_3_1.md](docs/RELATORIO_AJUDA_0_3_1.md) e [CENTRAL_DE_AJUDA.md](docs/CENTRAL_DE_AJUDA.md): revisão atual, referência GRADIP e arquitetura.
-3. [INSTALACAO_AJUDA_0_3_1.md](docs/INSTALACAO_AJUDA_0_3_1.md): três HTMLs novos, sete atualizados e 24 arquivos no projeto completo.
+2. [CALCULADORA_DE_PRECOS.md](docs/CALCULADORA_DE_PRECOS.md) e [RELATORIO_CALCULADORA_0_4_0.md](docs/RELATORIO_CALCULADORA_0_4_0.md): contrato publicado antes do código, resultado e testes reais da entrega.
+3. [INSTALACAO_CALCULADORA_0_4_0.md](docs/INSTALACAO_CALCULADORA_0_4_0.md): seis arquivos novos, oito atualizados, 30 arquivos completos e migração 1 → 2.
 4. [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md): operação das sete áreas.
 5. [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md): mapa dos fontes comentados, contratos e JSONs.
 6. [ESCOPO_ETAPA_3.md](docs/ESCOPO_ETAPA_3.md) e [DECISOES_E_PENDENCIAS.md](docs/DECISOES_E_PENDENCIAS.md): escolhas atuais e extensões.
 7. [MODELO_DE_DADOS.md](docs/MODELO_DE_DADOS.md), [INICIALIZACAO_E_MIGRACAO.md](docs/INICIALIZACAO_E_MIGRACAO.md) e [PLANO_DE_IMPLEMENTACAO.md](docs/PLANO_DE_IMPLEMENTACAO.md): base e fases.
 
-Relatórios das etapas 1, 2 e revisão 0.2.1 conservam evidências históricas. Para instalar, use o guia 0.3.1. Para as regras financeiras, leia também [RELATORIO_ETAPA_3.md](docs/RELATORIO_ETAPA_3.md).
+Relatórios das etapas 1, 2, 3 e revisão de ajuda conservam evidências históricas. Para instalar a entrega atual, use o guia 0.4.0. Para a ajuda, leia [CENTRAL_DE_AJUDA.md](docs/CENTRAL_DE_AJUDA.md); para as regras financeiras, [RELATORIO_ETAPA_3.md](docs/RELATORIO_ETAPA_3.md).
 
 ## O que existe
 
-- Esquema 1: 18 abas/294 campos, preparação preservadora em lotes e IDs estáveis.
-- Código completo em [appsscript](appsscript): 12 .gs, 11 .html e manifesto; sem dependências externas de produção.
+- Esquema 2: 19 abas/320 campos, preparação preservadora em lotes, migração aditiva e IDs estáveis.
+- Código completo em [appsscript](appsscript): 14 .gs, 15 .html e manifesto; sem dependências externas de produção.
 - Cadastros, licitações/resultados, empenhos, compras, envios, NF externa e parcelas.
 - Quantidades parciais, documentos recuperáveis e integração dos boletos, sem duplicar custo.
 - Área 7: créditos parciais, retenção confirmada, estorno integral, comprovantes, vencimento e cobrança interna.
 - Consolidação, Visão geral, alertas locais e encerramento/reabertura. Demanda empenhada é a base do fechamento; ganho ainda sem empenho é aviso explícito.
 - Diário por pedido/hash, versões/revisões, fontes protegidas na retomada e histórico.
-- Navegação por abas/menu lateral, escolha local e tema recebido. Central GRADIP com 13 seções/17 FAQs, busca local, guias e problemas. Sobreposição da ajuda conserva a ficha e o arquivo.
-- Todos os fontes de produção/testes comentados; 275 funções nomeadas de produção verificadas.
-- 117 testes locais aprovados e verificação estática.
+- Navegação por abas/menu lateral, escolha local e tema recebido. Central GRADIP com 14 seções/17 FAQs, busca local, guias e problemas. Sobreposição da ajuda conserva a ficha e o arquivo.
+- Calculadora com cinco objetivos, custos por unidade/total, compra/venda separadas e centavos conciliados; modal só fecha pelo X.
+- Histórico append-only em CotacoesPrecos, busca/paginação, consulta do snapshot e reutilização com origem; recuperação comum de pedidos.
+- Todos os fontes de produção/testes comentados; motor cliente gerado da fonte do servidor e correspondência verificada.
+- 135 testes locais aprovados e verificação estática; roteiro Chromium/evidências no relatório 0.4.0.
 
 ## Limites conhecidos
 
-- Google real, layout/teclado/celular e teste com usuários pendentes. Não presumir instalação/migração pela publicação no GitHub.
-- Navegador de teste não executou; tentativa de download do binário inválida. DOM simulado não comprova layout.
+- Implantação Google e teste com usuários pendentes. Não presumir instalação/migração pela publicação no GitHub; somente a aba adicional foi criada/conferida na base real.
 - Empenho vinculado a licitação/itens ganhos; compra/envio/NF pertencem a um empenho. Marketplace, multiempenho, proposta gerada, emissão fiscal, substituição/devolução, pagamento parcial de boleto e integração bancária são extensões.
 - Estorno retifica o registro inteiro no período original; não representa devolução bancária. Retenção prevista não liquida saldo.
 - Indicadores não são saldo bancário conciliado ou lucro final. Legado sem valor/data efetivos não é preenchido por inferência.
@@ -43,6 +44,7 @@ Relatórios das etapas 1, 2 e revisão 0.2.1 conservam evidências históricas. 
 
 ## Próximo passo
 
-Homologar 0.3.1 numa cópia do Google, nos dois visuais, com percurso completo e comparação dos registros/histórico/diário. Registrar configuração e resultados reais antes da transição de produção.
+Instalar/preparar/publicar 0.4.0 conforme o guia e homologar numa cópia do Google, nos dois visuais, incluindo calculadora, histórico e recuperação. Registrar ID do projeto/versão de implantação e resultados antes da transição de produção. A base real continua no esquema 1 até preparar o app novo.
 
-Caio autorizou a etapa 3, exigiu comentários e pediu implementar o padrão de ajuda/guia/FAQ do GRADIP. Não pedir novamente autorização para concluir/corrigir essa entrega. Atualizar contexto, decisões, plano e changelog a cada rodada; distinguir publicação, testes simulados, homologação e implantação.
+Caio autorizou a implementação/documentação da calculadora e a criação da aba de cotações; delegou a matemática e exigiu fechamento somente pelo X. Não pedir novamente autorização para concluir/corrigir essa entrega. Atualizar contexto, decisões, plano e changelog a cada rodada; distinguir publicação, testes simulados, criação da aba real e implantação.
+

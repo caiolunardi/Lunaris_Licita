@@ -13,7 +13,7 @@ Este contrato foi registrado antes da implementação. A entrega terá versão 0
 - Quantidade e custo unitário; frete de compra, frete de entrega e outros custos em reais, por unidade ou pelo total.
 - Linhas nomeadas de percentuais sobre compra e sobre venda. Percentuais com bases distintas nunca são misturados.
 - Objetivos: cobrir custos; margem sobre venda; lucro em reais por unidade; lucro em reais no total; testar preço unitário.
-- Resultado recalculado no navegador, destacando unidade e mostrando também o total. Memória de cálculo expansível.
+- Resultado recalculado no navegador, destacando unidade e mostrando também o total. Conferência dos custos e resultados sempre visível junto da simulação.
 - Salvar cotação é uma ação explícita, com descrição obrigatória e fornecedor, referência e observações opcionais.
 - Busca por descrição, fornecedor, referência e observações, ignorando caixa e acentos, com paginação.
 - Consultar uma cotação mostra seus valores históricos. Usar como nova cotação preenche o simulador e conserva a origem; nunca atualiza a linha original.

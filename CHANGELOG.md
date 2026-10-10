@@ -1,5 +1,16 @@
 # Histórico
 
+## 0.4.0 — Calculadora e histórico de cotações
+
+- Contrato documentado/publicado antes da implementação; análise de referência no Licita e na planilha antiga.
+- Ícone no cabeçalho, diálogo independente fechado somente pelo X, rascunho/foco preservados e guia na ajuda.
+- Cinco objetivos, custos por unidade/total, taxas de compra/venda separadas e resultado unitário/total.
+- Motor com inteiros/razões, centavos conciliados e meta conferida pela oferta efetiva; HTML gerado da mesma fonte.
+- Salvar recalcula no servidor e usa trava, diário/hash e retomada sem duplicação. Busca/paginação, snapshot histórico e reutilização com origem.
+- Esquema 2: 19 abas/320 campos. CotacoesPrecos criada/conferida na base real, preservando as 18 abas anteriores; configuração continua em 1 até preparar o app novo.
+- 135 testes locais aprovados, incluindo 18 novos testes e 160 cenários matemáticos; evidências Chromium registradas no relatório.
+- 30 arquivos Apps Script, contrato/modelo/manual/contexto/auditoria/atualização documentados. Implantação no Google ainda não executada.
+
 ## 0.3.1 — Central de Ajuda GRADIP no Lunaris
 
 - Referência IPUSP relida em commit fixo; mecanismo adaptado à operação comercial.
@@ -91,3 +102,4 @@ Autorizada por Caio após a documentação inicial.
 - Separados requisitos confirmados, propostas e pendências para discussão.
 
 **Entrega:** somente documentação. Nenhuma alteração operacional na planilha ou no Apps Script.
+

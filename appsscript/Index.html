@@ -9,6 +9,7 @@
      estilo que use var(--gradip-...) para evitar "flash" de tema. -->
 <?!= include_('GradipTema') ?>
 <?!= include_('LunarisAjudaEstilos') ?>
+<?!= include_('CalculadoraEstilos') ?>
 
 <style>
 *{ box-sizing:border-box; }
@@ -435,6 +436,7 @@ body.navegacaoAbas #btnMenu{display:none;}
     </div>
   </div>
   <div class="lunarisAjudaHeaderAcoes">
+   <button type="button" id="btnCalculadora" class="calcIcone" title="Calculadora de preço de venda" aria-label="Abrir calculadora de preço de venda" aria-haspopup="dialog" aria-controls="modalCalculadora"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 11h1m3 0h1m3 0h0M8 15h1m3 0h1m3 0v4M8 19h1m3 0h1"/></svg></button>
    <button type="button" id="btnAjuda" class="lunarisAjudaContexto" data-gradip-help-open>Ajuda</button>
    <?!= include_('GradipTemaControle') ?>
   </div>
@@ -613,11 +615,15 @@ body.navegacaoAbas #btnMenu{display:none;}
 <?!= include_('LunarisAjuda') ?>
 <input type="file" id="arquivoRecuperacao" accept="application/pdf,image/*,.xml" hidden>
 <?!= include_('InterfaceFluxo') ?>
+<?!= include_('InterfaceCalculadora') ?>
 <div id="toast" role="status" hidden></div>
 
 <?!= include_('LunarisAjudaUI') ?>
 <?!= include_('Script') ?>
+<?!= include_('PrecificacaoMotorCliente') ?>
+<?!= include_('CalculadoraUI') ?>
 <?!= include_('Fluxo') ?>
 <?!= include_('FinanceiroCliente') ?>
 </body>
 </html>
+

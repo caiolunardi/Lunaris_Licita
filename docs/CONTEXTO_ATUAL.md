@@ -1,5 +1,19 @@
 # Contexto atual
 
+## Última entrega — 10/10/2026, calculadora 0.4.0
+
+Caio pediu um ícone de calculadora para precificar considerando compra, impostos, fretes e lucro; após a análise do Licita/Controle.xlsx, delegou a matemática e autorizou implementar/documentar. Exigiu modal fechado somente pelo X, histórico pesquisável e nova aba na base existente. O contrato foi publicado no GitHub antes do código, em `9f687a4e91348a44b6e406a07a315d61e6a8b18f`.
+
+Entregue: cinco objetivos; custos por unidade/total; taxas sobre compra/venda separadas; lucro/margem e resultados unitários/totais; aritmética inteira com verificação da oferta em centavos. Motor cliente gerado da fonte do servidor. Salvar recalcula e usa diário/retomada; consultar preserva snapshot; reutilizar cria outra cotação com origem. Modal independente, foco/rascunho preservados, guia na ajuda e resumo de resultado no celular.
+
+App 0.4.0, esquema 2, cálculo 1, 30 arquivos Apps Script. A base real tinha 18 abas e configuração 1 concluída; recebeu `CotacoesPrecos` (26 campos, ID `810040026`) com cabeçalho/formatos/filtro e nenhuma cotação fictícia. IDs/ordem/propriedades das 18 abas anteriores foram conferidos e preservados. `Configuracoes.VersaoEsquema` permanece 1 até preparar a instalação nova.
+
+135 testes locais e verificações estáticas aprovados; 18 testes novos incluem 160 cenários de arredondamento. Chromium passou na calculadora e no fluxo comercial/financeiro completo, com serviços sintéticos, temas, ajuda, teclado e celular. O roteiro anterior corrigiu uma asserção sobre input de arquivo: o app conserva a referência e limpa o seletor por design; agora verifica nome exibido e bytes efetivamente enviados. O navegador também revelou acesso a campo de endereço inexistente em compra/NF; corrigido em Fluxo.html.
+
+Próximo passo concreto: instalar seis arquivos novos e oito atualizados, preparar 1 → 2, publicar uma nova versão na implantação Google e homologar. ID do projeto/implantação não foi informado nem verificado; não afirmar que o Web App já foi atualizado. [Contrato](CALCULADORA_DE_PRECOS.md), [instalação](INSTALACAO_CALCULADORA_0_4_0.md), [relatório](RELATORIO_CALCULADORA_0_4_0.md).
+
+As seções seguintes conservam o histórico de observações e decisões anteriores.
+
 ## Objetivo e motivação
 
 Caio quer controlar a operação familiar de vendas ao governo, hoje resumida em sete etapas: licitação, empenho, compra, envio, nota fiscal, boleto do fornecedor e recebimento na conta.
@@ -105,3 +119,4 @@ Caio pediu ler Sistemas_IPUSP_GoogleScript e implementar seu sistema de ajuda/gu
 Central com conteúdo/estilos/UI separados; 13 seções, guias das sete áreas, problemas e 17 FAQs. Busca local por texto/sinônimos, atalhos e abertura contextual. Diálogo independente para preservar o modal comercial, campos, arquivos e rolagem. Sem RPC/armazenamento para ajuda.
 
 117 testes locais aprovados e verificações estáticas. Navegador padrão/alternativo não executaram os cenários; layout/usuários/Google reais pendentes. [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md), [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md).
+

@@ -1,5 +1,19 @@
 # Decisões e pendências
 
+## Decisões aplicadas na calculadora — 0.4.0
+
+| Pedido / escolha | Aplicação | Limite |
+| --- | --- | --- |
+| Matemática delegada por Caio | Motor próprio auditável, centavos e metas conferidos no lote; não copia fórmulas experimentais | Alíquotas e custos informados pelo operador |
+| Modal só fecha pelo X | Sem fechamento por fundo/Escape; salvar/consulta mantêm aberto | Recarregar a página não preserva rascunho |
+| Consultar/buscar cotações | Busca por todos os termos em descrição/fornecedor/referência/observações; 15 por página | Backend lê tabelas em memória |
+| Nova aba na base | CotacoesPrecos criada/conferida, 26 campos; esquema 2 aditivo | Versão real permanece 1 até preparar o app novo |
+| Preservar histórico | Snapshots versionados e operação confirmada; reutilização cria outra com origem | Sem editar/apagar cotações no app |
+| Mesmo cálculo no cliente/servidor | HTML gerado da fonte única; servidor recalcula ao salvar | Atualização matemática exige novo contrato |
+| Recuperação de falha | Diário/hash/trava; mesmo ID/payload na retomada | Pendência mantém novas gravações bloqueadas |
+
+Implementação, testes e aba real foram autorizados; implantação Google ainda depende de acesso/configuração do projeto, não de repetir aprovação para esses trabalhos. [Relatório atual](RELATORIO_CALCULADORA_0_4_0.md).
+
 ## Requisitos confirmados nesta rodada
 
 | ID | Requisito | Origem |
@@ -134,3 +148,4 @@ Pedido de Caio: ler o repositório IPUSP e implementar ajuda/guia/FAQ no Lunaris
 Particularidade do Lunaris: ajuda independente do modal comercial para preservar ficha, pedido, rascunho e arquivo. IDs anteriores de botão/overlay/título/fechar conservados; abrir não altera negócio. Guia contextual usa um mapa único por área. Busca expande FAQ encontrado e depois restaura seus estados.
 
 117 testes locais aprovados; homologação visual/Google/usuários continua pendente. [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md).
+

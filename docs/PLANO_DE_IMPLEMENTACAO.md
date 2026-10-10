@@ -1,6 +1,10 @@
 # Plano de implementação por entregas
 
-**Estado atual: três blocos de código entregues, app 0.3.1 / esquema 1; homologação e implantação Google pendentes.** [Atualização](INSTALACAO_AJUDA_0_3_1.md), [relatório](RELATORIO_ETAPA_3.md) e [auditoria](AUDITORIA_CODIGO.md).
+**Estado atual: sete áreas, ajuda e calculadora/histórico entregues, app 0.4.0 / esquema 2; implantação e homologação Google da nova versão pendentes.** [Atualização](INSTALACAO_CALCULADORA_0_4_0.md), [relatório](RELATORIO_CALCULADORA_0_4_0.md) e [auditoria](AUDITORIA_CODIGO.md).
+
+## Entrega adicional 0.4.0
+
+Contrato publicado antes do código; motor/interface/persistência/migração implementados; CotacoesPrecos criada e conferida na base real. 135 testes e roteiros Chromium aprovados. Concluído o trabalho de implementação/documentação autorizado. Instalar seis fontes novos e oito atualizados, preparar 1 → 2 e publicar/homologar a nova implantação Google conforme o guia atual. As fases abaixo conservam o planejamento das sete áreas.
 
 | Bloco da conversa | Fases técnicas abaixo | Situação |
 | --- | --- | --- |
@@ -171,3 +175,4 @@ Resta homologar a versão integrada numa cópia do Google e registrar resultados
 ## Revisão 0.3.1 — pedido posterior de ajuda
 
 Central GRADIP implementada, com guias/contexto e comentários preservados; 117 testes locais. Nenhuma fase comercial nova nem alteração do esquema. Homologar a versão atual integrada numa cópia do Google. [Relatório](RELATORIO_AJUDA_0_3_1.md).
+

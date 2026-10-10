@@ -52,7 +52,7 @@ function prepararBase_(ss) {
   const existente = ss.getSheetByName('Configuracoes');
   if (existente && existente.getLastRow() > 1 && existente.getRange(1, 1).getValue() === 'Chave') {
     const versao = configLer_(tabela_(ss, 'Configuracoes'), 'VersaoEsquema');
-    if (versao && versao !== CONFIG.ESQUEMA_VERSAO) return { pronta: false, estado: 'PRECISA_REVISAO', conflitos: ['Versão do esquema diferente. Não executar uma versão antiga sobre uma base mais nova.'] };
+    if (!versaoPreparavel_(versao)) return { pronta: false, estado: 'PRECISA_REVISAO', conflitos: ['Versão do esquema diferente. Não executar uma versão antiga sobre uma base mais nova.'] };
   }
   // Não alterar nem assumir fuso/localidade dos dados existentes.
   const criadas = [];
@@ -73,7 +73,7 @@ function prepararBase_(ss) {
   });
   const cfg = tabela_(ss, 'Configuracoes');
   const estadoAnterior = configLer_(cfg, 'EstadoInicializacao');
-  if (configLer_(cfg, 'VersaoEsquema') && configLer_(cfg, 'VersaoEsquema') !== CONFIG.ESQUEMA_VERSAO) {
+  if (!versaoPreparavel_(configLer_(cfg, 'VersaoEsquema'))) {
     return { pronta: false, estado: 'PRECISA_REVISAO', conflitos: ['Versão do esquema diferente. Não executar uma versão antiga sobre uma base mais nova.'] };
   }
   configDefinirSeAusente_(cfg, 'PlanilhaID', CONFIG.PLANILHA_ID);
@@ -86,7 +86,7 @@ function prepararBase_(ss) {
   configDefinirSeAusente_(cfg, 'AntecedenciaEntregaDias', '5');
   configDefinirSeAusente_(cfg, 'AntecedenciaFinanceiroDias', '5');
   configDefinirSeAusente_(cfg, 'InicializacaoIniciadaEm', new Date().toISOString());
-  configDefinirSeAusente_(cfg, 'MigracaoAtual', 'BASE_1');
+  configDefinir_(cfg, 'MigracaoAtual', 'BASE_' + CONFIG.ESQUEMA_VERSAO);
   configDefinir_(cfg, 'EstadoInicializacao', 'EM_ANDAMENTO');
   try {
     let restantes = CONFIG.LOTE_MIGRACAO;
@@ -176,7 +176,7 @@ function formatarTabela_(ss, d) {
   d.campos.forEach((c, i) => {
     if (i < d.legadas) return;
     const tipo = d.tipos[c];
-    const formato = tipo === 'moeda' ? '#,##0.00' : tipo === 'quantidade' ? '#,##0.###' : tipo === 'inteiro' ? '0' : tipo === 'data' ? 'dd/mm/yyyy' : tipo === 'instante' ? 'dd/mm/yyyy hh:mm:ss' : '@';
+    const formato = tipo === 'moeda' ? '#,##0.00' : tipo === 'quantidade' ? '#,##0.###' : tipo === 'percentual' ? '0.0000' : tipo === 'inteiro' ? '0' : tipo === 'data' ? 'dd/mm/yyyy' : tipo === 'instante' ? 'dd/mm/yyyy hh:mm:ss' : '@';
     aba.getRange(2, i + 1, linhas, 1).setNumberFormat(formato);
   });
 }
@@ -188,7 +188,11 @@ function configDefinir_(t, chave, valor) {
   if (r && String(r.Valor) === String(valor)) return;
   const campos = { Valor: String(valor), Tipo: 'texto', AtualizadoEm: new Date() };
   if (r) atualizarCampos_(t, r._linha, campos);
-  else inserir_(t, Object.assign({ Chave: chave, Descricao: 'Configuração da preparação, esquema 1' }, campos));
+  else inserir_(t, Object.assign({ Chave: chave, Descricao: 'Configuração da preparação, esquema ' + CONFIG.ESQUEMA_VERSAO }, campos));
+}
+/** Auditoria: Autoriza somente instalação inicial ou migração aditiva conhecida 1 → 2; versões futuras são recusadas. */
+function versaoPreparavel_(versao) {
+  return !versao || versao === CONFIG.ESQUEMA_VERSAO || (CONFIG.ESQUEMA_VERSAO === '2' && versao === '1');
 }
 /** Auditoria: Instala padrão somente se a chave não existe, conservando escolhas administrativas anteriores. */
 function configDefinirSeAusente_(t, chave, valor) { if (!localizar_(t, 'Chave', chave)) configDefinir_(t, chave, valor); }
@@ -221,3 +225,4 @@ function exigirBasePronta_(ss) {
   const cfg = tabela_(ss, 'Configuracoes');
   if (configLer_(cfg, 'EstadoInicializacao') !== 'CONCLUIDA' || configLer_(cfg, 'VersaoEsquema') !== CONFIG.ESQUEMA_VERSAO) throw new Error('Preparação incompleta. Conclua a preparação antes de gravar.');
 }
+

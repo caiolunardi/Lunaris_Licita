@@ -1,6 +1,12 @@
 # Validação e homologação planejadas
 
-**Situação atual:** app 0.3.1, três blocos de código entregues; 117 testes locais e verificação estática aprovados. Resultados em [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md). Homologação Google, inspeção visual e usuários reais pendentes. As listas abaixo são critérios, não evidências de execução.
+**Situação atual:** app 0.4.0; 135 testes locais e verificação estática aprovados. Criação da aba real conferida. Resultados de navegador e limites em [RELATORIO_CALCULADORA_0_4_0.md](RELATORIO_CALCULADORA_0_4_0.md). Homologação da implantação Google e usuários reais pendentes. As listas abaixo são critérios; as execuções documentadas ao final e nos relatórios são evidências.
+
+## Execução atual — 0.4.0
+
+`npm test` aprovou 135 testes. `npm run check` conferiu fonte gerada, sintaxe, comentários, includes, IDs, esquema/dicionário e links. `npm run test:calculator` e `npm run test:browser` passaram em Chromium com serviços sintéticos, incluindo modal somente X, busca/paginação/reutilização, resposta perdida, fluxo comercial/financeiro, arquivo preservado, ajuda/teclado/temas/celular. O relatório detalha o binário usado e os limites.
+
+Na base real foi conferida a nova aba e seus cabeçalhos/formatos por integração Sheets; não foram gravadas cotações de exemplo nem atualizada a implantação Apps Script. Use o [guia 0.4.0](INSTALACAO_CALCULADORA_0_4_0.md) para o ensaio no Google.
 
 ## Preparação e migração
 
@@ -150,3 +156,4 @@ Nenhuma escrita/migração da planilha de trabalho, implantação ou instalaçã
 Roteiro de navegador ampliado para ajuda sobre cadastro, anexo, busca/FAQ e temas/360–1280 px, mas não executado. Chromium padrão ausente/download inválido; alternativa encerrou antes de iniciar cenários. Não há aprovação visual ou captura validada.
 
 Para homologação real, siga [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md). Evidências, arquivos preservados e limitações: [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md).
+

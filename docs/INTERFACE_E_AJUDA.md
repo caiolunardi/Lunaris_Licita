@@ -1,5 +1,11 @@
 # Interface, estilo e ajuda
 
+## Calculadora entregue em 0.4.0
+
+Ícone de calculadora acessível no cabeçalho, disponível nas duas navegações. Diálogo independente com Calculadora/Cotações salvas, inputs de compra/custos/taxas/objetivo e conferência imediata. Desktop usa formulário e resultado em colunas; celular exibe um resumo antes dos campos e acesso direto ao resultado completo. Tema usa os tokens existentes.
+
+Somente X fecha; fundo/Escape/salvar/consulta mantêm o diálogo. A ajuda se sobrepõe sem perder os campos. Fechamento restaura foco/rolagem/atributos anteriores e conserva o rascunho na visita. Histórico consulta snapshots e a ação explícita de reutilizar cria outra cotação. [Contrato](CALCULADORA_DE_PRECOS.md) e [evidências](RELATORIO_CALCULADORA_0_4_0.md).
+
 ## Direção proposta
 
 Manter a linguagem simples do app de boletos: cabeçalho, ações claras, filtros, cartões/tabelas, indicadores, modais e mensagens específicas. O app integrado terá uma navegação curta, mesmo com diversas tabelas internas.
@@ -160,3 +166,4 @@ A interface usa linguagem orientada à ação, sem exigir preenchimento das abas
 O padrão GRADIP foi lido e adaptado: conteúdo/estilo/UI separados, home, guias por área, busca, problemas, 17 FAQs e entradas contextuais. A ajuda antiga em bloco único foi substituída.
 
 Diálogo próprio preserva o controlador da ficha; ESC fecha apenas ajuda, Tab permanece nela, fundo/rolagem/foco são restaurados. Conteúdo usa regras reais, sem promessas acadêmicas/bancárias ou contatos inventados. [Arquitetura e fontes](CENTRAL_DE_AJUDA.md), [atualização](INSTALACAO_AJUDA_0_3_1.md), [evidências e limites](RELATORIO_AJUDA_0_3_1.md).
+

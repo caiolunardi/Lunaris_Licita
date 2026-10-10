@@ -1,6 +1,6 @@
-# Guia de auditoria do código — 0.3.1
+# Guia de auditoria do código — 0.4.0
 
-Caio pediu todos os códigos do GitHub comentados. Os fontes de produção e os scripts de teste agora explicam responsabilidades, regras e efeitos relevantes. As 275 funções nomeadas declaradas nos fontes de produção têm comentário adjacente; a verificação estática exige essa condição. Grupos de dados, controladores e callbacks também têm orientação por blocos.
+Caio pediu todos os códigos do GitHub comentados. Os fontes de produção e os scripts de teste explicam responsabilidades, regras e efeitos relevantes. Funções nomeadas declaradas nos fontes de produção têm comentário adjacente; a verificação estática exige essa condição. Grupos de dados, controladores e callbacks também têm orientação por blocos.
 
 Comentários facilitam a leitura; a evidência de comportamento está nos testes, na revisão do código e nos registros de Operacoes/Historico. Não substituem homologação.
 
@@ -9,7 +9,7 @@ Comentários facilitam a leitura; a evidência de comportamento está nos testes
 | Arquivo | Responsabilidade / ponto de revisão |
 | --- | --- |
 | [Configuracao.gs](../appsscript/Configuracao.gs) | IDs, versões, fuso e limites; configuração do ambiente |
-| [Esquema.gs](../appsscript/Esquema.gs) | Contrato das 18 tabelas/294 campos, tipos e legado |
+| [Esquema.gs](../appsscript/Esquema.gs) | Contrato das 19 tabelas/320 campos, tipos e legado |
 | [Utilitarios.gs](../appsscript/Utilitarios.gs) | Autorização, trava, tabelas, datas, serialização e hashes |
 | [Inicializacao.gs](../appsscript/Inicializacao.gs) | Diagnóstico, preparação em lotes e preservação da base |
 | [Operacoes.gs](../appsscript/Operacoes.gs) | Diário, ID/hash, efeitos, resultados, consulta e retomada |
@@ -20,6 +20,12 @@ Comentários facilitam a leitura; a evidência de comportamento está nos testes
 | [ValidacaoFluxo.gs](../appsscript/ValidacaoFluxo.gs) | Centavos, quantidades, versões, vínculos e saldos |
 | [DocumentosEVinculos.gs](../appsscript/DocumentosEVinculos.gs) | Documentos recuperáveis e vínculo administrativo de boletos |
 | [Financeiro.gs](../appsscript/Financeiro.gs) | Créditos, estornos, saldos, painel, diagnóstico e encerramento |
+| [PrecificacaoMotor.gs](../appsscript/PrecificacaoMotor.gs) | Fonte única do cálculo: parser decimal, inteiros, bases, centavos, cinco objetivos e verificação da meta |
+| [Precificacao.gs](../appsscript/Precificacao.gs) | Autenticação, recálculo, diário, snapshot, busca, consulta e retomada |
+| [PrecificacaoMotorCliente.html](../appsscript/PrecificacaoMotorCliente.html) | Motor gerado, sem serviços; não editar independentemente |
+| [InterfaceCalculadora.html](../appsscript/InterfaceCalculadora.html) | Campos, resultados e histórico no diálogo |
+| [CalculadoraEstilos.html](../appsscript/CalculadoraEstilos.html) | Layout responsivo e tokens existentes |
+| [CalculadoraUI.html](../appsscript/CalculadoraUI.html) | Somente X fecha, preservação de foco/rascunho, simulação, pedidos, busca e reutilização |
 | [Index.html](../appsscript/Index.html) | Shell, navegação, ajuda e FAQ |
 | [Script.html](../appsscript/Script.html) | Estado comum do cliente, boletos, RPC e recuperação |
 | [InterfaceFluxo.html](../appsscript/InterfaceFluxo.html) | Estrutura e apresentação das fichas operacionais |
@@ -67,12 +73,14 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 
 | Propriedade de package.json | Finalidade |
 | --- | --- |
-| name / version | Identificação local; versão 0.3.1 |
+| name / version | Identificação local; versão 0.4.0 |
 | private | Evita publicação acidental como pacote npm |
 | description | Escopo financeiro e acabamento |
-| scripts.test | 117 testes de lógica/cliente em serviços simulados |
+| scripts.test | 135 testes de lógica/cliente em serviços simulados |
 | scripts.check | Sintaxe, inclusões, IDs, comentários, esquema e vínculos de documentos |
 | scripts.test:browser | Roteiro opcional no navegador real |
+| scripts.test:calculator | Roteiro específico do modal e histórico em Chromium |
+| scripts.generate:calculator | Gera o HTML a partir da fonte única do motor |
 | engines.node: >=20 | Runtime dos comandos de desenvolvimento |
 | devDependencies.linkedom: 0.18.12 | Parser DOM apenas dos testes; foco/visibilidade adaptados, sem layout |
 | devDependencies.playwright: 1.62.1 | Ferramenta local de navegador; não é dependência do Web App |
@@ -91,11 +99,21 @@ O navegador é opcional ao teste local e exige seu executável:
 
     npx playwright install chromium
     npm run test:browser
+    npm run test:calculator
 
-Nesta entrega passaram 117 testes locais e as verificações estáticas. O navegador não executou os cenários por ausência do binário; sua instalação tentou baixar um arquivo inválido. Os simuladores não comprovam permissões, quotas, rede, layout, acessibilidade ou usabilidade reais. Veja [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md) e o roteiro de cópia em [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md).
+Nesta entrega passaram 135 testes locais e as verificações estáticas. O binário Chromium pode ser indicado por `LUNARIS_CHROMIUM_EXECUTABLE`; resultados de navegador constam do [relatório atual](RELATORIO_CALCULADORA_0_4_0.md). Serviços simulados não comprovam permissões, quotas, rede ou execução no Google. A [atualização 0.4.0](INSTALACAO_CALCULADORA_0_4_0.md) inclui o ensaio na cópia da base.
 
 ## Auditoria da central
 
 Ajuda tem diálogo independente do controlador comercial. Guarda/restaura inert, aria-hidden, overflow e foco; consome ESC/Tab em captura. Não altera campos, arquivos, revisão ou pedido. Busca usa texto + sinônimos + título; resultados FAQ ficam legíveis e sua limpeza restaura os estados anteriores.
 
-Todos os .gs, exceto a constante APP_VERSAO, permanecem idênticos à base 0.3.0. Tema/manifesto também. [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md).
+Na revisão de ajuda 0.3.1, os .gs permaneceram idênticos à base 0.3.0, exceto APP_VERSAO. A revisão 0.4.0 acrescenta a precificação, migração e despacho de operações descritos no mapa acima; tema/manifesto permanecem preservados. [CENTRAL_DE_AJUDA.md](CENTRAL_DE_AJUDA.md).
+
+## Auditoria da calculadora
+
+O parser cria centavos/milésimos/taxas inteiras; BigInt existe apenas na aritmética intermediária. Razões são arredondadas uma vez na base total. Os centavos das incidências são distribuídos pelas maiores frações e conciliam com o total. O preço mínimo e as metas são verificados com receita e impostos efetivamente arredondados; o lucro médio unitário apresentado não substitui essa verificação.
+
+`salvarCotacaoPreco` ignora resultados recebidos e recalcula; o hash contempla entradas normalizadas e metadados. `aplicarCotacaoPreco_` confere uma linha já existente na retomada, preservando qualquer edição externa divergente. A listagem/consulta só exibem operação concluída. JSONs guardam versão, entradas e resultado; consultas históricas não recalculam. Reutilização preenche o simulador e cria uma nova cotação com origem.
+
+O modal tem controlador próprio e não substitui a ficha operacional. Não existe listener de fechamento no fundo e Escape é consumido. Salvar não fecha. Busca/consulta usam gerações de resposta para evitar sobrescrita por requisições antigas. O navegador guarda apenas o ID do pedido pelo mecanismo comum, sem persistir dados comerciais locais. [Contrato](CALCULADORA_DE_PRECOS.md).
+

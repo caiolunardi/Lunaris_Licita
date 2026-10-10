@@ -9,11 +9,11 @@ async function main(){
  const server=http.createServer((req,res)=>{res.setHeader('content-type','text/html;charset=utf-8');res.end(html);});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  let browser;
- try { browser=await chromium.launch({headless:true,args:['--no-sandbox']}); }
+ try { browser=await chromium.launch({headless:true,executablePath:process.env.LUNARIS_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--disable-dev-shm-usage']}); }
  catch(error) { server.close(); throw error; }
  try{
  const context=await browser.newContext({viewport:{width:1280,height:900}}),page=await context.newPage();
- const errors=[];page.on('pageerror',err=>errors.push(err.message));
+ const errors=[];page.on('pageerror',err=>errors.push(err.stack||err.message));
  let failRefresh=false,loseReply=false;const calls=[];
  await page.exposeFunction('__callApp',async(name,dados)=>{
   calls.push({name,dados});
@@ -65,10 +65,10 @@ async function main(){
  await page.locator('#modalCadastro [data-gradip-help-open]').click();
  await page.locator('#ajudaBusca').fill('RÉTENÇÃO');assert.ok(Number((await page.locator('#ajudaBuscaStatus').textContent()).split(' ')[0])>0);
  await page.keyboard.press('Escape');assert.equal(await page.locator('#modalCadastro').isVisible(),true);
- assert.equal(await page.locator('#inpValor').inputValue(),'990,00');assert.equal(await page.locator('#inpArquivo').evaluate(el=>el.files[0].name),'novo.pdf');
+ assert.equal(await page.locator('#inpValor').inputValue(),'990,00');assert.equal(await page.locator('#nomeArquivoEscolhido').textContent(),'novo.pdf');
  assert.equal(calls.length,callsBeforeHelp);
  await page.locator('#btnSalvar').click();await page.waitForFunction(()=>document.getElementById('modalCadastro').hidden);
- assert.equal(e.files.length,1);assert.equal(e.api.obterDados().boletos.length,5);
+ assert.equal(e.files.length,1);assert.deepEqual(Buffer.from(e.files[0].bytes),Buffer.from('%PDF-1.4 synthetic'));assert.equal(e.api.obterDados().boletos.length,5);
  await page.waitForFunction(()=>document.getElementById('contadorApagar').textContent==='4');
  // Fluxo operacional no DOM real: órgão, licitação ganha e empenho confirmado.
  await page.locator('[data-pagina="Orgaos"]').click();await page.locator('#opsNovo').click();
@@ -139,3 +139,4 @@ async function main(){
  }finally{await browser.close();server.close();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});
+

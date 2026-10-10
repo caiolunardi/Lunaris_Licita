@@ -2,7 +2,8 @@
 /** Auditoria: Lê as tabelas do esquema em memória; alterações são feitas por planos separados desta leitura. */
 function dadosFluxo_(ss) {
   const base = {};
-  ESQUEMA.forEach(d => { base[d.nome] = linhas_(tabela_(ss,d.nome)).filter(r => d.campos.some(c => r[c] !== '')); });
+  // Auditoria: Histórico de preços é consultado pelo endpoint paginado; não integra payloads de fichas/financeiro.
+  ESQUEMA.forEach(d => { base[d.nome] = d.nome === 'CotacoesPrecos' ? [] : linhas_(tabela_(ss,d.nome)).filter(r => d.campos.some(c => r[c] !== '')); });
   return base;
 }
 /** Auditoria: Produz snapshot com todos os campos; datas civis usam o fuso da base e instantes usam UTC. */
@@ -46,7 +47,7 @@ function obterFluxoOperacional() {
   autorizar_();
   return comTrava_(() => {
     const ss = abrirBase_(); exigirBasePronta_(ss); const base = dadosFluxo_(ss), tabelas = {}, registros = {};
-    ESQUEMA.filter(d => !['Operacoes','Configuracoes','Historico'].includes(d.nome)).forEach(d => { tabelas[d.nome] = base[d.nome].map(r => serializarLinha_(d.nome,r,ss)); });
+    ESQUEMA.filter(d => !['Operacoes','Configuracoes','Historico','CotacoesPrecos'].includes(d.nome)).forEach(d => { tabelas[d.nome] = base[d.nome].map(r => serializarLinha_(d.nome,r,ss)); });
     const pendencias = pendenciasFluxo_(base), idsPendentes = new Set();
     pendencias.forEach(o => { const p = JSON.parse(o.PlanoJSON || '{}'); if (p.entidadeID) idsPendentes.add(p.entidadeID); });
     Object.keys(CATALOGO_OPERACIONAL).forEach(tipo => {
@@ -208,3 +209,4 @@ function estimativaLicitacao_(i) {
   const receita=totalLinha_(q,v),custo=totalLinha_(q,i.CustoEstimadoUnitario)+decimalInteiro_(i.FreteEstimado,100,'frete')+decimalInteiro_(i.OutrosCustosEstimados,100,'custos')+decimalInteiro_(i.TributosEstimados,100,'tributos');
   return {item:i.NumeroItem,completa:true,receitaCentavos:receita,custoCentavos:custo,margemCentavos:receita-custo};
 }
+

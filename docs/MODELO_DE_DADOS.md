@@ -1,10 +1,10 @@
-# Modelo de dados — esquema 1
+# Modelo de dados — esquema 2
 
-**Situação:** esquema 1 de 18 abas/294 campos implementado em [Esquema.gs](../appsscript/Esquema.gs) e preservado no app 0.3.1. Relações operacionais/financeiras estão implementadas dentro dos escopos das etapas 2 e 3. A entrega não alterou a planilha real. Mudança de campos exige nova versão de esquema; os status do inventário descrevem a base inicial observada.
+**Situação:** app 0.4.0, esquema 2 de 19 abas/320 campos, implementado em [Esquema.gs](../appsscript/Esquema.gs). As 18 tabelas do esquema 1 mantêm os mesmos campos. A nova tabela registra snapshots de cotações. A planilha real recebeu a aba adicional; a versão só muda para 2 na preparação do app atualizado. Os status das primeiras 18 abas no inventário descrevem a observação inicial; todas já existiam na conferência de 10/10/2026.
 
 ## Inventário
 
-**18 abas ao todo: Boletos e Fornecedores existentes + 16 novas.**
+**19 abas ao todo: as 18 tabelas anteriores + CotacoesPrecos.**
 
 | Ordem | Aba | Situação observada | Chave | Finalidade |
 | --- | --- | --- | --- | --- |
@@ -26,6 +26,7 @@
 | 16 | Configuracoes | Nova, a criar | Chave | Versão do esquema, progresso de preparação e preferências operacionais. |
 | 17 | Historico | Nova, a criar | EventoID | Eventos internos para rastrear mudanças e acompanhamento. |
 | 18 | Operacoes | Nova, a criar | OperacaoID | Pedidos de escrita e preparação recuperáveis, com deduplicação. |
+| 19 | CotacoesPrecos | Adicionada em 10/10/2026 | CotacaoPrecoID | Cotações de preço com premissas e resultados históricos. |
 
 A linha 1 contém os cabeçalhos e cada linha seguinte representa um registro. As tabelas de itens permitem quantidades parciais sem colunas repetidas Item1/Item2. Historico e Operacoes têm finalidades diferentes: trilha do negócio e recuperação de pedidos.
 
@@ -478,6 +479,39 @@ Pedidos de escrita e preparação recuperáveis, com deduplicação.
 | ResultadoJSON | JSON | Condicional | Resultado confirmado e IDs gerados. |
 | Erro | texto | Condicional | Diagnóstico necessário, sem credenciais. |
 
+### CotacoesPrecos
+
+Histórico acrescentado por salvamentos explícitos. Consulta usa o snapshot original; reutilização cria outro registro. Moedas são valores em reais, percentuais são pontos percentuais (10 representa 10%) e snapshots usam centavos/inteiros conforme [o contrato](CALCULADORA_DE_PRECOS.md).
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| CotacaoPrecoID | ID | Sistema | Identidade estável da cotação. |
+| Descricao | texto | Sim | Descrição pesquisável, até 240 caracteres. |
+| Fornecedor | texto | Não | Nome livre, até 240 caracteres. |
+| Referencia | texto | Não | Processo, órgão ou referência livre. |
+| LicitacaoID | ID | Não | Processo existente, quando informado. |
+| ItemLicitacaoID | ID | Não | Item do processo indicado. |
+| Quantidade | quantidade | Sim | Positiva, até três casas decimais. |
+| CustoUnitario | moeda | Sim | Custo unitário informado. |
+| CustoEfetivoTotal | moeda | Sistema | Compra, incidências e despesas adicionais. |
+| PrecoMinimoUnitario | moeda | Sistema | Limite em centavos que cobre custos no lote. |
+| PrecoVendaUnitario | moeda | Sistema | Preço calculado ou testado. |
+| ReceitaTotal | moeda | Sistema | Quantidade × preço ofertado, arredondado ao centavo. |
+| CustosVendaTotal | moeda | Sistema | Percentuais descontados da receita. |
+| LucroTotal | moeda | Sistema | Receita menos custos; pode ser negativo. |
+| MargemPercentual | percentual | Sistema | Lucro ÷ receita × 100; vazio sem base. |
+| LucroSobreCustoPercentual | percentual | Sistema | Lucro ÷ custo × 100; vazio sem base. |
+| Objetivo | enum | Sim | MINIMO, MARGEM, LUCRO_UNITARIO, LUCRO_TOTAL ou TESTAR_PRECO. |
+| EntradaJSON | JSON | Sistema | Premissas normalizadas, versionadas. |
+| ResultadoJSON | JSON | Sistema | Valores e memória conciliada do momento. |
+| VersaoCalculo | inteiro | Sistema | Contrato matemático, inicialmente 1. |
+| CotacaoOrigemID | ID | Não | Cotação confirmada usada como origem. |
+| Observacoes | texto | Não | Anotações pesquisáveis, até 4.000 caracteres. |
+| CriadoEm | instante | Sistema | Instante da criação. |
+| CriadoPor | texto | Sistema | Identidade autorizada. |
+| Versao | inteiro | Sistema | Inicialmente 1; registros não são atualizados pelo app. |
+| OperacaoID | ID | Sistema | Pedido que criou a cotação. |
+
 ## Relações e integridade
 
 | Campo de referência | Destino / restrição |
@@ -567,3 +601,4 @@ Saldo, situação, atraso, indicadores, documentação de fornecedor e aptidão 
 EstornoDeID aponta um original da mesma parcela, preservando valores/data civil; CriadoEm indica a correção. EncerradaEm/MotivoEncerramento pertencem à licitação/processo e seu histórico conserva a reabertura.
 
 O painel separa custo de compra, nominal de boleto e pagamento efetivo conhecido. O encerramento usa demanda empenhada e avisa sobre ganhos não empenhados. Regras completas: [ESCOPO_ETAPA_3.md](ESCOPO_ETAPA_3.md), [AUDITORIA_CODIGO.md](AUDITORIA_CODIGO.md).
+

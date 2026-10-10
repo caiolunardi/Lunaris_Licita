@@ -258,7 +258,9 @@
   if(n && e.target.dataset.campo)prepararSnapshot(Number(n.dataset.item),e.target.dataset.campo);
   if(e.target.closest('#opsCampos') && ['LicitacaoID','EmpenhoID'].includes(e.target.dataset.campo)){
    var emp=tabela('Empenhos').find(function(x){return x.EmpenhoID===ed.registro.EmpenhoID;});var lic=tabela('Licitacoes').find(function(x){return x.LicitacaoID===ed.registro.LicitacaoID;});var org=lic && tabela('Orgaos').find(function(x){return x.OrgaoID===lic.OrgaoID;});
-   if(!ed.atual && !ed.registro.EnderecoEntrega && (emp || org)){ed.registro.EnderecoEntrega=emp ? emp.EnderecoEntrega : org.EnderecoEntregaPadrao;$('registro-EnderecoEntrega').value=ed.registro.EnderecoEntrega || '';}
+   // Auditoria: compra e NF não têm campo de endereço; preencher somente quando o controle existir na ficha atual.
+   var campoEndereco=$('registro-EnderecoEntrega');
+   if(campoEndereco && !ed.atual && !ed.registro.EnderecoEntrega && (emp || org)){ed.registro.EnderecoEntrega=emp ? emp.EnderecoEntrega : org.EnderecoEntregaPadrao;campoEndereco.value=ed.registro.EnderecoEntrega || '';}
    renderItens();
   }
   orientarSituacao();
@@ -300,3 +302,4 @@
  if(L.getEstado().carregado)carregar();
 })();
 </script>
+

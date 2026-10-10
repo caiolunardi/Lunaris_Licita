@@ -31,7 +31,7 @@ function client(withApp=false){
 function visibleItems(c){return Array.from(c.document.querySelectorAll('[data-gradip-help-search-item]')).filter(n=>!n.hidden&&!n.closest('[data-gradip-help-section]').hidden);}
 
 test('conteúdo real cobre sete etapas, problemas e FAQ; todos os destinos e painéis existem',()=>{
- const c=client();assert.equal(c.document.querySelectorAll('[data-gradip-help-section]').length,13);
+ const c=client();assert.equal(c.document.querySelectorAll('[data-gradip-help-section]').length,14);
  c.document.querySelectorAll('[data-gradip-help-target],[data-gradip-help-open]').forEach(n=>{const id=n.getAttribute('data-gradip-help-target')||n.getAttribute('data-gradip-help-open');if(id)assert.ok(c.$(id),id);});
  c.document.querySelectorAll('[data-gradip-help-faq-toggle]').forEach(n=>{assert.equal(n.tagName,'BUTTON');assert.ok(c.$(n.getAttribute('aria-controls')));assert.equal(n.getAttribute('aria-expanded'),'false');});
  assert.equal(c.document.querySelectorAll('#btnAjuda').length,1);
@@ -119,3 +119,4 @@ test('estilos usam tokens existentes e incluem alvos de toque e movimento reduzi
  for(const m of css.matchAll(/var\((--gradip-[\w-]+)/g))assert.ok(tokens.includes(m[1]+':'),m[1]);
  assert.match(css,/min-height:44px/);assert.match(css,/prefers-reduced-motion/);assert.match(css,/max-width:768px/);assert.match(css,/focus-visible/);
 });
+

@@ -1,0 +1,46 @@
+<!-- Auditoria: Diálogo próprio; somente o botão X fecha. Inputs e resultados são preservados ao consultar o histórico. -->
+<div id="modalCalculadora" class="calcOverlay" hidden>
+ <section class="calcDialog" role="dialog" aria-modal="true" aria-labelledby="calcTitulo" aria-describedby="calcDescricao">
+  <header class="calcHeader">
+   <div><h2 id="calcTitulo">Calculadora de preço de venda</h2><p id="calcDescricao">Descubra seu limite de preço e quanto sobra após os custos informados.</p></div>
+   <div class="calcHeaderAcoes"><button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-calculadora">Ajuda</button><button type="button" id="calcFechar" class="calcFechar" aria-label="Fechar calculadora">×</button></div>
+  </header>
+  <nav class="calcTabs" aria-label="Áreas da calculadora"><button type="button" id="calcTabSimular" class="botaoSecundario" aria-pressed="true" aria-controls="calcSimulador">Calculadora</button><button type="button" id="calcTabHistorico" class="botaoSecundario" aria-pressed="false" aria-controls="calcHistorico">Cotações salvas</button></nav>
+  <div class="calcConteudo">
+   <div id="calcSimulador" class="calcGrid">
+    <div id="calcResumoMovel" class="calcResumoMovel"></div>
+    <form id="calcForm" class="calcForm" novalidate>
+     <fieldset id="calcCamposEditaveis">
+      <section class="calcBloco"><h3>1. Compra e quantidade</h3><div class="calcCampos">
+       <div class="calcCampo"><label for="calcQuantidade">Quantidade</label><input id="calcQuantidade" inputmode="decimal" value="1" autocomplete="off" placeholder="Ex.: 10"></div>
+       <div class="calcCampo"><label for="calcCusto">Custo por unidade (R$)</label><input id="calcCusto" inputmode="decimal" autocomplete="off" placeholder="Ex.: 100,00"></div>
+      </div></section>
+      <section class="calcBloco"><h3>2. Custos adicionais</h3>
+       <div class="calcCampo"><label for="calcFreteCompra">Frete da compra (R$)</label><div class="calcAdicional"><input id="calcFreteCompra" inputmode="decimal" value="0" autocomplete="off"><select id="calcModoFreteCompra" aria-label="Incidência do frete da compra"><option value="TOTAL">No total</option><option value="UNITARIO">Por unidade</option></select></div></div>
+       <div class="calcCampo"><label for="calcFreteEntrega">Frete da entrega (R$)</label><div class="calcAdicional"><input id="calcFreteEntrega" inputmode="decimal" value="0" autocomplete="off"><select id="calcModoFreteEntrega" aria-label="Incidência do frete da entrega"><option value="TOTAL">No total</option><option value="UNITARIO">Por unidade</option></select></div></div>
+       <div class="calcCampo"><label for="calcOutros">Outros custos (R$)</label><div class="calcAdicional"><input id="calcOutros" inputmode="decimal" value="0" autocomplete="off"><select id="calcModoOutros" aria-label="Incidência dos outros custos"><option value="TOTAL">No total</option><option value="UNITARIO">Por unidade</option></select></div></div>
+       <p class="calcAjuda">Inclua despesas da operação, como embalagem ou instalação. Valores por unidade são multiplicados pela quantidade.</p>
+      </section>
+      <section class="calcBloco"><h3>3. Impostos e taxas sobre a compra</h3><div id="calcTaxasCompra"></div><button type="button" id="calcAdicionarCompra" class="botaoSecundario">+ Imposto ou taxa de compra</button><p class="calcAjuda">Percentuais sobre quantidade × custo unitário. Acrescente somente o que ainda não estiver incluído no preço de custo.</p></section>
+      <section class="calcBloco"><h3>4. Impostos e taxas sobre a venda</h3><div id="calcTaxasVenda"></div><button type="button" id="calcAdicionarVenda" class="botaoSecundario">+ Imposto ou taxa de venda</button><p class="calcAjuda">Percentuais descontados do valor vendido. Inclua impostos, comissão ou triangulação quando incidirem sobre a venda.</p></section>
+      <section class="calcBloco"><h3>5. O que você quer descobrir?</h3><div class="calcCampo"><label for="calcObjetivo">Objetivo</label><select id="calcObjetivo"><option value="MARGEM">Ter uma margem sobre a venda (%)</option><option value="LUCRO_UNITARIO">Ganhar um valor por unidade (R$)</option><option value="LUCRO_TOTAL">Ganhar um valor no total (R$)</option><option value="TESTAR_PRECO">Testar um preço de venda por unidade (R$)</option><option value="MINIMO">Cobrir os custos, sem lucro</option></select></div><div id="calcCampoMeta" class="calcCampo" style="margin-top:12px"><label id="calcRotuloMeta" for="calcMeta">Margem desejada (%)</label><input id="calcMeta" value="10" inputmode="decimal" autocomplete="off"></div><p id="calcAjudaMeta" class="calcAjuda">Margem de 10% significa que R$ 10 de cada R$ 100 vendidos serão lucro estimado.</p></section>
+      <section class="calcBloco"><h3>Identificação para salvar</h3><div class="calcCampos">
+       <div class="calcCampo calcCampoLargo"><label for="calcNome">Descrição da cotação</label><input id="calcNome" maxlength="240" placeholder="Ex.: Ar-condicionado 12.000 BTU — fornecedor A"></div>
+       <div class="calcCampo"><label for="calcFornecedor">Fornecedor (opcional)</label><input id="calcFornecedor" maxlength="240"></div>
+       <div class="calcCampo"><label for="calcReferencia">Referência (opcional)</label><input id="calcReferencia" maxlength="240" placeholder="Processo, órgão ou cliente"></div>
+       <div class="calcCampo calcCampoLargo"><label for="calcObservacoes">Observações (opcional)</label><textarea id="calcObservacoes" maxlength="4000"></textarea></div>
+      </div><p id="calcOrigem" class="calcAjuda" hidden></p></section>
+     </fieldset>
+     <div class="calcAcoes"><button type="submit" id="calcSalvar" class="botaoPrimario" disabled>Salvar cotação</button><button type="button" id="calcRetomar" class="botaoSecundario" hidden>Conferir e retomar salvamento</button></div><p id="calcSalvarFeedback" class="calcFeedback" role="status" aria-live="polite"></p>
+    </form>
+    <aside class="calcResultados" aria-label="Resultado do cálculo"><div id="calcErro" class="calcErro" role="alert"></div><div id="calcResultado" tabindex="-1" aria-live="polite" aria-atomic="true"><p class="calcAjuda">Preencha o custo unitário para calcular.</p></div></aside>
+   </div>
+   <section id="calcHistorico" aria-label="Cotações salvas" hidden>
+    <form id="calcBuscaForm" class="calcBusca"><label class="srOnly" for="calcBusca">Buscar cotações</label><input id="calcBusca" type="search" maxlength="160" placeholder="Buscar descrição, fornecedor, referência ou observação…"><button type="submit" class="botaoPrimario">Buscar</button><button type="button" id="calcAtualizarHistorico" class="botaoSecundario">Atualizar</button></form>
+    <p id="calcBuscaStatus" class="calcAjuda" role="status" aria-live="polite"></p><div id="calcLista"></div>
+    <div class="calcPaginacao"><button type="button" id="calcPaginaAnterior" class="botaoSecundario" disabled>Anterior</button><span id="calcPaginaInfo" class="calcAjuda"></span><button type="button" id="calcPaginaProxima" class="botaoSecundario" disabled>Próxima</button></div>
+    <section id="calcDetalheHistorico" class="calcHistoricoDetalhe" hidden></section>
+   </section>
+  </div>
+ </section>
+</div>

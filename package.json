@@ -1,12 +1,14 @@
 {
   "name": "lunaris-appsscript",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "private": true,
-  "description": "Central de Ajuda GRADIP adaptada ao fluxo Lunaris",
+  "description": "Lunaris com calculadora de preço e histórico pesquisável de cotações",
   "scripts": {
-    "test": "node --test tests/etapa1.test.cjs tests/cliente.test.cjs tests/etapa2.test.cjs tests/fluxo-cliente.test.cjs tests/etapa3.test.cjs tests/financeiro-cliente.test.cjs tests/ajuda.test.cjs",
+    "test": "node --test tests/etapa1.test.cjs tests/cliente.test.cjs tests/etapa2.test.cjs tests/fluxo-cliente.test.cjs tests/etapa3.test.cjs tests/financeiro-cliente.test.cjs tests/ajuda.test.cjs tests/precificacao.test.cjs",
     "test:browser": "node tests/interface.cjs",
-    "check": "node tests/validar-arquivos.cjs"
+    "test:calculator": "node tests/calculadora-interface.cjs",
+    "generate:calculator": "node tools/gerar-motor-precos.cjs",
+    "check": "node tools/gerar-motor-precos.cjs --check && node tests/validar-arquivos.cjs"
   },
   "engines": {
     "node": ">=20"
@@ -16,3 +18,4 @@
     "playwright": "1.62.1"
   }
 }
+

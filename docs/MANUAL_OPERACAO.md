@@ -1,4 +1,16 @@
-# Manual de operação — app 0.3.1
+# Manual de operação — app 0.4.0
+
+## Calculadora de preços
+
+Abra o ícone de calculadora no cabeçalho. Informe quantidade e custo de compra por unidade; acrescente fretes e outras despesas escolhendo por unidade ou no total. Nos grupos de impostos/taxas, acrescente somente valores que ainda não estejam incluídos no custo. As taxas de compra incidem no valor dos produtos; as de venda, na receita.
+
+Escolha o que quer descobrir: cobrir os custos; alcançar uma margem sobre a venda; ganhar um valor em reais por unidade; ganhar um valor no lote; ou testar um preço unitário. A simulação mostra preço mínimo, oferta, lucro médio por unidade, lucro total e margem, com conferência dos custos. No celular, um resumo aparece antes dos campos e **Ver detalhes do resultado** leva à conferência completa.
+
+Margem e lucro sobre custo têm bases distintas: 10% de margem significa R$ 10 de lucro a cada R$ 100 vendidos. Os valores são estimativas após os custos informados. O resultado identifica perda no total mesmo que o lucro médio por unidade arredonde para zero.
+
+Para registrar, informe uma descrição e clique em **Salvar cotação**. Fornecedor, referência e observações ajudam na busca. Em **Cotações salvas**, busque por esses campos; **Ver cotação** consulta as premissas/resultados originais. **Usar como nova cotação** copia os campos e permite alterar/salvar outra, conservando o registro anterior.
+
+Somente o X fecha a calculadora. Clicar fora, apertar Escape, salvar ou consultar a mantém aberta. Fechar/reabrir na mesma página conserva os campos. Se o salvamento ficar incerto, use **Conferir e retomar salvamento**, com o mesmo pedido; não faça outra cotação para resolver a dúvida. Atualizar/reabrir a página descarta o rascunho local, mas cotações já salvas continuam consultáveis.
 
 O menu acompanha as sete áreas do negócio. Use Visão geral para acompanhar pendências e Cadastros para órgãos e fornecedores. A opção Abas/Menu lateral muda apenas a apresentação e guarda sua escolha no navegador.
 
@@ -80,3 +92,4 @@ Abra Ajuda no cabeçalho. Comece aqui oferece atalhos por tarefa; os guias acomp
 Busque termos como entrega parcial, retenção ou salvei. A busca ignora acentos e maiúsculas; Limpar volta ao guia anterior. Perguntas frequentes abrem por botão. Fechar a central por ESC, botão ou fundo devolve você à ficha, preservando campos e arquivo escolhido.
 
 Se a dúvida envolve uma falha, procure Problemas comuns antes de repetir uma gravação. A ajuda orienta; não executa mudanças na venda.
+

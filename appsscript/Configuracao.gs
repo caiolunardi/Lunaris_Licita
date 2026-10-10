@@ -1,9 +1,9 @@
 /** Configuração do aplicativo. Para homologar, troque PLANILHA_ID por uma cópia. */
 const CONFIG = Object.freeze({
   // Auditoria: Versão das funcionalidades entregues; independente do esquema/versão das linhas.
-  APP_VERSAO: '0.3.1',
-  // Auditoria: Contrato físico existente: 18 abas/294 campos; esta entrega não migra campos.
-  ESQUEMA_VERSAO: '1',
+  APP_VERSAO: '0.4.0',
+  // Auditoria: Esquema 2 acrescenta CotacoesPrecos: 19 abas/320 campos, preservando as 18 tabelas anteriores.
+  ESQUEMA_VERSAO: '2',
   // Auditoria: Única base de dados; em homologação, apontar para uma cópia.
   PLANILHA_ID: '1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk',
   // Auditoria: Pasta existente de fallback; nenhum upload altera compartilhamento.
@@ -22,3 +22,4 @@ const CONFIG = Object.freeze({
     'image/webp': '.webp', 'image/gif': '.gif', 'image/heic': '.heic', 'image/heif': '.heif'
   })
 });
+

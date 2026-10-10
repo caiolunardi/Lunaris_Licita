@@ -1,0 +1,251 @@
+<script>
+/** Calculadora: simulação local, modal fechado exclusivamente pelo X e histórico confirmado pelo servidor. */
+(function () {
+  'use strict';
+  const L = window.Lunaris, motor = window.LunarisPrecificacaoMotor;
+  const el = id => document.getElementById(id), overlay = el('modalCalculadora');
+  const dialog = overlay.querySelector('.calcDialog'), form = el('calcForm');
+  let calculo = null, salvo = false, enviando = false, pedido = null, origem = null;
+  let focoAnterior = null, overflowAnterior = '', fundo = [], indiceTaxa = 0;
+  let pagina = 0, buscaAtual = '', historicoCarregado = false, versaoBusca = 0, versaoDetalhe = 0, detalhe = null;
+  const moeda = centavos => (centavos / 100).toLocaleString('pt-BR', {style: 'currency', currency: 'BRL'});
+  const numero = (valor, casas) => Number(valor).toLocaleString('pt-BR', {maximumFractionDigits: casas});
+  const percentual = valor => valor == null ? 'Sem base de cálculo' : numero(valor, 4) + '%';
+  const esc = L.esc;
+
+  /** Visibilidade real inclui campos desabilitados pelo fieldset e abas ocultas. */
+  function visivel(elemento) {
+    return elemento && elemento.isConnected && !elemento.matches(':disabled') && !elemento.closest('[hidden], [inert]') && elemento.getClientRects().length > 0;
+  }
+
+  /** Preserva o fundo da aplicação, deixando a ajuda disponível para se sobrepor à calculadora. */
+  function protegerFundo() {
+    fundo = Array.from(document.body.children).filter(e => e !== overlay && e.id !== 'modalAjuda' && !['SCRIPT', 'STYLE'].includes(e.tagName)).map(e => {
+      const estado = {elemento: e, inert: e.getAttribute('inert'), aria: e.getAttribute('aria-hidden')};
+      e.setAttribute('inert', ''); e.setAttribute('aria-hidden', 'true'); return estado;
+    });
+  }
+
+  /** Abre sem limpar campos; reabrir mantém a simulação e a consulta em andamento. */
+  function abrir() {
+    if (!overlay.hidden) return;
+    focoAnterior = document.activeElement; overflowAnterior = document.body.style.overflow;
+    protegerFundo(); document.body.style.overflow = 'hidden'; overlay.hidden = false;
+    el('calcFechar').focus(); atualizarBloqueios();
+  }
+
+  /** Único caminho de fechamento, vinculado apenas ao X; mantém pedidos e rascunho em memória. */
+  function fecharPeloX() {
+    overlay.hidden = true;
+    fundo.forEach(e => {
+      if (e.inert === null) e.elemento.removeAttribute('inert'); else e.elemento.setAttribute('inert', e.inert);
+      if (e.aria === null) e.elemento.removeAttribute('aria-hidden'); else e.elemento.setAttribute('aria-hidden', e.aria);
+    });
+    fundo = []; document.body.style.overflow = overflowAnterior;
+    const destino = visivel(focoAnterior) ? focoAnterior : el('btnCalculadora');
+    if (visivel(destino)) destino.focus(); focoAnterior = null;
+  }
+
+  /** Linhas com labels únicos: todo nome livre é escapado antes de compor HTML. */
+  function adicionarTaxa(tipo, nome, valor) {
+    const lista = el('calcTaxas' + tipo);
+    if (lista.children.length >= 20) return;
+    const id = 'calcTaxa' + (++indiceTaxa), linha = document.createElement('div');
+    linha.className = 'calcTaxa';
+    linha.innerHTML = '<div class="calcCampo"><label for="' + id + 'Nome">Imposto ou taxa</label><input id="' + id + 'Nome" class="calcTaxaNome" maxlength="80" value="' + esc(nome || 'Imposto sobre ' + tipo.toLowerCase()) + '"></div>' +
+      '<div class="calcCampo"><label for="' + id + 'Valor">Percentual (%)</label><input id="' + id + 'Valor" class="calcTaxaValor" inputmode="decimal" value="' + esc(valor == null ? '0' : valor) + '"></div>' +
+      '<button type="button" class="botaoSecundario" data-calc-remover aria-label="Remover imposto ou taxa">×</button>';
+    lista.appendChild(linha); atualizarBloqueios();
+  }
+
+  /** Lê apenas entradas permitidas; nenhum resultado financeiro é enviado como autoridade. */
+  function lerEntrada() {
+    const taxas = tipo => Array.from(el('calcTaxas' + tipo).children).map(l => ({nome: l.querySelector('.calcTaxaNome').value, percentual: l.querySelector('.calcTaxaValor').value}));
+    return {quantidade: el('calcQuantidade').value, custoUnitario: el('calcCusto').value,
+      freteCompra: {valor: el('calcFreteCompra').value, modo: el('calcModoFreteCompra').value},
+      freteEntrega: {valor: el('calcFreteEntrega').value, modo: el('calcModoFreteEntrega').value},
+      outrosCustos: {valor: el('calcOutros').value, modo: el('calcModoOutros').value},
+      custosCompra: taxas('Compra'), custosVenda: taxas('Venda'), objetivo: {tipo: el('calcObjetivo').value, valor: el('calcMeta').value}};
+  }
+
+  /** Explica a base de cada objetivo; a troca de objetivo não transforma margem em acréscimo. */
+  function atualizarObjetivo() {
+    const tipo = el('calcObjetivo').value;
+    const textos = {MARGEM: ['Margem desejada (%)', 'Margem de 10% significa que R$ 10 de cada R$ 100 vendidos serão lucro estimado.'],
+      LUCRO_UNITARIO: ['Lucro desejado por unidade (R$)', 'O lucro total deve cobrir esse valor multiplicado pela quantidade.'],
+      LUCRO_TOTAL: ['Lucro desejado no total (R$)', 'O preço será calculado para alcançar esse lucro em toda a quantidade.'],
+      TESTAR_PRECO: ['Preço de venda por unidade (R$)', 'Confira quanto sobra ou falta ao vender por esse preço.'],
+      MINIMO: ['', 'Limite mínimo em centavos por unidade para cobrir os custos informados.']};
+    el('calcCampoMeta').hidden = tipo === 'MINIMO';
+    el('calcRotuloMeta').textContent = textos[tipo][0]; el('calcAjudaMeta').textContent = textos[tipo][1];
+  }
+
+  /** Renderiza o mesmo snapshot na simulação e no histórico, sem recalcular cotações salvas. */
+  function resultadoHTML(r) {
+    const linha = (nome, valor, forte) => '<tr' + (forte ? ' class="calcTotal"' : '') + '><th scope="row">' + esc(nome) + '</th><td>' + esc(moeda(valor)) + '</td></tr>';
+    const incidencias = (itens, base) => itens.map(i => linha(i.nome + ' (' + percentual(i.percentual) + ' sobre ' + base + ')', i.valorCentavos)).join('');
+    return '<h3>Resultado para ' + esc(numero(r.quantidade, 3)) + ' unidade(s)</h3>' +
+      '<div class="calcResumo"><div class="calcIndicador"><span>Preço mínimo por unidade</span><strong data-calc-minimo>' + esc(moeda(r.precoMinimoUnitarioCentavos)) + '</strong></div>' +
+      '<div class="calcIndicador calcDestaque"><span>Preço de venda por unidade</span><strong data-calc-preco>' + esc(moeda(r.precoVendaUnitarioCentavos)) + '</strong></div>' +
+      '<div class="calcIndicador"><span>Lucro médio por unidade</span><strong>' + esc(moeda(r.lucroUnitarioCentavos)) + '</strong></div>' +
+      '<div class="calcIndicador"><span>Lucro total estimado</span><strong data-calc-lucro>' + esc(moeda(r.lucroTotalCentavos)) + '</strong></div></div>' +
+      '<p class="calcSituacao ' + (r.temPrejuizo ? 'calcNegativo' : 'calcPositivo') + '" data-calc-situacao>' + (r.temPrejuizo ? 'Prejuízo estimado: o preço não cobre todos os custos.' : r.lucroTotalCentavos === 0 ? 'Custos cobertos. Lucro estimado de R$ 0,00.' : 'Custos cobertos e lucro estimado positivo.') + '</p>' +
+      '<p class="calcAjuda">Margem sobre a venda: <strong>' + esc(percentual(r.margemPercentual)) + '</strong><br>Lucro sobre o custo: ' + esc(percentual(r.lucroSobreCustoPercentual)) + '</p>' +
+      '<div class="calcTabelaScroll"><table class="calcTabela"><caption>Conferência dos valores totais</caption><tbody>' +
+      linha('Compra dos produtos', r.compraTotalCentavos) + incidencias(r.custosCompraDetalhes, 'compra') +
+      linha('Frete da compra', r.freteCompraTotalCentavos) + linha('Frete da entrega', r.freteEntregaTotalCentavos) + linha('Outros custos', r.outrosCustosTotalCentavos) +
+      linha('Custo efetivo total', r.custoEfetivoTotalCentavos, true) + linha('Venda total', r.receitaTotalCentavos, true) +
+      incidencias(r.custosVendaDetalhes, 'venda') + linha('Lucro total', r.lucroTotalCentavos, true) + '</tbody></table></div>' +
+      '<p class="calcAjuda">Estimativa com os custos informados. Percentuais da mesma base são somados; o lucro é conferido após arredondar a oferta por unidade.</p>';
+  }
+
+  /** Simula localmente; quantidade/custo incompletos nunca geram uma cotação salvável. */
+  function calcular() {
+    atualizarObjetivo(); calculo = null; el('calcErro').textContent = '';
+    if (!el('calcCusto').value.trim()) el('calcResultado').innerHTML = '<p class="calcAjuda">Preencha o custo unitário para calcular.</p>';
+    else {
+      try { calculo = motor.calcular(lerEntrada()); el('calcResultado').innerHTML = resultadoHTML(calculo.resultado); }
+      catch (erro) { el('calcErro').textContent = erro.message; el('calcResultado').textContent = ''; }
+    }
+    el('calcResumoMovel').innerHTML = calculo ? '<div><span>Preço por unidade</span><strong>' + esc(moeda(calculo.resultado.precoVendaUnitarioCentavos)) + '</strong></div><div><span>Lucro total estimado</span><strong class="' + (calculo.resultado.temPrejuizo ? 'calcLucroNegativo' : '') + '">' + esc(moeda(calculo.resultado.lucroTotalCentavos)) + '</strong></div><button type="button" id="calcVerResultado" class="botaoSecundario">Ver detalhes do resultado</button>' : '<p class="calcAjuda">' + esc(el('calcErro').textContent || 'Preencha o custo unitário para calcular.') + '</p>';
+    atualizarBloqueios();
+  }
+
+  /** Bloqueia nova intenção enquanto o pedido anterior é incerto; o X permanece utilizável. */
+  function atualizarBloqueios() {
+    el('calcCamposEditaveis').disabled = enviando || !!pedido;
+    el('calcSalvar').disabled = enviando || !!pedido || salvo || !calculo || !el('calcNome').value.trim() || !!L.getPedido();
+    el('calcRetomar').hidden = !pedido; el('calcRetomar').disabled = enviando;
+    ['Compra', 'Venda'].forEach(tipo => {el('calcAdicionar' + tipo).disabled = el('calcTaxas' + tipo).children.length >= 20;});
+  }
+
+  /** Envia ou retoma exatamente o payload/ID original por meio da recuperação comum do app. */
+  function enviar() {
+    if (!pedido || enviando) return;
+    enviando = true; el('calcSalvarFeedback').textContent = 'Salvando e conferindo a cotação…'; atualizarBloqueios();
+    L.enviarPedido('salvarCotacaoPreco', pedido, function () {
+      enviando = false; pedido = null; salvo = true; historicoCarregado = false;
+      el('calcSalvarFeedback').textContent = 'Cotação salva. Você pode consultá-la em Cotações salvas.'; atualizarBloqueios();
+      if (!el('calcHistorico').hidden) carregarHistorico(0);
+    }, function (mensagem) {
+      enviando = false;
+      if (!L.getPedido()) pedido = null;
+      el('calcSalvarFeedback').textContent = mensagem; atualizarBloqueios();
+    });
+  }
+
+  /** Salvar congela os dados desta intenção; reutilização sempre gera um novo ID de cotação. */
+  function salvar(evento) {
+    evento.preventDefault(); calcular();
+    if (enviando || pedido || salvo || !calculo || L.getPedido()) return;
+    if (!el('calcNome').value.trim()) {el('calcSalvarFeedback').textContent = 'Informe a descrição para salvar.'; el('calcNome').focus(); return;}
+    pedido = {operacaoID: L.novoID(), entrada: lerEntrada(), metadados: {descricao: el('calcNome').value,
+      fornecedor: el('calcFornecedor').value, referencia: el('calcReferencia').value, observacoes: el('calcObservacoes').value,
+      cotacaoOrigemID: origem ? origem.resumo.id : '', licitacaoID: origem ? origem.metadados.licitacaoID : '', itemLicitacaoID: origem ? origem.metadados.itemLicitacaoID : ''}};
+    enviar();
+  }
+
+  /** Trocar de área mantém todos os campos; a primeira abertura do histórico consulta o servidor. */
+  function selecionarArea(historico) {
+    el('calcSimulador').hidden = historico; el('calcHistorico').hidden = !historico;
+    el('calcTabSimular').setAttribute('aria-pressed', String(!historico)); el('calcTabHistorico').setAttribute('aria-pressed', String(historico));
+    if (historico && !historicoCarregado) carregarHistorico(0);
+  }
+
+  /** Consultas assíncronas usam gerações: uma resposta antiga não substitui uma busca mais nova. */
+  function carregarHistorico(novaPagina) {
+    const token = ++versaoBusca; versaoDetalhe++; detalhe = null;
+    pagina = novaPagina; buscaAtual = el('calcBusca').value.trim(); el('calcDetalheHistorico').hidden = true;
+    el('calcLista').textContent = ''; el('calcPaginaInfo').textContent = '';
+    el('calcPaginaAnterior').disabled = true; el('calcPaginaProxima').disabled = true;
+    el('calcBuscaStatus').textContent = 'Buscando cotações…';
+    L.rpc('listarCotacoesPrecos', {busca: buscaAtual, pagina: pagina}).then(resposta => {
+      if (token !== versaoBusca) return;
+      historicoCarregado = true;
+      if (!resposta.cotacoes.length && pagina > 0 && resposta.total > 0) {carregarHistorico(0); return;}
+      el('calcBuscaStatus').textContent = resposta.total ? resposta.total + ' cotação(ões) encontrada(s).' : 'Nenhuma cotação encontrada. Salve uma simulação ou tente outra busca.';
+      el('calcLista').innerHTML = resposta.cotacoes.length ? '<div class="calcTabelaScroll"><table class="calcTabela"><caption>Cotações salvas</caption><thead><tr><th>Descrição / fornecedor</th><th>Preço por unidade</th><th>Lucro total</th><th>Margem</th><th>Consulta</th></tr></thead><tbody>' + resposta.cotacoes.map(c => '<tr><td><strong>' + esc(c.descricao) + '</strong><br>' + esc(c.fornecedor || 'Fornecedor não informado') + '<br><span class="calcAjuda">' + esc(c.referencia) + '</span></td><td>' + esc(moeda(Math.round(c.precoUnitario * 100))) + '</td><td>' + esc(moeda(Math.round(c.lucroTotal * 100))) + '</td><td>' + esc(percentual(c.margemPercentual)) + '</td><td><button type="button" class="botaoSecundario" data-calc-consultar="' + esc(c.id) + '">Ver cotação</button></td></tr>').join('') + '</tbody></table></div>' : '';
+      el('calcPaginaInfo').textContent = resposta.total ? 'Página ' + (pagina + 1) + ' de ' + Math.ceil(resposta.total / resposta.tamanho) : '';
+      el('calcPaginaAnterior').disabled = pagina === 0; el('calcPaginaProxima').disabled = !resposta.temMais;
+    }).catch(erro => {if (token === versaoBusca) {historicoCarregado = false; el('calcBuscaStatus').textContent = erro.message || String(erro);}});
+  }
+
+  /** Expõe premissas do histórico além dos resultados; datas são apresentadas no fuso do negócio. */
+  function premissasHTML(e) {
+    const adicional = (nome, item) => '<li>' + esc(nome + ': ' + moeda(item.valorCentavos) + (item.modo === 'UNITARIO' ? ' por unidade' : ' no total')) + '</li>';
+    const objetivos = {MINIMO: 'Cobrir custos', MARGEM: 'Margem desejada', LUCRO_UNITARIO: 'Lucro por unidade', LUCRO_TOTAL: 'Lucro total', TESTAR_PRECO: 'Testar preço por unidade'};
+    const meta = e.objetivo.tipo === 'MINIMO' ? '' : ': ' + (e.objetivo.tipo === 'MARGEM' ? percentual(e.objetivo.valorInteiro / 10000) : moeda(e.objetivo.valorInteiro));
+    return '<ul><li>' + esc('Custo de compra por unidade: ' + moeda(e.custoUnitarioCentavos)) + '</li>' +
+      adicional('Frete da compra', e.freteCompra) + adicional('Frete da entrega', e.freteEntrega) + adicional('Outros custos', e.outrosCustos) +
+      '<li>' + esc(objetivos[e.objetivo.tipo] + meta) + '</li></ul>';
+  }
+
+  /** Carrega o snapshot persistido; consulta nunca sobrescreve a simulação atual. */
+  function consultar(id) {
+    const token = ++versaoDetalhe; detalhe = null;
+    el('calcDetalheHistorico').hidden = false; el('calcDetalheHistorico').textContent = 'Carregando cotação…';
+    L.rpc('consultarCotacaoPreco', id).then(c => {
+      if (token !== versaoDetalhe) return;
+      detalhe = c;
+      const data = new Date(c.resumo.criadoEm).toLocaleString('pt-BR', {timeZone: 'America/Sao_Paulo'});
+      el('calcDetalheHistorico').innerHTML = '<h3 tabindex="-1">' + esc(c.metadados.descricao) + '</h3><p class="calcAjuda">' + esc(data + ' · ' + c.resumo.criadoPor) + '</p>' +
+        '<p>' + esc(c.metadados.fornecedor || 'Fornecedor não informado') + '<br>' + esc(c.metadados.referencia || '') + '</p><p class="calcObservacoes">' + esc(c.metadados.observacoes || '') + '</p>' +
+        premissasHTML(c.entrada) + resultadoHTML(c.resultado) + '<button type="button" id="calcReutilizar" class="botaoPrimario">Usar como nova cotação</button><p class="calcAjuda">A cotação original será preservada. Você poderá alterar os campos e salvar uma nova.</p>';
+      el('calcDetalheHistorico').querySelector('h3').focus({preventScroll: true});
+    }).catch(erro => {if (token === versaoDetalhe) el('calcDetalheHistorico').textContent = erro.message || String(erro);});
+  }
+
+  /** Converte inteiros canônicos em strings decimais exatas, sem arredondar dados ao reutilizar. */
+  function decimalTexto(valor, casas) {
+    const texto = String(valor).padStart(casas + 1, '0');
+    return texto.slice(0, -casas) + ',' + texto.slice(-casas);
+  }
+
+  /** Reutiliza somente por ação explícita; pedidos pendentes precisam ser concluídos primeiro. */
+  function reutilizar() {
+    if (!detalhe) return;
+    if (enviando || pedido || L.getPedido()) {L.toast('Confira o pedido em andamento antes de começar outra cotação.'); return;}
+    if (detalhe.versaoCalculo !== 1) {L.toast('Esta versão pode ser consultada, mas ainda não pode ser reutilizada.'); return;}
+    origem = detalhe; const e = detalhe.entrada, m = detalhe.metadados;
+    el('calcQuantidade').value = decimalTexto(e.quantidadeMil, 3); el('calcCusto').value = decimalTexto(e.custoUnitarioCentavos, 2);
+    [['FreteCompra', e.freteCompra], ['FreteEntrega', e.freteEntrega], ['Outros', e.outrosCustos]].forEach(([id, v]) => {el('calc' + id).value = decimalTexto(v.valorCentavos, 2); el('calcModo' + id).value = v.modo;});
+    ['Compra', 'Venda'].forEach(tipo => {el('calcTaxas' + tipo).textContent = ''; e['custos' + tipo].forEach(t => adicionarTaxa(tipo, t.nome, decimalTexto(t.taxaInteira, 4)));});
+    el('calcObjetivo').value = e.objetivo.tipo; el('calcMeta').value = decimalTexto(e.objetivo.valorInteiro, e.objetivo.tipo === 'MARGEM' ? 4 : 2);
+    el('calcNome').value = m.descricao; el('calcFornecedor').value = m.fornecedor; el('calcReferencia').value = m.referencia; el('calcObservacoes').value = m.observacoes;
+    el('calcOrigem').hidden = false; el('calcOrigem').textContent = 'Nova cotação baseada em: ' + m.descricao;
+    salvo = false; el('calcSalvarFeedback').textContent = ''; calcular(); selecionarArea(false); el('calcNome').focus();
+  }
+
+  // Captura isola o teclado do modal subjacente; Escape é consumido e não fecha a calculadora.
+  document.addEventListener('keydown', evento => {
+    if (overlay.hidden || window.LunarisAjuda && window.LunarisAjuda.isOpen()) return;
+    if (evento.key === 'Escape') {evento.preventDefault(); evento.stopImmediatePropagation(); return;}
+    if (evento.key !== 'Tab') return;
+    evento.stopImmediatePropagation();
+    const controles = Array.from(dialog.querySelectorAll('button, input, select, textarea, [tabindex]')).filter(e => e.tabIndex >= 0 && visivel(e));
+    const primeiro = controles[0], ultimo = controles[controles.length - 1], atual = document.activeElement;
+    if (!controles.includes(atual)) {evento.preventDefault(); (evento.shiftKey ? ultimo : primeiro).focus();}
+    else if (evento.shiftKey && atual === primeiro) {evento.preventDefault(); ultimo.focus();}
+    else if (!evento.shiftKey && atual === ultimo) {evento.preventDefault(); primeiro.focus();}
+  }, true);
+  el('btnCalculadora').addEventListener('click', abrir); el('calcFechar').addEventListener('click', fecharPeloX);
+  form.addEventListener('submit', salvar);
+  ['input', 'change'].forEach(nome => form.addEventListener(nome, () => {if (pedido || enviando) return; salvo = false; el('calcSalvarFeedback').textContent = ''; calcular();}));
+  form.addEventListener('click', evento => {
+    const remover = evento.target.closest('[data-calc-remover]');
+    if (remover && !pedido && !enviando) {remover.closest('.calcTaxa').remove(); salvo = false; calcular();}
+  });
+  ['Compra', 'Venda'].forEach(tipo => el('calcAdicionar' + tipo).addEventListener('click', () => {if (!pedido && !enviando) {adicionarTaxa(tipo); salvo = false; calcular();}}));
+  el('calcRetomar').addEventListener('click', enviar);
+  el('calcResumoMovel').addEventListener('click', e => {if (e.target.closest('#calcVerResultado')) {el('calcResultado').scrollIntoView({block: 'start'}); el('calcResultado').focus({preventScroll: true});}});
+  el('calcTabSimular').addEventListener('click', () => selecionarArea(false)); el('calcTabHistorico').addEventListener('click', () => selecionarArea(true));
+  el('calcBuscaForm').addEventListener('submit', e => {e.preventDefault(); carregarHistorico(0);});
+  el('calcAtualizarHistorico').addEventListener('click', () => carregarHistorico(0));
+  el('calcPaginaAnterior').addEventListener('click', () => carregarHistorico(Math.max(0, pagina - 1)));
+  el('calcPaginaProxima').addEventListener('click', () => carregarHistorico(pagina + 1));
+  el('calcLista').addEventListener('click', e => {const b = e.target.closest('[data-calc-consultar]'); if (b) consultar(b.getAttribute('data-calc-consultar'));});
+  el('calcDetalheHistorico').addEventListener('click', e => {if (e.target.closest('#calcReutilizar')) reutilizar();});
+  adicionarTaxa('Compra'); adicionarTaxa('Venda'); calcular();
+  window.LunarisCalculadora = Object.freeze({abrir: abrir, isOpen: () => !overlay.hidden});
+})();
+</script>

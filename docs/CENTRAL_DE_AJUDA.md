@@ -1,4 +1,4 @@
-# Central de Ajuda — Lunaris 0.3.1
+# Central de Ajuda — Lunaris 0.4.0
 
 Caio pediu ler o padrão de guias/FAQ dos sistemas IPUSP e implementá-lo no app de licitações. A adaptação usa o contrato GRADIP e conteúdo conferido contra o Lunaris 0.3.0. Os comentários solicitados na etapa anterior permanecem obrigatórios.
 
@@ -23,7 +23,7 @@ A identidade comercial Lunaris permanece. Textos, marcas, contatos e regras acad
 
 ## Conteúdo disponível
 
-13 seções; 36 unidades de orientação e 17 perguntas frequentes. A quantidade resulta da cobertura das tarefas, não de uma quota de FAQ.
+14 seções; 38 unidades de orientação e 17 perguntas frequentes. A versão 0.4.0 acrescenta o guia de cálculo e consulta de cotações. A quantidade resulta da cobertura das tarefas, não de uma quota de FAQ.
 
 | Seção / ID | Assuntos |
 | --- | --- |
@@ -37,6 +37,7 @@ A identidade comercial Lunaris permanece. Textos, marcas, contatos e regras acad
 | Boletos / ajuda-boletos | Cadastro, pagamento efetivo, desfazer e total nominal |
 | Recebimentos / ajuda-recebimentos | Crédito parcial, retenção confirmada, estorno, prova e cobrança |
 | Visão geral / ajuda-encerramento | Saldos versus período, fechamento/reabertura e fornecedor separado |
+| Calculadora / ajuda-calculadora | Bases dos custos, margem, salvar/buscar/consultar/reutilizar e fechamento somente X |
 | Problemas / ajuda-problemas | Resultado incerto, anexo, conflito, quantidades e totais suspensos |
 | FAQ / ajuda-faq | Dúvidas reais respondidas de forma direta |
 | Sobre / ajuda-sobre | Alcance da versão e encaminhamento ao responsável |
@@ -76,3 +77,4 @@ Conteúdo deriva das regras já implementadas. Não promete acesso bancário, em
 Ao mudar uma regra, revisar guia, problema e FAQ relacionados na mesma rodada. IDs de assunto permanecem estáveis mesmo se títulos/ordem mudarem. Informações mutáveis devem seguir a tela/fonte real: por exemplo, a ajuda manda conferir a antecedência exibida no painel, sem fixar uma política universal de prazo.
 
 Evidências e limites: [RELATORIO_AJUDA_0_3_1.md](RELATORIO_AJUDA_0_3_1.md). Atualização: [INSTALACAO_AJUDA_0_3_1.md](INSTALACAO_AJUDA_0_3_1.md).
+

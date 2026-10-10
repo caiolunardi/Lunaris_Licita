@@ -73,6 +73,7 @@ function executarOperacao_(ss, op, bytes) {
     if (op.Tipo === 'CADASTRAR_BOLETO') aplicarCadastro_(ss, op, p, bytes);
     else if (op.Tipo === 'PAGAR_BOLETO' || op.Tipo === 'DESFAZER_PAGAMENTO') aplicarPagamento_(ss, op, p);
     else if (op.Tipo === 'SALVAR_OPERACIONAL') aplicarPlanoFluxo_(ss,op,p);
+    else if (op.Tipo === 'SALVAR_COTACAO_PRECO') aplicarCotacaoPreco_(ss,op,p);
     else if (['REGISTRAR_RECEBIMENTO','ESTORNAR_RECEBIMENTO','AJUSTAR_VENCIMENTO','REGISTRAR_COBRANCA','ENCERRAR_VENDA','REABRIR_VENDA'].includes(op.Tipo)) aplicarPlanoFinanceiro_(ss,op,p);
     else if (op.Tipo === 'ANEXAR_DOCUMENTO') aplicarDocumentoFluxo_(ss,op,p,bytes);
     else throw new Error('Tipo de operação não suportado nesta versão.');
@@ -101,3 +102,4 @@ function impedirOutraPendencia_(ss, boletoID, operacaoID) {
   });
   if (pendente) throw new Error('Este boleto tem um pedido pendente: ' + pendente.OperacaoID + '. Consulte e retome esse pedido primeiro.');
 }
+

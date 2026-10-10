@@ -2,16 +2,18 @@
 
 Controle simplificado de vendas ao governo, da licitação ao recebimento, usando Google Apps Script, Google Sheets e Google Drive.
 
-**Versão 0.3.1 — central de ajuda GRADIP e três etapas de implementação entregues:** base/boletos, fluxo operacional e financeiro/acabamento. Código e documentação para atualizar o projeto Google; publicação no GitHub não instala o app nem altera a planilha real.
+**Versão 0.4.0 — calculadora de preço com histórico pesquisável**, além da base/boletos, fluxo operacional, financeiro e ajuda GRADIP. A aba de cotações foi acrescentada à base real; os fontes devem ser instalados no projeto Google para ativar a calculadora no Web App.
 
 A prioridade é operar com menos infraestrutura que o Licita. A solução adapta o domínio operacional, mantendo o visual dos sistemas GRADIP e a escolha individual entre abas/menu lateral.
 
 ## Comece aqui
 
-Leia [o guia de atualização/instalação atual](docs/INSTALACAO_AJUDA_0_3_1.md). Fontes em [appsscript](appsscript), instruções de uso em [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md) e responsabilidades do código comentado em [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md).
+Leia [o guia de atualização/instalação atual](docs/INSTALACAO_CALCULADORA_0_4_0.md). Fontes em [appsscript](appsscript), instruções de uso em [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md) e responsabilidades do código comentado em [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md).
 
 | Documento | Conteúdo |
 | --- | --- |
+| [Calculadora de preços](docs/CALCULADORA_DE_PRECOS.md) | Experiência, matemática, precisão e histórico |
+| [Relatório da calculadora](docs/RELATORIO_CALCULADORA_0_4_0.md) | Testes executados, criação real da aba e implantação |
 | [Central de Ajuda](docs/CENTRAL_DE_AJUDA.md) | Guias, busca, FAQ e entradas contextuais no padrão GRADIP |
 | [Relatório da ajuda](docs/RELATORIO_AJUDA_0_3_1.md) | Evidências da revisão 0.3.1 e limites de homologação |
 | [Relatório da etapa 3](docs/RELATORIO_ETAPA_3.md) | Entrega, verificações executadas e limites |
@@ -20,7 +22,7 @@ Leia [o guia de atualização/instalação atual](docs/INSTALACAO_AJUDA_0_3_1.md
 | [Contexto atual](docs/CONTEXTO_ATUAL.md) | Negócio, versões e decisões mais recentes |
 | [Requisitos e cobertura](docs/REQUISITOS_E_COBERTURA.md) | Rastreabilidade dos pedidos |
 | [Escopo e sete etapas](docs/ESCOPO_E_SETE_ETAPAS.md) | Áreas, relações, estados e exceções |
-| [Modelo de dados](docs/MODELO_DE_DADOS.md) | 18 abas, campos e relacionamentos |
+| [Modelo de dados](docs/MODELO_DE_DADOS.md) | 19 abas/320 campos e relacionamentos |
 | [Inicialização e migração](docs/INICIALIZACAO_E_MIGRACAO.md) | Preparação automática preservadora |
 | [Integração dos boletos](docs/INTEGRACAO_BOLETOS.md) | Legado e contrato financeiro |
 | [Interface e ajuda](docs/INTERFACE_E_AJUDA.md) | Navegação, guias e FAQ |
@@ -44,10 +46,13 @@ São áreas de acompanhamento: boleto pode surgir na compra e NF pode existir an
 
 ## Base e entrega
 
-Planilha Boletos, ID 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk. A leitura inicial encontrou Boletos e Fornecedores. A preparação cria o esquema 1 completo — **18 abas/294 campos** — preservando o legado. A versão 0.3.1 usa essa estrutura, sem nova aba/migração numa base já pronta.
+Planilha Boletos, ID 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk. A conferência de 10/10/2026 encontrou as 18 abas do esquema 1 prontas. Foi criada `CotacoesPrecos`, com 26 cabeçalhos/formatos e sem dados fictícios. A preparação 0.4.0 migra de forma aditiva para o **esquema 2 — 19 abas/320 campos**, preservando as tabelas anteriores. A configuração real de versão permanece em 1 até instalar e preparar o app novo.
 
-São **24 arquivos do Apps Script**, com três HTMLs novos para a central nesta revisão. Fontes de produção e testes comentados; JSONs explicados no guia de auditoria. Gravações usam versões/revisões, pedidos recuperáveis e histórico. Ajuda local: 13 seções, guias das sete áreas, problemas e 17 FAQs, sem alterar formulários ou depender de leitura da base.
+São **30 arquivos do Apps Script**: 14 scripts, 15 HTMLs e manifesto. Fontes de produção e testes comentados; JSONs explicados no guia de auditoria. Gravações usam versões/revisões, pedidos recuperáveis e histórico. Ajuda local: 14 seções, guias das sete áreas e da calculadora, problemas e 17 FAQs.
 
-**117 testes locais aprovados e verificação estática.** Homologação visual, com usuários e Google real pendente; o navegador de testes não executou por falta do binário. Não houve implantação, escrita na base real ou instalação de acionadores nesta entrega.
+**135 testes locais aprovados e verificação estática.** Evidências do navegador estão no relatório atual. A criação da aba real foi conferida por leitura; implantação e homologação da nova versão no Google permanecem pendentes. Não foram instalados acionadores.
+
+A calculadora resolve cinco objetivos, mostra lucro e margem por unidade/total e permanece aberta até o X. Salvar registra premissas e resultados; consultar preserva o snapshot; reutilizar cria outra cotação com vínculo à origem. Percentuais de compra e venda usam suas bases explícitas, com aritmética inteira e conferência do preço efetivamente ofertado.
 
 Saldo comercial, custo, títulos e caixa informado são separados. O app não consulta banco, emite NF, calcula regras fiscais ou envia cobrança. Marketplace, documentos multiempenho e remessa de substituição permanecem extensões.
+

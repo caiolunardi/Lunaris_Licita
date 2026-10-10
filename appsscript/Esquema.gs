@@ -1,4 +1,4 @@
-/** Esquema 1: ordem física e campos do dicionário documentado. */
+/** Esquema 2: mantém as 18 tabelas anteriores e acrescenta o histórico de preços. */
 const ESQUEMA = [
   {
     // Auditoria: Processo de origem e encerramento humano; metadados preservam autoria/revisão.
@@ -749,5 +749,27 @@ const ESQUEMA = [
       "Erro": "texto"
     },
     "legadas": 0
+  },
+  {
+    // Auditoria: Cotações imutáveis, com entradas/resultados do momento e pedido recuperável.
+    "nome": "CotacoesPrecos",
+    "campos": [
+      "CotacaoPrecoID", "Descricao", "Fornecedor", "Referencia", "LicitacaoID", "ItemLicitacaoID",
+      "Quantidade", "CustoUnitario", "CustoEfetivoTotal", "PrecoMinimoUnitario", "PrecoVendaUnitario",
+      "ReceitaTotal", "CustosVendaTotal", "LucroTotal", "MargemPercentual", "LucroSobreCustoPercentual",
+      "Objetivo", "EntradaJSON", "ResultadoJSON", "VersaoCalculo", "CotacaoOrigemID", "Observacoes",
+      "CriadoEm", "CriadoPor", "Versao", "OperacaoID"
+    ],
+    "tipos": {
+      "CotacaoPrecoID": "ID", "Descricao": "texto", "Fornecedor": "texto", "Referencia": "texto",
+      "LicitacaoID": "ID", "ItemLicitacaoID": "ID", "Quantidade": "quantidade", "CustoUnitario": "moeda",
+      "CustoEfetivoTotal": "moeda", "PrecoMinimoUnitario": "moeda", "PrecoVendaUnitario": "moeda",
+      "ReceitaTotal": "moeda", "CustosVendaTotal": "moeda", "LucroTotal": "moeda",
+      "MargemPercentual": "percentual", "LucroSobreCustoPercentual": "percentual", "Objetivo": "enum",
+      "EntradaJSON": "JSON", "ResultadoJSON": "JSON", "VersaoCalculo": "inteiro", "CotacaoOrigemID": "ID",
+      "Observacoes": "texto", "CriadoEm": "instante", "CriadoPor": "texto", "Versao": "inteiro", "OperacaoID": "ID"
+    },
+    "legadas": 0
   }
 ];
+

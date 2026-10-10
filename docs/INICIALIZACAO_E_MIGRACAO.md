@@ -4,9 +4,15 @@
 
 O script entregue deve usar a planilha `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk` e, na primeira execução autorizada, criar todas as abas e campos necessários às sete etapas.
 
-A configuração de IDs e a autorização inicial do Google são descritas em [INSTALACAO_ETAPA_1.md](INSTALACAO_ETAPA_1.md). O código prepara as tabelas; nenhuma ação foi executada na base real nesta entrega.
+A configuração de IDs e a autorização inicial do Google são descritas em [INSTALACAO_ETAPA_1.md](INSTALACAO_ETAPA_1.md). Em 10/10/2026 a base real já tinha o esquema 1 concluído e recebeu CotacoesPrecos. O app 0.4.0 prepara o esquema 2 conforme [o guia atual](INSTALACAO_CALCULADORA_0_4_0.md); a estrutura inicial abaixo conserva o registro do primeiro planejamento.
 
 ## Estrutura inicial observada
+
+### Atualização aditiva 0.4.0
+
+O esquema 2 acrescenta somente CotacoesPrecos, após Operacoes; as 18 tabelas anteriores mantêm campos e identidade. `versaoPreparavel_` aceita instalação sem versão, a versão atual ou a migração conhecida 1 → 2. Uma versão posterior/desconhecida é recusada. A inspeção de títulos/conteúdo acontece antes dos efeitos; aba homônima incompatível não é sobrescrita.
+
+A preparação reconhece a aba já criada, completa apenas o necessário, mantém IDs/linhas antigas e configura formatos. `MigracaoAtual` acompanha a versão de destino e `VersaoEsquema` só é 2 quando a conferência final termina. Os testes incluem migração de base pronta em 1, repetição com cotação existente e conflito antes de escrita. Não marque a versão manualmente para liberar o app.
 
 - Boletos: A:F já ocupadas por Fornecedor, Valor, Vencimento, Pago, Arquivo e Pago em.
 - Fornecedores: A1 = FORNECEDORES; nomes na coluna A segundo o contrato do app.
@@ -107,3 +113,4 @@ Configurações desconhecidas e abas adicionais são preservadas. O fuso/localid
 ## Atualização 0.3.0
 
 As descrições da base observada acima são históricas. Esquema 1 e preparação continuam, sem novos campos nesta versão; uma base pronta não precisa de nova migração. Para instalar os 21 arquivos atuais, use [INSTALACAO_ETAPA_3.md](INSTALACAO_ETAPA_3.md). A planilha real não foi novamente inspecionada nem alterada nesta entrega.
+
