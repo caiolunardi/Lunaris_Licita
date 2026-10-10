@@ -5,6 +5,7 @@
 /**
  * Contrato de cálculo 1. Fonte única do motor: a cópia HTML é gerada por tools/gerar-motor-precos.cjs.
  * Razões inteiras BigInt no cálculo; somente números seguros atravessam JSON/RPC e Sheets.
+ * Use BigInt(valor): o editor Apps Script recusou literais com sufixo n (erro reportado na 0.4.0).
  */
 const PRECOS_CONTRATO = 1;
 const PRECOS_TAXA_ESCALA = 1000000;
@@ -25,7 +26,7 @@ function decimalPreco_(valor, casas, rotulo, opcional) {
   if (!/^\d+(?:\.\d+)?$/.test(texto)) throw new Error('Confira ' + rotulo + ': informe um número maior ou igual a zero.');
   const partes = texto.split('.'), fracao = partes[1] || '';
   if (fracao.length > casas) throw new Error(rotulo + ': use até ' + casas + ' casas decimais.');
-  const inteiro = BigInt(partes[0]) * (10n ** BigInt(casas)) + BigInt((fracao + '0'.repeat(casas)).slice(0, casas) || '0');
+  const inteiro = BigInt(partes[0]) * (BigInt(10) ** BigInt(casas)) + BigInt((fracao + '0'.repeat(casas)).slice(0, casas) || '0');
   return numeroSeguroPreco_(inteiro);
 }
 
@@ -37,14 +38,14 @@ function numeroSeguroPreco_(valor) {
 
 /** Auditoria: Arredonda razões ao inteiro mais próximo, metade para cima, preservando sinal. */
 function arredondarRazaoPreco_(numerador, denominador) {
-  if (denominador <= 0n) throw new Error('Base de cálculo inválida.');
-  if (numerador < 0n) return -arredondarRazaoPreco_(-numerador, denominador);
-  return (2n * numerador + denominador) / (2n * denominador);
+  if (denominador <= BigInt(0)) throw new Error('Base de cálculo inválida.');
+  if (numerador < BigInt(0)) return -arredondarRazaoPreco_(-numerador, denominador);
+  return (BigInt(2) * numerador + denominador) / (BigInt(2) * denominador);
 }
 
 /** Auditoria: Obtém teto de uma razão positiva para construir limites de preço. */
 function tetoRazaoPreco_(numerador, denominador) {
-  return (numerador + denominador - 1n) / denominador;
+  return (numerador + denominador - BigInt(1)) / denominador;
 }
 
 /** Auditoria: Valida custo nominal e distingue incidência por unidade da incidência total. */
@@ -99,9 +100,9 @@ function incidenciasPreco_(baseCentavos, lista) {
   });
   const taxaInteira = lista.reduce((s, i) => s + i.taxaInteira, 0);
   const total = arredondarRazaoPreco_(baseCentavos * BigInt(taxaInteira), escala);
-  let restantes = total - brutos.reduce((s, i) => s + i.inteiro, 0n);
+  let restantes = total - brutos.reduce((s, i) => s + i.inteiro, BigInt(0));
   brutos.slice().sort((a, b) => a.resto === b.resto ? a.indice - b.indice : (a.resto > b.resto ? -1 : 1)).forEach(item => {
-    if (restantes > 0n) { item.inteiro += 1n; restantes -= 1n; }
+    if (restantes > BigInt(0)) { item.inteiro += BigInt(1); restantes -= BigInt(1); }
   });
   return { total: total, taxaInteira: taxaInteira,
     detalhes: brutos.map(item => ({ nome: item.nome, percentual: item.percentual, valorCentavos: numeroSeguroPreco_(item.inteiro) })) };
@@ -109,36 +110,36 @@ function incidenciasPreco_(baseCentavos, lista) {
 
 /** Auditoria: Rateia custo por quantidade uma única vez, conforme o modo escolhido. */
 function adicionalTotalPreco_(adicional, quantidadeMil) {
-  return adicional.modo === 'UNITARIO' ? arredondarRazaoPreco_(BigInt(adicional.valorCentavos) * quantidadeMil, 1000n) : BigInt(adicional.valorCentavos);
+  return adicional.modo === 'UNITARIO' ? arredondarRazaoPreco_(BigInt(adicional.valorCentavos) * quantidadeMil, BigInt(1000)) : BigInt(adicional.valorCentavos);
 }
 
 /** Auditoria: Mede receita e lucro pelo preço unitário que será efetivamente ofertado. */
 function operacaoPreco_(precoUnitario, quantidadeMil, custo, taxaVendaInteira) {
-  const receita = arredondarRazaoPreco_(precoUnitario * quantidadeMil, 1000n);
+  const receita = arredondarRazaoPreco_(precoUnitario * quantidadeMil, BigInt(1000));
   const custosVenda = arredondarRazaoPreco_(receita * BigInt(taxaVendaInteira), BigInt(PRECOS_TAXA_ESCALA));
   return { receita: receita, custosVenda: custosVenda, lucro: receita - custosVenda - custo };
 }
 
 /** Auditoria: Confere a meta no total não arredondado por unidade; margem usa comparação de razões. */
 function atendeMetaPreco_(operacao, objetivo, quantidadeMil) {
-  if (objetivo.tipo === 'MARGEM') return (objetivo.valorInteiro === 0 || operacao.receita > 0n) && operacao.lucro * BigInt(PRECOS_TAXA_ESCALA) >= operacao.receita * BigInt(objetivo.valorInteiro);
-  if (objetivo.tipo === 'LUCRO_UNITARIO') return operacao.lucro * 1000n >= BigInt(objetivo.valorInteiro) * quantidadeMil;
+  if (objetivo.tipo === 'MARGEM') return (objetivo.valorInteiro === 0 || operacao.receita > BigInt(0)) && operacao.lucro * BigInt(PRECOS_TAXA_ESCALA) >= operacao.receita * BigInt(objetivo.valorInteiro);
+  if (objetivo.tipo === 'LUCRO_UNITARIO') return operacao.lucro * BigInt(1000) >= BigInt(objetivo.valorInteiro) * quantidadeMil;
   if (objetivo.tipo === 'LUCRO_TOTAL') return operacao.lucro >= BigInt(objetivo.valorInteiro);
-  return operacao.lucro >= 0n;
+  return operacao.lucro >= BigInt(0);
 }
 
 /** Auditoria: Resolve preço em centavos com limite superior conservador e valida o resultado efetivo. */
 function resolverPreco_(quantidadeMil, custo, taxaVendaInteira, objetivo) {
   const margem = objetivo.tipo === 'MARGEM' ? objetivo.valorInteiro : 0;
   const disponivel = BigInt(PRECOS_TAXA_ESCALA - taxaVendaInteira - margem);
-  const lucroAlvo = objetivo.tipo === 'LUCRO_UNITARIO' ? tetoRazaoPreco_(BigInt(objetivo.valorInteiro) * quantidadeMil, 1000n) : objetivo.tipo === 'LUCRO_TOTAL' ? BigInt(objetivo.valorInteiro) : 0n;
-  let baixo = 0n, alto = tetoRazaoPreco_((custo + lucroAlvo + 2n) * BigInt(PRECOS_TAXA_ESCALA) * 1000n, quantidadeMil * disponivel);
+  const lucroAlvo = objetivo.tipo === 'LUCRO_UNITARIO' ? tetoRazaoPreco_(BigInt(objetivo.valorInteiro) * quantidadeMil, BigInt(1000)) : objetivo.tipo === 'LUCRO_TOTAL' ? BigInt(objetivo.valorInteiro) : BigInt(0);
+  let baixo = BigInt(0), alto = tetoRazaoPreco_((custo + lucroAlvo + BigInt(2)) * BigInt(PRECOS_TAXA_ESCALA) * BigInt(1000), quantidadeMil * disponivel);
   numeroSeguroPreco_(alto);
   if (!atendeMetaPreco_(operacaoPreco_(alto, quantidadeMil, custo, taxaVendaInteira), objetivo, quantidadeMil)) throw new Error('Não foi possível resolver o preço com segurança. Confira os valores.');
   while (baixo < alto) {
-    const meio = (baixo + alto) / 2n;
+    const meio = (baixo + alto) / BigInt(2);
     if (atendeMetaPreco_(operacaoPreco_(meio, quantidadeMil, custo, taxaVendaInteira), objetivo, quantidadeMil)) alto = meio;
-    else baixo = meio + 1n;
+    else baixo = meio + BigInt(1);
   }
   if (!atendeMetaPreco_(operacaoPreco_(alto, quantidadeMil, custo, taxaVendaInteira), objetivo, quantidadeMil)) throw new Error('A meta não foi atingida. Confira os valores.');
   return alto;
@@ -147,7 +148,7 @@ function resolverPreco_(quantidadeMil, custo, taxaVendaInteira, objetivo) {
 /** Auditoria: Calcula os cinco objetivos e devolve snapshot conciliado, sem acessar serviços ou gravar. */
 function calcularCotacaoPreco_(dados) {
   const entrada = normalizarEntradaCotacaoPreco_(dados), q = BigInt(entrada.quantidadeMil);
-  const compraTotal = arredondarRazaoPreco_(q * BigInt(entrada.custoUnitarioCentavos), 1000n);
+  const compraTotal = arredondarRazaoPreco_(q * BigInt(entrada.custoUnitarioCentavos), BigInt(1000));
   const compra = incidenciasPreco_(compraTotal, entrada.custosCompra);
   const freteCompra = adicionalTotalPreco_(entrada.freteCompra, q), freteEntrega = adicionalTotalPreco_(entrada.freteEntrega, q), outrosCustos = adicionalTotalPreco_(entrada.outrosCustos, q);
   const custo = compraTotal + compra.total + freteCompra + freteEntrega + outrosCustos;
@@ -160,13 +161,13 @@ function calcularCotacaoPreco_(dados) {
     compraTotalCentavos: numeroSeguroPreco_(compraTotal), custosCompraTotalCentavos: numeroSeguroPreco_(compra.total),
     custosCompraDetalhes: compra.detalhes, freteCompraTotalCentavos: numeroSeguroPreco_(freteCompra),
     freteEntregaTotalCentavos: numeroSeguroPreco_(freteEntrega), outrosCustosTotalCentavos: numeroSeguroPreco_(outrosCustos),
-    custoEfetivoTotalCentavos: numeroSeguroPreco_(custo), custoEfetivoUnitarioCentavos: numeroSeguroPreco_(arredondarRazaoPreco_(custo * 1000n, q)),
+    custoEfetivoTotalCentavos: numeroSeguroPreco_(custo), custoEfetivoUnitarioCentavos: numeroSeguroPreco_(arredondarRazaoPreco_(custo * BigInt(1000), q)),
     precoMinimoUnitarioCentavos: numeroSeguroPreco_(minimo), precoVendaUnitarioCentavos: numeroSeguroPreco_(preco),
     receitaTotalCentavos: numeroSeguroPreco_(operacao.receita), custosVendaTotalCentavos: numeroSeguroPreco_(venda.total), custosVendaDetalhes: venda.detalhes,
-    lucroTotalCentavos: numeroSeguroPreco_(operacao.lucro), lucroUnitarioCentavos: numeroSeguroPreco_(arredondarRazaoPreco_(operacao.lucro * 1000n, q)),
-    margemPercentual: operacao.receita > 0n ? Number(operacao.lucro) / Number(operacao.receita) * 100 : null,
-    lucroSobreCustoPercentual: custo > 0n ? Number(operacao.lucro) / Number(custo) * 100 : null,
-    temPrejuizo: operacao.lucro < 0n, distanciaMinimoUnitarioCentavos: numeroSeguroPreco_(preco - minimo) };
+    lucroTotalCentavos: numeroSeguroPreco_(operacao.lucro), lucroUnitarioCentavos: numeroSeguroPreco_(arredondarRazaoPreco_(operacao.lucro * BigInt(1000), q)),
+    margemPercentual: operacao.receita > BigInt(0) ? Number(operacao.lucro) / Number(operacao.receita) * 100 : null,
+    lucroSobreCustoPercentual: custo > BigInt(0) ? Number(operacao.lucro) / Number(custo) * 100 : null,
+    temPrejuizo: operacao.lucro < BigInt(0), distanciaMinimoUnitarioCentavos: numeroSeguroPreco_(preco - minimo) };
   return { entrada: entrada, resultado: resultado };
 }
 window.LunarisPrecificacaoMotor = Object.freeze({calcular: calcularCotacaoPreco_});

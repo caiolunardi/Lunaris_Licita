@@ -1,9 +1,12 @@
 /** Auditoria: Valida sintaxe, includes, elementos, esquema, JSON e links sem escrever na base ou executar o Web App. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const {parse}=require('acorn');
 const root=path.join(__dirname,'..'),app=path.join(root,'appsscript');
 for(const name of fs.readdirSync(app)){
  const text=fs.readFileSync(path.join(app,name),'utf8');
  if(name.endsWith('.gs'))new vm.Script(text,{filename:name});
+ // Auditoria: perfil sintático conservador do motor; não equivale à execução no runtime Google.
+ if(name==='PrecificacaoMotor.gs')parse(text,{ecmaVersion:2019});
  // Auditoria: exigir documentação junto às funções declaradas, sem forçar comentários inválidos em JSON.
  if(name.endsWith('.gs')||name.endsWith('.html')){
   for(const m of text.matchAll(/^[ \t]*function\s+([\w$]+)\s*\(/gm)){
@@ -11,7 +14,10 @@ for(const name of fs.readdirSync(app)){
   }
  }
  if(name.endsWith('.html')){
-  for(const match of text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g))new vm.Script(match[1],{filename:name});
+  for(const match of text.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)){
+   new vm.Script(match[1],{filename:name});
+   if(name==='PrecificacaoMotorCliente.html')parse(match[1],{ecmaVersion:2019});
+  }
   for(const match of text.matchAll(/include_\('([^']+)'\)/g))assert.ok(fs.existsSync(path.join(app,match[1]+'.html')),'include ausente');
  }
 }
@@ -37,5 +43,5 @@ assert.ok(!/google\.script\.run|localStorage|fetch\(/.test(ajudaUI),'Mecanismo d
 const manifest=JSON.parse(fs.readFileSync(path.join(app,'appsscript.json'),'utf8'));assert.equal(manifest.webapp.access,'MYSELF');assert.equal(manifest.webapp.executeAs,'USER_ACCESSING');
 const docs=fs.readdirSync(path.join(root,'docs')).filter(n=>n.endsWith('.md')).map(n=>'docs/'+n).concat(['README.md','START_HERE.md','CHANGELOG.md']);
 for(const file of docs){const text=fs.readFileSync(path.join(root,file),'utf8');for(const m of text.matchAll(/\]\(([^)]+)\)/g)){if(/^https?:|^#|^app:/.test(m[1]))continue;const target=m[1].split('#')[0];if(target)assert.ok(fs.existsSync(path.resolve(root,path.dirname(file),target)),file+': link local ausente '+m[1]);}}
-console.log('Sintaxe, includes, IDs HTML, manifesto, links locais e 19 tabelas/320 campos conferidos.');
+console.log('Sintaxe, motor ES2019, includes, IDs HTML, manifesto, links locais e 19 tabelas/320 campos conferidos.');
 

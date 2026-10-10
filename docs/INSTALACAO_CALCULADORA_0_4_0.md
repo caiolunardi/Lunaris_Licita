@@ -1,6 +1,8 @@
-# Atualização — Calculadora 0.4.0
+# Instalação da calculadora — fontes atuais 0.4.1
 
-App 0.4.0, esquema 2, contrato matemático 1. Publicar no GitHub não instala uma nova versão no Google Apps Script.
+App 0.4.1, esquema 2, contrato matemático 1. Publicar no GitHub não instala uma nova versão no Google Apps Script.
+
+**Fontes atuais: 0.4.1.** Este guia conserva o escopo da instalação completa. Use os arquivos atuais do repositório; o diagnóstico mostrará App 0.4.1 / Esquema 2. Se já instalou os arquivos da calculadora, siga somente [a correção do motor](CORRECAO_PRECIFICACAO_0_4_1.md).
 
 ## Estado da base real
 
@@ -25,7 +27,7 @@ Substitua pelo conteúdo completo atual estes oito arquivos:
 
 | Arquivo atualizado | Mudança |
 | --- | --- |
-| [Configuracao.gs](../appsscript/Configuracao.gs) | App 0.4.0 / esquema 2 |
+| [Configuracao.gs](../appsscript/Configuracao.gs) | App 0.4.1 / esquema 2 |
 | [Esquema.gs](../appsscript/Esquema.gs) | Nova tabela com 26 campos |
 | [Inicializacao.gs](../appsscript/Inicializacao.gs) | Migração aditiva 1 → 2 e formato de pontos percentuais |
 | [Operacoes.gs](../appsscript/Operacoes.gs) | Aplicação recuperável do salvamento da cotação |
@@ -41,7 +43,7 @@ O projeto completo tem **30 arquivos: 14 scripts, 15 HTMLs e o manifesto**. Pres
 1. Resolva pedidos pendentes e guarde a versão anterior dos fontes. Use uma cópia da base para o ensaio completo.
 2. Instale os arquivos novos e atualizados. Confira `appsscript.json`: runtime V8 e acesso privado já definidos no projeto.
 3. Execute `prepararBase` no editor autenticado como proprietário. Repita se o resultado indicar preparação em andamento. Alternativamente, use **Base de dados → Conferir e completar preparação** na nova versão do Web App.
-4. Confira diagnóstico: **App 0.4.0 / Esquema 2**, base pronta e 19 tabelas. `CotacoesPrecos` já criada deve ser reconhecida e preservada; nenhuma limpeza é necessária.
+4. Confira diagnóstico: **App 0.4.1 / Esquema 2**, base pronta e 19 tabelas. `CotacoesPrecos` já criada deve ser reconhecida e preservada; nenhuma limpeza é necessária.
 5. Em **Implantar → Gerenciar implantações**, edite a implantação existente e selecione uma nova versão. Salvar no editor apenas não atualiza a URL publicada.
 6. Reabra a URL e execute a conferência abaixo. Registre a versão de implantação e o resultado do ensaio.
 
@@ -67,3 +69,5 @@ Resultados locais e limite da validação estão no [relatório da entrega](RELA
 ## Manutenção do motor
 
 `PrecificacaoMotor.gs` é a fonte única. Depois de alterá-lo, rode `npm run generate:calculator` e inclua o HTML gerado no mesmo commit. `npm run check` recusa uma cópia divergente. Mudança matemática futura precisa incrementar a versão do contrato e preservar a consulta dos snapshots anteriores.
+
+Desde a 0.4.1, testes e conferência estática também validam a sintaxe dos dois motores em perfil ES2019 conservador. Use BigInt(valor), preservando a compatibilidade sintática observada no editor; consulte a correção para a evidência e os limites desse teste.

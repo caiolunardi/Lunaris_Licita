@@ -1,7 +1,7 @@
 /** Configuração do aplicativo. Para homologar, troque PLANILHA_ID por uma cópia. */
 const CONFIG = Object.freeze({
   // Auditoria: Versão das funcionalidades entregues; independente do esquema/versão das linhas.
-  APP_VERSAO: '0.4.0',
+  APP_VERSAO: '0.4.1',
   // Auditoria: Esquema 2 acrescenta CotacoesPrecos: 19 abas/320 campos, preservando as 18 tabelas anteriores.
   ESQUEMA_VERSAO: '2',
   // Auditoria: Única base de dados; em homologação, apontar para uma cópia.

@@ -1,8 +1,8 @@
 # Entrada para retomar o projeto
 
 **Projeto:** Lunaris Apps Script — controle de licitações e pós-venda.  
-**Versão:** app 0.4.0; esquema 2; cálculo 1.
-**Situação:** sete áreas, ajuda e calculadora com histórico implementadas; 135 testes locais aprovados. CotacoesPrecos criada na base real; instalação/preparação/publicação do novo Apps Script pendentes.
+**Versão:** app 0.4.1; esquema 2; cálculo 1.
+**Situação:** erro de sintaxe dos literais BigInt corrigido; sete áreas, ajuda e calculadora com histórico implementadas; 136 testes locais aprovados. CotacoesPrecos criada na base real; instalação/preparação/publicação do novo Apps Script pendentes.
 
 ## Ler primeiro
 
@@ -14,7 +14,7 @@
 6. [ESCOPO_ETAPA_3.md](docs/ESCOPO_ETAPA_3.md) e [DECISOES_E_PENDENCIAS.md](docs/DECISOES_E_PENDENCIAS.md): escolhas atuais e extensões.
 7. [MODELO_DE_DADOS.md](docs/MODELO_DE_DADOS.md), [INICIALIZACAO_E_MIGRACAO.md](docs/INICIALIZACAO_E_MIGRACAO.md) e [PLANO_DE_IMPLEMENTACAO.md](docs/PLANO_DE_IMPLEMENTACAO.md): base e fases.
 
-Relatórios das etapas 1, 2, 3 e revisão de ajuda conservam evidências históricas. Para instalar a entrega atual, use o guia 0.4.0. Para a ajuda, leia [CENTRAL_DE_AJUDA.md](docs/CENTRAL_DE_AJUDA.md); para as regras financeiras, [RELATORIO_ETAPA_3.md](docs/RELATORIO_ETAPA_3.md).
+Leia primeiro [a correção 0.4.1](docs/CORRECAO_PRECIFICACAO_0_4_1.md): substituir os dois motores e ajustar APP_VERSAO, preservando configurações. Relatórios das etapas 1, 2, 3 e revisão de ajuda conservam evidências históricas. Para instalar a entrega completa, use o guia 0.4.0 com os fontes atuais. Para a ajuda, leia [CENTRAL_DE_AJUDA.md](docs/CENTRAL_DE_AJUDA.md); para as regras financeiras, [RELATORIO_ETAPA_3.md](docs/RELATORIO_ETAPA_3.md).
 
 ## O que existe
 
@@ -29,7 +29,7 @@ Relatórios das etapas 1, 2, 3 e revisão de ajuda conservam evidências histór
 - Calculadora com cinco objetivos, custos por unidade/total, compra/venda separadas e centavos conciliados; modal só fecha pelo X.
 - Histórico append-only em CotacoesPrecos, busca/paginação, consulta do snapshot e reutilização com origem; recuperação comum de pedidos.
 - Todos os fontes de produção/testes comentados; motor cliente gerado da fonte do servidor e correspondência verificada.
-- 135 testes locais aprovados e verificação estática; roteiro Chromium/evidências no relatório 0.4.0.
+- 136 testes locais aprovados e verificação estática com perfil ES2019 dos motores; roteiro Chromium da calculadora aprovado novamente na 0.4.1, com evidências históricas da entrega no relatório 0.4.0.
 
 ## Limites conhecidos
 
@@ -44,7 +44,7 @@ Relatórios das etapas 1, 2, 3 e revisão de ajuda conservam evidências histór
 
 ## Próximo passo
 
-Instalar/preparar/publicar 0.4.0 conforme o guia e homologar numa cópia do Google, nos dois visuais, incluindo calculadora, histórico e recuperação. Registrar ID do projeto/versão de implantação e resultados antes da transição de produção. A base real continua no esquema 1 até preparar o app novo.
+Aplicar a correção 0.4.1 no editor. Para a instalação inicial, preparar/publicar conforme o guia completo e homologar numa cópia do Google, nos dois visuais, incluindo calculadora, histórico e recuperação. Registrar ID do projeto/versão de implantação e resultados antes da transição de produção. A base real continua no esquema 1 até preparar o app novo.
 
 Caio autorizou a implementação/documentação da calculadora e a criação da aba de cotações; delegou a matemática e exigiu fechamento somente pelo X. Não pedir novamente autorização para concluir/corrigir essa entrega. Atualizar contexto, decisões, plano e changelog a cada rodada; distinguir publicação, testes simulados, criação da aba real e implantação.
 

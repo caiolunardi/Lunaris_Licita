@@ -1,6 +1,6 @@
 {
   "name": "lunaris-appsscript",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "description": "Lunaris com calculadora de preço e histórico pesquisável de cotações",
   "scripts": {
@@ -14,8 +14,8 @@
     "node": ">=20"
   },
   "devDependencies": {
+    "acorn": "8.15.0",
     "linkedom": "0.18.12",
     "playwright": "1.62.1"
   }
 }
-

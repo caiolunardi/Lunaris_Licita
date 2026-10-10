@@ -1,6 +1,7 @@
 /** Auditoria: matemática independente, snapshots e falhas de persistência; sem acessar contas ou planilhas reais. */
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const {ambiente,Sheet}=require('./servicos-simulados.cjs');
+const {parse}=require('acorn');
 const motor=vm.createContext({});vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript/PrecificacaoMotor.gs'),'utf8'),motor);
 /** Premissas sintéticas: custo total de R$ 1.120 e incidência de 10% sobre venda. */
 function entrada(extra={}){return {quantidade:'10',custoUnitario:'100,00',freteCompra:{valor:'50',modo:'TOTAL'},outrosCustos:{valor:'2',modo:'UNITARIO'},custosCompra:[{nome:'Compra',percentual:'5'}],custosVenda:[{nome:'Venda',percentual:'10'}],objetivo:{tipo:'MARGEM',valor:'20'},...extra};}
@@ -8,6 +9,16 @@ function entrada(extra={}){return {quantidade:'10',custoUnitario:'100,00',freteC
 function pedido(extra={}){return {operacaoID:crypto.randomUUID(),entrada:entrada(),metadados:{descricao:'Ar-condicionado',fornecedor:'Friopeças',referencia:'Pregão 2026',observacoes:'Instalação incluída'},...extra};}
 /** Copia somente a saída JSON para comparações sem diferença entre realms de VM. */
 function calc(e){return JSON.parse(JSON.stringify(motor.calcularCotacaoPreco_(e)));}
+
+test('motor usa sintaxe ES2019 sem literais BigInt recusados pelo editor Apps Script',()=>{
+ // Reproduz a incompatibilidade sintática; este parser conservador não substitui execução no Google.
+ assert.throws(()=>parse('const inteiro = 10n;', {ecmaVersion:2019}), SyntaxError);
+ for(const nome of ['PrecificacaoMotor.gs','PrecificacaoMotorCliente.html']){
+  const texto=fs.readFileSync(path.join(__dirname,'../appsscript',nome),'utf8');
+  const fonte=nome.endsWith('.html')?texto.match(/<script[^>]*>([\s\S]*?)<\/script>/)[1]:texto;
+  assert.doesNotThrow(()=>parse(fonte,{ecmaVersion:2019}),nome+': sintaxe incompatível');
+ }
+});
 
 test('margem sobre receita: custo 1120, venda 1600, taxa 160 e lucro 320',()=>{
  const r=calc(entrada()).resultado;

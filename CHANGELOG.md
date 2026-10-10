@@ -1,5 +1,14 @@
 # Histórico
 
+## 0.4.1 — Correção de sintaxe do motor no Apps Script
+
+- Imagem enviada por Caio revelou ParseError na linha 24 de PrecificacaoMotor.gs, com literal `10n`.
+- As 28 ocorrências de literais BigInt foram substituídas por chamadas BigInt(valor); motor cliente regenerado.
+- Teste de regressão falhou no código anterior e passou no corrigido; Acorn valida sintaxe ES2019 em ambos os motores.
+- 136 testes locais aprovados; contrato de cálculo 1 e esquema 2 preservados.
+- Roteiro da calculadora em Chromium aprovado novamente, com serviços sintéticos, temas e celular.
+- Guia de correção/atualização publicado; execução e nova implantação no Google ainda pendentes.
+
 ## 0.4.0 — Calculadora e histórico de cotações
 
 - Contrato documentado/publicado antes da implementação; análise de referência no Licita e na planilha antiga.

@@ -1,4 +1,4 @@
-# Guia de auditoria do código — 0.4.0
+# Guia de auditoria do código — 0.4.1
 
 Caio pediu todos os códigos do GitHub comentados. Os fontes de produção e os scripts de teste explicam responsabilidades, regras e efeitos relevantes. Funções nomeadas declaradas nos fontes de produção têm comentário adjacente; a verificação estática exige essa condição. Grupos de dados, controladores e callbacks também têm orientação por blocos.
 
@@ -73,17 +73,18 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 
 | Propriedade de package.json | Finalidade |
 | --- | --- |
-| name / version | Identificação local; versão 0.4.0 |
+| name / version | Identificação local; versão 0.4.1 |
 | private | Evita publicação acidental como pacote npm |
 | description | Escopo financeiro e acabamento |
-| scripts.test | 135 testes de lógica/cliente em serviços simulados |
-| scripts.check | Sintaxe, inclusões, IDs, comentários, esquema e vínculos de documentos |
+| scripts.test | 136 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
+| scripts.check | Sintaxe, motor em perfil ES2019, inclusões, IDs, comentários, esquema e vínculos de documentos |
 | scripts.test:browser | Roteiro opcional no navegador real |
 | scripts.test:calculator | Roteiro específico do modal e histórico em Chromium |
 | scripts.generate:calculator | Gera o HTML a partir da fonte única do motor |
 | engines.node: >=20 | Runtime dos comandos de desenvolvimento |
 | devDependencies.linkedom: 0.18.12 | Parser DOM apenas dos testes; foco/visibilidade adaptados, sem layout |
 | devDependencies.playwright: 1.62.1 | Ferramenta local de navegador; não é dependência do Web App |
+| devDependencies.acorn: 8.15.0 | Parser de desenvolvimento; perfil ES2019 dos motores, sem emular execução no Google |
 
 IDs de planilha e pastas permanecem em Configuracao.gs. Não há credencial bancária. A preferência de visual/tema é local; formulários financeiros e arquivos não são guardados em localStorage.
 

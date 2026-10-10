@@ -1,4 +1,4 @@
-# Manual de operação — app 0.4.0
+# Manual de operação — app 0.4.1
 
 ## Calculadora de preços
 

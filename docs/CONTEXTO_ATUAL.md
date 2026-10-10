@@ -1,5 +1,13 @@
 # Contexto atual
 
+## Última correção — 10/10/2026, motor 0.4.1
+
+Caio enviou imagem do editor BOLETOS com `ParseError: Unexpected token ILLEGAL`, linha 24 de PrecificacaoMotor.gs. O literal `10n` e as outras 27 ocorrências de literais BigInt foram substituídos por BigInt(valor); a cópia HTML foi regenerada. Os testes anteriores em Node/Chromium não cobriam essa rejeição do editor. Agora, teste de regressão e verificação estática analisam ambos os motores com Acorn em perfil ES2019 conservador, sem alegar emulação do Google.
+
+App 0.4.1, esquema 2 e cálculo 1; 136 testes locais e roteiro Chromium da calculadora aprovados, com serviços sintéticos. Atualizar os dois motores e APP_VERSAO no editor, preservando IDs/pastas. Não há nova migração nem escrita na base nesta correção. Execução do cálculo e publicação de nova versão no projeto Google permanecem pendentes. [Correção e instruções](CORRECAO_PRECIFICACAO_0_4_1.md).
+
+As entregas anteriores abaixo conservam suas versões e evidências históricas.
+
 ## Última entrega — 10/10/2026, calculadora 0.4.0
 
 Caio pediu um ícone de calculadora para precificar considerando compra, impostos, fretes e lucro; após a análise do Licita/Controle.xlsx, delegou a matemática e autorizou implementar/documentar. Exigiu modal fechado somente pelo X, histórico pesquisável e nova aba na base existente. O contrato foi publicado no GitHub antes do código, em `9f687a4e91348a44b6e406a07a315d61e6a8b18f`.

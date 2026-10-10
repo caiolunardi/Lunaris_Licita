@@ -1,6 +1,10 @@
 # Plano de implementação por entregas
 
-**Estado atual: sete áreas, ajuda e calculadora/histórico entregues, app 0.4.0 / esquema 2; implantação e homologação Google da nova versão pendentes.** [Atualização](INSTALACAO_CALCULADORA_0_4_0.md), [relatório](RELATORIO_CALCULADORA_0_4_0.md) e [auditoria](AUDITORIA_CODIGO.md).
+**Estado atual: sete áreas, ajuda e calculadora/histórico entregues, app 0.4.1 / esquema 2; erro de sintaxe do motor corrigido; implantação e homologação Google da nova versão pendentes.** [Correção 0.4.1](CORRECAO_PRECIFICACAO_0_4_1.md), [instalação completa](INSTALACAO_CALCULADORA_0_4_0.md), [relatório 0.4.0](RELATORIO_CALCULADORA_0_4_0.md) e [auditoria](AUDITORIA_CODIGO.md).
+
+## Correção 0.4.1
+
+Concluída a troca dos literais BigInt e a geração do cliente; 136 testes locais aprovados. Aplicar os dois motores e a versão no editor, conferir cálculo/salvamento no Google e atualizar a implantação. A correção preserva o contrato matemático 1 e não exige migração adicional.
 
 ## Entrega adicional 0.4.0
 

@@ -2,16 +2,17 @@
 
 Controle simplificado de vendas ao governo, da licitação ao recebimento, usando Google Apps Script, Google Sheets e Google Drive.
 
-**Versão 0.4.0 — calculadora de preço com histórico pesquisável**, além da base/boletos, fluxo operacional, financeiro e ajuda GRADIP. A aba de cotações foi acrescentada à base real; os fontes devem ser instalados no projeto Google para ativar a calculadora no Web App.
+**Versão 0.4.1 — correção de sintaxe do motor da calculadora**, com histórico pesquisável, base/boletos, fluxo operacional, financeiro e ajuda GRADIP. A aba de cotações foi acrescentada à base real; os fontes devem ser instalados no projeto Google para ativar a calculadora no Web App.
 
 A prioridade é operar com menos infraestrutura que o Licita. A solução adapta o domínio operacional, mantendo o visual dos sistemas GRADIP e a escolha individual entre abas/menu lateral.
 
 ## Comece aqui
 
-Leia [o guia de atualização/instalação atual](docs/INSTALACAO_CALCULADORA_0_4_0.md). Fontes em [appsscript](appsscript), instruções de uso em [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md) e responsabilidades do código comentado em [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md).
+Para corrigir o erro na linha 24, leia [a atualização 0.4.1](docs/CORRECAO_PRECIFICACAO_0_4_1.md). Para a instalação completa, use [o guia da calculadora](docs/INSTALACAO_CALCULADORA_0_4_0.md) com os fontes atuais. Fontes em [appsscript](appsscript), instruções de uso em [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md) e responsabilidades do código comentado em [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md).
 
 | Documento | Conteúdo |
 | --- | --- |
+| [Correção 0.4.1](docs/CORRECAO_PRECIFICACAO_0_4_1.md) | Erro de sintaxe, dois motores atualizados e conferência no Google |
 | [Calculadora de preços](docs/CALCULADORA_DE_PRECOS.md) | Experiência, matemática, precisão e histórico |
 | [Relatório da calculadora](docs/RELATORIO_CALCULADORA_0_4_0.md) | Testes executados, criação real da aba e implantação |
 | [Central de Ajuda](docs/CENTRAL_DE_AJUDA.md) | Guias, busca, FAQ e entradas contextuais no padrão GRADIP |
@@ -50,7 +51,7 @@ Planilha Boletos, ID 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk. A conferênci
 
 São **30 arquivos do Apps Script**: 14 scripts, 15 HTMLs e manifesto. Fontes de produção e testes comentados; JSONs explicados no guia de auditoria. Gravações usam versões/revisões, pedidos recuperáveis e histórico. Ajuda local: 14 seções, guias das sete áreas e da calculadora, problemas e 17 FAQs.
 
-**135 testes locais aprovados e verificação estática.** Evidências do navegador estão no relatório atual. A criação da aba real foi conferida por leitura; implantação e homologação da nova versão no Google permanecem pendentes. Não foram instalados acionadores.
+**136 testes locais aprovados e verificação estática**, incluindo a regressão de sintaxe do motor. Evidências e limites estão na correção 0.4.1 e no relatório 0.4.0. A criação da aba real foi conferida por leitura; implantação e homologação da nova versão no Google permanecem pendentes. Não foram instalados acionadores.
 
 A calculadora resolve cinco objetivos, mostra lucro e margem por unidade/total e permanece aberta até o X. Salvar registra premissas e resultados; consultar preserva o snapshot; reutilizar cria outra cotação com vínculo à origem. Percentuais de compra e venda usam suas bases explícitas, com aritmética inteira e conferência do preço efetivamente ofertado.
 
