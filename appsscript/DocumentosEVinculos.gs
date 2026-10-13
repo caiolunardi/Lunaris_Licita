@@ -56,6 +56,7 @@ function vincularBoletoCompra(dados) {
     if (antiga) { conferirOperacao_(antiga,ator,hash); return executarOperacao_(ss,antiga,null); }
     exigirSemPendenciasFluxo_(ss,opID); const t=tabela_(ss,'Boletos'), boleto=localizar_(t,'BoletoID',pedido.boletoID);
     if (!boleto || Number(boleto.Versao)!==pedido.versao || revisaoBoleto_(boleto,ss)!==pedido.revisao) throw new Error('Boleto mudou. Reabra a ficha.');
+    if (conferirClassificacaoBoleto_(boleto) !== 'FORNECEDOR') throw new Error('Outra conta não pode ser vinculada a uma compra.');
     if (normalizar_(boleto.Cancelado)==='SIM') throw new Error('Boleto cancelado não recebe vínculo.');
     let fornecedorID=boleto.FornecedorID;
     if (pedido.compraID && !fornecedorID) {

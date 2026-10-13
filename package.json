@@ -1,14 +1,15 @@
 {
   "name": "lunaris-appsscript",
-  "version": "0.4.2",
+  "version": "0.5.0",
   "private": true,
-  "description": "Lunaris com calculadora de preço e histórico pesquisável de cotações",
+  "description": "Lunaris com boletos de fornecedores e outras contas, calculadora e fluxo de licitações",
   "scripts": {
-    "test": "node --test tests/etapa1.test.cjs tests/cliente.test.cjs tests/etapa2.test.cjs tests/fluxo-cliente.test.cjs tests/etapa3.test.cjs tests/financeiro-cliente.test.cjs tests/ajuda.test.cjs tests/precificacao.test.cjs",
+    "test": "node --test tests/etapa1.test.cjs tests/cliente.test.cjs tests/etapa2.test.cjs tests/fluxo-cliente.test.cjs tests/etapa3.test.cjs tests/financeiro-cliente.test.cjs tests/ajuda.test.cjs tests/precificacao.test.cjs tests/boletos-diversos.test.cjs tests/boletos-diversos-cliente.test.cjs",
     "test:browser": "node tests/interface.cjs",
     "test:calculator": "node tests/calculadora-interface.cjs",
     "generate:calculator": "node tools/gerar-motor-precos.cjs",
-    "check": "node tools/gerar-motor-precos.cjs --check && node tests/validar-arquivos.cjs"
+    "check": "node tools/gerar-motor-precos.cjs --check && node tests/validar-arquivos.cjs",
+    "test:expenses": "node tests/boletos-diversos-interface.cjs"
   },
   "engines": {
     "node": ">=20"

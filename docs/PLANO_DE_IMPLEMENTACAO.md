@@ -1,6 +1,12 @@
 # Plano de implementação por entregas
 
-**Estado atual: sete áreas, ajuda e calculadora/histórico entregues, app 0.4.2 / esquema 2; navegação com ícones e elevação entregue; aplicação no projeto Google da nova revisão pendente.** [Visual 0.4.2](REFINO_NAVEGACAO_0_4_2.md), [correção 0.4.1](CORRECAO_PRECIFICACAO_0_4_1.md), [instalação completa](INSTALACAO_CALCULADORA_0_4_0.md), [relatório 0.4.0](RELATORIO_CALCULADORA_0_4_0.md) e [auditoria](AUDITORIA_CODIGO.md).
+**Estado atual: app 0.5.0 / esquema 3 / cálculo 1. Sete áreas, ajuda, calculadora e boletos de fornecedores/outras contas implementados, documentados e testados. Instalação desta revisão no Google pendente.** [Guia](INSTALACAO_BOLETOS_0_5_0.md), [relatório](RELATORIO_BOLETOS_0_5_0.md) e [auditoria](AUDITORIA_CODIGO.md).
+
+## Entrega 0.5.0
+
+Concluídos: contrato de contas gerais, migração aditiva, cadastro por tipo, filtros/busca/totais, discriminação financeira, guia/FAQs e código comentado. 166 testes, verificação estática e três roteiros Chromium aprovados. Próxima execução: ensaio em cópia, recuperação das pendências na versão anterior, instalar/preparar 1/2 → 3 e atualizar a implantação Google.
+
+As revisões anteriores abaixo conservam sua sequência histórica; a instalação atual é a do guia 0.5.0.
 
 ## Revisão visual 0.4.2
 

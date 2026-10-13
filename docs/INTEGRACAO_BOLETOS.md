@@ -1,5 +1,13 @@
 # Integração da Gestão de Boletos
 
+## Contrato atual — 0.5.0
+
+A tela Boletos e contas reúne FORNECEDOR e DIVERSO. Conta geral exige beneficiário/categoria, mantém anexo obrigatório e não possui Fornecedor, FornecedorID ou CompraID. Descrição opcional nos dois tipos. O nome do arquivo usa quem recebe, valor, vencimento e ID do pedido, mantendo upload/hash/retomada.
+
+A pagar/Pagos compartilham filtros de tipo/categoria e busca. Contadores e total mensal seguem esse recorte, indicado na tela; Visão geral considera todos, separando fornecedores/outras contas. Pagamento integral efetivo e desfazer usam o mesmo contrato de ID/versão/revisão/histórico. Outra conta não compõe custo de compra ou financeiro de processo.
+
+Esquema 3 acrescenta T:W; registro antigo sem tipo vira FORNECEDOR. Pedido legado sem chaves novas mantém o hash anterior. Resolva pendências com o app anterior antes de migrar e não mantenha o app antigo como escritor. [Contrato](BOLETOS_DIVERSOS.md), [instalação](INSTALACAO_BOLETOS_0_5_0.md) e [relatório](RELATORIO_BOLETOS_0_5_0.md). As seções de origem abaixo documentam o pacote recebido e a evolução histórica.
+
 ## Fonte existente
 
 Pacote recebido: GestaoBoletos_AppsScript (1).zip.

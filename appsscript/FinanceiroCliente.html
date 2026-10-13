@@ -67,10 +67,10 @@
  function renderGeral(){
   var d=estado.dados;if(!d)return;var p=d.consolidados ? d.painel : null;
   $('geralIndicadores').innerHTML=p ? [
-   ['Saldo a receber — atual',p.aReceberCentavos],['Boletos a pagar — atual',p.aPagarCentavos],
+   ['Saldo a receber — atual',p.aReceberCentavos],['Boletos a pagar — atual',p.aPagarCentavos,'Fornecedores: '+moeda(p.aPagarFornecedoresCentavos)+' · Outras contas: '+moeda(p.aPagarDiversosCentavos)],
    ['Dinheiro creditado — período',p.creditosPeriodoCentavos],['Retenção confirmada — período',p.retencoesPeriodoCentavos],
-   ['Boletos pagos, valor conhecido — período',p.pagosPeriodoCentavos],['Custo das compras confirmadas — total',p.comprasCustoCentavos]
-  ].map(function(a){return '<article class="finCard">'+esc(a[0])+'<strong class="finNumero">'+moeda(a[1])+'</strong></article>';}).join('')+
+   ['Boletos pagos, valor conhecido — período',p.pagosPeriodoCentavos,'Fornecedores: '+moeda(p.pagosFornecedoresPeriodoCentavos)+' · Outras contas: '+moeda(p.pagosDiversosPeriodoCentavos)],['Custo das compras confirmadas — total',p.comprasCustoCentavos]
+  ].map(function(a){return '<article class="finCard">'+esc(a[0])+'<strong class="finNumero">'+moeda(a[1])+'</strong>'+(a[2] ? '<p class="ajudaCampo">'+esc(a[2])+'</p>' : '')+'</article>';}).join('')+
    (p.pagamentosDesconhecidos ? '<p class="finAjuda">'+p.pagamentosDesconhecidos+' boleto(s) histórico(s) pago(s) sem valor efetivo ou data conhecidos. O nominal não foi tratado como dinheiro desembolsado.</p>' : '') : '<p>Totais em conferência. Confira o aviso acima.</p>';
   $('geralAntecedencia').textContent='Vencimentos próximos: até '+d.antecedenciaDias+' dias, pelas datas informadas. Esses avisos ficam nesta tela.';
   $('geralAlertas').innerHTML=d.alertas.length ? d.alertas.map(function(a){

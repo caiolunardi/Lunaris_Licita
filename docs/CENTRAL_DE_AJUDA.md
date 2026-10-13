@@ -1,4 +1,4 @@
-# Central de Ajuda — Lunaris 0.4.0
+# Central de Ajuda — Lunaris 0.5.0
 
 Caio pediu ler o padrão de guias/FAQ dos sistemas IPUSP e implementá-lo no app de licitações. A adaptação usa o contrato GRADIP e conteúdo conferido contra o Lunaris 0.3.0. Os comentários solicitados na etapa anterior permanecem obrigatórios.
 
@@ -23,7 +23,7 @@ A identidade comercial Lunaris permanece. Textos, marcas, contatos e regras acad
 
 ## Conteúdo disponível
 
-14 seções; 38 unidades de orientação e 17 perguntas frequentes. A versão 0.4.0 acrescenta o guia de cálculo e consulta de cotações. A quantidade resulta da cobertura das tarefas, não de uma quota de FAQ.
+14 seções; 38 unidades de orientação e 19 perguntas frequentes. A versão 0.4.0 acrescentou o guia de cálculo/cotações; a 0.5.0 atualiza Boletos e contas e acrescenta duas FAQs sobre beneficiário independente e filtros. A quantidade resulta da cobertura das tarefas, não de uma quota de FAQ.
 
 | Seção / ID | Assuntos |
 | --- | --- |
@@ -34,7 +34,7 @@ A identidade comercial Lunaris permanece. Textos, marcas, contatos e regras acad
 | Compra / ajuda-compras | Produto comprometido, custo e títulos vinculados |
 | Envio / ajuda-envios | Remessa parcial, despacho, aceite, recusa e limites da troca |
 | NF / ajuda-notas | Documento externo, faturamento, parcelas e retenção prevista |
-| Boletos / ajuda-boletos | Cadastro, pagamento efetivo, desfazer e total nominal |
+| Boletos e contas / ajuda-boletos | Cadastro por tipo, categoria/beneficiário/descrição, filtros/busca/total, pagamento efetivo e desfazer |
 | Recebimentos / ajuda-recebimentos | Crédito parcial, retenção confirmada, estorno, prova e cobrança |
 | Visão geral / ajuda-encerramento | Saldos versus período, fechamento/reabertura e fornecedor separado |
 | Calculadora / ajuda-calculadora | Bases dos custos, margem, salvar/buscar/consultar/reutilizar e fechamento somente X |

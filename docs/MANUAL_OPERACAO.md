@@ -1,4 +1,25 @@
-# Manual de operação — app 0.4.2
+# Manual de operação — app 0.5.0
+
+## Cadastrar energia, internet, aluguel ou outra conta
+
+1. Abra **6. Boletos e contas** e **Cadastrar novo boleto**.
+2. Em **Tipo de boleto**, escolha **Outra conta**.
+3. Informe **Quem recebe o pagamento** (por exemplo Enel, operadora ou proprietário) e a **Categoria**.
+4. Se desejar, preencha **Descrição**, como Energia da loja — outubro/2026.
+5. Informe o valor e o vencimento e anexe o PDF/imagem de até 10 MB.
+6. Confira e clique em **Salvar boleto**. O botão permanece visível enquanto você rola os campos.
+
+Não precisa criar fornecedor, compra ou licitação. Cada vencimento é uma conta separada; o app não gera automaticamente os próximos meses. Trocar o tipo conserva campos/arquivo no rascunho, mas só grava os campos do tipo escolhido. Para boleto de fornecedor, mantenha **Fornecedor** e escolha o cadastro/compra como antes; descrição também é opcional.
+
+## Ver todas as contas e registrar o pagamento
+
+Fornecedores e outras contas aparecem juntos em **A pagar** e **Pagos**, identificados no cartão. **Mostrar** filtra o tipo; **Categoria das outras contas** permite selecionar Energia, Internet, Aluguel e outras. A busca procura quem recebe, descrição, categoria, valor e data, nas duas listas. **Mostrar todos** limpa filtros e busca.
+
+Os contadores e **Falta pagar no mês** acompanham o recorte; a tela informa **filtro aplicado**. Esse total soma os títulos abertos vencidos e os que vencem no mês atual. Limpe os filtros para conferir o conjunto completo; filtragem não altera/apaga registros.
+
+Após pagar pelos seus meios habituais, abra o cartão e escolha **Marcar como pago**, confirmando data e valor efetivos e, se desejar, comprovante. Juros/desconto podem diferenciar o pago do nominal. **Desfazer pagamento** corrige a marcação e conserva histórico; não executa estorno bancário. O app registra quitação integral, sem parcelas de pagamento deste boleto.
+
+A **Visão geral** soma todos e mostra separadamente fornecedores e outras contas, sem usar os filtros da tela de boletos. Conta geral não altera custo/margem dos produtos ou encerramento de licitação. Registros antigos sem classificação permanecem de fornecedor; não cadastre novamente uma conta antiga apenas para categorizá-la.
 
 O menu e as abas usam ícones acompanhados dos nomes. Passar o mouse destaca e eleva a opção; o item selecionado mantém sua marcação. O efeito respeita a preferência de reduzir movimento. A escolha **Usar abas / Usar menu lateral** continua no topo; no celular, deslize a faixa horizontal para acessar as demais etapas.
 
@@ -62,7 +83,7 @@ Registrar cobrança guarda a anotação e a data no histórico. Não envia e-mai
 | Saldo de parcelas | Valor bruto menos dinheiro e retenção confirmada, líquidos de estornos |
 | Retenção prevista | Estimativa informativa; não baixa o saldo |
 | Entradas do período | Créditos pela data civil, corrigidos pelos estornos no período original |
-| Boletos abertos | Obrigações documentadas atuais; não são o custo inteiro das compras |
+| Boletos abertos | Fornecedores + outras contas, separados no indicador; não são custo de produto |
 | Pagamentos conhecidos do período | Valor efetivamente pago com data conhecida |
 | Custo das compras | Custo comercial informado, separado dos títulos e do caixa |
 | Alertas | Prazos informados, pendências de entrega/documentos e acompanhamento |

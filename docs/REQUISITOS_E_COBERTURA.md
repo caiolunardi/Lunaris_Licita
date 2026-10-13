@@ -1,7 +1,21 @@
 # Requisitos e cobertura do planejamento
 
-**Atualização:** 08/10/2026.  
-**Estado:** app 0.4.0, sete áreas, ajuda e calculadora/histórico entregues; nova aba criada na base real. Instalação/homologação/implantação da nova versão Google pendentes. Evidências em [RELATORIO_CALCULADORA_0_4_0.md](RELATORIO_CALCULADORA_0_4_0.md).
+**Atualização:** 13/10/2026.  
+**Estado:** app 0.5.0 / esquema 3; sete áreas, ajuda, calculadora e boletos diversos implementados. 166 testes e três roteiros Chromium aprovados. Instalação/homologação/implantação Google desta revisão pendentes; [evidências](RELATORIO_BOLETOS_0_5_0.md).
+
+## Cobertura adicional — boletos diversos
+
+| Requisito | Implementação / evidência |
+| --- | --- |
+| Energia/Enel, internet, aluguel e outros | Outra conta com beneficiário e nove categorias; descrição opcional |
+| Mesma tela dos fornecedores | A pagar/Pagos mostram ambos; filtros tipo/categoria e busca comum |
+| Controle das contas | Total filtrado explícito, pagamentos efetivos e Visão geral com grupos separados |
+| Sem fornecedor fictício | Backend/UI bloqueiam fornecedor/compra em DIVERSO; testes de ausência de efeitos |
+| Base existente preparada | Esquema 3 em lotes, quatro colunas T:W, legado/IDs/pagamentos preservados |
+| Recuperação e auditoria | Hash/revisão/upload/histórico, comentários e regressões de retomada |
+| Documentar no GitHub | Contrato, modelo/manual/ajuda, instalação/relatório e contexto atualizados |
+
+[Contrato](BOLETOS_DIVERSOS.md), [teste servidor](../tests/boletos-diversos.test.cjs), [teste cliente](../tests/boletos-diversos-cliente.test.cjs), [roteiro navegador](../tests/boletos-diversos-interface.cjs).
 
 ## Cobertura adicional — calculadora
 
@@ -29,7 +43,7 @@ O futuro script deverá criar automaticamente, na primeira execução autorizada
 | Parte do pedido | Documento de referência | Situação |
 | --- | --- | --- |
 | Sete etapas e suas funcionalidades | [ESCOPO_E_SETE_ETAPAS.md](ESCOPO_E_SETE_ETAPAS.md) | Plano original; escopos das etapas registram o comportamento entregue |
-| Abas, campos, tipos e vínculos | [MODELO_DE_DADOS.md](MODELO_DE_DADOS.md) | Esquema 1 implementado; não aplicado à base real |
+| Abas, campos, tipos e vínculos | [MODELO_DE_DADOS.md](MODELO_DE_DADOS.md) | Esquema 3 implementado; instalação desta revisão no Google pendente |
 | Preparação automática no primeiro uso | [INICIALIZACAO_E_MIGRACAO.md](INICIALIZACAO_E_MIGRACAO.md) | Preparação implementada e testada localmente |
 | Preservar Boletos e Fornecedores | [INTEGRACAO_BOLETOS.md](INTEGRACAO_BOLETOS.md) | Adaptação por ID entregue; homologação pendente |
 | Visual, navegação, componentes, guias e FAQ | [INTERFACE_E_AJUDA.md](INTERFACE_E_AJUDA.md) | Direção GRADIP documentada; marca a decidir |

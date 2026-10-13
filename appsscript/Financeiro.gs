@@ -292,9 +292,9 @@ function antecedenciaFinanceira_(ss,chave) {
 function boletosFinanceiros_(ss,b,periodo,antecedencia) {
   return b.Boletos.filter(registroBoleto_).map(r=>{
     const a=apresentarBoleto_(r,ss),nominal=a.valor==null ? null : decimalInteiro_(a.valor,100,'valor do boleto');
-    if (nominal===null || nominal<=0 || !['SIM','NAO'].includes(normalizar_(r.Pago))) throw new Error('Boleto histórico sem valor/situação válida. Confira '+a.fornecedor+'.');
+    if (nominal===null || nominal<=0 || !['SIM','NAO'].includes(normalizar_(r.Pago))) throw new Error('Boleto histórico sem valor/situação válida. Confira '+a.favorecido+'.');
     const pago=a.valorPago==null ? null : decimalInteiro_(a.valorPago,100,'valor pago');
-    if (a.pago && (pago===0 || a.pagoEm>hoje_())) throw new Error('Boleto com pagamento inválido ou futuro. Confira '+a.fornecedor+'.');
+    if (a.pago && (pago===0 || a.pagoEm>hoje_())) throw new Error('Boleto com pagamento inválido ou futuro. Confira '+a.favorecido+'.');
     return Object.assign(a,{nominalCentavos:nominal,pagoCentavos:pago,
       pagamentoDesconhecido:a.pago && (pago===null || !a.pagoEm),
       pagoNoPeriodo:a.pago && !!a.pagoEm && a.pagoEm>=periodo.inicio && a.pagoEm<=periodo.fim,
@@ -415,13 +415,18 @@ function snapshotFinanceiro_(ss,b,periodo) {
     });
     const abertos=boletos.filter(b=>!b.cancelado && !b.pago);
     painel={aReceberCentavos:ativas.reduce((s,c)=>s+c.saldoCentavos,0),creditosPeriodoCentavos:creditos,retencoesPeriodoCentavos:retencoes,
-      aPagarCentavos:abertos.reduce((s,b)=>s+b.nominalCentavos,0),pagosPeriodoCentavos:boletos.filter(b=>b.pagoNoPeriodo && b.pagoCentavos!==null).reduce((s,b)=>s+b.pagoCentavos,0),
+      aPagarCentavos:abertos.reduce((s,b)=>s+b.nominalCentavos,0),
+      aPagarFornecedoresCentavos:abertos.filter(b=>b.tipoBoleto==='FORNECEDOR').reduce((s,b)=>s+b.nominalCentavos,0),
+      aPagarDiversosCentavos:abertos.filter(b=>b.tipoBoleto==='DIVERSO').reduce((s,b)=>s+b.nominalCentavos,0),
+      pagosFornecedoresPeriodoCentavos:boletos.filter(b=>b.tipoBoleto==='FORNECEDOR' && b.pagoNoPeriodo && b.pagoCentavos!==null).reduce((s,b)=>s+b.pagoCentavos,0),
+      pagosDiversosPeriodoCentavos:boletos.filter(b=>b.tipoBoleto==='DIVERSO' && b.pagoNoPeriodo && b.pagoCentavos!==null).reduce((s,b)=>s+b.pagoCentavos,0),
+      pagosPeriodoCentavos:boletos.filter(b=>b.pagoNoPeriodo && b.pagoCentavos!==null).reduce((s,b)=>s+b.pagoCentavos,0),
       pagamentosDesconhecidos:boletos.filter(b=>b.pagamentoDesconhecido).length,
       comprasCustoCentavos:b.Compras.filter(c=>c.Situacao==='CONFIRMADA').reduce((s,c)=>s+totalItens_('Compras',b.ItensCompra.filter(i=>i.CompraID===c.CompraID))+decimalInteiro_(c.Frete || 0,100,'frete')+decimalInteiro_(c.OutrosCustos || 0,100,'outros custos'),0)};
   }
   const limiteEntrega=antecedenciaFinanceira_(ss,'AntecedenciaEntregaDias'),alertas=[];
   contas.filter(c=>c.ativa && !c.erro && c.saldoCentavos>0 && ['VENCIDA','PROXIMA','SEM_PREVISAO'].includes(c.prazo)).forEach(c=>alertas.push({tipo:'RECEBIMENTO',titulo:c.titulo+' · '+c.orgao,situacao:c.prazo,contaID:c.id}));
-  boletos.filter(b=>!b.cancelado && !b.pago && ['VENCIDA','PROXIMA','SEM_PREVISAO'].includes(b.prazo)).forEach(b=>alertas.push({tipo:'BOLETO',titulo:b.fornecedor,situacao:b.prazo,boletoID:b.id}));
+  boletos.filter(b=>!b.cancelado && !b.pago && ['VENCIDA','PROXIMA','SEM_PREVISAO'].includes(b.prazo)).forEach(b=>alertas.push({tipo:'BOLETO',titulo:b.favorecido+(b.categoriaRotulo ? ' · '+b.categoriaRotulo : ''),situacao:b.prazo,boletoID:b.id}));
   if (consolidados)b.Empenhos.filter(e=>e.Situacao==='CONFIRMADO').forEach(e=>{
     const p=progressoEmpenho_(b,{id:e.EmpenhoID,itens:b.ItensEmpenho.filter(i=>i.EmpenhoID===e.EmpenhoID)});
     if (p.some(i=>i.aceita<i.quantidade)) {const situacao=prazoFinanceiro_(paraDataIso_(e.DataLimiteEntrega,ss.getSpreadsheetTimeZone()),hoje,limiteEntrega,1);if(situacao!=='FUTURA')alertas.push({tipo:'ENTREGA',titulo:'Empenho '+e.Numero+'/'+e.Ano,situacao:situacao,empenhoID:e.EmpenhoID});}

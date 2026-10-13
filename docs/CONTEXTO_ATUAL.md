@@ -1,5 +1,19 @@
 # Contexto atual
 
+## Revisão atual — 13/10/2026, boletos e outras contas 0.5.0
+
+Caio autorizou implementar e documentar energia/Enel, internet, aluguel e outros boletos na mesma tela dos fornecedores. Foi lida a main atual 82208ac09252f3c832dcb65f6881ec615861673b, preservando calculadora e visual 0.4.2; não usar um checkout antigo 0.3.1 para sobrescrever o projeto.
+
+Entregue: Fornecedor ou Outra conta; beneficiário e categoria obrigatórios para a segunda, descrição opcional para ambos; valor/vencimento/arquivo obrigatório, nove categorias. Outra conta não cria fornecedor e não pode ter compra. A pagar/Pagos mostram todos, com filtros de tipo/categoria e busca comum; o total do mês segue o recorte com indicação explícita e Mostrar todos. Visão geral usa o conjunto completo e separa os grupos sem alterar custos/margens/encerramento dos processos.
+
+App 0.5.0 / esquema 3 / cálculo 1; 19 abas/324 campos e os mesmos 30 arquivos Apps Script. Migração acrescenta T:W ao final de Boletos e marca tipo antigo ausente como FORNECEDOR. Preserva A:S, IDs e pagamentos; não adivinha categorias ou valores/datas antigos. Pedidos pendentes em esquema 1/2 bloqueiam migração antes de efeitos, para concluir com a versão anterior. Campos incompatíveis/ocupados são preservados e diagnosticados.
+
+166 testes Node, verificação estática e três roteiros Chromium aprovados com serviços sintéticos. Cadastro/pagamento/desfazer, filtro/busca/total, diário/upload/retomada, sete áreas, calculadora e telas 360–1280 px/temas conferidos. Ajuda com 14 seções/19 FAQs; comentários e documentação para auditoria. Nenhuma leitura/escrita na base real nem atualização da implantação nesta rodada. Autenticação/manifesto/IDs e matemática preservados.
+
+Próximo passo: [instalação 0.5.0](INSTALACAO_BOLETOS_0_5_0.md) em cópia, preparação 1/2 → 3, homologação e nova versão da implantação existente. [Contrato](BOLETOS_DIVERSOS.md), [relatório](RELATORIO_BOLETOS_0_5_0.md). Sem geração recorrente, edição/reclassificação retroativa ou pagamento parcial de boleto. Não recriar títulos antigos só para classificá-los; não deixar código antigo escrevendo depois da migração.
+
+As revisões abaixo registram estados históricos, não a situação atual da instalação Google.
+
 ## Última revisão — 10/10/2026, navegação 0.4.2
 
 Caio aprovou a aparência anterior e pediu ícones prontos em todas as opções do menu/abas, com brilho e elevação ao passar o mouse. Foram incorporados 13 ícones Lucide Static 1.55.0 em Index.html, com avisos de licença, rótulos/IDs preservados e sem carregamento externo. A mesma navegação usa o novo visual em ambas as posições. Hover sobe 3 px, com sombra e brilho; foco destacado, toque sem elevação e movimento reduzido respeitado. Layout revisado para acomodar os nomes.

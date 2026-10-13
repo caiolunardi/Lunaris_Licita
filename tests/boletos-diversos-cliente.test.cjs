@@ -1,0 +1,77 @@
+/** Auditoria: HTML/cliente reais em parser DOM; foco e temporizadores são adaptados, sem motor visual. */
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),crypto=require('node:crypto');
+const {parseHTML}=require('linkedom'),app=__dirname+'/../appsscript/';
+/** Dados sintéticos distinguem nominal, tipo, categoria, pago e cancelado. */
+function dados(){
+ return {hoje:'2026-10-13',preparacao:{pronta:true},fornecedores:[{id:'f1',nome:'Fornecedor sintético',ativo:true}],categoriasDespesa:[{valor:'ENERGIA',rotulo:'Energia'},{valor:'INTERNET',rotulo:'Internet'},{valor:'ALUGUEL',rotulo:'Aluguel'}],boletos:[
+  {id:'s1',fornecedor:'Fornecedor sintético',favorecido:'Fornecedor sintético',tipoBoleto:'FORNECEDOR',valor:100,vencimento:'2026-10-05',pago:false,arquivo:'https://example.com/b'},
+  {id:'s2',fornecedor:'Fornecedor futuro',tipoBoleto:'FORNECEDOR',valor:200,vencimento:'2026-11-05',pago:false},
+  {id:'e1',fornecedor:'',beneficiario:'Enel',favorecido:'Enel',tipoBoleto:'DIVERSO',categoriaDespesa:'ENERGIA',categoriaRotulo:'Energia',descricaoBoleto:'Loja — outubro',valor:300,vencimento:'2026-10-20',pago:false},
+  {id:'a1',fornecedor:'',beneficiario:'Proprietário sintético',tipoBoleto:'DIVERSO',categoriaDespesa:'ALUGUEL',categoriaRotulo:'Aluguel',descricaoBoleto:'Sala comercial',valor:2000,vencimento:'2026-10-10',pago:true,pagoEm:'2026-10-09'},
+  {id:'c1',beneficiario:'Enel',tipoBoleto:'DIVERSO',categoriaDespesa:'ENERGIA',categoriaRotulo:'Energia',valor:800,vencimento:'2026-10-20',pago:false,cancelado:true}
+ ]};
+}
+/** Monta a interface real e instrumenta o estado privado, preservando os handlers de produção. */
+function cliente(data=dados()){
+ let html=fs.readFileSync(app+'Index.html','utf8').replace(/<\?!= include_\('([^']+)'\) \?>/g,(_,n)=>fs.readFileSync(app+n+'.html','utf8')).replace(/<script\b[^>]*>[\s\S]*?<\/script>/g,'');
+ const {document,window:dom}=parseHTML(html),window={crypto:crypto.webcrypto,addEventListener(){},matchMedia:()=>({matches:false})},calls=[];
+ let active=document.body;Object.defineProperty(document,'activeElement',{configurable:true,get:()=>active});
+ dom.HTMLElement.prototype.focus=function(){active=this;};dom.HTMLElement.prototype.scrollIntoView=function(){};
+ Object.defineProperty(dom.HTMLSelectElement.prototype,'value',{configurable:true,get(){const options=Array.from(this.querySelectorAll('option')),selected=options.find(o=>o.hasAttribute('selected'))||options[0];return selected?selected.getAttribute('value')||'':'';},set(v){this.querySelectorAll('option').forEach(o=>o.toggleAttribute('selected',o.getAttribute('value')===String(v)));}});
+ const defaults=new Map(Array.from(document.querySelectorAll('input,select,textarea')).map(n=>[n,n.value]));
+ dom.HTMLElement.prototype.reset=function(){this.querySelectorAll('input,select,textarea').forEach(n=>{n.value=defaults.get(n)||'';});};
+ const ctx={window,document,console,Uint8Array,crypto:crypto.webcrypto,setTimeout(fn){fn();return 1;},clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},google:{script:{get run(){calls.push('RPC');throw Error('Filtro local não deve usar RPC');}}}};
+ let code=fs.readFileSync(app+'Script.html','utf8').replace(/^<script>/,'').replace(/<\/script>\s*$/,'');
+ code=code.replace('  $("btnNovo").disabled = true;\n  carregar();','globalThis.ui={aplicarDados,renderTudo,grupos,boletosFiltrados,cardHtml,textoBusca,cad,alterarTipoCadastroBoleto,pedidoCadastroBoleto,boletoDuplicado,validarCadastro,limparCadastro,cadastroPreenchido,preencherFornecedores};');
+ vm.createContext(ctx);vm.runInContext(code,ctx);ctx.ui.aplicarDados(data);
+ /** Dispara a interação real de input/change usada pela tela. */
+ function evento(id,type){document.getElementById(id).dispatchEvent(new dom.Event(type,{bubbles:true,cancelable:true}));}
+ return {$:id=>document.getElementById(id),ui:ctx.ui,calls,evento,window,document};
+}
+/** Configura um rascunho com anexo local, sem chamar serviços Google. */
+function preencherOutraConta(c){c.$('selTipoBoleto').value='DIVERSO';c.evento('selTipoBoleto','change');c.$('inpBeneficiario').value='Enel';c.$('selCategoriaDespesa').value='ENERGIA';c.$('inpDescricaoBoleto').value='Energia de outubro';c.$('inpVencimento').value='2026-10-20';c.ui.cad.centavos=30000;c.ui.cad.arquivo={file:{name:'conta.pdf',size:4},tipo:'application/pdf'};}
+
+test('tela padrão reúne os tipos e soma apenas abertos do mês/vencidos',()=>{
+ const c=cliente();assert.equal(c.$('contadorApagar').textContent,'3');assert.match(c.$('painel-apagar').innerHTML,/Fornecedor sintético/);assert.match(c.$('painel-apagar').innerHTML,/Enel/);assert.match(c.$('totalMes').textContent,/400,00/);
+ assert.match(c.$('listaPagos').innerHTML,/Proprietário sintético/);assert.deepEqual(c.calls,[]);
+});
+test('tipo e categoria filtram listas/total e Mostrar todos restaura o conjunto',()=>{
+ const c=cliente();c.$('filtroBoletosTipo').value='DIVERSO';c.evento('filtroBoletosTipo','change');assert.match(c.$('totalMes').textContent,/300,00/);assert.equal(c.$('contadorApagar').textContent,'1');assert.match(c.$('rotuloTotalMes').textContent,/filtro aplicado/);
+ c.$('filtroBoletosCategoria').value='ENERGIA';c.evento('filtroBoletosCategoria','change');assert.equal(c.$('contadorPagos').textContent,'0');
+ c.evento('limparFiltrosBoletos','click');assert.equal(c.$('filtroBoletosTipo').value,'');assert.match(c.$('totalMes').textContent,/400,00/);assert.deepEqual(c.calls,[]);
+});
+test('selecionar fornecedores limpa/desabilita categoria das outras contas',()=>{
+ const c=cliente();c.$('filtroBoletosCategoria').value='ENERGIA';c.$('filtroBoletosTipo').value='FORNECEDOR';c.evento('filtroBoletosTipo','change');
+ assert.equal(c.$('filtroBoletosCategoria').value,'');assert.equal(c.$('filtroBoletosCategoria').disabled,true);assert.match(c.$('totalMes').textContent,/100,00/);assert.ok(!c.$('painel-apagar').innerHTML.includes('Enel'));
+});
+test('busca compartilhada por descrição/categoria/acento atualiza A pagar e Pagos',()=>{
+ const c=cliente();c.$('buscaPagos').value='ENERGÍA';c.evento('buscaPagos','input');assert.equal(c.$('contadorApagar').textContent,'1');assert.match(c.$('totalMes').textContent,/300,00/);assert.equal(c.$('contadorPagos').textContent,'0');
+ c.$('buscaPagos').value='sala comercial';c.evento('buscaPagos','input');assert.equal(c.$('contadorApagar').textContent,'0');assert.equal(c.$('contadorPagos').textContent,'1');assert.match(c.$('listaPagos').innerHTML,/Proprietário/);
+});
+test('filtro vazio não afirma que todas as contas foram pagas',()=>{
+ const c=cliente();c.$('buscaPagos').value='palavra inexistente';c.evento('buscaPagos','input');assert.match(c.$('painel-apagar').innerHTML,/neste filtro/);assert.ok(!c.$('painel-apagar').innerHTML.includes('🎉'));assert.match(c.$('rotuloTotalMes').textContent,/filtro aplicado/);
+});
+test('alternar tipo preserva campos e anexo, enquanto o payload exclui vínculos ocultos',()=>{
+ const c=cliente();c.ui.preencherFornecedores();c.$('selFornecedor').value='f1';c.$('selCompraBoleto').innerHTML='<option value="c1">Compra</option>';c.$('selCompraBoleto').value='c1';preencherOutraConta(c);
+ assert.equal(c.$('campoFornecedor').hidden,true);assert.equal(c.$('campoCompraBoleto').hidden,true);assert.equal(c.$('camposOutraConta').hidden,false);
+ let p=c.ui.pedidoCadastroBoleto('YWJj',c.ui.cad.arquivo,'2026-10-20');assert.equal(p.tipoBoleto,'DIVERSO');assert.equal(p.beneficiario,'Enel');assert.equal(p.categoriaDespesa,'ENERGIA');assert.equal(p.fornecedor,'');assert.equal(p.fornecedorID,'');assert.equal(p.compraID,'');
+ c.$('selTipoBoleto').value='FORNECEDOR';c.evento('selTipoBoleto','change');assert.equal(c.$('inpBeneficiario').value,'Enel');assert.equal(c.ui.cad.arquivo.file.name,'conta.pdf');
+ p=c.ui.pedidoCadastroBoleto('YWJj',c.ui.cad.arquivo,'2026-10-20');assert.equal(p.fornecedorID,'f1');assert.equal(p.beneficiario,'');assert.equal(p.categoriaDespesa,'');assert.equal(p.compraID,'c1');
+});
+test('validação exige beneficiário/categoria de outra conta sem exigir fornecedor',()=>{
+ const c=cliente();preencherOutraConta(c);assert.equal(c.ui.validarCadastro(),true);c.$('inpBeneficiario').value='';c.$('selCategoriaDespesa').value='';assert.equal(c.ui.validarCadastro(),false);
+ assert.equal(c.$('campoBeneficiario').classList.contains('comErro'),true);assert.equal(c.$('campoCategoriaDespesa').classList.contains('comErro'),true);assert.equal(c.$('campoFornecedor').classList.contains('comErro'),false);
+});
+test('possível duplicado respeita tipo/categoria e ignora cancelados',()=>{
+ const d=dados();d.boletos=d.boletos.filter(b=>b.id!=='e1');d.boletos.push({id:'s3',tipoBoleto:'FORNECEDOR',fornecedor:'Enel',valor:300,vencimento:'2026-10-20'});
+ const c=cliente(d);preencherOutraConta(c);assert.equal(c.ui.boletoDuplicado('Enel',30000,'2026-10-20'),false);
+ c.ui.aplicarDados({...d,boletos:[...d.boletos,{id:'e2',tipoBoleto:'DIVERSO',beneficiario:'Enel',categoriaDespesa:'ENERGIA',valor:300,vencimento:'2026-10-20'}]});assert.equal(c.ui.boletoDuplicado('Enel',30000,'2026-10-20'),true);
+});
+test('cartão escapa beneficiário/descrição e mostra classificação compreensível',()=>{
+ const c=cliente(),html=c.ui.cardHtml({id:'x',tipoBoleto:'DIVERSO',beneficiario:'<img onerror=alert(1)>',categoriaRotulo:'Energia',descricaoBoleto:'<script>bad</script>',valor:100,vencimento:'2026-10-20'});
+ assert.match(html,/Outra conta · Energia/);assert.match(html,/&lt;img/);assert.match(html,/&lt;script/);assert.ok(!html.includes('<script>'));assert.match(html,/data-id="x"/);
+});
+test('recarga mantém categoria/beneficiário/descrição e limpar cadastro faz descarte explícito',()=>{
+ const c=cliente();preencherOutraConta(c);c.ui.aplicarDados(dados());assert.equal(c.$('selCategoriaDespesa').value,'ENERGIA');assert.equal(c.$('inpBeneficiario').value,'Enel');assert.equal(c.ui.cad.arquivo.file.name,'conta.pdf');assert.equal(c.ui.cadastroPreenchido(),true);
+ c.ui.limparCadastro();assert.equal(c.$('selTipoBoleto').value,'FORNECEDOR');assert.equal(c.$('inpBeneficiario').value,'');assert.equal(c.$('inpDescricaoBoleto').value,'');assert.equal(c.ui.cad.arquivo,null);
+});

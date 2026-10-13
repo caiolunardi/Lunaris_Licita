@@ -28,6 +28,14 @@ function inspecionarEstrutura_(ss) {
       }
       if (formulas.some(l => l[j]) && j >= d.legadas) conflitos.push(d.nome + '.' + c + ': fórmula em coluna controlada pelo app.');
     });
+    // Auditoria: classificações já preenchidas devem ser coerentes antes de efeitos estruturais.
+    if (d.nome === 'Boletos' && String(valores[0][d.campos.indexOf('TipoBoleto')] || '') === 'TipoBoleto') {
+      valores.slice(1).forEach((linha, indice) => {
+        const r = {}; d.campos.forEach((c, j) => { r[c] = linha[j] == null ? '' : linha[j]; });
+        if (!registroBoleto_(r)) return;
+        try { conferirClassificacaoBoleto_(r); } catch (e) { conflitos.push('Boletos: linha ' + (indice + 2) + ': ' + mensagem_(e)); }
+      });
+    }
     const chave = d.nome === 'Fornecedores' ? 'FornecedorID' : d.campos[0] === 'Fornecedor' ? 'BoletoID' : d.campos[0];
     const j = d.campos.indexOf(chave), vistos = new Set();
     if (j < largura) valores.slice(1).forEach(l => {
@@ -53,6 +61,10 @@ function prepararBase_(ss) {
   if (existente && existente.getLastRow() > 1 && existente.getRange(1, 1).getValue() === 'Chave') {
     const versao = configLer_(tabela_(ss, 'Configuracoes'), 'VersaoEsquema');
     if (!versaoPreparavel_(versao)) return { pronta: false, estado: 'PRECISA_REVISAO', conflitos: ['Versão do esquema diferente. Não executar uma versão antiga sobre uma base mais nova.'] };
+    // Migração altera os hashes comerciais: concluir pedidos antigos antes de qualquer efeito estrutural.
+    if (versao && versao !== CONFIG.ESQUEMA_VERSAO && ss.getSheetByName('Operacoes') && linhas_(tabela_(ss, 'Operacoes')).some(o => o.OperacaoID && !['CONCLUIDA','RECUSADA'].includes(o.Estado))) {
+      return {pronta: false, estado: 'PRECISA_REVISAO', conflitos: ['Há pedido pendente. Conclua a recuperação na versão anterior antes de atualizar a base.']};
+    }
   }
   // Não alterar nem assumir fuso/localidade dos dados existentes.
   const criadas = [];
@@ -116,8 +128,9 @@ function prepararBase_(ss) {
       if (!r.MigradoEm && !r.CriadoEm) campos.MigradoEm = new Date();
       if (!r.Versao) campos.Versao = 1;
       if (!r.Cancelado) campos.Cancelado = 'NÃO';
+      if (!r.TipoBoleto) campos.TipoBoleto = 'FORNECEDOR';
       const matches = nomes[normalizar_(r.Fornecedor)] || [];
-      if (!r.FornecedorID && matches.length === 1 && matches[0].FornecedorID) campos.FornecedorID = matches[0].FornecedorID;
+      if (tipoBoleto_(r) === 'FORNECEDOR' && !r.FornecedorID && matches.length === 1 && matches[0].FornecedorID) campos.FornecedorID = matches[0].FornecedorID;
       if (!Object.keys(campos).length) continue;
       if (restantes-- <= 0) break;
       migrarExtensao_(bs, r, campos, 6);
@@ -166,7 +179,7 @@ function registroBoleto_(r) { return ['Fornecedor', 'Valor', 'Vencimento', 'Pago
 /** Auditoria: Conta metadados ainda ausentes para orientar retomada dos lotes. */
 function contarPendentes_(ss) {
   return linhas_(tabela_(ss, 'Fornecedores')).filter(r => r.FORNECEDORES && (!r.FornecedorID || !r.Versao || !r.Ativo || (!r.MigradoEm && !r.CriadoEm))).length +
-    linhas_(tabela_(ss, 'Boletos')).filter(r => registroBoleto_(r) && (!r.BoletoID || !r.Versao || !r.Cancelado || (!r.MigradoEm && !r.CriadoEm))).length;
+    linhas_(tabela_(ss, 'Boletos')).filter(r => registroBoleto_(r) && (!r.BoletoID || !r.Versao || !r.Cancelado || !r.TipoBoleto || (!r.MigradoEm && !r.CriadoEm))).length;
 }
 /** Auditoria: Formata tabelas novas/extensões pelos tipos do esquema; não reformata as colunas legadas. */
 function formatarTabela_(ss, d) {
@@ -190,9 +203,9 @@ function configDefinir_(t, chave, valor) {
   if (r) atualizarCampos_(t, r._linha, campos);
   else inserir_(t, Object.assign({ Chave: chave, Descricao: 'Configuração da preparação, esquema ' + CONFIG.ESQUEMA_VERSAO }, campos));
 }
-/** Auditoria: Autoriza somente instalação inicial ou migração aditiva conhecida 1 → 2; versões futuras são recusadas. */
+/** Auditoria: Autoriza instalação inicial e migrações aditivas 1/2 → 3; versões futuras são recusadas. */
 function versaoPreparavel_(versao) {
-  return !versao || versao === CONFIG.ESQUEMA_VERSAO || (CONFIG.ESQUEMA_VERSAO === '2' && versao === '1');
+  return !versao || versao === CONFIG.ESQUEMA_VERSAO || (CONFIG.ESQUEMA_VERSAO === '3' && ['1','2'].includes(versao));
 }
 /** Auditoria: Instala padrão somente se a chave não existe, conservando escolhas administrativas anteriores. */
 function configDefinirSeAusente_(t, chave, valor) { if (!localizar_(t, 'Chave', chave)) configDefinir_(t, chave, valor); }
@@ -209,7 +222,7 @@ function diagnostico_(ss) {
     const duplicados = Object.keys(nomes).filter(k => nomes[k] > 1).length;
     if (duplicados) avisos.push(duplicados + ' nomes de fornecedor têm correspondências ambíguas. Os registros foram preservados.');
     const bs = linhas_(tabela_(ss, 'Boletos')).filter(registroBoleto_);
-    const semFornecedor = bs.filter(r => !r.FornecedorID).length;
+    const semFornecedor = bs.filter(r => tipoBoleto_(r) === 'FORNECEDOR' && !r.FornecedorID).length;
     if (semFornecedor) avisos.push(semFornecedor + ' boletos históricos sem vínculo inequívoco de fornecedor.');
     const semData = bs.filter(r => normalizar_(r.Pago) === 'SIM' && !paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone())).length;
     if (semData) avisos.push(semData + ' boletos pagos sem data histórica conhecida.');

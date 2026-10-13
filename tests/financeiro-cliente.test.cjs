@@ -5,7 +5,7 @@ function snapshot(){
  return {hoje:'2026-10-08',fuso:'America/Sao_Paulo',periodo:{inicio:'2026-10-01',fim:'2026-10-31'},antecedenciaDias:5,consolidados:true,problemas:[],pendencias:[],boletos:[],alertas:[],
   contas:[{id:'conta1',titulo:'NF 001 · parcela 1',orgao:'Órgão <teste>',versao:3,revisao:'revisao-original',ativa:true,erro:'',encerrada:false,provisoria:false,brutoCentavos:500000,retencaoPrevistaCentavos:20000,creditadoCentavos:100000,retidoCentavos:0,saldoCentavos:400000,vencimento:'2026-10-10',prazo:'PROXIMA',situacao:'PARCIAL',movimentos:[{RecebimentoID:'cred1',TipoMovimento:'RECEBIMENTO',DataCredito:'2026-10-01',ValorRecebido:1000,RetencaoConfirmada:0,ComprovanteURL:'javascript:alert(1)',estornado:false}],historico:[]}],
   processos:[{id:'lic1',titulo:'001/2026',orgao:'Órgão',versao:2,revisao:'rev-processo',encerradaEm:'',podeEncerrar:true,motivos:[],fornecedorAbertoCentavos:300000,financeiro:{creditadoCentavos:100000,retidoCentavos:0,saldoCentavos:400000}}],
-  resumosNF:[],resumosEmpenho:[],painel:{aReceberCentavos:400000,aPagarCentavos:300000,creditosPeriodoCentavos:100000,retencoesPeriodoCentavos:0,pagosPeriodoCentavos:0,comprasCustoCentavos:300000,pagamentosDesconhecidos:1}};
+  resumosNF:[],resumosEmpenho:[],painel:{aReceberCentavos:400000,aPagarCentavos:300000,aPagarFornecedoresCentavos:300000,aPagarDiversosCentavos:0,pagosFornecedoresPeriodoCentavos:0,pagosDiversosPeriodoCentavos:0,creditosPeriodoCentavos:100000,retencoesPeriodoCentavos:0,pagosPeriodoCentavos:0,comprasCustoCentavos:300000,pagamentosDesconhecidos:1}};
 }
 /** Elementos mínimos e respostas controladas; não é prova de layout ou acessibilidade real. */
 function cliente(d=snapshot(),handler){

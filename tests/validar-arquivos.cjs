@@ -22,7 +22,7 @@ for(const name of fs.readdirSync(app)){
  }
 }
 const ctx=vm.createContext({});vm.runInContext(fs.readFileSync(path.join(app,'Esquema.gs'),'utf8'),ctx);const schema=vm.runInContext('ESQUEMA',ctx);
-assert.equal(schema.length,19);assert.equal(new Set(schema.map(d=>d.nome)).size,19);
+assert.equal(schema.length,19);assert.equal(new Set(schema.map(d=>d.nome)).size,19);assert.equal(schema.reduce((n,d)=>n+d.campos.length,0),324);
 const dict=fs.readFileSync(path.join(root,'docs/MODELO_DE_DADOS.md'),'utf8');
 for(const d of schema){
  const part=dict.split('### '+d.nome+'\n')[1].split('\n### ')[0].split('\n## ')[0];
@@ -43,5 +43,5 @@ assert.ok(!/google\.script\.run|localStorage|fetch\(/.test(ajudaUI),'Mecanismo d
 const manifest=JSON.parse(fs.readFileSync(path.join(app,'appsscript.json'),'utf8'));assert.equal(manifest.webapp.access,'MYSELF');assert.equal(manifest.webapp.executeAs,'USER_ACCESSING');
 const docs=fs.readdirSync(path.join(root,'docs')).filter(n=>n.endsWith('.md')).map(n=>'docs/'+n).concat(['README.md','START_HERE.md','CHANGELOG.md']);
 for(const file of docs){const text=fs.readFileSync(path.join(root,file),'utf8');for(const m of text.matchAll(/\]\(([^)]+)\)/g)){if(/^https?:|^#|^app:/.test(m[1]))continue;const target=m[1].split('#')[0];if(target)assert.ok(fs.existsSync(path.resolve(root,path.dirname(file),target)),file+': link local ausente '+m[1]);}}
-console.log('Sintaxe, motor ES2019, includes, IDs HTML, manifesto, links locais e 19 tabelas/320 campos conferidos.');
+console.log('Sintaxe, motor ES2019, includes, IDs HTML, manifesto, links locais e 19 tabelas/324 campos conferidos.');
 

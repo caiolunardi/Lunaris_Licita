@@ -1,5 +1,22 @@
 # Decisões e pendências
 
+## Contas gerais — decisões aplicadas em 0.5.0
+
+| Escolha | Aplicação / razão |
+| --- | --- |
+| Mesmo cadastro/listas | Tipo Fornecedor/Outra conta, todos por padrão; evita mais área/aba |
+| Beneficiário independente | Conta geral não exige nem cria fornecedor ou licitação |
+| Categorias fixas | Nove códigos estáveis com rótulos legíveis e Outros; sem cadastro adicional |
+| Descrição opcional | Identifica competência/finalidade e entra na busca, nos dois tipos |
+| Busca compartilhada | A pagar/Pagos seguem o mesmo recorte; total/contadores indicam filtro |
+| Financeiro completo | Soma todos e separa grupos; não atribui despesas gerais ao custo/margem das vendas |
+| Migração aditiva | T:W, legado sem tipo vira FORNECEDOR; sem inferências ou duplicação |
+| Pedidos anteriores | Concluir com versão anterior antes de 1/2 → 3; hash legado preservado |
+| Pagamento existente | Integral efetivo, comprovante opcional, desfazer e histórico; sem novo mecanismo bancário |
+| Auditoria e instalação | Comentários, 166 testes, três roteiros Chromium, guia/manual/relatório; implantação Google pendente |
+
+A autorização de Caio cobre implementar e documentar esta entrega. Recorrência, assinaturas, editar/reclassificar contas antigas, pagamento parcial de boleto, rateio de despesas gerais e integração bancária são extensões. Não duplicar títulos anteriores para mudar classificação. [Contrato](BOLETOS_DIVERSOS.md) e [relatório](RELATORIO_BOLETOS_0_5_0.md). Decisões das revisões anteriores abaixo permanecem históricas.
+
 ## Revisão visual — 0.4.2
 
 Usar ícones prontos Lucide Static, incorporados no HTML com licença; sem fonte/CDN ou biblioteca de produção. Brilho e elevação de 3 px no mouse, foco visível e sem movimento com a preferência de acessibilidade. Os rótulos e a navegação existente continuam orientando o operador. Atualização em Index.html e APP_VERSAO; nenhuma migração adicional. [Detalhes](REFINO_NAVEGACAO_0_4_2.md).

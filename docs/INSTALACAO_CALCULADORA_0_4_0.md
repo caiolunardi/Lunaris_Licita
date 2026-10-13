@@ -1,4 +1,6 @@
-# Instalação da calculadora — fontes atuais 0.4.2
+# Instalação da calculadora — registro da entrega 0.4.0/0.4.2
+
+**Guia histórico:** para instalar os fontes atuais 0.5.0 / esquema 3, use [INSTALACAO_BOLETOS_0_5_0.md](INSTALACAO_BOLETOS_0_5_0.md). A lista abaixo conserva a atualização da calculadora a partir de 0.3.1; não representa a versão atual ou comprovação da implantação Google.
 
 App 0.4.2, esquema 2, contrato matemático 1. Publicar no GitHub não instala uma nova versão no Google Apps Script.
 

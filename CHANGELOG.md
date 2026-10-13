@@ -1,5 +1,17 @@
 # Histórico
 
+## 0.5.0 — Boletos de fornecedores e outras contas
+
+- Tipo Fornecedor/Outra conta no mesmo cadastro; beneficiário, nove categorias e descrição opcional.
+- A pagar/Pagos unificados por padrão, filtros de tipo/categoria e busca compartilhada; contadores/total mensal acompanham o recorte com aviso e Mostrar todos.
+- Visão geral soma todos e separa fornecedores/outras contas; despesas gerais não alteram custos/margens/encerramento de processos.
+- Outra conta não cria fornecedor nem admite compra; arquivo obrigatório, pagamento integral efetivo, desfazer e diário/retomada preservados.
+- Esquema 3: quatro campos aditivos T:W em Boletos, 19 abas/324 campos. Migração 1/2 → 3 preserva A:S/IDs/pagamentos e bloqueia pedidos pendentes antes dos efeitos.
+- Formulário conserva campos/arquivo ao trocar tipo/abrir ajuda; Fechar/Salvar ficam acessíveis com rolagem interna.
+- Ajuda atualizada: 14 seções/19 FAQs; código/testes comentados e guia de instalação/manual/relatório atuais.
+- 166 testes locais, verificação estática e três roteiros Chromium aprovados; desktop/celular/temas conferidos com serviços sintéticos.
+- 30 fontes Apps Script; autenticação/manifesto/IDs/tema/calculadora e cálculo 1 preservados. Nenhuma escrita ou implantação Google nesta revisão.
+
 ## 0.4.2 — Ícones e elevação na navegação
 
 - 13 ícones prontos Lucide Static 1.55.0 no menu lateral, abas e opções de apoio, incorporados no HTML com suas licenças.

@@ -1,6 +1,8 @@
-# Modelo de dados — esquema 2
+# Modelo de dados — esquema 3
 
-**Situação:** app 0.4.0, esquema 2 de 19 abas/320 campos, implementado em [Esquema.gs](../appsscript/Esquema.gs). As 18 tabelas do esquema 1 mantêm os mesmos campos. A nova tabela registra snapshots de cotações. A planilha real recebeu a aba adicional; a versão só muda para 2 na preparação do app atualizado. Os status das primeiras 18 abas no inventário descrevem a observação inicial; todas já existiam na conferência de 10/10/2026.
+**Situação:** app 0.5.0, esquema 3 de 19 abas/324 campos, implementado em [Esquema.gs](../appsscript/Esquema.gs). Quatro campos novos T:W em Boletos; as outras 18 tabelas mantêm seu contrato. A migração automática 1/2 → 3 preserva A:S e registros anteriores. [Instalação e limites](INSTALACAO_BOLETOS_0_5_0.md).
+
+Os status do inventário conservam a observação inicial: as 18 primeiras abas já existiam na conferência de 10/10/2026, quando CotacoesPrecos foi acrescentada. O estado atual da base real não foi reconferido nesta entrega; publicar fontes não migra a planilha.
 
 ## Inventário
 
@@ -18,7 +20,7 @@
 | 8 | ItensEnvio | Nova, a criar | ItemEnvioID | Quantidades despachadas, aceitas e recusadas. |
 | 9 | NotasFiscais | Nova, a criar | NotaFiscalID | NF de venda ao órgão, emitida fora do app. |
 | 10 | ItensNotaFiscal | Nova, a criar | ItemNotaFiscalID | Quantidades e preços faturados por item. |
-| 11 | Boletos | Existente; ampliar à direita | BoletoID | Obrigações de pagamento ao fornecedor, preservando o módulo existente. |
+| 11 | Boletos | Existente; ampliar à direita | BoletoID | Obrigações de pagamento a fornecedores e outras contas, preservando o módulo existente. |
 | 12 | ContasReceber | Nova, a criar | ContaReceberID | Uma linha por parcela/direito a receber de uma NF. |
 | 13 | Recebimentos | Nova, a criar | RecebimentoID | Créditos e correções por estorno, sem apagar o original. |
 | 14 | Orgaos | Nova, a criar | OrgaoID | Órgãos compradores e seus contatos. |
@@ -321,11 +323,11 @@ Quantidades e preços faturados por item.
 
 ### Boletos
 
-Obrigações de pagamento ao fornecedor, preservando o módulo existente.
+Obrigações de pagamento a fornecedores e outras contas, preservando o módulo existente.
 
 | Campo | Tipo | Preenchimento | Regra / significado |
 | --- | --- | --- | --- |
-| Fornecedor | texto | Legado obrigatório | Coluna A; nome visível preservado. |
+| Fornecedor | texto | Condicional | Coluna A; nome visível de fornecedor preservado, vazio em DIVERSO. |
 | Valor | moeda | Sim | Coluna B; valor integral do boleto, numérico em BRL. |
 | Vencimento | data | Sim | Coluna C; dia civil. |
 | Pago | SIM/NÃO | Sim | Coluna D; pagamento integral informado manualmente. |
@@ -333,7 +335,7 @@ Obrigações de pagamento ao fornecedor, preservando o módulo existente.
 | Pago em | data | Condicional | Coluna F; data real informada pelo operador, com hoje como sugestão editável. Não inventar data ausente de boleto antigo. |
 | BoletoID | ID | Sistema | Coluna G proposta; identificador definitivo. |
 | CompraID | ID | Não | Compra vinculada; vazio em boleto avulso/legado. |
-| FornecedorID | ID | Novos registros | Fornecedor único; ambiguidades antigas ficam para revisão. |
+| FornecedorID | ID | Novos FORNECEDOR | Fornecedor único; vazio em DIVERSO; ambiguidades antigas ficam para revisão. |
 | Observacoes | texto | Não | Informação complementar. |
 | ValorPago | moeda | Condicional | Valor efetivo informado no pagamento integral, que pode diferir do nominal por juros/desconto. Legado desconhecido permanece vazio; não liquidar parcialmente por este campo. |
 | ComprovantePagamentoURL | URL | Não | Comprovante da baixa manual; distinto do arquivo do boleto. Obrigatoriedade pendente P04. |
@@ -344,6 +346,10 @@ Obrigações de pagamento ao fornecedor, preservando o módulo existente.
 | AtualizadoEm | instante | Sistema | Última alteração efetiva; não mudar numa leitura comum. |
 | Versao | inteiro | Sistema | Contador para impedir sobrescrever registro que mudou após abrir a ficha. |
 | OperacaoID | ID | Sistema | Referência à última operação de escrita; retomada consulta também o diário Operacoes. |
+| TipoBoleto | enum | Sistema/seleção | T: FORNECEDOR ou DIVERSO; ausente no legado vira FORNECEDOR na migração. |
+| CategoriaDespesa | enum | Condicional | U: obrigatória em DIVERSO; ENERGIA, INTERNET, ALUGUEL, AGUA, TELEFONE, CONDOMINIO, IMPOSTOS, SERVICOS ou OUTROS; vazia em FORNECEDOR. |
+| Beneficiario | texto | Condicional | V: obrigatório em DIVERSO, até 120 caracteres; vazio em FORNECEDOR; não cria cadastro. |
+| DescricaoBoleto | texto | Não | W: identificação pesquisável, até 500 caracteres, disponível nos dois tipos. |
 
 ### ContasReceber
 
@@ -527,8 +533,8 @@ Histórico acrescentado por salvamentos explícitos. Consulta usa o snapshot ori
 | ItensEnvio.ItemCompraID | Item de compra do empenho do envio |
 | NotasFiscais.EmpenhoID | Empenhos |
 | ItensNotaFiscal.ItemEmpenhoID | Item do empenho da nota |
-| Boletos.CompraID | Compras; opcional |
-| Boletos.FornecedorID | Mesmo fornecedor da compra quando houver vínculo |
+| Boletos.CompraID | Compras; opcional em FORNECEDOR, obrigatoriamente vazio em DIVERSO |
+| Boletos.FornecedorID | Mesmo fornecedor da compra quando houver vínculo; vazio em DIVERSO |
 | ContasReceber.NotaFiscalID | NotasFiscais |
 | Recebimentos.ContaReceberID | ContasReceber |
 | Recebimentos.EstornoDeID | Recebimento original da mesma conta |

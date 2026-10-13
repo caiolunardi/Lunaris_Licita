@@ -1,10 +1,20 @@
 # Inicialização automática e migração
 
+## Migração atual — 1/2 → 3, app 0.5.0
+
+A preparação aceita base sem versão, esquema 1, esquema 2 ou o próprio 3; versões futuras/desconhecidas são recusadas. Conserve a versão registrada pela finalização automática, sem editar para contornar diagnóstico.
+
+Antes dos efeitos estruturais, uma base de esquema 1/2 com pedido pendente em Operacoes é bloqueada: conclua a recuperação usando a versão anterior. A inspeção de cabeçalhos/conteúdo ocupado e classificação inválida também precede a alteração. A preparação interrompida conserva checkpoint e retoma lotes; a versão final só muda após a conferência completa.
+
+Em Boletos acrescenta TipoBoleto, CategoriaDespesa, Beneficiario e DescricaoBoleto em T:W, preservando A:S. Nos registros antigos, preenche apenas TipoBoleto ausente como FORNECEDOR; não infere categoria/beneficiário, não fabrica data/valor pago e não vincula DIVERSO a fornecedor. CotacoesPrecos é reconhecida ou criada para base em esquema 1. Destino: 19 abas/324 campos, nenhuma tabela adicional sobre esquema 2.
+
+Testes físicos em base sintética confirmam preservação, conflitos sem sobrescrita, pendência antes dos cabeçalhos e retomada. A migração real desta revisão não foi executada. [Guia](INSTALACAO_BOLETOS_0_5_0.md) e [evidências](RELATORIO_BOLETOS_0_5_0.md). A atualização 0.4.0 abaixo é histórica.
+
 ## Requisito confirmado
 
 O script entregue deve usar a planilha `1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk` e, na primeira execução autorizada, criar todas as abas e campos necessários às sete etapas.
 
-A configuração de IDs e a autorização inicial do Google são descritas em [INSTALACAO_ETAPA_1.md](INSTALACAO_ETAPA_1.md). Em 10/10/2026 a base real já tinha o esquema 1 concluído e recebeu CotacoesPrecos. O app 0.4.0 prepara o esquema 2 conforme [o guia atual](INSTALACAO_CALCULADORA_0_4_0.md); a estrutura inicial abaixo conserva o registro do primeiro planejamento.
+A configuração de IDs e a autorização inicial do Google são descritas em [INSTALACAO_ETAPA_1.md](INSTALACAO_ETAPA_1.md). Em 10/10/2026 a base real já tinha o esquema 1 concluído e recebeu CotacoesPrecos. O app 0.5.0 prepara o esquema 3 conforme [o guia atual](INSTALACAO_BOLETOS_0_5_0.md); a estrutura inicial abaixo conserva o registro do primeiro planejamento.
 
 ## Estrutura inicial observada
 

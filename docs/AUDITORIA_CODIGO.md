@@ -1,4 +1,12 @@
-# Guia de auditoria do código — 0.4.2
+# Guia de auditoria do código — 0.5.0
+
+## Pontos adicionais de auditoria — contas gerais
+
+Boletos.gs centraliza catálogo de categorias, classificação, beneficiário e validação dos vínculos. Cadastro/planos/revisão/hash carregam os quatro campos; intenção legada sem chaves novas mantém o hash antigo. Inicializacao.gs acrescenta T:W em lotes, preenche apenas tipo ausente e bloqueia pedidos pendentes de esquema anterior antes dos efeitos.
+
+DocumentosEVinculos.gs recusa DIVERSO em compra. Financeiro.gs separa totais atuais/pagamentos conhecidos por tipo, enquanto o financeiro de processo continua usando apenas vínculos comerciais. Script.html filtra ambos os painéis, informa o recorte e envia somente os campos do tipo ativo; dados de texto são escapados. Index.html mantém Fechar/Salvar acessíveis com rolagem interna.
+
+30 testes novos e roteiro Chromium exercitam cadastro, hash/retomada/upload, pagamento/desfazer, intervenção manual, vínculos, migração, filtros/busca/valores e layout. Autenticação/manifesto/IDs e arquivos da calculadora permanecem idênticos à main 0.4.2 de referência. [Relatório](RELATORIO_BOLETOS_0_5_0.md).
 
 Caio pediu todos os códigos do GitHub comentados. Os fontes de produção e os scripts de teste explicam responsabilidades, regras e efeitos relevantes. Funções nomeadas declaradas nos fontes de produção têm comentário adjacente; a verificação estática exige essa condição. Grupos de dados, controladores e callbacks também têm orientação por blocos.
 
@@ -9,7 +17,7 @@ Comentários facilitam a leitura; a evidência de comportamento está nos testes
 | Arquivo | Responsabilidade / ponto de revisão |
 | --- | --- |
 | [Configuracao.gs](../appsscript/Configuracao.gs) | IDs, versões, fuso e limites; configuração do ambiente |
-| [Esquema.gs](../appsscript/Esquema.gs) | Contrato das 19 tabelas/320 campos, tipos e legado |
+| [Esquema.gs](../appsscript/Esquema.gs) | Contrato das 19 tabelas/324 campos, tipos e legado |
 | [Utilitarios.gs](../appsscript/Utilitarios.gs) | Autorização, trava, tabelas, datas, serialização e hashes |
 | [Inicializacao.gs](../appsscript/Inicializacao.gs) | Diagnóstico, preparação em lotes e preservação da base |
 | [Operacoes.gs](../appsscript/Operacoes.gs) | Diário, ID/hash, efeitos, resultados, consulta e retomada |
@@ -73,12 +81,13 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 
 | Propriedade de package.json | Finalidade |
 | --- | --- |
-| name / version | Identificação local; versão 0.4.2 |
+| name / version | Identificação local; versão 0.5.0 |
 | private | Evita publicação acidental como pacote npm |
 | description | Escopo financeiro e acabamento |
-| scripts.test | 136 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
+| scripts.test | 166 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
 | scripts.check | Sintaxe, motor em perfil ES2019, inclusões, IDs, comentários, esquema e vínculos de documentos |
 | scripts.test:browser | Roteiro opcional no navegador real |
+| scripts.test:expenses | Cadastro/contas gerais, filtros, pagamento, financeiro e layout no Chromium |
 | scripts.test:calculator | Roteiro específico do modal e histórico em Chromium |
 | scripts.generate:calculator | Gera o HTML a partir da fonte única do motor |
 | engines.node: >=20 | Runtime dos comandos de desenvolvimento |
@@ -103,8 +112,9 @@ O navegador é opcional ao teste local e exige seu executável:
     npx playwright install chromium
     npm run test:browser
     npm run test:calculator
+    npm run test:expenses
 
-Nesta entrega passaram 135 testes locais e as verificações estáticas. O binário Chromium pode ser indicado por `LUNARIS_CHROMIUM_EXECUTABLE`; resultados de navegador constam do [relatório atual](RELATORIO_CALCULADORA_0_4_0.md). Serviços simulados não comprovam permissões, quotas, rede ou execução no Google. A [atualização 0.4.0](INSTALACAO_CALCULADORA_0_4_0.md) inclui o ensaio na cópia da base.
+Nesta entrega passaram 166 testes locais, verificação estática e três roteiros Chromium. O binário pode ser indicado por LUNARIS_CHROMIUM_EXECUTABLE; resultados e limites constam do [relatório 0.5.0](RELATORIO_BOLETOS_0_5_0.md). Serviços simulados não comprovam permissões, quotas, rede ou execução no Google. O [guia atual](INSTALACAO_BOLETOS_0_5_0.md) inclui ensaio em cópia e migração 1/2 → 3.
 
 ## Auditoria da central
 

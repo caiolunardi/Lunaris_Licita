@@ -8,6 +8,7 @@
   var estado = {
     boletos: [],
     fornecedores: [],
+    categoriasDespesa: [],
     hoje: hojeLocalIso(),
     carregado: false
   };
@@ -118,6 +119,33 @@
     return '<span class="selo selo--' + s.classe + '">' + ICONES_SELO[s.classe] + esc(s.texto) + "</span>";
   }
 
+  /** Auditoria: Favorecido serve aos dois tipos; ausência de tipo conserva fornecedores legados. */
+  function tipoBoletoCliente(b) { return b.tipoBoleto === 'DIVERSO' ? 'DIVERSO' : 'FORNECEDOR'; }
+  /** Auditoria: Resolve o nome exibido sem cadastrar beneficiário geral como fornecedor. */
+  function nomeFavorecido(b) { return b.favorecido || (tipoBoletoCliente(b) === 'DIVERSO' ? b.beneficiario : b.fornecedor) || '(sem identificação)'; }
+  /** Auditoria: Explica classificação com texto, além do estado de pagamento/vencimento. */
+  function rotuloTipoBoleto(b) { return tipoBoletoCliente(b) === 'DIVERSO' ? 'Outra conta' + (b.categoriaRotulo ? ' · ' + b.categoriaRotulo : '') : 'Fornecedor'; }
+  /** Auditoria: Filtros compartilham o mesmo conjunto entre listas e total mensal, sem RPC. */
+  function boletosFiltrados() {
+    var tipo = $('filtroBoletosTipo').value, categoria = $('filtroBoletosCategoria').value;
+    var termos = normalizar($('buscaPagos').value).replace(/r\$/g, ' ').split(' ').filter(function(t) { return t && t !== 'de'; });
+    return estado.boletos.filter(function(b) {
+      return (!tipo || tipoBoletoCliente(b) === tipo) && (!categoria || b.categoriaDespesa === categoria) &&
+        termos.every(function(t) { return textoBusca(b).indexOf(t) >= 0; });
+    });
+  }
+  /** Auditoria: Indica claramente que os totais são de um recorte, evitando interpretar filtro como ausência de dívida. */
+  function filtrosBoletosAtivos() { return !!($('filtroBoletosTipo').value || $('filtroBoletosCategoria').value || normalizar($('buscaPagos').value)); }
+  /** Auditoria: Atualiza catálogo estático recebido do servidor sem perder a categoria da ficha aberta. */
+  function preencherCategoriasDespesa() {
+    ['selCategoriaDespesa','filtroBoletosCategoria'].forEach(function(id) {
+      var el=$(id), anterior=el.value;
+      el.innerHTML='<option value="">'+(id==='selCategoriaDespesa' ? 'Selecione a categoria…' : 'Todas as categorias')+'</option>'+
+        estado.categoriasDespesa.map(function(c) { return '<option value="'+esc(c.valor)+'">'+esc(c.rotulo)+'</option>'; }).join('');
+      el.value=estado.categoriasDespesa.some(function(c) { return c.valor===anterior; }) ? anterior : '';
+    });
+  }
+
   /** Auditoria: Gera cartão escapado identificado por ID do boleto, nunca posição de linha. */
   function cardHtml(b) {
     var s = situacao(b);
@@ -125,9 +153,9 @@
     var dia = p ? pad(p.d) : "–";
     var mes = p ? MESES_CURTOS[p.m - 1] + (p.a !== partesIso(estado.hoje).a ? " " + String(p.a).slice(2) : "") : "";
     return '<li><button type="button" class="cardBoleto st-' + s.classe + '" data-id="' + esc(b.id) + '"' +
-      ' aria-label="' + esc(b.fornecedor + ", " + brl(b.valor) + ", vencimento " + dataBR(b.vencimento) + ", " + s.texto + ". Abrir detalhes") + '">' +
+      ' aria-label="' + esc(nomeFavorecido(b) + ", " + rotuloTipoBoleto(b) + ", " + brl(b.valor) + ", vencimento " + dataBR(b.vencimento) + ", " + s.texto + ". Abrir detalhes") + '">' +
       '<span class="dataCard" aria-hidden="true"><span class="dia">' + dia + '</span><br><span class="mes">' + esc(mes) + "</span></span>" +
-      '<span class="infoCard"><span class="fornecedor" style="display:block">' + esc(b.fornecedor || "(sem fornecedor)") + "</span>" + seloHtml(s) + "</span>" +
+      '<span class="infoCard"><span class="fornecedor" style="display:block">' + esc(nomeFavorecido(b)) + "</span>" + '<span class="categoriaBoletoCard">'+esc(rotuloTipoBoleto(b))+'</span>'+(b.descricaoBoleto ? '<span class="descricaoBoletoCard">'+esc(b.descricaoBoleto)+'</span>' : '') + seloHtml(s) + "</span>" +
       '<span class="valorCard">' + brl(b.valor) + "</span>" +
       '<svg class="setaCard" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>' +
       "</button></li>";
@@ -137,7 +165,7 @@
   function porVencimento(a, b) {
     if (!a.vencimento) return 1;
     if (!b.vencimento) return -1;
-    return a.vencimento < b.vencimento ? -1 : a.vencimento > b.vencimento ? 1 : a.fornecedor.localeCompare(b.fornecedor, "pt-BR");
+    return a.vencimento < b.vencimento ? -1 : a.vencimento > b.vencimento ? 1 : nomeFavorecido(a).localeCompare(nomeFavorecido(b), "pt-BR");
   }
 
   /* =====================================================
@@ -147,7 +175,7 @@
   function grupos() {
     var mesAtual = chaveMes(estado.hoje);
     var g = { vencidos: [], esteMes: [], futuros: {}, semData: [] };
-    estado.boletos.filter(function (b) { return !b.pago && !b.cancelado; }).sort(porVencimento).forEach(function (b) {
+    boletosFiltrados().filter(function (b) { return !b.pago && !b.cancelado; }).sort(porVencimento).forEach(function (b) {
       var d = diffDias(b.vencimento, estado.hoje);
       if (d === null) g.semData.push(b);
       else if (d < 0) g.vencidos.push(b);
@@ -181,7 +209,7 @@
       "</div>";
 
     if (!totalPendentes) {
-      html += '<div class="vazio"><strong>Nenhum boleto a pagar 🎉</strong>Quando chegar um boleto novo, clique em “Cadastrar novo boleto”.</div>';
+      html += filtrosBoletosAtivos() ? '<div class="vazio"><strong>Nenhum boleto a pagar neste filtro</strong>Use “Mostrar todos” para conferir as outras contas.</div>' : '<div class="vazio"><strong>Nenhum boleto a pagar 🎉</strong>Quando chegar um boleto novo, clique em “Cadastrar novo boleto”.</div>';
     } else {
       html += secaoHtml("⚠ Vencidos — pagar com urgência", g.vencidos, "secao--vencido");
       html += secaoHtml("Vencem em " + nomeMes(chaveMes(estado.hoje)).toLowerCase(), g.esteMes);
@@ -194,7 +222,7 @@
     // Barra inferior: o que falta pagar no mês = vencidos + vencimentos deste mês
     var totalVencidos = soma(g.vencidos);
     var totalMes = soma(g.esteMes);
-    $("rotuloTotalMes").textContent = "Falta pagar em " + MESES[+estado.hoje.slice(5, 7) - 1];
+    $("rotuloTotalMes").textContent = "Falta pagar em " + MESES[+estado.hoje.slice(5, 7) - 1] + (filtrosBoletosAtivos() ? " · filtro aplicado" : "");
     $("totalMes").textContent = brl(totalVencidos + totalMes);
     var nota = [];
     if (g.vencidos.length) nota.push('Inclui <strong>' + brl(totalVencidos) + "</strong> em " + plural(g.vencidos.length, "boleto vencido", "boletos vencidos"));
@@ -216,7 +244,7 @@
   /** Auditoria: Compõe texto pesquisável com fornecedor/valor/data, incluindo formas brasileiras. */
   function textoBusca(b) {
     if (b._busca) return b._busca;
-    var partes = [b.fornecedor, numeroBR(b.valor), numeroBR(b.valor).replace(/\./g, ""), (Number(b.valor) || 0).toFixed(2), String(Math.floor(b.valor))];
+    var partes = [nomeFavorecido(b), b.descricaoBoleto, b.categoriaRotulo, rotuloTipoBoleto(b), numeroBR(b.valor), numeroBR(b.valor).replace(/\./g, ""), (Number(b.valor) || 0).toFixed(2), String(Math.floor(b.valor))];
     [b.vencimento, b.pagoEm].forEach(function (iso, i) {
       var p = partesIso(iso);
       if (!p) return;
@@ -237,7 +265,7 @@
   function renderPagos() {
     var termo = normalizar($("buscaPagos").value).replace(/r\$/g, " ");
     var tokens = termo.split(" ").filter(function (t) { return t && t !== "de"; });
-    var pagos = estado.boletos.filter(function (b) { return b.pago && !b.cancelado; })
+    var pagos = boletosFiltrados().filter(function (b) { return b.pago && !b.cancelado; })
       .sort(function (a, b) { return -porVencimento(a, b); });
     var achados = pagos.filter(function (b) {
       var h = textoBusca(b);
@@ -249,7 +277,7 @@
 
     if (!pagos.length) {
       $("resultadoBusca").textContent = "";
-      $("listaPagos").innerHTML = '<li class="vazio"><strong>Nenhum boleto pago ainda</strong>Os boletos marcados como pagos aparecem aqui.</li>';
+      $("listaPagos").innerHTML = (filtrosBoletosAtivos() ? '<li class="vazio"><strong>Nenhum boleto pago neste filtro</strong>Use “Mostrar todos” para conferir os demais.</li>' : '<li class="vazio"><strong>Nenhum boleto pago ainda</strong>Os boletos marcados como pagos aparecem aqui.</li>');
       return;
     }
     $("resultadoBusca").textContent = tokens.length
@@ -262,10 +290,26 @@
 
   /** Auditoria: Atualiza visões do boleto a partir do estado atual carregado. */
   function renderTudo() {
+    var tipo=$('filtroBoletosTipo').value, categoria=$('filtroBoletosCategoria').value;
+    var cat=estado.categoriasDespesa.find(function(c) { return c.valor===categoria; });
+    var rotulo=tipo==='FORNECEDOR' ? 'fornecedores' : tipo==='DIVERSO' ? 'outras contas' : 'todos os boletos';
+    $('resumoFiltrosBoletos').textContent='Mostrando '+rotulo+(cat ? ' · '+cat.rotulo : '')+(normalizar($('buscaPagos').value) ? ' · busca aplicada' : '')+'. Os totais acompanham este filtro.';
+    $('limparFiltrosBoletos').hidden=!filtrosBoletosAtivos();
+    $('filtroBoletosCategoria').disabled=tipo==='FORNECEDOR';
     estado.boletos.forEach(function (b) { delete b._busca; });
     renderAPagar();
     renderPagos();
   }
+
+  // Auditoria: filtros locais não escrevem dados nem fecham cadastros.
+  $('filtroBoletosTipo').addEventListener('change',function() {
+    if(this.value==='FORNECEDOR')$('filtroBoletosCategoria').value='';
+    renderTudo();
+  });
+  $('filtroBoletosCategoria').addEventListener('change',renderTudo);
+  $('limparFiltrosBoletos').addEventListener('click',function() {
+    $('filtroBoletosTipo').value='';$('filtroBoletosCategoria').value='';$('buscaPagos').value='';renderTudo();
+  });
 
   /* =====================================================
      CARGA DE DADOS
@@ -286,6 +330,8 @@
     }
     estado.boletos = dados.boletos || [];
     estado.fornecedores = dados.fornecedores || [];
+    estado.categoriasDespesa = dados.categoriasDespesa || [];
+    preencherCategoriasDespesa();
     estado.hoje = dados.hoje || hojeLocalIso(); estado.carregado = true;
     $("btnNovo").disabled = !!pedidoIncerto;
     $("avisoGeral").innerHTML = (avisoSalvo ? '<div class="alerta alerta--aviso" role="status">' + esc(avisoSalvo) + '</div>' : '') +
@@ -456,8 +502,9 @@
 
     var corpo = (erro ? '<div class="alerta alerta--erro" role="alert"><strong>Não foi possível salvar</strong>' + esc(erro) + "</div>" : "") +
       seloHtml(s) +
-      '<div style="font-weight:bold;font-size:18px;margin-top:10px">' + esc(b.fornecedor) + "</div>" +
+      '<div style="font-weight:bold;font-size:18px;margin-top:10px">' + esc(nomeFavorecido(b)) + "</div>" +
       '<div class="detalheValor">' + brl(b.valor) + "</div>" +
+      '<p class="ajudaCampo">'+esc(rotuloTipoBoleto(b))+'</p>'+(b.descricaoBoleto ? '<p>'+esc(b.descricaoBoleto)+'</p>' : '')+
       '<dl class="listaDetalhe">' +
       "<dt>Vencimento</dt><dd>" + dataBR(b.vencimento) + (b.vencimento ? " (" + diaSemana(b.vencimento) + ")" : "") + "</dd>" +
       "<dt>Situação</dt><dd>" + (b.pago ? "Pago" : "Não pago") + "</dd>" +
@@ -545,6 +592,31 @@
   ===================================================== */
   var cad = { centavos: 0, arquivo: null, salvando: false, duplicadoConfirmado: false };
 
+  /** Auditoria: Escolha do usuário; formulário legado/incompleto mantém o tipo Fornecedor. */
+  function tipoCadastroBoleto() { return $('selTipoBoleto').value==='DIVERSO' ? 'DIVERSO' : 'FORNECEDOR'; }
+  /** Auditoria: Alterna somente visibilidade e orientação, preservando os valores de ambos os tipos. */
+  function alterarTipoCadastroBoleto() {
+    var diverso=tipoCadastroBoleto()==='DIVERSO';
+    $('campoFornecedor').hidden=diverso;$('campoCompraBoleto').hidden=diverso;$('camposOutraConta').hidden=!diverso;
+    $('requisitosCadastroBoleto').textContent=diverso ? 'Beneficiário, categoria, valor, vencimento e arquivo são obrigatórios.' : 'Fornecedor, valor, vencimento e arquivo são obrigatórios.';
+    cad.duplicadoConfirmado=false;
+    if(!diverso && window.Fluxo)window.Fluxo.preencherCompras();
+  }
+  /** Auditoria: Intenção envia somente os dados do tipo escolhido; vínculos ocultos não vazam para outra conta. */
+  function pedidoCadastroBoleto(base64, arq, venc) {
+    var diverso=tipoCadastroBoleto()==='DIVERSO';
+    return {operacaoID:novoID(),tipoBoleto:diverso ? 'DIVERSO' : 'FORNECEDOR',
+      fornecedor:diverso ? '' : fornecedorEscolhido(),fornecedorID:diverso || $('selFornecedor').value===NOVO_FORNECEDOR ? '' : $('selFornecedor').value,
+      compraID:diverso ? '' : $('selCompraBoleto').value || '',beneficiario:diverso ? $('inpBeneficiario').value.trim() : '',
+      categoriaDespesa:diverso ? $('selCategoriaDespesa').value : '',descricaoBoleto:$('inpDescricaoBoleto').value.trim(),
+      valorCentavos:cad.centavos,vencimento:venc,arquivo:{nome:arq.file.name,mimeType:arq.tipo,base64:base64}};
+  }
+  // Auditoria: tipo/categoria/nome/descrição mudam a conferência de duplicidade, sem apagar rascunho.
+  $('selTipoBoleto').addEventListener('change',alterarTipoCadastroBoleto);
+  ['inpBeneficiario','selCategoriaDespesa','inpDescricaoBoleto'].forEach(function(id) { $(id).addEventListener('input',function() { cad.duplicadoConfirmado=false; }); });
+  // Auditoria: a troca de categoria por teclado também exige nova conferência de repetição.
+  $('selCategoriaDespesa').addEventListener('change',function() { cad.duplicadoConfirmado=false; });
+
   /** Auditoria: Monta opções por ID, preservando cadastros com nomes equivalentes. */
   function preencherFornecedores(selecionar) {
     var sel = $("selFornecedor");
@@ -561,6 +633,7 @@
   /** Auditoria: Reseta formulário apenas na abertura/descarte explícitos, sem apagar rascunho em falha. */
   function limparCadastro() {
     $("formCadastro").reset();
+    $("selTipoBoleto").value="FORNECEDOR";alterarTipoCadastroBoleto();
     cad.centavos = 0;
     cad.arquivo = null;
     cad.duplicadoConfirmado = false;
@@ -569,12 +642,12 @@
     $("erroCadastro").innerHTML = "";
     $("btnSalvar").textContent = "Salvar boleto";
     mostrarArquivo();
-    ["campoFornecedor", "campoValor", "campoVencimento", "campoArquivo"].forEach(function (id) { $(id).classList.remove("comErro"); });
+    ["campoFornecedor", "campoBeneficiario", "campoCategoriaDespesa", "campoValor", "campoVencimento", "campoArquivo"].forEach(function (id) { $(id).classList.remove("comErro"); });
   }
 
   /** Auditoria: Detecta rascunho para exigir descarte consciente ao fechar. */
   function cadastroPreenchido() {
-    return !!($("selFornecedor").value || cad.centavos || $("inpVencimento").value || cad.arquivo);
+    return !!($("selFornecedor").value || tipoCadastroBoleto()==="DIVERSO" || $("inpBeneficiario").value || $("selCategoriaDespesa").value || $("inpDescricaoBoleto").value || cad.centavos || $("inpVencimento").value || cad.arquivo);
   }
 
   $("btnNovo").addEventListener("click", function () {
@@ -582,7 +655,7 @@
     limparCadastro();
     preencherFornecedores();
     if (window.Fluxo) window.Fluxo.preencherCompras();
-    abrirModal($("modalCadastro"), { travado: true, focar: $("selFornecedor") });
+    abrirModal($("modalCadastro"), { travado: true, focar: $("selTipoBoleto") });
   });
 
   // Fechar pelo X — único jeito de fechar este modal
@@ -758,7 +831,10 @@
   function validarCadastro() {
     var erros = [];
     var fornecedor = fornecedorEscolhido();
-    if (!fornecedor) {
+    var diverso=tipoCadastroBoleto()==="DIVERSO";
+    if(diverso && !$("inpBeneficiario").value.trim())erros.push("campoBeneficiario");
+    if(diverso && !$("selCategoriaDespesa").value)erros.push("campoCategoriaDespesa");
+    if (!diverso && !fornecedor) {
       $("erroFornecedor").textContent = $("selFornecedor").value === NOVO_FORNECEDOR ? "Digite o nome do novo fornecedor." : "Selecione o fornecedor.";
       erros.push("campoFornecedor");
     }
@@ -766,7 +842,7 @@
     if (!$("inpVencimento").value || !partesIso($("inpVencimento").value)) erros.push("campoVencimento");
     if (!cad.arquivo) { $("erroArquivo").textContent = "Anexe o arquivo do boleto."; erros.push("campoArquivo"); }
 
-    ["campoFornecedor", "campoValor", "campoVencimento", "campoArquivo"].forEach(function (id) {
+    ["campoFornecedor", "campoBeneficiario", "campoCategoriaDespesa", "campoValor", "campoVencimento", "campoArquivo"].forEach(function (id) {
       $(id).classList.toggle("comErro", erros.indexOf(id) >= 0);
     });
     if (erros.length) {
@@ -781,9 +857,10 @@
 
   /** Auditoria: Detecta possível duplicidade para conferência humana; dois títulos iguais podem ser distintos. */
   function boletoDuplicado(fornecedor, centavos, venc) {
+    var tipo=tipoCadastroBoleto(), categoria=tipo==="DIVERSO" ? $("selCategoriaDespesa").value : "";
     var n = normalizar(fornecedor);
     return estado.boletos.some(function (b) {
-      return normalizar(b.fornecedor) === n && Math.round(b.valor * 100) === centavos && b.vencimento === venc;
+      return !b.cancelado && tipoBoletoCliente(b)===tipo && (tipo!=="DIVERSO" || b.categoriaDespesa===categoria) && normalizar(nomeFavorecido(b)) === n && Math.round(b.valor * 100) === centavos && b.vencimento === venc;
     });
   }
 
@@ -802,7 +879,7 @@
     $("erroCadastro").innerHTML = "";
     if (!validarCadastro()) return;
 
-    var fornecedor = fornecedorEscolhido();
+    var fornecedor = tipoCadastroBoleto()==="DIVERSO" ? $("inpBeneficiario").value.trim() : fornecedorEscolhido();
     var venc = $("inpVencimento").value;
 
     if (!cad.duplicadoConfirmado && boletoDuplicado(fornecedor, cad.centavos, venc)) {
@@ -818,12 +895,7 @@
     definirSalvando(true);
     var arq = cad.arquivo;
     lerBase64(arq.file).then(function (base64) {
-      enviarPedido("cadastrarBoleto", {
-        operacaoID: novoID(), fornecedor: fornecedor,
-        fornecedorID: $("selFornecedor").value === NOVO_FORNECEDOR ? "" : $("selFornecedor").value,
-        compraID: $("selCompraBoleto").value || "", valorCentavos: cad.centavos, vencimento: venc,
-        arquivo: { nome: arq.file.name, mimeType: arq.tipo, base64: base64 }
-      }, function () {
+      enviarPedido("cadastrarBoleto", pedidoCadastroBoleto(base64, arq, venc), function () {
         definirSalvando(false); fecharModal(); limparCadastro(); selecionarAba($("aba-apagar"));
       }, function (msg) {
         definirSalvando(false); mostrarErroCadastro(msg);
@@ -852,11 +924,11 @@
   var timerBusca = null;
   $("buscaPagos").addEventListener("input", function () {
     clearTimeout(timerBusca);
-    timerBusca = setTimeout(renderPagos, 120);
+    timerBusca = setTimeout(renderTudo, 120);
   });
   $("limparBusca").addEventListener("click", function () {
     $("buscaPagos").value = "";
-    renderPagos();
+    renderTudo();
     $("buscaPagos").focus();
   });
 

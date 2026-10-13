@@ -288,6 +288,14 @@ button{ font:inherit; }
   padding:14px 20px 18px; border-top:1px solid var(--gradip-border);
 }
 
+/* Auditoria: o cadastro comprido rola por dentro; Fechar e Salvar permanecem acessíveis. */
+#modalCadastro{align-items:center;padding:16px;overflow:hidden;}
+#modalCadastro .modalPainel{display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:hidden;}
+#modalCadastro .modalCabecalho,#modalCadastro .modalRodape{flex-shrink:0;}
+#formCadastro{display:flex;flex-direction:column;min-height:0;overflow:hidden;}
+#formCadastro .modalCorpo{overflow-y:auto;min-height:0;overscroll-behavior:contain;}
+@media(max-width:600px){#modalCadastro{padding:8px;}#modalCadastro .modalPainel{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);}}
+
 /* ---------- Formulário ---------- */
 .campo{ margin-bottom:18px; }
 .campo label, .campo .rotuloCampo{ display:block; font-weight:bold; font-size:14px; margin-bottom:6px; }
@@ -444,6 +452,12 @@ body.navegacaoAbas #btnMenu{display:none;}
 @media(prefers-reduced-motion:reduce){
  #menuProcesso button,.aba{transition:none !important;transform:none !important;}
 }
+/* Auditoria: componentes de contas usam os tokens existentes, mantendo ícones e tema 0.4.2. */
+.boletosFiltros{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:14px 0;}
+.boletosFiltros .campo{flex:1;min-width:180px;margin:0;}
+.categoriaBoletoCard{display:block;font-size:12.5px;color:var(--gradip-text-muted);margin:5px 0;}
+.descricaoBoletoCard{display:block;font-size:13px;color:var(--gradip-text);overflow-wrap:anywhere;margin:5px 0;}
+@media(max-width:640px){.boletosFiltros .campo,.boletosFiltros>button{width:100%;}.cardBoleto .infoCard{min-width:0;}.cardBoleto .fornecedor{overflow-wrap:anywhere;}}
 </style>
 </head>
 <body>
@@ -631,7 +645,7 @@ SOFTWARE.
   <path d="M12 5v14" />
   <path d="M17 5v14" />
   <path d="M21 5v14" />
-</svg></span><span class="navTexto">6. Boletos do fornecedor</span></button>
+</svg></span><span class="navTexto">6. Boletos e contas</span></button>
     <button type="button" id="navRecebimentos" aria-controls="painelFinanceiro" data-pagina="Recebimentos"><span class="navIcone" aria-hidden="true"><!-- @license lucide-static v1.55.0 - ISC -->
 <svg aria-hidden="true" focusable="false"
   class="lucide lucide-badge-dollar-sign"
@@ -731,6 +745,21 @@ SOFTWARE.
 
   <div id="painelBoletos">
   <div class="lunarisAjudaLinha"><button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-boletos">Entenda os boletos</button></div>
+  <!-- Auditoria: filtros compartilhados não alteram registros; listas e total mensal usam o mesmo recorte. -->
+  <div class="boletosFiltros">
+   <div class="campo"><label for="filtroBoletosTipo">Mostrar</label><select id="filtroBoletosTipo"><option value="">Todos os boletos</option><option value="FORNECEDOR">Fornecedores</option><option value="DIVERSO">Outras contas</option></select></div>
+   <div class="campo"><label for="filtroBoletosCategoria">Categoria das outras contas</label><select id="filtroBoletosCategoria"><option value="">Todas as categorias</option></select></div>
+   <button type="button" id="limparFiltrosBoletos" class="botaoSecundario" hidden>Mostrar todos</button>
+  </div>
+  <p id="resumoFiltrosBoletos" class="ajudaCampo" aria-live="polite">Mostrando todos os boletos.</p>
+    <div class="campoBusca">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <label for="buscaPagos" class="srOnly">Buscar boletos e contas</label>
+      <input type="search" id="buscaPagos" class="caixaBusca" autocomplete="off"
+             placeholder="Buscar beneficiário, descrição, categoria, valor ou data…">
+      <button type="button" class="limparBusca" id="limparBusca" aria-label="Limpar busca" hidden>✕</button>
+    </div>
+    <p class="dicaBusca">Exemplos: <em>enel</em> · <em>aluguel</em> · <em>3.500,99</em> · <em>20/10/2026</em> · <em>outubro</em> · <em>10/2026</em> · <em>friopeças março</em></p>
   <div class="barraFerramentas">
     <div class="abas" role="tablist" aria-label="Boletos">
       <button class="aba" role="tab" id="aba-apagar" aria-controls="painel-apagar" aria-selected="true"><span class="navIcone" aria-hidden="true"><!-- @license lucide-static v1.55.0 - ISC -->
@@ -777,14 +806,6 @@ SOFTWARE.
   </section>
 
   <section id="painel-pagos" role="tabpanel" aria-labelledby="aba-pagos" hidden>
-    <div class="campoBusca">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <label for="buscaPagos" class="srOnly">Buscar boletos pagos</label>
-      <input type="search" id="buscaPagos" class="caixaBusca" autocomplete="off"
-             placeholder="Buscar por fornecedor, valor ou data…">
-      <button type="button" class="limparBusca" id="limparBusca" aria-label="Limpar busca" hidden>✕</button>
-    </div>
-    <p class="dicaBusca">Exemplos: <em>friopeças</em> · <em>3.500,99</em> · <em>20/10/2026</em> · <em>outubro</em> · <em>10/2026</em> · <em>friopeças março</em></p>
     <p class="resultadoBusca" id="resultadoBusca" aria-live="polite"></p>
     <ul class="lista" id="listaPagos"></ul>
   </section>
@@ -822,8 +843,9 @@ SOFTWARE.
       <div class="modalCorpo">
         <div id="erroCadastro"></div>
 
+        <div class="campo" id="campoTipoBoleto"><label for="selTipoBoleto">Tipo de boleto</label><select id="selTipoBoleto"><option value="FORNECEDOR">Fornecedor</option><option value="DIVERSO">Outra conta — energia, internet, aluguel...</option></select><p class="ajudaCampo">Outra conta não cria um fornecedor nem exige vínculo com licitação.</p></div>
         <div class="campo" id="campoFornecedor">
-          <label for="selFornecedor">1. Fornecedor <span class="obrigatorio" aria-hidden="true">*</span></label>
+          <label for="selFornecedor">Fornecedor <span class="obrigatorio" aria-hidden="true">*</span></label>
           <select id="selFornecedor" required aria-describedby="erroFornecedor"></select>
           <div id="novoFornecedorWrap" hidden>
             <label for="novoFornecedor" class="srOnly">Nome do novo fornecedor</label>
@@ -833,9 +855,14 @@ SOFTWARE.
           <div class="erroCampo" id="erroFornecedor">Selecione o fornecedor.</div>
         </div>
 
-        <div class="campo"><label for="selCompraBoleto">Compra vinculada (opcional)</label><select id="selCompraBoleto"><option value="">Sem vínculo</option></select><p class="ajudaCampo">Selecione o fornecedor para ver as compras confirmadas.</p></div>
+        <div class="campo" id="campoCompraBoleto"><label for="selCompraBoleto">Compra vinculada (opcional)</label><select id="selCompraBoleto"><option value="">Sem vínculo</option></select><p class="ajudaCampo">Selecione o fornecedor para ver as compras confirmadas.</p></div>
+        <div id="camposOutraConta" hidden>
+         <div class="campo" id="campoBeneficiario"><label for="inpBeneficiario">Quem recebe o pagamento <span class="obrigatorio" aria-hidden="true">*</span></label><input id="inpBeneficiario" type="text" maxlength="120" placeholder="Ex.: Enel, operadora de internet ou proprietário" aria-required="true" aria-describedby="erroBeneficiario"><div id="erroBeneficiario" class="erroCampo">Informe o beneficiário desta conta.</div></div>
+         <div class="campo" id="campoCategoriaDespesa"><label for="selCategoriaDespesa">Categoria <span class="obrigatorio" aria-hidden="true">*</span></label><select id="selCategoriaDespesa" aria-required="true" aria-describedby="erroCategoriaDespesa"><option value="">Selecione a categoria…</option></select><div id="erroCategoriaDespesa" class="erroCampo">Selecione uma categoria.</div></div>
+        </div>
+        <div class="campo"><label for="inpDescricaoBoleto">Descrição (opcional)</label><input id="inpDescricaoBoleto" type="text" maxlength="500" placeholder="Ex.: energia da loja — outubro/2026"><p class="ajudaCampo">Ajuda a identificar a conta e aparece na busca.</p></div>
         <div class="campo" id="campoValor">
-          <label for="inpValor">2. Valor <span class="obrigatorio" aria-hidden="true">*</span></label>
+          <label for="inpValor">Valor <span class="obrigatorio" aria-hidden="true">*</span></label>
           <div class="campoValor">
             <span aria-hidden="true">R$</span>
             <input type="text" id="inpValor" inputmode="numeric" placeholder="0,00" autocomplete="off" aria-describedby="ajudaValor erroValor">
@@ -845,14 +872,14 @@ SOFTWARE.
         </div>
 
         <div class="campo" id="campoVencimento">
-          <label for="inpVencimento">3. Data de vencimento <span class="obrigatorio" aria-hidden="true">*</span></label>
+          <label for="inpVencimento">Data de vencimento <span class="obrigatorio" aria-hidden="true">*</span></label>
           <input type="date" id="inpVencimento" aria-describedby="avisoVencimento erroVencimento">
           <div class="ajudaCampo ajudaCampo--aviso" id="avisoVencimento" hidden></div>
           <div class="erroCampo" id="erroVencimento">Informe a data de vencimento.</div>
         </div>
 
         <div class="campo" id="campoArquivo">
-          <span class="rotuloCampo" id="rotuloArquivo">4. Arquivo do boleto <span class="obrigatorio" aria-hidden="true">*</span></span>
+          <span class="rotuloCampo" id="rotuloArquivo">Arquivo do boleto <span class="obrigatorio" aria-hidden="true">*</span></span>
           <input type="file" id="inpArquivo" accept="application/pdf,image/*" class="srOnly" tabindex="-1" aria-hidden="true">
           <button type="button" class="zonaArquivo" id="zonaArquivo" aria-labelledby="rotuloArquivo zonaArquivoTexto" aria-describedby="erroArquivo">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color:var(--gradip-link)"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
@@ -866,7 +893,7 @@ SOFTWARE.
           <div class="erroCampo" id="erroArquivo">Anexe o arquivo do boleto.</div>
         </div>
 
-        <p class="ajudaCampo" style="margin:0">Fornecedor, valor, vencimento e arquivo são obrigatórios.</p>
+        <p class="ajudaCampo" id="requisitosCadastroBoleto" style="margin:0">Fornecedor, valor, vencimento e arquivo são obrigatórios.</p>
         <button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-boletos">Guia de cadastro e pagamento</button>
       </div>
       <div class="modalRodape">

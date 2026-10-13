@@ -471,7 +471,7 @@ const ESQUEMA = [
     "legadas": 0
   },
   {
-    // Auditoria: A:F legadas permanecem fixas; extensões distinguem nominal, desembolso e vínculo.
+    // Auditoria: A:F legadas permanecem fixas; extensões distinguem nominal, desembolso, vínculo e outras contas.
     "nome": "Boletos",
     "campos": [
       "Fornecedor",
@@ -492,7 +492,11 @@ const ESQUEMA = [
       "CriadoEm",
       "AtualizadoEm",
       "Versao",
-      "OperacaoID"
+      "OperacaoID",
+      "TipoBoleto",
+      "CategoriaDespesa",
+      "Beneficiario",
+      "DescricaoBoleto"
     ],
     "tipos": {
       "Fornecedor": "texto",
@@ -513,7 +517,11 @@ const ESQUEMA = [
       "CriadoEm": "instante",
       "AtualizadoEm": "instante",
       "Versao": "inteiro",
-      "OperacaoID": "ID"
+      "OperacaoID": "ID",
+      "TipoBoleto": "enum",
+      "CategoriaDespesa": "enum",
+      "Beneficiario": "texto",
+      "DescricaoBoleto": "texto"
     },
     "legadas": 6
   },

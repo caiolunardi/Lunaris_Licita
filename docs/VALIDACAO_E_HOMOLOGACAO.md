@@ -1,8 +1,16 @@
 # Validação e homologação planejadas
 
-**Situação atual:** app 0.4.0; 135 testes locais e verificação estática aprovados. Criação da aba real conferida. Resultados de navegador e limites em [RELATORIO_CALCULADORA_0_4_0.md](RELATORIO_CALCULADORA_0_4_0.md). Homologação da implantação Google e usuários reais pendentes. As listas abaixo são critérios; as execuções documentadas ao final e nos relatórios são evidências.
+**Situação atual:** app 0.5.0; 166 testes, verificação estática e três roteiros Chromium aprovados com serviços sintéticos. Nenhuma escrita/migração/implantação Google nesta revisão. [Relatório atual](RELATORIO_BOLETOS_0_5_0.md) e [guia de homologação/instalação](INSTALACAO_BOLETOS_0_5_0.md).
 
-## Execução atual — 0.4.0
+## Execução atual — 0.5.0
+
+npm test: 166 testes, zero falhas; npm run check: comentários/sintaxe/IDs/includes/dicionário/links e 19 abas/324 campos. npm run test:expenses, npm run test:browser e npm run test:calculator aprovados em Chromium 148.0.7778.0 / Playwright 1.62.1 com dados sintéticos.
+
+30 novos testes cobrem migração física 2 → 3, preservação A:S/IDs/pagamentos, interrupção/retomada, coluna ocupada, pendência antes de efeitos, cadastro por tipo, hash/idempotência/arquivo/retomada, classificação e revisão concorrente, pagamento/desfazer, vínculos, filtros/busca/total e indicadores. Regressões das sete áreas e calculadora preservadas. Layout/temas/Fechar/Salvar/overflow conferidos em cinco larguras de 360 a 1280 px.
+
+Para homologar no Google: copia/pasta de teste, ambos os tipos com arquivo, pagamento efetivo versus nominal, desfazer, filtros/categoria/busca/Mostrar todos, total filtrado versus global, histórico/recuperação, calculadora e outro usuário autorizado. Compare Fornecedores e custos de processo antes/depois de uma conta geral; devem conservar o resultado anterior. Só marque implantação/homologação após evidência real.
+
+## Execução histórica — 0.4.0
 
 `npm test` aprovou 135 testes. `npm run check` conferiu fonte gerada, sintaxe, comentários, includes, IDs, esquema/dicionário e links. `npm run test:calculator` e `npm run test:browser` passaram em Chromium com serviços sintéticos, incluindo modal somente X, busca/paginação/reutilização, resposta perdida, fluxo comercial/financeiro, arquivo preservado, ajuda/teclado/temas/celular. O relatório detalha o binário usado e os limites.
 

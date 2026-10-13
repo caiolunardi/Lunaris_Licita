@@ -1,3 +1,36 @@
+/** Categorias estáveis das contas gerais; apenas o rótulo é apresentado ao usuário. */
+const CATEGORIAS_DESPESA = Object.freeze({
+  ENERGIA: 'Energia', INTERNET: 'Internet', ALUGUEL: 'Aluguel', AGUA: 'Água',
+  TELEFONE: 'Telefone', CONDOMINIO: 'Condomínio', IMPOSTOS: 'Impostos e taxas',
+  SERVICOS: 'Serviços', OUTROS: 'Outros'
+});
+
+/** Auditoria: Tipo ausente conserva o contrato legado; tipo desconhecido nunca é reclassificado. */
+function tipoBoleto_(r) {
+  const tipo = normalizar_(r.TipoBoleto || 'FORNECEDOR');
+  if (!['FORNECEDOR', 'DIVERSO'].includes(tipo)) throw new Error('Tipo de boleto inválido. Confira o registro.');
+  return tipo;
+}
+/** Auditoria: Conta geral não pode herdar fornecedor/compra nem perder beneficiário/categoria. */
+function conferirClassificacaoBoleto_(r) {
+  const tipo = tipoBoleto_(r);
+  if (tipo === 'DIVERSO') {
+    if (!String(r.Beneficiario || '').trim() || !Object.prototype.hasOwnProperty.call(CATEGORIAS_DESPESA, r.CategoriaDespesa)) throw new Error('Outra conta sem beneficiário ou categoria válida.');
+    if (r.Fornecedor || r.FornecedorID || r.CompraID) throw new Error('Outra conta não pode ter vínculo com fornecedor ou compra.');
+  } else if (r.Beneficiario || r.CategoriaDespesa) throw new Error('Boleto de fornecedor contém classificação de outra conta. Confira o registro.');
+  return tipo;
+}
+/** Auditoria: Resolve o favorecido sem criar cadastro de fornecedor para uma conta geral. */
+function nomeBoleto_(r) { return String(tipoBoleto_(r) === 'DIVERSO' ? r.Beneficiario || '' : r.Fornecedor || ''); }
+/** Auditoria: Rótulo de categoria é derivado do catálogo, não de HTML recebido do cliente. */
+function rotuloCategoriaDespesa_(categoria) { return CATEGORIAS_DESPESA[categoria] || ''; }
+/** Auditoria: Texto de boleto em limites explícitos; fórmulas são escapadas na escrita. */
+function textoCadastroBoleto_(valor, rotulo, limite, obrigatorio) {
+  const texto = String(valor == null ? '' : valor).replace(/\s+/g, ' ').trim();
+  if (texto.length > limite || obrigatorio && !texto) throw new Error('Confira ' + rotulo + ' (até ' + limite + ' caracteres).');
+  return texto;
+}
+
 /** O módulo preserva A:F; novos vínculos e metadados usam nomes de campos. */
 /** Auditoria: Endpoint autenticado: prepara a base por lotes quando necessário e devolve boletos/fornecedores por ID. */
 function obterDados() {
@@ -26,6 +59,7 @@ function obterDados() {
       fornecedores: fornecedores.map(r => ({ id: r.FornecedorID, nome: String(r.FORNECEDORES), ativo: normalizar_(r.Ativo) !== 'NAO' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
       preparacao: { pronta: true, estado: 'CONCLUIDA' },
       avisoLocale: /^pt/i.test(ss.getSpreadsheetLocale()) ? '' : 'A localidade da planilha difere de Português (Brasil).',
+      categoriasDespesa: Object.keys(CATEGORIAS_DESPESA).map(valor => ({valor: valor, rotulo: CATEGORIAS_DESPESA[valor]})),
       operacoesPendentes: linhas_(tabela_(ss, 'Operacoes')).filter(o => o.Ator === Session.getActiveUser().getEmail().toLowerCase() && !['CONCLUIDA', 'RECUSADA'].includes(o.Estado)).map(respostaOperacao_)
     };
   });
@@ -39,15 +73,19 @@ function inspecionarCabecalhos_(ss) {
 /** Auditoria: Digest dos dados relevantes, além da versão; detecta intervenção manual antes de pagar/vincular. */
 function revisaoBoleto_(r, ss) {
   return sha256_(JSON.stringify([r.BoletoID, r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()),
-    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.CompraID, r.FornecedorID, r.Versao, r.OperacaoID]));
+    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.CompraID, r.FornecedorID, r.TipoBoleto, r.CategoriaDespesa, r.Beneficiario, r.DescricaoBoleto, r.Versao, r.OperacaoID]));
 }
 /** Auditoria: DTO para interface: separa nominal, pago efetivo, arquivo original e vínculos administrativos. */
 function apresentarBoleto_(r, ss) {
+  const tipo = conferirClassificacaoBoleto_(r);
   return { id: r.BoletoID, versao: Number(r.Versao), revisao: revisaoBoleto_(r, ss), fornecedor: String(r.Fornecedor || ''), fornecedorID: String(r.FornecedorID || ''),
+    tipoBoleto: tipo, beneficiario: String(r.Beneficiario || ''), favorecido: nomeBoleto_(r), categoriaDespesa: String(r.CategoriaDespesa || ''), categoriaRotulo: rotuloCategoriaDespesa_(r.CategoriaDespesa),
+    descricaoBoleto: String(r.DescricaoBoleto || ''),
     valor: paraNumero_(r.Valor), vencimento: paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), pago: normalizar_(r.Pago) === 'SIM',
     arquivo: String(r.Arquivo || ''), pagoEm: paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), valorPago: paraNumero_(r.ValorPago),
     comprovante: String(r.ComprovantePagamentoURL || ''), cancelado: normalizar_(r.Cancelado) === 'SIM', compraID: String(r.CompraID || '') };
 }
+
 /** Auditoria: Confere MIME/base64/tamanho e digest antes de criar arquivos; limite atual é 10 MB. */
 function validarArquivo_(arquivo) {
   const a = arquivo || {};
@@ -60,49 +98,65 @@ function validarArquivo_(arquivo) {
 /** Auditoria: Valida intenção de boleto e seu arquivo; dinheiro chega em centavos inteiros. */
 function validarCadastro_(dados) {
   if (!dados) throw new Error('Dados do boleto não recebidos.');
-  const id = idPedido_(dados.operacaoID);
+  const id = idPedido_(dados.operacaoID), tipo = tipoBoleto_({TipoBoleto: dados.tipoBoleto});
   const centavos = Number(dados.valorCentavos);
   if (!Number.isSafeInteger(centavos) || centavos <= 0 || centavos > 99999999999) throw new Error('Confira o valor do boleto.');
   if (!dataIsoValida_(String(dados.vencimento || ''))) throw new Error('Informe um vencimento válido.');
   const nome = String(dados.fornecedor || '').replace(/\s+/g, ' ').trim();
-  const fornecedorID = String(dados.fornecedorID || '');
-  if (!fornecedorID && (!nome || nome.length > 120)) throw new Error('Selecione ou informe o fornecedor (até 120 caracteres).');
+  const fornecedorID = String(dados.fornecedorID || ''), compraID = String(dados.compraID || '');
+  const beneficiario = textoCadastroBoleto_(dados.beneficiario, 'quem recebe o pagamento', 120, tipo === 'DIVERSO');
+  const categoria = String(dados.categoriaDespesa || ''), descricao = textoCadastroBoleto_(dados.descricaoBoleto, 'a descrição', 500, false);
+  if (tipo === 'DIVERSO') {
+    if (nome || fornecedorID || compraID) throw new Error('Outra conta não pode ter vínculo com fornecedor ou compra.');
+    if (!Object.prototype.hasOwnProperty.call(CATEGORIAS_DESPESA, categoria)) throw new Error('Selecione a categoria da outra conta.');
+  } else {
+    if (!fornecedorID && (!nome || nome.length > 120)) throw new Error('Selecione ou informe o fornecedor (até 120 caracteres).');
+    if (beneficiario || categoria) throw new Error('Boleto de fornecedor não usa beneficiário/categoria de outra conta.');
+  }
   const arquivo = validarArquivo_(dados.arquivo);
-  const pedido = { compraID:String(dados.compraID || ''), fornecedorID: fornecedorID, fornecedor: nome, valorCentavos: centavos, vencimento: dados.vencimento,
+  const pedido = { compraID: compraID, fornecedorID: fornecedorID, fornecedor: nome, valorCentavos: centavos, vencimento: dados.vencimento,
     arquivo: { sha256: arquivo.sha256, tamanho: arquivo.tamanho, mimeType: arquivo.mimeType, nomeOriginal: arquivo.nomeOriginal } };
-  return { id: id, pedido: pedido, arquivo: arquivo, hash: sha256_(JSON.stringify(pedido)) };
+  // Pedido legado conserva o hash original; intenções novas incluem a classificação e a descrição.
+  if (['tipoBoleto','categoriaDespesa','beneficiario','descricaoBoleto'].some(c => Object.prototype.hasOwnProperty.call(dados,c))) {
+    Object.assign(pedido, {tipoBoleto: tipo, categoriaDespesa: categoria, beneficiario: beneficiario, descricaoBoleto: descricao});
+  }
+  return { id: id, pedido: pedido, tipoBoleto: tipo, arquivo: arquivo, hash: sha256_(JSON.stringify(pedido)) };
 }
+
 /** Auditoria: Endpoint de pedido recuperável: confere fornecedor/compra e pasta, planeja IDs e executa upload/cadastro. */
 function cadastrarBoleto(dados) {
-  const ator = autorizar_();
-  const d = validarCadastro_(dados);
+  const ator = autorizar_(), d = validarCadastro_(dados);
   return comTrava_(() => {
     const ss = abrirBase_(); exigirBasePronta_(ss);
     const anterior = obterOperacao_(ss, d.id);
     if (anterior) { conferirOperacao_(anterior, ator, d.hash); return executarOperacao_(ss, anterior, d.arquivo.bytes); }
     exigirSemPendenciasFluxo_(ss,d.id);
-    const fs = tabela_(ss, 'Fornecedores');
-    let fornecedor;
-    if (d.pedido.fornecedorID) fornecedor = localizar_(fs, 'FornecedorID', d.pedido.fornecedorID);
-    else {
-      const iguais = linhas_(fs).filter(r => normalizar_(r.FORNECEDORES) === normalizar_(d.pedido.fornecedor));
-      if (iguais.length > 1) throw new Error('Fornecedores de nome equivalente. Selecione o registro pelo ID na lista.');
-      fornecedor = iguais[0] || null;
+    let fornecedor = null;
+    if (d.tipoBoleto === 'FORNECEDOR') {
+      const fs = tabela_(ss, 'Fornecedores');
+      if (d.pedido.fornecedorID) fornecedor = localizar_(fs, 'FornecedorID', d.pedido.fornecedorID);
+      else {
+        const iguais = linhas_(fs).filter(r => normalizar_(r.FORNECEDORES) === normalizar_(d.pedido.fornecedor));
+        if (iguais.length > 1) throw new Error('Fornecedores de nome equivalente. Selecione o registro pelo ID na lista.');
+        fornecedor = iguais[0] || null;
+      }
+      if (d.pedido.fornecedorID && !fornecedor) throw new Error('Fornecedor não encontrado. Atualize a lista.');
+      if (fornecedor && normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor inativo.');
+      if (fornecedor && !fornecedor.FornecedorID) throw new Error('Fornecedor sem ID. Prepare a base.');
+      validarCompraBoleto_(ss,d.pedido.compraID,fornecedor && fornecedor.FornecedorID);
     }
-    if (d.pedido.fornecedorID && !fornecedor) throw new Error('Fornecedor não encontrado. Atualize a lista.');
-    if (fornecedor && normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor inativo.');
-    if (fornecedor && !fornecedor.FornecedorID) throw new Error('Fornecedor sem ID. Prepare a base.');
-    validarCompraBoleto_(ss,d.pedido.compraID,fornecedor && fornecedor.FornecedorID);
-    DriveApp.getFolderById(pastaBoletos_(ss)).getName(); // Diagnóstico de acesso antes de registrar o pedido.
-    const nome = fornecedor ? String(fornecedor.FORNECEDORES) : d.pedido.fornecedor;
-    const plano = { compraID:d.pedido.compraID, boletoID: uuid_(), fornecedorID: fornecedor ? fornecedor.FornecedorID : uuid_(), novoFornecedor: !fornecedor,
-      eventoID: uuid_(), criadoEm: new Date().toISOString(), resumo: 'Boleto cadastrado', pastaID: pastaBoletos_(ss),
-      dados: { fornecedor: nome, valorCentavos: d.pedido.valorCentavos, vencimento: d.pedido.vencimento },
+    DriveApp.getFolderById(pastaBoletos_(ss)).getName();
+    const nome = d.tipoBoleto === 'DIVERSO' ? d.pedido.beneficiario : fornecedor ? String(fornecedor.FORNECEDORES) : d.pedido.fornecedor;
+    const plano = { tipoBoleto: d.tipoBoleto, compraID: d.pedido.compraID, boletoID: uuid_(),
+      fornecedorID: d.tipoBoleto === 'DIVERSO' ? '' : fornecedor ? fornecedor.FornecedorID : uuid_(), novoFornecedor: d.tipoBoleto === 'FORNECEDOR' && !fornecedor,
+      eventoID: uuid_(), criadoEm: new Date().toISOString(), resumo: d.tipoBoleto === 'DIVERSO' ? 'Outra conta cadastrada — ' + rotuloCategoriaDespesa_(d.pedido.categoriaDespesa) : 'Boleto cadastrado', pastaID: pastaBoletos_(ss),
+      dados: { fornecedor: d.tipoBoleto === 'DIVERSO' ? '' : nome, beneficiario: d.pedido.beneficiario || '', categoriaDespesa: d.pedido.categoriaDespesa || '', descricaoBoleto: d.pedido.descricaoBoleto || '', valorCentavos: d.pedido.valorCentavos, vencimento: d.pedido.vencimento },
       arquivo: Object.assign({}, d.pedido.arquivo, { nomeFinal: montarNomeArquivo_(nome, d.pedido.valorCentavos / 100, d.pedido.vencimento) + ' [' + d.id + ']' + CONFIG.TIPOS_PERMITIDOS[d.arquivo.mimeType] }) };
     const op = registrarOperacao_(ss, d.id, 'CADASTRAR_BOLETO', d.hash, ator, plano);
     return executarOperacao_(ss, op, d.arquivo.bytes);
   });
 }
+
 /** Auditoria: Obtém pasta existente configurada; fallback é o ID recebido, sem criar ou compartilhar pastas. */
 function pastaBoletos_(ss) { return configLer_(tabela_(ss, 'Configuracoes'), 'PastaBoletosID') || CONFIG.PASTA_BOLETOS_ID; }
 /** Auditoria: Gera nome legível e seguro; ID de pedido acrescentado pelo plano diferencia uploads. */
@@ -112,7 +166,8 @@ function montarNomeArquivo_(nome, valor, iso) {
 }
 /** Auditoria: Recupera arquivo por nome/hash, conserva fornecedor existente e insere boleto uma única vez. */
 function aplicarCadastro_(ss, op, p, bytes) {
-  const bs = tabela_(ss, 'Boletos');
+  const bs = tabela_(ss, 'Boletos'), tipo = tipoBoleto_({TipoBoleto: p.tipoBoleto});
+  if (tipo === 'DIVERSO' && (p.fornecedorID || p.compraID || p.novoFornecedor)) throw new Error('Plano de outra conta contém vínculo de fornecedor.');
   let boleto = localizar_(bs, 'BoletoID', p.boletoID);
   if (!boleto) {
     const pasta = DriveApp.getFolderById(p.pastaID), arquivos = pasta.getFilesByName(p.arquivo.nomeFinal), encontrados = [];
@@ -126,26 +181,33 @@ function aplicarCadastro_(ss, op, p, bytes) {
       arquivo = pasta.createFile(Utilities.newBlob(bytes, p.arquivo.mimeType, p.arquivo.nomeFinal));
     }
     checkpoint_(ss, op, { EtapaAtual: 'ARQUIVO' });
-    const fs = tabela_(ss, 'Fornecedores');
-    let fornecedor = localizar_(fs, 'FornecedorID', p.fornecedorID);
-    if (!fornecedor) {
-      if (!p.novoFornecedor) throw new Error('Fornecedor do pedido foi removido.');
-      const iguais = linhas_(fs).filter(r => normalizar_(r.FORNECEDORES) === normalizar_(p.dados.fornecedor));
-      if (iguais.length) throw new Error('Outro cadastro criou um fornecedor equivalente durante a pendência. Revise o pedido; não será fundido automaticamente.');
-      inserir_(fs, { FORNECEDORES: p.dados.fornecedor, FornecedorID: p.fornecedorID, Ativo: 'SIM', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
-      fornecedor = localizar_(fs, 'FornecedorID', p.fornecedorID);
+    // Contas gerais pulam integralmente a criação/localização de fornecedores.
+    if (tipo === 'FORNECEDOR') {
+      const fs = tabela_(ss, 'Fornecedores');
+      let fornecedor = localizar_(fs, 'FornecedorID', p.fornecedorID);
+      if (!fornecedor) {
+        if (!p.novoFornecedor) throw new Error('Fornecedor do pedido foi removido.');
+        const iguais = linhas_(fs).filter(r => normalizar_(r.FORNECEDORES) === normalizar_(p.dados.fornecedor));
+        if (iguais.length) throw new Error('Outro cadastro criou um fornecedor equivalente durante a pendência. Revise o pedido; não será fundido automaticamente.');
+        inserir_(fs, { FORNECEDORES: p.dados.fornecedor, FornecedorID: p.fornecedorID, Ativo: 'SIM', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
+        fornecedor = localizar_(fs, 'FornecedorID', p.fornecedorID);
+      }
+      if (normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor ficou inativo.');
+      checkpoint_(ss, op, { EtapaAtual: 'FORNECEDOR' });
     }
-    if (normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor ficou inativo.');
-    checkpoint_(ss, op, { EtapaAtual: 'FORNECEDOR' });
     inserir_(bs, { Fornecedor: p.dados.fornecedor, Valor: p.dados.valorCentavos / 100, Vencimento: dataCivil_(p.dados.vencimento, ss), Pago: 'NÃO', Arquivo: arquivo.getUrl(),
+      TipoBoleto: tipo, Beneficiario: p.dados.beneficiario || '', CategoriaDespesa: p.dados.categoriaDespesa || '', DescricaoBoleto: p.dados.descricaoBoleto || '',
       BoletoID: p.boletoID, CompraID:p.compraID || '', FornecedorID: p.fornecedorID, Cancelado: 'NÃO', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
     boleto = localizar_(bs, 'BoletoID', p.boletoID);
   }
   if (boleto.OperacaoID !== op.OperacaoID) throw new Error('O boleto deste pedido já foi alterado. Revise o histórico pendente.');
+  conferirClassificacaoBoleto_(boleto);
+  if (tipoBoleto_(boleto) !== tipo || String(boleto.Beneficiario || '') !== String(p.dados.beneficiario || '') || String(boleto.CategoriaDespesa || '') !== String(p.dados.categoriaDespesa || '') || String(boleto.DescricaoBoleto || '') !== String(p.dados.descricaoBoleto || '')) throw new Error('Classificação do boleto mudou durante o pedido. Preserve e revise.');
   bs.aba.getRange(boleto._linha, bs.cols.Valor).setNumberFormat('#,##0.00');
   bs.aba.getRange(boleto._linha, bs.cols.Vencimento).setNumberFormat('dd/mm/yyyy');
   checkpoint_(ss, op, { EtapaAtual: 'BOLETO' });
 }
+
 /** Auditoria: Endpoint de quitação integral informada manualmente; não executa pagamento bancário. */
 function marcarComoPago(dados) { return solicitarPagamento_(dados, true); }
 /** Auditoria: Endpoint de correção da marcação; preserva história e não devolve dinheiro no banco. */
@@ -173,6 +235,7 @@ function solicitarPagamento_(dados, pago) {
     exigirSemPendenciasFluxo_(ss,id);
     const t = tabela_(ss, 'Boletos'), r = localizar_(t, 'BoletoID', boletoID);
     if (!r) throw new Error('Boleto não encontrado. Atualize a lista.');
+    conferirClassificacaoBoleto_(r);
     impedirOutraPendencia_(ss, boletoID, id);
     if (Number(r.Versao) !== versao || revisaoBoleto_(r, ss) !== pedido.revisao) throw new Error('O boleto mudou depois de abrir a ficha. Atualize e confira antes de confirmar.');
     if (normalizar_(r.Cancelado) === 'SIM') throw new Error('Boleto cancelado não pode receber pagamento.');
@@ -214,4 +277,4 @@ function aplicarPagamento_(ss, op, p) {
   checkpoint_(ss, op, { EtapaAtual: 'PAGAMENTO' });
 }
 /** Auditoria: Snapshot dos campos comerciais que não devem mudar durante uma quitação pendente. */
-function basePagamento_(r, ss) { return [r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), r.Arquivo, r.Cancelado]; }
+function basePagamento_(r, ss) { return [r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), r.Arquivo, r.Cancelado, r.TipoBoleto, r.CategoriaDespesa, r.Beneficiario, r.DescricaoBoleto]; }

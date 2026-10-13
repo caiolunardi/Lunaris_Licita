@@ -287,10 +287,11 @@
  /** Auditoria: Oferece compras confirmadas compatíveis com o fornecedor, sem inferir por valor/data. */
  function comprasDoFornecedor(id){return tabela('Compras').filter(function(c){return c.Situacao==='CONFIRMADA' && (!id || c.FornecedorID===id);});}
  /** Auditoria: Atualiza opções de vínculo do boleto conservando seleção ainda válida. */
- function preencherCompras(){var sel=$('selCompraBoleto'),id=$('selFornecedor').value,anterior=sel.value;sel.innerHTML='<option value="">Sem vínculo</option>'+(id && id!=='__novo__' ? comprasDoFornecedor(id).map(function(c){return '<option value="'+esc(c.CompraID)+'">'+esc(nome('Compras',c))+'</option>';}).join('') : '');sel.value=anterior;}
+ function preencherCompras(){if($('selTipoBoleto').value==='DIVERSO')return;var sel=$('selCompraBoleto'),id=$('selFornecedor').value,anterior=sel.value;sel.innerHTML='<option value="">Sem vínculo</option>'+(id && id!=='__novo__' ? comprasDoFornecedor(id).map(function(c){return '<option value="'+esc(c.CompraID)+'">'+esc(nome('Compras',c))+'</option>';}).join('') : '');sel.value=anterior;}
  $('selFornecedor').addEventListener('change',preencherCompras);
  /** Auditoria: Mostra vínculo administrativo na ficha do boleto sem alterar sua quitação/arquivo. */
  function vinculoHtml(b){
+  if(b.tipoBoleto==='DIVERSO')return '<p class="ajudaCampo">Outra conta: sem vínculo com compra ou fornecedor de licitação.</p>';
   if(!estado.dados)return '<p>Compras ainda carregando. Reabra esta ficha para vincular.</p>';
   var compras=comprasDoFornecedor(b.fornecedorID).filter(function(c){return b.fornecedorID || tabela('Fornecedores').some(function(f){return f.FornecedorID===c.FornecedorID && normalizar(f.FORNECEDORES)===normalizar(b.fornecedor);});});
   return '<section class="campo" style="margin-top:18px"><label for="compraVinculo">Compra vinculada</label><select id="compraVinculo"><option value="">Sem vínculo</option>'+compras.map(function(c){return '<option value="'+esc(c.CompraID)+'"'+(b.compraID===c.CompraID ? ' selected' : '')+'>'+esc(nome('Compras',c))+'</option>';}).join('')+'</select><div class="opsAcoes"><button type="button" class="botaoSecundario" data-vincular-boleto="'+esc(b.id)+'">Salvar vínculo</button></div><p class="ajudaCampo">Vincular ou remover a compra preserva valor, arquivo e pagamento do boleto.</p><div id="erroVinculo" role="alert"></div></section>';

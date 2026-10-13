@@ -56,6 +56,8 @@ async function main(){
  await page.locator('#listaPagos .cardBoleto').click();assert.ok((await page.locator('#corpoDetalhe').textContent()).includes('3.600,00'));
  await page.getByRole('button',{name:'Desfazer pagamento',exact:true}).click();await page.getByRole('button',{name:'Sim, desfazer pagamento'}).click();
  await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);assert.equal(e.rows('Historico').length,2);
+ // Auditoria: a busca agora é comum às listas; limpar antes de conferir todos os abertos.
+ await page.locator('#limparBusca').click();
  // Supplier ID select, new attachment, and complete registration.
  await page.locator('#btnNovo').click();await page.locator('#selFornecedor').selectOption(e.rows('Fornecedores')[0].FornecedorID);
  await page.locator('#inpValor').fill('99000');await page.locator('#inpVencimento').fill('2026-10-20');

@@ -1,0 +1,23 @@
+# Boletos de fornecedores e outras contas — versão 0.5.0
+
+Caio autorizou implementar e documentar boletos diversos (energia/Enel, internet, aluguel etc.) na mesma tela de boletos. Base: app 0.4.2, esquema 2, commit 82208ac09252f3c832dcb65f6881ec615861673b.
+
+## Contrato da entrega
+
+- Cadastro com tipo Fornecedor ou Outra conta. Outros beneficiários não viram fornecedores fictícios.
+- Categorias Energia, Internet, Aluguel, Água, Telefone, Condomínio, Impostos/taxas, Serviços e Outros; descrição opcional.
+- Fornecedor conserva seleção/cadastro por ID e compra opcional. Outra conta exige beneficiário e categoria, sem vínculo com compra/fornecedor.
+- Valor, vencimento e anexo PDF/imagem conservam as regras existentes. Pagamento integral efetivo, comprovante opcional e desfazer continuam por ID/revisão, sem ação bancária.
+- A pagar/Pagos mostram todos por padrão; filtros de tipo/categoria e busca por beneficiário, descrição e categoria. Totais da tela acompanham os filtros com indicação explícita.
+- Visão geral soma todos e discrimina fornecedores/outras contas. Contas gerais não são custo de produto, nem obrigação vinculada a um processo.
+- Esquema 3: quatro campos aditivos ao final de Boletos — TipoBoleto, CategoriaDespesa, Beneficiario e DescricaoBoleto. Mantém 19 abas, passa a 324 campos e preserva A:F e os IDs/pagamentos atuais.
+- Migração de bases 1/2 em lotes, retomável. Tipo ausente vira FORNECEDOR, sem adivinhar o significado dos títulos antigos. Coluna ocupada/incompatível e pedido pendente bloqueiam atualização antes de efeitos.
+- Sem geração recorrente automática, cadastro de assinaturas, integração bancária ou pagamento parcial de boleto nesta entrega.
+
+## Operação e validação concluídas
+
+No cadastro, escolha Outra conta, informe quem recebe e a categoria e preencha valor, vencimento e anexo. A descrição pode identificar a competência, por exemplo energia de outubro. Cada vencimento é um cadastro; não há preenchimento automático de meses seguintes.
+
+166 testes locais, verificação estática e três roteiros Chromium aprovados. Migração, retomada, pagamento/desfazer, filtros/totais e ausência de dupla contagem conferidos. [Relatório e limites](RELATORIO_BOLETOS_0_5_0.md), [manual](MANUAL_OPERACAO.md) e [instalação](INSTALACAO_BOLETOS_0_5_0.md).
+
+Nenhuma migração, escrita ou implantação Google real foi executada nesta revisão. A publicação do código não é implantação ou migração da base de trabalho.

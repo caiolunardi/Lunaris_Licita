@@ -1,5 +1,13 @@
 # Interface, estilo e ajuda
 
+## Boletos e contas — 0.5.0
+
+Área 6 renomeada para Boletos e contas, nas duas navegações. A pagar/Pagos mostram fornecedores e outras contas. Filtros simples de tipo/categoria e busca comum; resumo do recorte e Mostrar todos evitam confundir lista filtrada com ausência de contas. Contadores, agrupamentos e total do mês acompanham o recorte; Visão geral é global.
+
+Cadastro começa em Fornecedor; Outra conta mostra Quem recebe o pagamento e Categoria, conservando descrição, valor, data e arquivo. O envio usa somente os campos do tipo selecionado, mesmo se os outros permanecerem no rascunho oculto. Labels explicam obrigatoriedade; mensagens apontam o campo e mantêm o preenchimento. Cabeçalho e Salvar permanecem visíveis enquanto o corpo rola. Categoria/favorecido/descrição aparecem no cartão e nos detalhes, escapados.
+
+Ajuda contextual continua sobrepondo a ficha sem perder arquivo; guia da área 6 e duas FAQs novos cobrem contas gerais/filtros. Claro/Escuro/Sistema, ícones/glow, escolha abas/menu e calculadora preservados. Inspeção/roteiro Chromium em desktop/celular, cinco larguras e ambos os temas. [Contrato](BOLETOS_DIVERSOS.md) e [relatório](RELATORIO_BOLETOS_0_5_0.md).
+
 ## Calculadora entregue em 0.4.0
 
 Ícone de calculadora acessível no cabeçalho, disponível nas duas navegações. Diálogo independente com Calculadora/Cotações salvas, inputs de compra/custos/taxas/objetivo e conferência imediata. Desktop usa formulário e resultado em colunas; celular exibe um resumo antes dos campos e acesso direto ao resultado completo. Tema usa os tokens existentes.
