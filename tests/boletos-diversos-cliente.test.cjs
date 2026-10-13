@@ -22,7 +22,7 @@ function cliente(data=dados()){
  dom.HTMLElement.prototype.reset=function(){this.querySelectorAll('input,select,textarea').forEach(n=>{n.value=defaults.get(n)||'';});};
  const ctx={window,document,console,Uint8Array,crypto:crypto.webcrypto,setTimeout(fn){fn();return 1;},clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},google:{script:{get run(){calls.push('RPC');throw Error('Filtro local não deve usar RPC');}}}};
  let code=fs.readFileSync(app+'Script.html','utf8').replace(/^<script>/,'').replace(/<\/script>\s*$/,'');
- code=code.replace('  $("btnNovo").disabled = true;\n  carregar();','globalThis.ui={aplicarDados,renderTudo,grupos,boletosFiltrados,cardHtml,textoBusca,cad,alterarTipoCadastroBoleto,pedidoCadastroBoleto,boletoDuplicado,validarCadastro,limparCadastro,cadastroPreenchido,preencherFornecedores};');
+ code=code.replace('  $("btnNovo").disabled = true;\n  carregar();','globalThis.ui={aplicarDados,renderTudo,grupos,boletosFiltrados,cardHtml,textoBusca,cad,alterarTipoCadastroBoleto,pedidoCadastroBoleto,boletoDuplicado,validarCadastro,limparCadastro,cadastroPreenchido,preencherFornecedores,abrirDetalhe,montarDetalhe,pedirSairObservacoes};');
  vm.createContext(ctx);vm.runInContext(code,ctx);ctx.ui.aplicarDados(data);
  /** Dispara a interação real de input/change usada pela tela. */
  function evento(id,type){document.getElementById(id).dispatchEvent(new dom.Event(type,{bubbles:true,cancelable:true}));}
@@ -74,4 +74,26 @@ test('cartão escapa beneficiário/descrição e mostra classificação compreen
 test('recarga mantém categoria/beneficiário/descrição e limpar cadastro faz descarte explícito',()=>{
  const c=cliente();preencherOutraConta(c);c.ui.aplicarDados(dados());assert.equal(c.$('selCategoriaDespesa').value,'ENERGIA');assert.equal(c.$('inpBeneficiario').value,'Enel');assert.equal(c.ui.cad.arquivo.file.name,'conta.pdf');assert.equal(c.ui.cadastroPreenchido(),true);
  c.ui.limparCadastro();assert.equal(c.$('selTipoBoleto').value,'FORNECEDOR');assert.equal(c.$('inpBeneficiario').value,'');assert.equal(c.$('inpDescricaoBoleto').value,'');assert.equal(c.ui.cad.arquivo,null);
+});
+
+test('observações entram no cadastro dos dois tipos, preservam quebras/zeros e tornam rascunho sujo',()=>{
+ const c=cliente();preencherOutraConta(c);const texto='\\n001900000000\\n  lembrete  ';c.$('inpObservacoesBoleto').value=texto;
+ assert.equal(c.ui.pedidoCadastroBoleto('YWJj',c.ui.cad.arquivo,'2026-10-20').observacoes,texto);
+ c.$('selTipoBoleto').value='FORNECEDOR';c.evento('selTipoBoleto','change');assert.equal(c.$('inpObservacoesBoleto').value,texto);
+ c.ui.limparCadastro();c.$('inpObservacoesBoleto').value='Anotação';assert.equal(c.ui.cadastroPreenchido(),true);c.ui.limparCadastro();assert.equal(c.$('inpObservacoesBoleto').value,'');
+});
+test('busca acha notas dos boletos abertos e pagos sem alterar o total nominal',()=>{
+ const d=dados();d.boletos[0].observacoes='Código 001900000000';d.boletos[3].observacoes='Código 001900000000';
+ const c=cliente(d);c.$('buscaPagos').value='001900000000';c.evento('buscaPagos','input');assert.equal(c.$('contadorApagar').textContent,'1');assert.equal(c.$('contadorPagos').textContent,'1');assert.match(c.$('totalMes').textContent,/100,00/);assert.deepEqual(c.calls,[]);
+});
+test('detalhes escapam notas e editor conserva texto exato; descarte exige confirmação',()=>{
+ const c=cliente(),b={id:'x',fornecedor:'Fornecedor',valor:10,vencimento:'2026-10-20',observacoes:'\\n0019\\n<script>bad</script>'};
+ c.ui.abrirDetalhe(b);assert.ok(!c.$('corpoDetalhe').querySelector('script'));assert.equal(c.$('corpoDetalhe').querySelector('.observacoesBoletoTexto').textContent,b.observacoes);
+ c.$('rodapeDetalhe').querySelector('[data-acao="editarObservacoes"]').click();assert.equal(c.$('editObservacoesBoleto').value,b.observacoes);
+ assert.equal(c.$('rodapeDetalhe').querySelector('[data-acao="salvarObservacoes"]').disabled,true);
+ c.$('editObservacoesBoleto').value='Alterada';c.evento('editObservacoesBoleto','input');assert.equal(c.$('rodapeDetalhe').querySelector('[data-acao="salvarObservacoes"]').disabled,false);
+ c.evento('fecharDetalhe','click');assert.equal(c.$('modalDetalhe').hidden,false);assert.match(c.$('corpoDetalhe').textContent,/Descartar/);assert.equal(c.$('editObservacoesBoleto').value,'Alterada');
+ c.$('rodapeDetalhe').querySelector('[data-acao="continuarObservacoes"]').click();assert.equal(c.$('editObservacoesBoleto').value,'Alterada');
+ c.$('rodapeDetalhe').querySelector('[data-acao="cancelarObservacoes"]').click();c.$('rodapeDetalhe').querySelector('[data-acao="descartarObservacoes"]').click();
+ assert.equal(c.$('modalDetalhe').hidden,false);assert.equal(c.$('corpoDetalhe').querySelector('.observacoesBoletoTexto').textContent,b.observacoes);assert.deepEqual(c.calls,[]);
 });

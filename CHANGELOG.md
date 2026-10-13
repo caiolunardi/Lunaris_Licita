@@ -1,5 +1,15 @@
 # Histórico
 
+## 0.5.1 — Observações por boleto
+
+- Campo opcional multilinha de até 4.000 caracteres no cadastro dos dois tipos; código de barras, linha digitável e lembretes como texto.
+- Consulta/edição posterior em A pagar/Pagos, incluindo registros antigos/pagos; busca também pelas notas.
+- Zeros/espaços/quebras preservados, texto literal na planilha e HTML escapado; ajuda/rascunho/descarte consciente.
+- Edição por ID/versão/revisão, diário/histórico antes/depois e retomada; não modifica valores/documentos/pagamentos.
+- Reaproveita Observacoes na coluna J; esquema 3, 19 abas/324 campos, cálculo 1 e 30 fontes mantidos.
+- 181 testes locais, verificação estática e três roteiros Chromium aprovados; implantação Google pendente.
+- [Contrato, validação e seis arquivos para atualizar](docs/OBSERVACOES_BOLETOS_0_5_1.md).
+
 ## 0.5.0 — Boletos de fornecedores e outras contas
 
 - Tipo Fornecedor/Outra conta no mesmo cadastro; beneficiário, nove categorias e descrição opcional.

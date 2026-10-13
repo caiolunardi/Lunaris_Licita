@@ -1,4 +1,12 @@
-# Manual de operação — app 0.5.0
+# Manual de operação — app 0.5.1
+
+## Observações, código de barras e lembretes
+
+No cadastro dos dois tipos, **Observações** é opcional e aceita até 4.000 caracteres, em várias linhas. Você pode colar código de barras/linha digitável ou digitar lembretes; zeros à esquerda, espaços e quebras são guardados como texto. A descrição permanece a identificação curta da conta.
+
+Para acrescentar/alterar em boleto existente, abra o cartão em A pagar ou Pagos, clique em **Editar observações**, preencha e **Salvar observações**. Também funciona em registros antigos ou já pagos. Apagar todo o texto e salvar limpa o campo. Se não alterar nada, Salvar fica desabilitado.
+
+Cancelar ou fechar com texto alterado pede confirmação de descarte. Abrir a ajuda mantém o rascunho. O salvamento conserva valores, vencimento, arquivo e pagamento; o histórico registra a alteração. A busca compartilhada também procura nas observações. Selecione/copie o texto quando precisar usá-lo no seu banco; o app não confere automaticamente o código nem efetua pagamento.
 
 ## Cadastrar energia, internet, aluguel ou outra conta
 

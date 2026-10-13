@@ -244,7 +244,7 @@
   /** Auditoria: Compõe texto pesquisável com fornecedor/valor/data, incluindo formas brasileiras. */
   function textoBusca(b) {
     if (b._busca) return b._busca;
-    var partes = [nomeFavorecido(b), b.descricaoBoleto, b.categoriaRotulo, rotuloTipoBoleto(b), numeroBR(b.valor), numeroBR(b.valor).replace(/\./g, ""), (Number(b.valor) || 0).toFixed(2), String(Math.floor(b.valor))];
+    var partes = [nomeFavorecido(b), b.descricaoBoleto, b.observacoes, b.categoriaRotulo, rotuloTipoBoleto(b), numeroBR(b.valor), numeroBR(b.valor).replace(/\./g, ""), (Number(b.valor) || 0).toFixed(2), String(Math.floor(b.valor))];
     [b.vencimento, b.pagoEm].forEach(function (iso, i) {
       var p = partesIso(iso);
       if (!p) return;
@@ -462,7 +462,7 @@
      DETALHE DO BOLETO + PAGAMENTO
   ===================================================== */
   var boletoAtual = null;
-  var salvandoPagamento = false;
+  var salvandoBoleto = false, modoDetalhe = "ver", rascunhoObservacoes = "", descarteObservacoes = false, fecharAposDescarteObservacoes = false;
 
   /** Auditoria: Busca ID único no snapshot; não utiliza índice/linha que pode ter sido reordenada. */
   function encontrarBoleto(id) {
@@ -488,7 +488,7 @@
   /** Auditoria: Abre ficha do boleto selecionado por identidade lógica. */
   function abrirDetalhe(b) {
     boletoAtual = b;
-    salvandoPagamento = false;
+    salvandoBoleto = false; rascunhoObservacoes = String(b.observacoes || ""); descarteObservacoes = false;
     montarDetalhe("ver");
     abrirModal($("modalDetalhe"), { aoFechar: function () { boletoAtual = null; } });
   }
@@ -497,6 +497,8 @@
   function montarDetalhe(modo, erro) {
     var b = boletoAtual;
     if (!b) return;
+    modoDetalhe = modo;
+    if (modalAberto && modalAberto.overlay === $("modalDetalhe")) modalAberto.travado = modo === "editarObservacoes" || modo === "salvando";
     var s = situacao(b);
     $("tituloDetalhe").textContent = b.pago ? "Boleto pago" : "Boleto a pagar";
 
@@ -513,9 +515,18 @@
       "<dt>Arquivo</dt><dd>" + linkArquivoHtml(b, false) + "</dd>" +
       "</dl>";
 
+    // Auditoria: exibição usa texto escapado; textarea recebe o valor exato após renderizar, inclusive quebras iniciais.
+    if (modo === "editarObservacoes") {
+      if (descarteObservacoes) corpo += '<div class="alerta alerta--aviso" role="alert"><strong>Descartar as alterações nas observações?</strong>O texto salvo será mantido.</div>';
+      corpo += '<div class="campo"><label for="editObservacoesBoleto">Observações</label><textarea id="editObservacoesBoleto" rows="5" maxlength="4000" spellcheck="false" aria-describedby="ajudaEditObservacoes"></textarea><p id="ajudaEditObservacoes" class="ajudaCampo">Até 4.000 caracteres. Use para código de barras, linha digitável ou qualquer anotação. Salvar altera somente as observações.</p></div>';
+    } else corpo += '<h3>Observações</h3><div class="observacoesBoletoTexto">' + (b.observacoes ? esc(b.observacoes) : 'Nenhuma observação.') + '</div>';
+
     var rodape = "";
-    if (modo === "ver") {
-      rodape = linkArquivoHtml(b, true) + (b.pago
+    if (modo === "editarObservacoes") {
+      rodape = descarteObservacoes ? '<button type="button" class="botaoSecundario" data-acao="continuarObservacoes">Continuar editando</button><button type="button" class="botaoPerigo" data-acao="descartarObservacoes">Descartar alterações</button>' :
+        '<button type="button" class="botaoSecundario" data-acao="cancelarObservacoes">Cancelar</button><button type="button" class="botaoPrimario" data-acao="salvarObservacoes">Salvar observações</button>';
+    } else if (modo === "ver") {
+      rodape = '<button type="button" class="botaoSecundario" data-acao="editarObservacoes">Editar observações</button>' + linkArquivoHtml(b, true) + (b.pago
         ? '<button type="button" class="botaoSecundario" data-acao="pedirDesfazer">Desfazer pagamento</button>'
         : '<button type="button" class="botaoPrimario botaoSucesso" data-acao="pedirPagar">' + ICONES_SELO.pago.replace(/13/g, "18") + " Marcar como pago</button>");
     } else if (modo === "confirmarPagar") {
@@ -542,6 +553,12 @@
     $("corpoDetalhe").innerHTML = corpo;
     $("rodapeDetalhe").innerHTML = rodape;
     $("fecharDetalhe").disabled = modo === "salvando";
+    if (modo === "editarObservacoes") {
+      $("editObservacoesBoleto").value = rascunhoObservacoes;
+      var salvar = $("rodapeDetalhe").querySelector('[data-acao="salvarObservacoes"]');
+      if (salvar) salvar.disabled = rascunhoObservacoes === String(b.observacoes || "");
+      $("editObservacoesBoleto").focus();
+    }
     if (modalAberto) {
       var alvo = $("rodapeDetalhe").querySelector('[data-acao="confirmarPagar"],[data-acao="confirmarDesfazer"],[data-acao="pedirPagar"],[data-acao="pedirDesfazer"]');
       if (alvo) alvo.focus();
@@ -550,16 +567,54 @@
 
   $("rodapeDetalhe").addEventListener("click", function (e) {
     var btn = e.target.closest("[data-acao]");
-    if (!btn || salvandoPagamento) return;
+    if (!btn || salvandoBoleto) return;
     var acao = btn.getAttribute("data-acao");
-    if (acao === "pedirPagar") montarDetalhe("confirmarPagar");
+    if (acao === "editarObservacoes") { rascunhoObservacoes = String(boletoAtual.observacoes || ""); descarteObservacoes = false; montarDetalhe("editarObservacoes"); }
+    else if (acao === "salvarObservacoes") salvarObservacoes();
+    else if (acao === "cancelarObservacoes") pedirSairObservacoes(false);
+    else if (acao === "continuarObservacoes") { descarteObservacoes = false; montarDetalhe("editarObservacoes"); }
+    else if (acao === "descartarObservacoes") { rascunhoObservacoes = String(boletoAtual.observacoes || ""); descarteObservacoes = false; pedirSairObservacoes(fecharAposDescarteObservacoes); }
+    else if (acao === "pedirPagar") montarDetalhe("confirmarPagar");
     else if (acao === "pedirDesfazer") montarDetalhe("confirmarDesfazer");
     else if (acao === "voltar") montarDetalhe("ver");
     else if (acao === "confirmarPagar") salvarPagamento(true);
     else if (acao === "confirmarDesfazer") salvarPagamento(false);
   });
 
-  $("fecharDetalhe").addEventListener("click", function () { if (!salvandoPagamento) fecharModal(); });
+  // Auditoria: editar notas trava fundo/ESC e pede descarte consciente pelo X/Cancelar.
+  $("corpoDetalhe").addEventListener("input", function(e) {
+    if (e.target.id !== "editObservacoesBoleto") return;
+    rascunhoObservacoes = e.target.value;
+    var salvar = $("rodapeDetalhe").querySelector('[data-acao="salvarObservacoes"]');
+    if (salvar) salvar.disabled = rascunhoObservacoes === String(boletoAtual.observacoes || "");
+  });
+  $("fecharDetalhe").addEventListener("click", function () {
+    if (salvandoBoleto) return;
+    if (modoDetalhe === "editarObservacoes") pedirSairObservacoes(true); else fecharModal();
+  });
+
+  /** Auditoria: cancelamento só descarta rascunho após confirmação; pedido incerto conserva diário/ID para recuperação. */
+  function pedirSairObservacoes(fechar) {
+    if (!pedidoIncerto && rascunhoObservacoes !== String(boletoAtual.observacoes || "")) {
+      fecharAposDescarteObservacoes = fechar; descarteObservacoes = true; montarDetalhe("editarObservacoes"); return;
+    }
+    if (modalAberto) modalAberto.travado = false;
+    if (fechar) fecharModal(); else { descarteObservacoes = false; montarDetalhe("ver"); }
+  }
+  /** Auditoria: salva notas por pedido/ID/revisão, preserva rascunho na falha e usa recuperação comum sem criar outro boleto. */
+  function salvarObservacoes() {
+    if (pedidoIncerto) { toast("Conclua a conferência do pedido pendente antes de salvar observações."); return; }
+    var b = boletoAtual, texto = $("editObservacoesBoleto").value;
+    if (!b || texto.length > 4000) { toast("Use até 4.000 caracteres nas observações."); return; }
+    if (texto === String(b.observacoes || "")) return;
+    rascunhoObservacoes = texto; salvandoBoleto = true;
+    montarDetalhe("salvando");
+    enviarPedido("salvarObservacoesBoleto", {operacaoID: novoID(), boletoID: b.id, versao: b.versao, revisao: b.revisao, observacoes: texto}, function() {
+      salvandoBoleto = false; fecharModal();
+    }, function(msg) {
+      salvandoBoleto = false; descarteObservacoes = false; montarDetalhe("editarObservacoes", msg);
+    });
+  }
 
   /** Auditoria: Envia data/valor efetivos e revisão; resposta desconhecida usa o contrato de consulta. */
   function salvarPagamento(pago) {
@@ -573,15 +628,15 @@
       dados.comprovanteURL = $("comprovantePagamento").value.trim();
       if (!dados.dataPagamento || !dados.valorPagoCentavos) { toast("Confira a data e o valor efetivo."); return; }
     }
-    salvandoPagamento = true;
+    salvandoBoleto = true;
     if (modalAberto) modalAberto.travado = true;
     montarDetalhe("salvando");
     enviarPedido(pago ? "marcarComoPago" : "desfazerPagamento", dados, function () {
-      salvandoPagamento = false;
+      salvandoBoleto = false;
       if (modalAberto) modalAberto.travado = false;
       fecharModal();
     }, function (msg) {
-      salvandoPagamento = false;
+      salvandoBoleto = false;
       if (modalAberto) modalAberto.travado = false;
       montarDetalhe("ver", msg);
     });
@@ -608,7 +663,7 @@
     return {operacaoID:novoID(),tipoBoleto:diverso ? 'DIVERSO' : 'FORNECEDOR',
       fornecedor:diverso ? '' : fornecedorEscolhido(),fornecedorID:diverso || $('selFornecedor').value===NOVO_FORNECEDOR ? '' : $('selFornecedor').value,
       compraID:diverso ? '' : $('selCompraBoleto').value || '',beneficiario:diverso ? $('inpBeneficiario').value.trim() : '',
-      categoriaDespesa:diverso ? $('selCategoriaDespesa').value : '',descricaoBoleto:$('inpDescricaoBoleto').value.trim(),
+      categoriaDespesa:diverso ? $('selCategoriaDespesa').value : '',descricaoBoleto:$('inpDescricaoBoleto').value.trim(),observacoes:$('inpObservacoesBoleto').value,
       valorCentavos:cad.centavos,vencimento:venc,arquivo:{nome:arq.file.name,mimeType:arq.tipo,base64:base64}};
   }
   // Auditoria: tipo/categoria/nome/descrição mudam a conferência de duplicidade, sem apagar rascunho.
@@ -647,7 +702,7 @@
 
   /** Auditoria: Detecta rascunho para exigir descarte consciente ao fechar. */
   function cadastroPreenchido() {
-    return !!($("selFornecedor").value || tipoCadastroBoleto()==="DIVERSO" || $("inpBeneficiario").value || $("selCategoriaDespesa").value || $("inpDescricaoBoleto").value || cad.centavos || $("inpVencimento").value || cad.arquivo);
+    return !!($("selFornecedor").value || tipoCadastroBoleto()==="DIVERSO" || $("inpBeneficiario").value || $("selCategoriaDespesa").value || $("inpDescricaoBoleto").value || $("inpObservacoesBoleto").value || cad.centavos || $("inpVencimento").value || cad.arquivo);
   }
 
   $("btnNovo").addEventListener("click", function () {

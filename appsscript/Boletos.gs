@@ -73,14 +73,14 @@ function inspecionarCabecalhos_(ss) {
 /** Auditoria: Digest dos dados relevantes, além da versão; detecta intervenção manual antes de pagar/vincular. */
 function revisaoBoleto_(r, ss) {
   return sha256_(JSON.stringify([r.BoletoID, r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()),
-    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.CompraID, r.FornecedorID, r.TipoBoleto, r.CategoriaDespesa, r.Beneficiario, r.DescricaoBoleto, r.Versao, r.OperacaoID]));
+    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.CompraID, r.FornecedorID, r.TipoBoleto, r.CategoriaDespesa, r.Beneficiario, r.DescricaoBoleto, r.Observacoes, r.Versao, r.OperacaoID]));
 }
 /** Auditoria: DTO para interface: separa nominal, pago efetivo, arquivo original e vínculos administrativos. */
 function apresentarBoleto_(r, ss) {
   const tipo = conferirClassificacaoBoleto_(r);
   return { id: r.BoletoID, versao: Number(r.Versao), revisao: revisaoBoleto_(r, ss), fornecedor: String(r.Fornecedor || ''), fornecedorID: String(r.FornecedorID || ''),
     tipoBoleto: tipo, beneficiario: String(r.Beneficiario || ''), favorecido: nomeBoleto_(r), categoriaDespesa: String(r.CategoriaDespesa || ''), categoriaRotulo: rotuloCategoriaDespesa_(r.CategoriaDespesa),
-    descricaoBoleto: String(r.DescricaoBoleto || ''),
+    descricaoBoleto: String(r.DescricaoBoleto || ''), observacoes: String(r.Observacoes || ''),
     valor: paraNumero_(r.Valor), vencimento: paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), pago: normalizar_(r.Pago) === 'SIM',
     arquivo: String(r.Arquivo || ''), pagoEm: paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), valorPago: paraNumero_(r.ValorPago),
     comprovante: String(r.ComprovantePagamentoURL || ''), cancelado: normalizar_(r.Cancelado) === 'SIM', compraID: String(r.CompraID || '') };
@@ -113,6 +113,7 @@ function validarCadastro_(dados) {
     if (!fornecedorID && (!nome || nome.length > 120)) throw new Error('Selecione ou informe o fornecedor (até 120 caracteres).');
     if (beneficiario || categoria) throw new Error('Boleto de fornecedor não usa beneficiário/categoria de outra conta.');
   }
+  const observacoes = Object.prototype.hasOwnProperty.call(dados, 'observacoes') ? validarObservacoesBoleto_(dados.observacoes) : '';
   const arquivo = validarArquivo_(dados.arquivo);
   const pedido = { compraID: compraID, fornecedorID: fornecedorID, fornecedor: nome, valorCentavos: centavos, vencimento: dados.vencimento,
     arquivo: { sha256: arquivo.sha256, tamanho: arquivo.tamanho, mimeType: arquivo.mimeType, nomeOriginal: arquivo.nomeOriginal } };
@@ -120,6 +121,8 @@ function validarCadastro_(dados) {
   if (['tipoBoleto','categoriaDespesa','beneficiario','descricaoBoleto'].some(c => Object.prototype.hasOwnProperty.call(dados,c))) {
     Object.assign(pedido, {tipoBoleto: tipo, categoriaDespesa: categoria, beneficiario: beneficiario, descricaoBoleto: descricao});
   }
+  // Auditoria: clientes anteriores sem Observações conservam o hash original.
+  if (Object.prototype.hasOwnProperty.call(dados, 'observacoes')) pedido.observacoes = observacoes;
   return { id: id, pedido: pedido, tipoBoleto: tipo, arquivo: arquivo, hash: sha256_(JSON.stringify(pedido)) };
 }
 
@@ -150,7 +153,7 @@ function cadastrarBoleto(dados) {
     const plano = { tipoBoleto: d.tipoBoleto, compraID: d.pedido.compraID, boletoID: uuid_(),
       fornecedorID: d.tipoBoleto === 'DIVERSO' ? '' : fornecedor ? fornecedor.FornecedorID : uuid_(), novoFornecedor: d.tipoBoleto === 'FORNECEDOR' && !fornecedor,
       eventoID: uuid_(), criadoEm: new Date().toISOString(), resumo: d.tipoBoleto === 'DIVERSO' ? 'Outra conta cadastrada — ' + rotuloCategoriaDespesa_(d.pedido.categoriaDespesa) : 'Boleto cadastrado', pastaID: pastaBoletos_(ss),
-      dados: { fornecedor: d.tipoBoleto === 'DIVERSO' ? '' : nome, beneficiario: d.pedido.beneficiario || '', categoriaDespesa: d.pedido.categoriaDespesa || '', descricaoBoleto: d.pedido.descricaoBoleto || '', valorCentavos: d.pedido.valorCentavos, vencimento: d.pedido.vencimento },
+      dados: { fornecedor: d.tipoBoleto === 'DIVERSO' ? '' : nome, beneficiario: d.pedido.beneficiario || '', categoriaDespesa: d.pedido.categoriaDespesa || '', descricaoBoleto: d.pedido.descricaoBoleto || '', observacoes: d.pedido.observacoes || '', valorCentavos: d.pedido.valorCentavos, vencimento: d.pedido.vencimento },
       arquivo: Object.assign({}, d.pedido.arquivo, { nomeFinal: montarNomeArquivo_(nome, d.pedido.valorCentavos / 100, d.pedido.vencimento) + ' [' + d.id + ']' + CONFIG.TIPOS_PERMITIDOS[d.arquivo.mimeType] }) };
     const op = registrarOperacao_(ss, d.id, 'CADASTRAR_BOLETO', d.hash, ator, plano);
     return executarOperacao_(ss, op, d.arquivo.bytes);
@@ -195,14 +198,20 @@ function aplicarCadastro_(ss, op, p, bytes) {
       if (normalizar_(fornecedor.Ativo) === 'NAO') throw new Error('Fornecedor ficou inativo.');
       checkpoint_(ss, op, { EtapaAtual: 'FORNECEDOR' });
     }
+    // Auditoria: amplia a grade antes de formatar a linha nova, assim como a inserção comum.
+    const linhaNova = Math.max(2, bs.aba.getLastRow() + 1);
+    if (linhaNova > bs.aba.getMaxRows()) bs.aba.insertRowsAfter(bs.aba.getMaxRows(), 100);
+    bs.aba.getRange(linhaNova, bs.cols.Observacoes).setNumberFormat('@');
     inserir_(bs, { Fornecedor: p.dados.fornecedor, Valor: p.dados.valorCentavos / 100, Vencimento: dataCivil_(p.dados.vencimento, ss), Pago: 'NÃO', Arquivo: arquivo.getUrl(),
-      TipoBoleto: tipo, Beneficiario: p.dados.beneficiario || '', CategoriaDespesa: p.dados.categoriaDespesa || '', DescricaoBoleto: p.dados.descricaoBoleto || '',
+      TipoBoleto: tipo, Beneficiario: p.dados.beneficiario || '', CategoriaDespesa: p.dados.categoriaDespesa || '', DescricaoBoleto: p.dados.descricaoBoleto || '', Observacoes: p.dados.observacoes || '',
       BoletoID: p.boletoID, CompraID:p.compraID || '', FornecedorID: p.fornecedorID, Cancelado: 'NÃO', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
     boleto = localizar_(bs, 'BoletoID', p.boletoID);
   }
   if (boleto.OperacaoID !== op.OperacaoID) throw new Error('O boleto deste pedido já foi alterado. Revise o histórico pendente.');
   conferirClassificacaoBoleto_(boleto);
   if (tipoBoleto_(boleto) !== tipo || String(boleto.Beneficiario || '') !== String(p.dados.beneficiario || '') || String(boleto.CategoriaDespesa || '') !== String(p.dados.categoriaDespesa || '') || String(boleto.DescricaoBoleto || '') !== String(p.dados.descricaoBoleto || '')) throw new Error('Classificação do boleto mudou durante o pedido. Preserve e revise.');
+  // Auditoria: retomadas novas detectam intervenção nas notas; planos antigos não escrevem sobre notas existentes.
+  if (Object.prototype.hasOwnProperty.call(p.dados, 'observacoes') && String(boleto.Observacoes || '') !== p.dados.observacoes) throw new Error('Observações mudaram durante o cadastro. Preserve e revise.');
   bs.aba.getRange(boleto._linha, bs.cols.Valor).setNumberFormat('#,##0.00');
   bs.aba.getRange(boleto._linha, bs.cols.Vencimento).setNumberFormat('dd/mm/yyyy');
   checkpoint_(ss, op, { EtapaAtual: 'BOLETO' });
@@ -245,7 +254,7 @@ function solicitarPagamento_(dados, pago) {
     const antes = {}; campos.forEach(c => { antes[c] = serializarCampoPagamento_(c, r[c], ss); });
     const depois = { Pago: pago ? 'SIM' : 'NÃO', 'Pago em': pago ? pedido.dataPagamento : '', ValorPago: pago ? pedido.valorPagoCentavos / 100 : '',
       ComprovantePagamentoURL: pago ? pedido.comprovanteURL : '', AtualizadoEm: new Date().toISOString(), Versao: versao + 1, OperacaoID: id };
-    const p = { boletoID: boletoID, eventoID: uuid_(), antes: antes, depois: depois, base: basePagamento_(r, ss), resumo: pago ? 'Pagamento integral registrado manualmente' : 'Marcação de pagamento desfeita; sem estorno bancário' };
+    const p = { boletoID: boletoID, eventoID: uuid_(), antes: antes, depois: depois, base: basePagamento_(r, ss), observacoesBase: String(r.Observacoes || ''), resumo: pago ? 'Pagamento integral registrado manualmente' : 'Marcação de pagamento desfeita; sem estorno bancário' };
     const op = registrarOperacao_(ss, id, pago ? 'PAGAR_BOLETO' : 'DESFAZER_PAGAMENTO', hash, ator, p);
     return executarOperacao_(ss, op, null);
   });
@@ -262,6 +271,8 @@ function aplicarPagamento_(ss, op, p) {
   if (!r) throw new Error('Boleto do pedido não encontrado.');
   impedirOutraPendencia_(ss, p.boletoID, op.OperacaoID);
   if (JSON.stringify(basePagamento_(r, ss)) !== JSON.stringify(p.base)) throw new Error('Os dados do boleto mudaram durante a pendência. Revisão necessária.');
+  // Auditoria: planos novos protegem notas; plano 0.5.0 sem esse campo continua recuperável e não altera notas.
+  if (Object.prototype.hasOwnProperty.call(p, 'observacoesBase') && String(r.Observacoes || '') !== p.observacoesBase) throw new Error('Observações mudaram durante o pagamento. Preserve e revise.');
   // Se houve escrita parcial, cada célula precisa ainda ser o valor anterior ou o valor do plano.
   Object.keys(p.depois).forEach(c => {
     const atual = serializarCampoPagamento_(c, r[c], ss);
@@ -278,3 +289,54 @@ function aplicarPagamento_(ss, op, p) {
 }
 /** Auditoria: Snapshot dos campos comerciais que não devem mudar durante uma quitação pendente. */
 function basePagamento_(r, ss) { return [r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), r.Arquivo, r.Cancelado, r.TipoBoleto, r.CategoriaDespesa, r.Beneficiario, r.DescricaoBoleto]; }
+
+/** Auditoria: Notas opcionais até 4.000 caracteres, preservando espaços, quebras e zeros; nenhum número/código é interpretado. */
+function validarObservacoesBoleto_(valor) {
+  if (typeof valor !== 'string' || valor.length > 4000) throw new Error('Observações devem ser texto com até 4.000 caracteres.');
+  return valor;
+}
+/** Auditoria: Base de concorrência exclui apenas os campos editados; protege pagamento, nominal, documento e vínculos na retomada. */
+function baseObservacoesBoleto_(r, ss) {
+  return revisaoBoleto_(Object.assign({}, r, {Observacoes: '', AtualizadoEm: '', Versao: '', OperacaoID: ''}), ss);
+}
+/** Auditoria: Altera somente notas e metadados, autenticado por ID/versão/revisão; diário guarda antes/depois sem ação bancária. */
+function salvarObservacoesBoleto(dados) {
+  const ator = autorizar_();
+  if (!dados) throw new Error('Boleto não informado.');
+  const id = idPedido_(dados.operacaoID), boletoID = String(dados.boletoID || ''), versao = Number(dados.versao);
+  if (!boletoID || !Number.isInteger(versao) || versao < 1 || !dados.revisao) throw new Error('Referência incompleta. Reabra o boleto.');
+  const observacoes = validarObservacoesBoleto_(dados.observacoes);
+  const pedido = {boletoID: boletoID, versao: versao, revisao: String(dados.revisao), observacoes: observacoes};
+  const hash = sha256_(JSON.stringify(pedido));
+  return comTrava_(() => {
+    const ss = abrirBase_(); exigirBasePronta_(ss);
+    const anterior = obterOperacao_(ss, id);
+    if (anterior) { conferirOperacao_(anterior, ator, hash); return executarOperacao_(ss, anterior, null); }
+    exigirSemPendenciasFluxo_(ss, id); impedirOutraPendencia_(ss, boletoID, id);
+    const r = localizar_(tabela_(ss, 'Boletos'), 'BoletoID', boletoID);
+    if (!r) throw new Error('Boleto não encontrado. Atualize a lista.');
+    conferirClassificacaoBoleto_(r);
+    if (normalizar_(r.Cancelado) === 'SIM') throw new Error('Boleto cancelado não pode ser alterado.');
+    if (Number(r.Versao) !== versao || revisaoBoleto_(r, ss) !== pedido.revisao) throw new Error('O boleto mudou depois de abrir a ficha. Reabra e confira as observações.');
+    if (String(r.Observacoes || '') === observacoes) throw new Error('As observações já estão salvas. Não há alteração.');
+    const antes = {Observacoes: String(r.Observacoes || ''), AtualizadoEm: serializarCampoPagamento_('AtualizadoEm', r.AtualizadoEm, ss), Versao: r.Versao, OperacaoID: r.OperacaoID};
+    const depois = {Observacoes: observacoes, AtualizadoEm: new Date().toISOString(), Versao: versao + 1, OperacaoID: id};
+    const p = {boletoID: boletoID, eventoID: uuid_(), antes: antes, depois: depois, base: baseObservacoesBoleto_(r, ss), resumo: 'Observações do boleto atualizadas'};
+    return executarOperacao_(ss, registrarOperacao_(ss, id, 'OBSERVACOES_BOLETO', hash, ator, p), null);
+  });
+}
+/** Auditoria: Retoma células somente no antes/depois esperado; conserva intervenção externa e nunca modifica valor/quitação. */
+function aplicarObservacoesBoleto_(ss, op, p) {
+  const t = tabela_(ss, 'Boletos'), r = localizar_(t, 'BoletoID', p.boletoID);
+  if (!r) throw new Error('Boleto do pedido não encontrado.');
+  impedirOutraPendencia_(ss, p.boletoID, op.OperacaoID);
+  if (baseObservacoesBoleto_(r, ss) !== p.base) throw new Error('O boleto mudou durante a edição das observações. Preserve e revise.');
+  Object.keys(p.depois).forEach(c => {
+    const atual = c === 'Observacoes' ? String(r[c] || '') : serializarCampoPagamento_(c, r[c], ss);
+    if (JSON.stringify(atual) !== JSON.stringify(p.antes[c]) && JSON.stringify(atual) !== JSON.stringify(p.depois[c])) throw new Error('Campo ' + c + ' mudou fora deste pedido. Revisão necessária.');
+  });
+  // Texto literal e formato de texto impedem conversão de linha digitável e fórmula ao gravar.
+  t.aba.getRange(r._linha, t.cols.Observacoes).setNumberFormat('@');
+  Object.keys(p.depois).forEach(c => atualizarCampos_(t, r._linha, {[c]: c === 'AtualizadoEm' ? new Date(p.depois[c]) : p.depois[c]}));
+  checkpoint_(ss, op, {EtapaAtual: 'OBSERVACOES'});
+}

@@ -18,7 +18,9 @@ async function main(){
   browser=await chromium.launch({headless:true,executablePath:process.env.LUNARIS_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox','--disable-dev-shm-usage']});
   const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
   page.on('pageerror',err=>errors.push(err.stack||err.message));
-  await page.exposeFunction('__callApp',async(name,dados)=>e.api[name](dados));
+  let perderRespostaObservacoes = false;
+  // Auditoria: resposta perdida após salvar exercita consulta do mesmo pedido, sem repetir a edição.
+  await page.exposeFunction('__callApp',async(name,dados)=>{const r=e.api[name](dados);if(name==='salvarObservacoesBoleto'&&perderRespostaObservacoes){perderRespostaObservacoes=false;throw Error('Resposta sintética perdida');}return r;});
   await page.addInitScript(()=>{
    /** Auditoria: ponte assíncrona preserva os handlers de sucesso/falha sem serviços reais. */
    function runner(ok,bad){return new Proxy({},{get(_,name){if(name==='withSuccessHandler')return fn=>runner(fn,bad);if(name==='withFailureHandler')return fn=>runner(ok,fn);return dados=>window.__callApp(name,dados).then(ok,bad);}});}
@@ -26,9 +28,11 @@ async function main(){
   });
   await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>!document.getElementById('btnNovo').disabled);
   await cadastrar(page,'ENERGIA','Enel','Energia da loja — outubro','30000');
+  const notas='0019050095 0401448160 6906809350\nConferir energia de outubro.';
+  await page.locator('#inpObservacoesBoleto').fill(notas);
   assert.equal(await page.locator('#campoFornecedor').isVisible(),false);assert.equal(await page.locator('#campoCompraBoleto').isVisible(),false);
   await page.locator('#selTipoBoleto').selectOption('FORNECEDOR');await page.locator('#selFornecedor').selectOption(e.rows('Fornecedores')[0].FornecedorID);
-  await page.locator('#selTipoBoleto').selectOption('DIVERSO');assert.equal(await page.locator('#inpBeneficiario').inputValue(),'Enel');assert.equal(await page.locator('#selCategoriaDespesa').inputValue(),'ENERGIA');assert.equal(await page.locator('#nomeArquivoEscolhido').textContent(),'conta.pdf');
+  await page.locator('#selTipoBoleto').selectOption('DIVERSO');assert.equal(await page.locator('#inpBeneficiario').inputValue(),'Enel');assert.equal(await page.locator('#selCategoriaDespesa').inputValue(),'ENERGIA');assert.equal(await page.locator('#nomeArquivoEscolhido').textContent(),'conta.pdf');assert.equal(await page.locator('#inpObservacoesBoleto').inputValue(),notas);
   await page.locator('#modalCadastro [data-gradip-help-open]').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#modalCadastro').isVisible(),true);assert.equal(await page.locator('#inpValor').inputValue(),'300,00');
   const screenshotDir=process.env.LUNARIS_SCREENSHOTS;if(screenshotDir)fs.mkdirSync(screenshotDir,{recursive:true});
   if(screenshotDir){await page.locator('#formCadastro .modalCorpo').evaluate(el=>{el.scrollTop=0;});await page.screenshot({path:path.join(screenshotDir,'cadastro-outra-conta-desktop.png')});}
@@ -42,10 +46,25 @@ async function main(){
   await page.locator('#buscaPagos').fill('ÓUTÚBRO');await page.waitForFunction(()=>document.getElementById('resumoFiltrosBoletos').textContent.includes('busca aplicada'));assert.equal(await page.locator('#contadorApagar').textContent(),'1');assert.ok((await page.locator('#resumoFiltrosBoletos').textContent()).includes('busca aplicada'));
   await page.locator('#limparFiltrosBoletos').click();assert.equal(await page.locator('#contadorApagar').textContent(),'6');
   const conta=e.rows('Boletos').find(b=>b.TipoBoleto==='DIVERSO'&&b.CategoriaDespesa==='ENERGIA');
+  assert.equal(conta.Observacoes,notas);
+  await page.locator('#buscaPagos').fill('0019050095');await page.waitForFunction(()=>document.getElementById('contadorApagar').textContent==='1');await page.locator('#limparFiltrosBoletos').click();
   await page.locator('.cardBoleto[data-id="'+conta.BoletoID+'"]').click();assert.equal(await page.locator('#compraVinculo').count(),0);assert.ok((await page.locator('#corpoDetalhe').textContent()).includes('Energia'));
+  assert.equal(await page.locator('.observacoesBoletoTexto').textContent(),notas);
+  await page.getByRole('button',{name:'Editar observações',exact:true}).click();assert.equal(await page.locator('#editObservacoesBoleto').inputValue(),notas);
+  await page.locator('#editObservacoesBoleto').fill('Rascunho não salvo');await page.keyboard.press('Escape');assert.equal(await page.locator('#modalDetalhe').isVisible(),true);
+  await page.locator('#modalDetalhe [data-gradip-help-open]').click();await page.keyboard.press('Escape');assert.equal(await page.locator('#editObservacoesBoleto').inputValue(),'Rascunho não salvo');
+  await page.locator('#fecharDetalhe').click();await page.getByRole('button',{name:'Continuar editando',exact:true}).click();assert.equal(await page.locator('#editObservacoesBoleto').inputValue(),'Rascunho não salvo');
+  await page.getByRole('button',{name:'Cancelar',exact:true}).click();await page.getByRole('button',{name:'Descartar alterações',exact:true}).click();assert.equal(await page.locator('.observacoesBoletoTexto').textContent(),notas);
+  await page.getByRole('button',{name:'Editar observações',exact:true}).click();
+  const notasEditadas=notas+'\nCódigo com zero: 00012345678901234567890123456789012345678901234567';
+  await page.locator('#editObservacoesBoleto').fill(notasEditadas);perderRespostaObservacoes=true;await page.getByRole('button',{name:'Salvar observações',exact:true}).click();
+  await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);assert.equal(e.rows('Boletos').find(b=>b.BoletoID===conta.BoletoID).Observacoes,notasEditadas);
+  await page.waitForFunction(()=>!document.getElementById('btnNovo').disabled);await page.locator('.cardBoleto[data-id="'+conta.BoletoID+'"]').click();assert.equal(await page.locator('.observacoesBoletoTexto').textContent(),notasEditadas);
   await page.getByRole('button',{name:'Marcar como pago',exact:false}).click();await page.locator('#dataPagamento').fill('2026-10-01');await page.locator('#valorPagamento').fill('305,00');await page.getByRole('button',{name:'Sim, confirmar pagamento'}).click();await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);
   await page.locator('#aba-pagos').click();await page.locator('#filtroBoletosTipo').selectOption('DIVERSO');await page.locator('#filtroBoletosCategoria').selectOption('ENERGIA');await page.waitForFunction(()=>document.getElementById('contadorPagos').textContent==='1');
-  await page.locator('#listaPagos .cardBoleto').click();assert.ok((await page.locator('#corpoDetalhe').textContent()).includes('305,00'));await page.locator('#fecharDetalhe').click();
+  await page.locator('#listaPagos .cardBoleto').click();assert.ok((await page.locator('#corpoDetalhe').textContent()).includes('305,00'));
+  await page.getByRole('button',{name:'Editar observações',exact:true}).click();await page.locator('#editObservacoesBoleto').fill(notasEditadas+'\nPago e conferido.');await page.getByRole('button',{name:'Salvar observações',exact:true}).click();await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);
+  assert.equal(e.rows('Boletos').find(b=>b.BoletoID===conta.BoletoID).Pago,'SIM');assert.equal(e.rows('Boletos').find(b=>b.BoletoID===conta.BoletoID).ValorPago,305);
   await page.locator('[data-pagina="VisaoGeral"]').click();await page.waitForFunction(()=>document.getElementById('geralIndicadores').textContent.includes('Outras contas:'));
   assert.ok((await page.locator('#geralIndicadores').textContent()).includes('305,00'));assert.equal(e.api.obterFinanceiro().painel.pagosDiversosPeriodoCentavos,30500);
   await page.locator('[data-pagina="Boletos"]').click();await page.locator('#listaPagos .cardBoleto').click();await page.getByRole('button',{name:'Desfazer pagamento',exact:true}).click();await page.getByRole('button',{name:'Sim, desfazer pagamento'}).click();await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);
@@ -69,11 +88,16 @@ async function main(){
     await page.locator('#formCadastro .modalCorpo').evaluate(el=>{el.scrollTop=0;});
     if(screenshotDir && [390,1280].includes(width))await page.screenshot({path:path.join(screenshotDir,'cadastro-'+width+'-'+theme+'.png')});
     await page.locator('#fecharCadastro').click();await page.locator('#btnDescartar').click();
+    await page.locator('.cardBoleto[data-id="'+conta.BoletoID+'"]').click();await page.getByRole('button',{name:'Editar observações',exact:true}).click();
+    assert.ok(await page.locator('#modalDetalhe .modalPainel').evaluate(el=>el.scrollWidth<=el.clientWidth),'overflow notas '+width);
+    assert.ok(await page.getByRole('button',{name:'Salvar observações',exact:true}).evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;}),'salvar notas '+width);
+    if(screenshotDir && width===390)await page.screenshot({path:path.join(screenshotDir,'observacoes-'+width+'-'+theme+'.png')});
+    await page.locator('#fecharDetalhe').click();
     if(screenshotDir && [390,1280].includes(width))await page.screenshot({path:path.join(screenshotDir,'boletos-'+width+'-'+theme+'.png'),fullPage:true});
    }
   }
   assert.deepEqual(errors,[]);assert.equal(JSON.stringify(e.rows('Fornecedores')),fornecedoresAntes);
-  console.log('Chromium: outras contas, tipos/categorias/busca, arquivo/ajuda, pagamento/desfazer, discriminação financeira e cinco larguras/temas passaram.');
+  console.log('Chromium: outras contas e observações, zeros/quebras, edição/descarte/ajuda/resposta perdida, filtros/busca, pagamento/desfazer, financeiro e cinco larguras/temas passaram.');
  }finally{if(browser)await browser.close();server.close();}
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});

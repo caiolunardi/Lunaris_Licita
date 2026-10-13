@@ -1,6 +1,14 @@
 # Contexto atual
 
-## Revisão atual — 13/10/2026, boletos e outras contas 0.5.0
+## Revisão atual — 13/10/2026, observações 0.5.1
+
+Caio pediu campo por boleto para anotações diversas, inclusive código de barras. Reaproveitada Observacoes (J), sem mudar esquema 3/19 abas/324 campos. Observações opcionais até 4.000 caracteres no cadastro dos dois tipos, com quebras/espaços/zeros; consulta/edição posterior inclusive em títulos antigos/pagos e busca pelas notas. Salvar altera somente notas/metadados, com ID/revisão/diário/histórico e retomada.
+
+App 0.5.1 / cálculo 1 / 30 fontes; seis fontes atualizados desde 0.5.0. Ajuda: 14 seções, 39 cards e 19 FAQs. 181 testes, verificação estática e três roteiros Chromium aprovados; capturas no celular claro/escuro conferidas. Autenticação/manifesto/IDs/valores/pagamentos/estrutura/calculadora preservados. Nenhuma base real ou implantação Google alterada. [Contrato, testes e instalação](OBSERVACOES_BOLETOS_0_5_1.md).
+
+A edição de observações passa a estar disponível; edição/reclassificação de outros dados continua extensão. A atualização preserva hash de cadastro sem a chave nova e recuperação dos planos de pagamento 0.5.0. Instalar também Operacoes.gs, necessário ao despacho da edição; publicação no GitHub não equivale a instalar no Google.
+
+## Revisão anterior — 13/10/2026, boletos e outras contas 0.5.0
 
 Caio autorizou implementar e documentar energia/Enel, internet, aluguel e outros boletos na mesma tela dos fornecedores. Foi lida a main atual 82208ac09252f3c832dcb65f6881ec615861673b, preservando calculadora e visual 0.4.2; não usar um checkout antigo 0.3.1 para sobrescrever o projeto.
 

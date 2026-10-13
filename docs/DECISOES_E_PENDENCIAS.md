@@ -1,5 +1,9 @@
 # Decisões e pendências
 
+## Observações — 0.5.1
+
+Reaproveitar a coluna J existente, sem migração extra. Texto opcional multilinha até 4.000 caracteres, preservado sem trim/conversão; descrição mantém finalidade curta. Disponível no cadastro e edição posterior de fornecedor/outra conta, aberto/pago; busca pelo conteúdo. Edição registra antes/depois e autoria, com revisão/diário/retomada e descarte consciente. Não modifica dados financeiros. 181 testes e três roteiros Chromium aprovados; aplicação no Google pendente. [Contrato/instalação](OBSERVACOES_BOLETOS_0_5_1.md).
+
 ## Contas gerais — decisões aplicadas em 0.5.0
 
 | Escolha | Aplicação / razão |

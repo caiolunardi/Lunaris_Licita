@@ -1,6 +1,10 @@
 # Plano de implementação por entregas
 
-**Estado atual: app 0.5.0 / esquema 3 / cálculo 1. Sete áreas, ajuda, calculadora e boletos de fornecedores/outras contas implementados, documentados e testados. Instalação desta revisão no Google pendente.** [Guia](INSTALACAO_BOLETOS_0_5_0.md), [relatório](RELATORIO_BOLETOS_0_5_0.md) e [auditoria](AUDITORIA_CODIGO.md).
+## Estado atual — 0.5.1
+
+Observações por boleto implementadas, documentadas e validadas: cadastro, consulta/edição recuperável, busca e guia. 181 testes e três roteiros Chromium aprovados; seis fontes a atualizar sobre 0.5.0, sem mudar esquema 3. Próxima execução: homologar numa cópia e publicar nova versão da implantação Google conforme [o guia atual](OBSERVACOES_BOLETOS_0_5_1.md).
+
+**Estado da entrega 0.5.0: app 0.5.0 / esquema 3 / cálculo 1. Sete áreas, ajuda, calculadora e boletos de fornecedores/outras contas implementados, documentados e testados. Instalação desta revisão no Google pendente.** [Guia](INSTALACAO_BOLETOS_0_5_0.md), [relatório](RELATORIO_BOLETOS_0_5_0.md) e [auditoria](AUDITORIA_CODIGO.md).
 
 ## Entrega 0.5.0
 

@@ -1,4 +1,10 @@
-# Guia de auditoria do código — 0.5.0
+# Guia de auditoria do código — 0.5.1
+
+## Revisão 0.5.1 — observações
+
+Boletos.gs valida texto opcional (4.000 caracteres), inclui notas no DTO/revisão e preserva hash de cliente sem a chave. salvarObservacoesBoleto cria plano com antes/depois, autoria e base dos demais campos; aplicarObservacoesBoleto_ aceita células ainda no antes/depois. Operacoes.gs despacha OBSERVACOES_BOLETO. Código/formato texto protege códigos longos e fórmulas literais. Snapshot opcional de notas protege pagamentos novos e mantém planos antigos recuperáveis.
+
+Script.html envia o texto exato, pesquisa notas e oferece editar/limpar com confirmação de descarte. Index.html tem textarea e ficha com rolagem interna. Sem mudança de esquema, cálculo, autenticação ou manifesto. [Contrato, seis arquivos e evidências atuais](OBSERVACOES_BOLETOS_0_5_1.md): 181 testes e três roteiros Chromium; os 166 da entrega abaixo são a linha de base 0.5.0.
 
 ## Pontos adicionais de auditoria — contas gerais
 
@@ -81,10 +87,10 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 
 | Propriedade de package.json | Finalidade |
 | --- | --- |
-| name / version | Identificação local; versão 0.5.0 |
+| name / version | Identificação local; versão 0.5.1 |
 | private | Evita publicação acidental como pacote npm |
 | description | Escopo financeiro e acabamento |
-| scripts.test | 166 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
+| scripts.test | 181 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
 | scripts.check | Sintaxe, motor em perfil ES2019, inclusões, IDs, comentários, esquema e vínculos de documentos |
 | scripts.test:browser | Roteiro opcional no navegador real |
 | scripts.test:expenses | Cadastro/contas gerais, filtros, pagamento, financeiro e layout no Chromium |
@@ -114,7 +120,7 @@ O navegador é opcional ao teste local e exige seu executável:
     npm run test:calculator
     npm run test:expenses
 
-Nesta entrega passaram 166 testes locais, verificação estática e três roteiros Chromium. O binário pode ser indicado por LUNARIS_CHROMIUM_EXECUTABLE; resultados e limites constam do [relatório 0.5.0](RELATORIO_BOLETOS_0_5_0.md). Serviços simulados não comprovam permissões, quotas, rede ou execução no Google. O [guia atual](INSTALACAO_BOLETOS_0_5_0.md) inclui ensaio em cópia e migração 1/2 → 3.
+Na revisão 0.5.1 passaram 181 testes locais, verificação estática e três roteiros Chromium. O binário pode ser indicado por LUNARIS_CHROMIUM_EXECUTABLE; resultados e limites constam de [Observações 0.5.1](OBSERVACOES_BOLETOS_0_5_1.md). Serviços simulados não comprovam permissões, quotas, rede ou execução no Google. O [guia atual](INSTALACAO_BOLETOS_0_5_0.md) inclui ensaio em cópia e migração 1/2 → 3.
 
 ## Auditoria da central
 

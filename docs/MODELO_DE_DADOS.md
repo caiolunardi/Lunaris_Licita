@@ -1,6 +1,6 @@
 # Modelo de dados — esquema 3
 
-**Situação:** app 0.5.0, esquema 3 de 19 abas/324 campos, implementado em [Esquema.gs](../appsscript/Esquema.gs). Quatro campos novos T:W em Boletos; as outras 18 tabelas mantêm seu contrato. A migração automática 1/2 → 3 preserva A:S e registros anteriores. [Instalação e limites](INSTALACAO_BOLETOS_0_5_0.md).
+**Situação:** app 0.5.1, esquema 3 de 19 abas/324 campos, implementado em [Esquema.gs](../appsscript/Esquema.gs). Quatro campos novos T:W em Boletos; as outras 18 tabelas mantêm seu contrato. A migração automática 1/2 → 3 preserva A:S e registros anteriores. [Instalação e limites](INSTALACAO_BOLETOS_0_5_0.md).
 
 Os status do inventário conservam a observação inicial: as 18 primeiras abas já existiam na conferência de 10/10/2026, quando CotacoesPrecos foi acrescentada. O estado atual da base real não foi reconferido nesta entrega; publicar fontes não migra a planilha.
 
@@ -336,7 +336,7 @@ Obrigações de pagamento a fornecedores e outras contas, preservando o módulo 
 | BoletoID | ID | Sistema | Coluna G proposta; identificador definitivo. |
 | CompraID | ID | Não | Compra vinculada; vazio em boleto avulso/legado. |
 | FornecedorID | ID | Novos FORNECEDOR | Fornecedor único; vazio em DIVERSO; ambiguidades antigas ficam para revisão. |
-| Observacoes | texto | Não | Informação complementar. |
+| Observacoes | texto | Não | J: texto livre até 4.000 caracteres, com espaços/quebras/zeros; disponível no cadastro e edição posterior por ID/revisão/histórico; não confundir com DescricaoBoleto. |
 | ValorPago | moeda | Condicional | Valor efetivo informado no pagamento integral, que pode diferir do nominal por juros/desconto. Legado desconhecido permanece vazio; não liquidar parcialmente por este campo. |
 | ComprovantePagamentoURL | URL | Não | Comprovante da baixa manual; distinto do arquivo do boleto. Obrigatoriedade pendente P04. |
 | Cancelado | SIM/NÃO | Sistema | Padrão NÃO para registro válido; motivo obrigatório ao cancelar. |

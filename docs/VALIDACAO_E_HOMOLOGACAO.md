@@ -1,8 +1,14 @@
 # Validação e homologação planejadas
 
-**Situação atual:** app 0.5.0; 166 testes, verificação estática e três roteiros Chromium aprovados com serviços sintéticos. Nenhuma escrita/migração/implantação Google nesta revisão. [Relatório atual](RELATORIO_BOLETOS_0_5_0.md) e [guia de homologação/instalação](INSTALACAO_BOLETOS_0_5_0.md).
+## Execução atual — observações 0.5.1
 
-## Execução atual — 0.5.0
+181 testes Node (166 anteriores + 15 novos), verificação estática e três roteiros Chromium aprovados. Novo percurso inclui observações no cadastro, editar aberto/pago, zeros/quebras/busca, cancelar/ajuda, resposta perdida e celulares/temas. Backend testa alteração de células/versão/histórico interrompida, intervenção externa, plano 0.5.0 e preservação de financeiro.
+
+Homologação Google desta revisão pendente. Confira notas já existentes, ambos os tipos, edição/limpeza, busca por código, pagamento/desfazer, histórico e outro usuário autorizado. Compare valores/arquivos/quitação antes/depois. [Contrato, evidência e instalação](OBSERVACOES_BOLETOS_0_5_1.md).
+
+**Situação da entrega 0.5.0:** app 0.5.0; 166 testes, verificação estática e três roteiros Chromium aprovados com serviços sintéticos. Nenhuma escrita/migração/implantação Google nesta revisão. [Relatório atual](RELATORIO_BOLETOS_0_5_0.md) e [guia de homologação/instalação](INSTALACAO_BOLETOS_0_5_0.md).
+
+## Execução anterior — 0.5.0
 
 npm test: 166 testes, zero falhas; npm run check: comentários/sintaxe/IDs/includes/dicionário/links e 19 abas/324 campos. npm run test:expenses, npm run test:browser e npm run test:calculator aprovados em Chromium 148.0.7778.0 / Playwright 1.62.1 com dados sintéticos.
 

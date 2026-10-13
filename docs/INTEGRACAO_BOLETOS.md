@@ -1,5 +1,9 @@
 # Integração da Gestão de Boletos
 
+## Complemento atual — 0.5.1
+
+Observacoes (coluna J) é reaproveitada no cadastro/consulta/edição dos dois tipos, inclusive boletos antigos/pagos. Texto opcional até 4.000 caracteres, sem conversão numérica. Edição por OBSERVACOES_BOLETO usa ID/revisão, antes/depois, histórico e retomada, sem afetar valor/documento/quitação; a busca inclui notas. [Contrato e atualização](OBSERVACOES_BOLETOS_0_5_1.md).
+
 ## Contrato atual — 0.5.0
 
 A tela Boletos e contas reúne FORNECEDOR e DIVERSO. Conta geral exige beneficiário/categoria, mantém anexo obrigatório e não possui Fornecedor, FornecedorID ou CompraID. Descrição opcional nos dois tipos. O nome do arquivo usa quem recebe, valor, vencimento e ID do pedido, mantendo upload/hash/retomada.

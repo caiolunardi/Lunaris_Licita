@@ -1,5 +1,9 @@
 # Interface, estilo e ajuda
 
+## Observações — 0.5.1
+
+Textarea opcional no cadastro dos dois tipos e Editar observações na ficha de aberto/pago. Notas visíveis, selecionáveis e com quebras/zeros; busca inclui o texto. Editor mantém rascunho ao abrir ajuda, trava Escape/fundo e exige confirmação pelo X/Cancelar quando houve alteração. Salvar permanece acessível com corpo rolável; campo vazio limpa somente notas. [Detalhes e teste de celular](OBSERVACOES_BOLETOS_0_5_1.md).
+
 ## Boletos e contas — 0.5.0
 
 Área 6 renomeada para Boletos e contas, nas duas navegações. A pagar/Pagos mostram fornecedores e outras contas. Filtros simples de tipo/categoria e busca comum; resumo do recorte e Mostrar todos evitam confundir lista filtrada com ausência de contas. Contadores, agrupamentos e total do mês acompanham o recorte; Visão geral é global.
