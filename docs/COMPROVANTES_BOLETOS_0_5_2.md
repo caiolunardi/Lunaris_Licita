@@ -1,5 +1,7 @@
 # Comprovantes de boletos — contrato da versão 0.5.2
 
+**Complemento atual 0.5.3:** o campo de comprovante aceita arrastar/soltar, além do botão. Mesma validação/upload/pasta/link; sem nova migração. [Três arquivos para atualizar e testes](ARRASTAR_COMPROVANTE_0_5_3.md).
+
 Pedido de Caio em 14/10/2026: outro anexo por boleto, identificado como comprovante daquele título, com link na planilha e arquivo junto ao boleto nas pastas existentes. Base: main b301df448c2a78a0e0d092a5b8e5ae3d0a4e0362 (0.5.1).
 
 ## Comportamento entregue

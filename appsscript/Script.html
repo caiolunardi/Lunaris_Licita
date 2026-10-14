@@ -621,10 +621,10 @@
     return '<div class="campo comprovanteBoletoBloco"><h3>Arquivo do comprovante'+(modoDetalhe === "confirmarPagar" ? ' (opcional)' : '')+'</h3>'+
       (b.comprovante ? '<p class="ajudaCampo">O novo arquivo substituirá o link atual. O anterior continuará no Drive e no histórico.</p>' : '')+
       '<input type="file" id="arquivoComprovanteBoleto" accept="application/pdf,image/*" class="srOnly" tabindex="-1" aria-hidden="true">'+
-      '<button type="button" class="botaoSecundario" id="escolherComprovanteBoleto" data-acao-comprovante="escolher">Escolher comprovante</button>'+
+      '<button type="button" class="zonaArquivo" id="escolherComprovanteBoleto" data-acao-comprovante="escolher" data-drop-comprovante aria-describedby="ajudaUploadComprovante erroComprovanteBoleto"><span id="rotuloEscolhaComprovante" class="principal">Escolher comprovante</span><span class="secundario">ou arraste o arquivo para cá · PDF ou imagem, até 10 MB</span></button>'+
       '<p id="nomeComprovanteEscolhido" class="observacoesBoletoTexto"></p>'+
       '<button type="button" class="botaoSecundario" id="removerComprovanteEscolhido" data-acao-comprovante="remover" hidden>Remover escolha</button>'+
-      '<p class="ajudaCampo">PDF ou imagem, até 10 MB. Será guardado junto ao arquivo deste boleto no Drive. Anexar sozinho não marca pagamento.</p>'+
+      '<p id="ajudaUploadComprovante" class="ajudaCampo">PDF ou imagem, até 10 MB. Será guardado junto ao arquivo deste boleto no Drive. Anexar sozinho não marca pagamento.</p>'+
       '<p id="erroComprovanteBoleto" class="erroComprovante" role="alert"></p></div>';
   }
   /** Auditoria: atualiza apenas controles do arquivo; data/valor/link digitados não são recriados ao escolher um anexo. */
@@ -632,7 +632,7 @@
     var nome = $("nomeComprovanteEscolhido");
     if (!nome) return;
     nome.textContent = comprovanteEscolhido ? comprovanteEscolhido.file.name + " · " + tamanhoLegivel(comprovanteEscolhido.file.size) : "Nenhum arquivo escolhido.";
-    $("escolherComprovanteBoleto").textContent = comprovanteEscolhido ? "Trocar arquivo" : "Escolher comprovante";
+    $("rotuloEscolhaComprovante").textContent = comprovanteEscolhido ? "Trocar arquivo" : "Escolher comprovante";
     $("removerComprovanteEscolhido").hidden = !comprovanteEscolhido;
     $("erroComprovanteBoleto").textContent = erroComprovante;
     var salvar = $("rodapeDetalhe").querySelector('[data-acao="salvarComprovante"]');
@@ -649,6 +649,32 @@
     else comprovanteEscolhido = {file: file, tipo: tipo};
     mostrarComprovanteEscolhido();
   }
+  /** Auditoria: delegação funciona também após remontar o modal; drop usa a mesma validação do seletor, sem enviar sozinho. */
+  function tratarArrasteComprovante(e) {
+    var area = e.target.closest && e.target.closest("[data-drop-comprovante]");
+    if (!area || !$("corpoDetalhe").contains(area)) return;
+    e.preventDefault();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      if (!salvandoBoleto) area.classList.add("arrastando");
+      return;
+    }
+    if (e.type === "dragleave" && e.relatedTarget && area.contains(e.relatedTarget)) return;
+    area.classList.remove("arrastando");
+    if (e.type !== "drop" || salvandoBoleto) return;
+    var arquivos = e.dataTransfer && e.dataTransfer.files;
+    if (!arquivos || !arquivos.length) return;
+    // O File fica no rascunho; limpar seletor permite escolher novamente o mesmo arquivo pelo botão.
+    $("arquivoComprovanteBoleto").value = "";
+    if (arquivos.length !== 1) {
+      comprovanteEscolhido = null; erroComprovante = "Arraste apenas um comprovante por vez.";
+      mostrarComprovanteEscolhido(); return;
+    }
+    escolherComprovanteBoleto(arquivos[0]);
+  }
+  // Auditoria: só a área de comprovante aceita o drop; a proteção global contra navegar para um arquivo permanece.
+  ["dragenter", "dragover", "dragleave", "drop"].forEach(function(tipo) {
+    $("corpoDetalhe").addEventListener(tipo, tratarArrasteComprovante);
+  });
   $("corpoDetalhe").addEventListener("change", function(e) {
     if (e.target.id === "arquivoComprovanteBoleto" && e.target.files[0]) escolherComprovanteBoleto(e.target.files[0]);
   });

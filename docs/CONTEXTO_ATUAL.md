@@ -1,6 +1,14 @@
 # Contexto atual
 
-## Revisão atual — 14/10/2026, comprovantes 0.5.2
+## Revisão atual — 14/10/2026, arrastar comprovante 0.5.3
+
+Caio pediu arrastar/soltar no campo de anexo do modal. Área tracejada do comprovante em Anexar/Substituir e Confirmar pagamento; botão/teclado preservados. Eventos delegados funcionam após remontagem e usam a mesma validação: um PDF/imagem com conteúdo até 10 MB, sem enviar sozinho. Destaque durante arraste, erros para múltiplos/inválidos e proteção fora da área; File/data/valor conservados com ajuda/descarte.
+
+App 0.5.3, esquema 3, cálculo 1, 19 abas/324 campos/30 fontes. Somente Script.html, LunarisAjuda.html e APP_VERSAO em Configuracao.gs mudam na produção; Index/backend/Drive/manifesto não mudam. 207 testes/estática e roteiros Chromium comprovantes/sete áreas aprovados; bytes do arquivo de drop efetivamente conferidos no Drive sintético. Capturas claro/escuro/celular/desktop revisadas. Nenhuma escrita real/implantação Google. [Guia atual](ARRASTAR_COMPROVANTE_0_5_3.md).
+
+Atualizar os três fontes sobre 0.5.2 e publicar nova versão. Instalação anterior usa conjunto completo e guias de preparação; resultado da migração real ainda não foi reconferido.
+
+## Revisão anterior — 14/10/2026, comprovantes 0.5.2
 
 Caio pediu anexo por boleto para comprovante, identificado com a obrigação, link na planilha e arquivo junto ao boleto no Drive. Reaproveitada ComprovantePagamentoURL (L). Anexar nos detalhes em aberto/pago, nos dois tipos; também na confirmação do pagamento. Pasta real do arquivo original, nome com BoletoID/pedido; sem novas pastas/movimentos ou compartilhamento. Substituição explícita conserva documento anterior/histórico; quitação sem anexo e desfazer conservam link.
 

@@ -1,6 +1,6 @@
 {
   "name": "lunaris-appsscript",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "private": true,
   "description": "Lunaris com boletos de fornecedores e outras contas, calculadora e fluxo de licitações",
   "scripts": {

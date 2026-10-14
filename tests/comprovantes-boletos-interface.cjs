@@ -3,6 +3,16 @@ const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),
 const {chromium}=require('playwright'),{ambiente}=require('./servicos-simulados.cjs');
 /** Seleciona bytes identificáveis pelo picker verdadeiro, sem enviar documentos reais. */
 async function selecionar(page,nome='prova.pdf',conteudo='%PDF-1.4 prova'){await page.locator('#arquivoComprovanteBoleto').setInputFiles({name:nome,mimeType:nome.endsWith('.jpg')?'image/jpeg':'application/pdf',buffer:Buffer.from(conteudo)});}
+/** DragEvent/DataTransfer/File reais do Chromium; verifica realce e prevenção de navegação sem chamar seleção interna. */
+async function soltar(page,files,alvo='#escolherComprovanteBoleto'){
+ return page.evaluate(({files,alvo})=>{
+  const area=document.querySelector(alvo),dt=new DataTransfer();files.forEach(f=>dt.items.add(new File([f.conteudo],f.nome,{type:f.tipo})));
+  area.dispatchEvent(new DragEvent('dragenter',{bubbles:true,cancelable:true,dataTransfer:dt}));
+  area.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt}));
+  const destacado=area.classList.contains('arrastando'),evento=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt});area.dispatchEvent(evento);
+  return {destacado,limpo:!area.classList.contains('arrastando'),prevenido:evento.defaultPrevented};
+ },{files,alvo});
+}
 /** Aguarda DTO atualizado da interface, distinto da conclusão do backend. */
 async function atualizado(page,id,predicado){await page.waitForFunction(({id,predicado})=>{const b=Lunaris.getEstado().boletos.find(b=>b.id===id);return b&&(!predicado||b.comprovante);},{id,predicado});}
 /** Percorre upload isolado, quitação conjunta, substituição, recuperação e layout por cinco larguras. */
@@ -23,10 +33,14 @@ async function main(){
   await page.goto('http://127.0.0.1:'+server.address().port);await page.waitForFunction(()=>!document.getElementById('btnNovo').disabled);
   await page.locator('.cardBoleto[data-id="'+b1.id+'"]').click();await page.getByRole('button',{name:'Anexar comprovante',exact:true}).click();
   await page.locator('#arquivoComprovanteBoleto').setInputFiles({name:'invalido.xml',mimeType:'application/xml',buffer:Buffer.from('<xml>')});assert.equal(await page.getByRole('button',{name:'Salvar comprovante',exact:true}).isDisabled(),true);
-  await selecionar(page);await page.locator('#modalDetalhe [data-gradip-help-open]').click();await page.keyboard.press('Escape');assert.ok((await page.locator('#nomeComprovanteEscolhido').textContent()).includes('prova.pdf'));
+  const pdf={nome:'prova.pdf',tipo:'application/pdf',conteudo:'%PDF-1.4 prova'};
+  const urlAntes=page.url();const fora=await soltar(page,[pdf],'#tituloDetalhe');assert.equal(fora.prevenido,true);assert.equal(page.url(),urlAntes);assert.ok((await page.locator('#nomeComprovanteEscolhido').textContent()).includes('Nenhum'));
+  await soltar(page,[pdf,pdf]);assert.ok((await page.locator('#erroComprovanteBoleto').textContent()).includes('apenas um'));assert.equal(await page.getByRole('button',{name:'Salvar comprovante',exact:true}).isDisabled(),true);
+  const drop=await soltar(page,[pdf]);assert.deepEqual(drop,{destacado:true,limpo:true,prevenido:true});
+  await page.locator('#modalDetalhe [data-gradip-help-open]').click();await page.keyboard.press('Escape');assert.ok((await page.locator('#nomeComprovanteEscolhido').textContent()).includes('prova.pdf'));
   await page.keyboard.press('Escape');assert.equal(await page.locator('#modalDetalhe').isVisible(),true);await page.locator('#fecharDetalhe').click();await page.getByRole('button',{name:'Continuar preenchendo',exact:true}).click();assert.ok((await page.locator('#nomeComprovanteEscolhido').textContent()).includes('prova.pdf'));
   perderResposta=true;await page.getByRole('button',{name:'Salvar comprovante',exact:true}).click();await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);await atualizado(page,b1.id,true);
-  const link1=e.files[0].getUrl();assert.equal(e.files[0].parentID,'pasta-do-boleto-1');assert.ok(e.files[0].name.includes(b1.id));assert.equal(e.api.obterDados().boletos.find(b=>b.id===b1.id).pago,false);
+  assert.deepEqual(Buffer.from(e.files[0].bytes),Buffer.from(pdf.conteudo));const link1=e.files[0].getUrl();assert.equal(e.files[0].parentID,'pasta-do-boleto-1');assert.ok(e.files[0].name.includes(b1.id));assert.equal(e.api.obterDados().boletos.find(b=>b.id===b1.id).pago,false);
   await page.locator('.cardBoleto[data-id="'+b1.id+'"]').click();assert.equal(await page.getByRole('link',{name:'Abrir comprovante',exact:true}).getAttribute('href'),link1);
   await page.getByRole('button',{name:'Marcar como pago',exact:false}).click();assert.equal(await page.locator('#arquivoComprovanteBoleto').count(),0);await page.locator('#dataPagamento').fill('2026-10-01');await page.getByRole('button',{name:'Sim, confirmar pagamento'}).click();await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);await page.waitForFunction(id=>Lunaris.getEstado().boletos.find(b=>b.id===id).pago,b1.id);
   await page.locator('#aba-pagos').click();await page.locator('.cardBoleto[data-id="'+b1.id+'"]').click();await page.getByRole('button',{name:'Substituir comprovante',exact:true}).click();await selecionar(page,'nova.jpg','imagem sintética');await page.getByRole('button',{name:'Substituir comprovante',exact:true}).click();await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);
@@ -34,7 +48,7 @@ async function main(){
   assert.equal(e.files.length,2);assert.equal(e.files[1].parentID,'pasta-do-boleto-1');assert.ok(e.files.some(f=>f.getUrl()===link1&&!f.trashed));
   await page.locator('.cardBoleto[data-id="'+b1.id+'"]').click();await page.getByRole('button',{name:'Desfazer pagamento',exact:true}).click();await page.getByRole('button',{name:'Sim, desfazer pagamento'}).click();await page.waitForFunction(()=>document.getElementById('modalDetalhe').hidden);await page.waitForFunction(id=>!Lunaris.getEstado().boletos.find(b=>b.id===id).pago,b1.id);assert.equal(e.api.obterDados().boletos.find(b=>b.id===b1.id).comprovante,e.files[1].getUrl());
   // Pedido combinado interrompido antes do arquivo: baixa permanece aberta; reenvio recupera o mesmo ID.
-  await page.locator('#aba-apagar').click();await page.locator('.cardBoleto[data-id="'+b2.id+'"]').click();await page.getByRole('button',{name:'Marcar como pago',exact:false}).click();await page.locator('#dataPagamento').fill('2026-10-02');await page.locator('#valorPagamento').fill('3.505,00');await selecionar(page);
+  await page.locator('#aba-apagar').click();await page.locator('.cardBoleto[data-id="'+b2.id+'"]').click();await page.getByRole('button',{name:'Marcar como pago',exact:false}).click();await page.locator('#dataPagamento').fill('2026-10-02');await page.locator('#valorPagamento').fill('3.505,00');await soltar(page,[pdf]);assert.equal(await page.locator('#dataPagamento').inputValue(),'2026-10-02');assert.equal(await page.locator('#valorPagamento').inputValue(),'3.505,00');
   let falhou=false;e.fail=(p)=>{if(!falhou&&p==='before-file'){falhou=true;throw Error('Falha de upload sintética');}};
   await page.getByRole('button',{name:'Sim, confirmar pagamento'}).click();await page.waitForFunction(()=>document.getElementById('corpoDetalhe').textContent.includes('Pedido '));e.fail=null;
   assert.equal(await page.locator('#dataPagamento').inputValue(),'2026-10-02');assert.equal(await page.locator('#valorPagamento').inputValue(),'3.505,00');assert.equal(e.api.obterDados().boletos.find(b=>b.id===b2.id).pago,false);
@@ -50,7 +64,7 @@ async function main(){
    if(dir&&[390,1280].includes(width))await page.screenshot({path:path.join(dir,'comprovante-'+width+'-'+theme+'.png')});
    await page.getByRole('button',{name:'Cancelar',exact:true}).click();await page.getByRole('button',{name:'Descartar arquivo',exact:true}).click();await page.locator('#fecharDetalhe').click();
   }
-  assert.deepEqual(errors,[]);console.log('Chromium: comprovante/ID/pasta, anexo isolado/pagamento, substituição/arquivo anterior, ajuda/descarte, resposta perdida/reenvio e cinco larguras/temas aprovados.');
+  assert.deepEqual(errors,[]);console.log('Chromium: arrastar/soltar nos dois modos, realce/múltiplos/fora da área/bytes, comprovante/ID/pasta, anexo isolado/pagamento, substituição/arquivo anterior, ajuda/descarte, resposta perdida/reenvio e cinco larguras/temas aprovados.');
  }finally{if(browser)await browser.close();server.close();}
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});

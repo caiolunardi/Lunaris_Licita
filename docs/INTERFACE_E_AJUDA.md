@@ -1,5 +1,9 @@
 # Interface, estilo e ajuda
 
+## Arrastar/soltar — 0.5.3
+
+A zona tracejada do comprovante informa arraste ou clique, recebe realce durante arraste e mantém foco por teclado. Drop no filho da área e após remontagem funciona por delegação; exige um arquivo, mesma validação do botão, sem envio automático. Fora da área não seleciona/navega para arquivo. Campo/data/valor são conservados. [Atualização, testes e inspeção](ARRASTAR_COMPROVANTE_0_5_3.md).
+
 ## Comprovantes — 0.5.2
 
 Campo de arquivo nos detalhes e na confirmação de pagamento. Escolher/Trocar/Remover escolha mostram nome/tamanho e mensagens claras; arquivo/link são alternativas. Com comprovante existente, Abrir comprovante é independente de Abrir boleto e Substituir torna a troca explícita. Anexo isolado explica que não registra pagamento. Ajuda conserva File/data/valor; fechar/Cancelar pede descarte de escolha não enviada. Cabeçalho/ações continuam acessíveis com corpo rolável. [Uso, limites e inspeção](COMPROVANTES_BOLETOS_0_5_2.md).

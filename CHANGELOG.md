@@ -1,5 +1,13 @@
 # Histórico
 
+## 0.5.3 — Arrastar e soltar comprovante no modal
+
+- Área tracejada com realce nos detalhes e na confirmação do pagamento; botão/teclado continuam disponíveis.
+- Drop usa a validação do seletor; um arquivo PDF/imagem até 10 MB, sem upload automático.
+- Rejeita múltiplos/tipo/tamanho/vazio; mantém rascunho/ajuda/descarte e proteção contra abrir arquivo fora da área.
+- 207 testes, verificação estática e roteiros Chromium de comprovantes/sete áreas; bytes e vínculo/pasta preservados.
+- Três fontes atualizados; backend/Index/manifesto/esquema/cálculo preservados. [Atualização e evidências](docs/ARRASTAR_COMPROVANTE_0_5_3.md).
+
 ## 0.5.2 — Upload de comprovantes vinculados ao boleto
 
 - PDF/imagem até 10 MB nos detalhes e na confirmação do pagamento; link em ComprovantePagamentoURL (L), campo existente.

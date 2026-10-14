@@ -1,4 +1,8 @@
-# Guia de auditoria do código — 0.5.2
+# Guia de auditoria do código — 0.5.3
+
+## Revisão atual — arrastar/soltar 0.5.3
+
+tratarArrasteComprovante em Script.html delega eventos no corpo do modal, reconhece somente data-drop-comprovante e chama escolherComprovanteBoleto. Impede envio de múltiplos e não faz RPC no drop; o CSS zonaArquivo existente dá realce/foco. Estado/rastreio/upload/pasta/ID permanecem na implementação anterior. Três novos testes DOM e DragEvent/DataTransfer/File reais no Chromium conferem bytes salvos, modos, rascunho e reabertura. [Contrato, atualização e 207 testes](ARRASTAR_COMPROVANTE_0_5_3.md).
 
 ## Revisão atual — comprovantes 0.5.2
 
@@ -93,10 +97,10 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 
 | Propriedade de package.json | Finalidade |
 | --- | --- |
-| name / version | Identificação local; versão 0.5.2 |
+| name / version | Identificação local; versão 0.5.3 |
 | private | Evita publicação acidental como pacote npm |
 | description | Escopo financeiro e acabamento |
-| scripts.test | 204 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
+| scripts.test | 207 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
 | scripts.check | Sintaxe, motor em perfil ES2019, inclusões, IDs, comentários, esquema e vínculos de documentos |
 | scripts.test:browser | Roteiro opcional no navegador real |
 | scripts.test:receipts | Upload/pasta/ID, pagamento/substituição/desfazer e recuperação do comprovante no Chromium |

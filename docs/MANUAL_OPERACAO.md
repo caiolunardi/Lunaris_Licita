@@ -1,8 +1,8 @@
-# Manual de operação — app 0.5.2
+# Manual de operação — app 0.5.3
 
 ## Anexar um comprovante a cada boleto
 
-Abra o cartão correto em A pagar ou Pagos, confira a conta e clique em **Anexar comprovante**. Use **Escolher comprovante** (PDF/imagem até 10 MB), confira o nome e **Salvar comprovante**. O app guarda o documento na mesma pasta do arquivo do boleto e mostra **Abrir comprovante**, separado de **Abrir boleto**. Anexar sozinho não registra pagamento.
+Abra o cartão correto em A pagar ou Pagos, confira a conta e clique em **Anexar comprovante**. Clique em **Escolher comprovante** ou arraste um PDF/imagem até 10 MB para a área tracejada, confira o nome e **Salvar comprovante**. O app guarda o documento na mesma pasta do arquivo do boleto e mostra **Abrir comprovante**, separado de **Abrir boleto**. Anexar sozinho não registra pagamento.
 
 Também é possível escolher o arquivo ao confirmar o pagamento, junto da data e valor efetivos. Se preferir usar um documento existente, informe o link em vez de enviar arquivo. Quando já há comprovante, a quitação o conserva.
 

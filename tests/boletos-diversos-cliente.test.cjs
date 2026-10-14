@@ -25,7 +25,7 @@ function cliente(data=dados()){
  code=code.replace('  $("btnNovo").disabled = true;\n  carregar();','globalThis.ui={aplicarDados,renderTudo,grupos,boletosFiltrados,cardHtml,textoBusca,cad,alterarTipoCadastroBoleto,pedidoCadastroBoleto,boletoDuplicado,validarCadastro,limparCadastro,cadastroPreenchido,preencherFornecedores,abrirDetalhe,montarDetalhe,pedirSairObservacoes,escolherComprovanteBoleto,mostrarComprovanteEscolhido};');
  vm.createContext(ctx);vm.runInContext(code,ctx);ctx.ui.aplicarDados(data);
  /** Dispara a interação real de input/change usada pela tela. */
- function evento(id,type){document.getElementById(id).dispatchEvent(new dom.Event(type,{bubbles:true,cancelable:true}));}
+ function evento(id,type,extra={}){const e=new dom.Event(type,{bubbles:true,cancelable:true});Object.assign(e,extra);document.getElementById(id).dispatchEvent(e);return e;}
  return {$:id=>document.getElementById(id),ui:ctx.ui,calls,evento,window,document};
 }
 /** Configura um rascunho com anexo local, sem chamar serviços Google. */
@@ -124,4 +124,28 @@ test('X/Cancelar pede descarte do arquivo; continuar preserva nome e dados do pa
  c.evento('fecharDetalhe','click');assert.equal(c.$('modalDetalhe').hidden,false);assert.match(c.$('corpoDetalhe').textContent,/Descartar o arquivo/);
  c.$('rodapeDetalhe').querySelector('[data-acao="continuarComprovante"]').click();assert.equal(c.$('dataPagamento').value,'2026-10-01');assert.equal(c.$('valorPagamento').value,'9,50');assert.match(c.$('nomeComprovanteEscolhido').textContent,/prova.pdf/);
  c.$('rodapeDetalhe').querySelector('[data-acao="voltar"]').click();c.$('rodapeDetalhe').querySelector('[data-acao="descartarComprovante"]').click();assert.equal(c.$('modalDetalhe').hidden,false);assert.ok(!c.$('arquivoComprovanteBoleto'));assert.deepEqual(c.calls,[]);
+});
+
+test('arrastar comprovante destaca a área e soltar valida/guarda o arquivo sem RPC',()=>{
+ const c=cliente();c.ui.abrirDetalhe({id:'x',fornecedor:'Fornecedor',valor:10,pago:false,vencimento:'2026-10-20'});c.$('corpoDetalhe').querySelector('[data-acao-comprovante="abrir"]').click();
+ const area=c.$('escolherComprovanteBoleto'),f={name:'arrastado.pdf',type:'application/pdf',size:18};
+ assert.equal(c.evento('rotuloEscolhaComprovante','dragenter',{dataTransfer:{files:[f]}}).defaultPrevented,true);assert.equal(area.classList.contains('arrastando'),true);
+ c.evento('rotuloEscolhaComprovante','dragleave',{relatedTarget:area.querySelector('.secundario')});assert.equal(area.classList.contains('arrastando'),true);
+ c.evento('rotuloEscolhaComprovante','drop',{dataTransfer:{files:[f]}});assert.equal(area.classList.contains('arrastando'),false);assert.match(c.$('nomeComprovanteEscolhido').textContent,/arrastado.pdf/);assert.equal(c.$('rodapeDetalhe').querySelector('[data-acao="salvarComprovante"]').disabled,false);assert.deepEqual(c.calls,[]);
+});
+test('drop de tipo/tamanho/vazio/múltiplos arquivos é recusado; fora da área não seleciona comprovante',()=>{
+ const c=cliente();c.ui.abrirDetalhe({id:'x',fornecedor:'Fornecedor',valor:10,pago:false,vencimento:'2026-10-20'});c.$('corpoDetalhe').querySelector('[data-acao-comprovante="abrir"]').click();
+ const f={name:'valido.pdf',type:'application/pdf',size:12};
+ for(const files of [[{...f,type:'application/xml',name:'a.xml'}],[{...f,size:0}],[{...f,size:10*1024*1024+1}],[f,f]]){
+  c.evento('escolherComprovanteBoleto','drop',{dataTransfer:{files}});assert.ok(c.$('erroComprovanteBoleto').textContent);assert.equal(c.$('rodapeDetalhe').querySelector('[data-acao="salvarComprovante"]').disabled,true);
+ }
+ c.evento('escolherComprovanteBoleto','drop',{dataTransfer:{files:[]}});assert.match(c.$('nomeComprovanteEscolhido').textContent,/Nenhum/);
+ c.evento('corpoDetalhe','drop',{dataTransfer:{files:[f]}});assert.match(c.$('nomeComprovanteEscolhido').textContent,/Nenhum/);assert.deepEqual(c.calls,[]);
+});
+test('drop na confirmação de pagamento preserva data/valor e continua funcionando após remontagem',()=>{
+ const c=cliente();c.ui.abrirDetalhe({id:'x',fornecedor:'Fornecedor',valor:10,pago:false,vencimento:'2026-10-20'});c.$('rodapeDetalhe').querySelector('[data-acao="pedirPagar"]').click();
+ c.$('dataPagamento').value='2026-10-01';c.$('valorPagamento').value='9,50';
+ c.evento('escolherComprovanteBoleto','drop',{dataTransfer:{files:[{name:'primeiro.png',type:'image/png',size:12}]}});assert.equal(c.$('dataPagamento').value,'2026-10-01');assert.equal(c.$('valorPagamento').value,'9,50');assert.equal(c.$('campoLinkComprovante').hidden,true);
+ c.evento('fecharDetalhe','click');c.$('rodapeDetalhe').querySelector('[data-acao="continuarComprovante"]').click();
+ c.evento('escolherComprovanteBoleto','drop',{dataTransfer:{files:[{name:'segundo.pdf',type:'application/pdf',size:18}]}});assert.match(c.$('nomeComprovanteEscolhido').textContent,/segundo.pdf/);assert.equal(c.$('dataPagamento').value,'2026-10-01');assert.deepEqual(c.calls,[]);
 });
