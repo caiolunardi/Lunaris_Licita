@@ -1,6 +1,14 @@
 # Contexto atual
 
-## Revisão atual — 13/10/2026, observações 0.5.1
+## Revisão atual — 14/10/2026, comprovantes 0.5.2
+
+Caio pediu anexo por boleto para comprovante, identificado com a obrigação, link na planilha e arquivo junto ao boleto no Drive. Reaproveitada ComprovantePagamentoURL (L). Anexar nos detalhes em aberto/pago, nos dois tipos; também na confirmação do pagamento. Pasta real do arquivo original, nome com BoletoID/pedido; sem novas pastas/movimentos ou compartilhamento. Substituição explícita conserva documento anterior/histórico; quitação sem anexo e desfazer conservam link.
+
+App 0.5.2 / esquema 3 / cálculo 1; 19 abas/324 campos/30 fontes. Plano recuperável com digest/ID/pasta e antes/depois; reenvio só aceita original. Reconferência e relocalização por ID após Drive impedem gravar em outro boleto após reordenar linhas. Sem acesso/URL Drive/pasta única bloqueia, sem fallback. 204 testes e quatro roteiros Chromium aprovados; capturas claro/escuro/celular/desktop inspecionadas. Nenhuma base/pasta/implantação Google alterada nesta entrega. [Contrato, instalação e evidências](COMPROVANTES_BOLETOS_0_5_2.md).
+
+Continuidade da instalação: em 13/10, a leitura real encontrou esquema 2 concluído e Boletos com A:S, sem os quatro campos T:W. Reprodução mostrou mensagem de versão com Inicializacao.gs antigo e Configuracao novo. A orientação foi substituir Configuracao/Inicializacao/Esquema da mesma versão e publicar novamente; o sucesso real posterior não foi informado/verificado. Para instalar agora, não presumir esquema 3 pronto; manter o guia de migração e não alterar VersaoEsquema manualmente.
+
+## Revisão anterior — 13/10/2026, observações 0.5.1
 
 Caio pediu campo por boleto para anotações diversas, inclusive código de barras. Reaproveitada Observacoes (J), sem mudar esquema 3/19 abas/324 campos. Observações opcionais até 4.000 caracteres no cadastro dos dois tipos, com quebras/espaços/zeros; consulta/edição posterior inclusive em títulos antigos/pagos e busca pelas notas. Salvar altera somente notas/metadados, com ID/revisão/diário/histórico e retomada.
 

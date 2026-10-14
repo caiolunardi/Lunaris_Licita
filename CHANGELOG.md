@@ -1,5 +1,15 @@
 # Histórico
 
+## 0.5.2 — Upload de comprovantes vinculados ao boleto
+
+- PDF/imagem até 10 MB nos detalhes e na confirmação do pagamento; link em ComprovantePagamentoURL (L), campo existente.
+- Arquivo na mesma pasta real do boleto, com BoletoID e pedido no nome; original e comprovante separados.
+- Anexo isolado para aberto/pago e dois tipos; não quita o título. Pagamento com anexo é um pedido recuperável único.
+- Preserva comprovante em quitação sem anexo e desfazer; substituição explícita conserva arquivo anterior e histórico.
+- Trava/revisão/hash/diário/reenvio; confere pais/bytes/identidade e relocaliza por ID após upload para proteger reordenação/intervenção.
+- 204 testes, verificação estática e quatro roteiros Chromium; ajuda e guia atualizados; sem mudança de esquema/manifesto/autenticação/cálculo.
+- App 0.5.2 / esquema 3 / 19 abas/324 campos / 30 fontes. [Instalação e evidências](docs/COMPROVANTES_BOLETOS_0_5_2.md); implantação Google pendente.
+
 ## 0.5.1 — Observações por boleto
 
 - Campo opcional multilinha de até 4.000 caracteres no cadastro dos dois tipos; código de barras, linha digitável e lembretes como texto.

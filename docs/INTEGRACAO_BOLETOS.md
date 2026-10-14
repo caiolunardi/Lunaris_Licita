@@ -1,5 +1,9 @@
 # Integração da Gestão de Boletos
 
+## Complemento atual — comprovantes 0.5.2
+
+Upload PDF/imagem em detalhes ou pagamento, link em L e destino igual à pasta real do arquivo original. Identidade por BoletoID/pedido, sem semelhança de títulos ou posição de linha. Anexo isolado não quita; pagamento sem anexo/desfazer conservam link. Substituição é explícita e não apaga arquivo anterior. Trava/revisão/diário/digest/reenvio e reconferência por ID/pasta após Drive. [Contrato e atualização](COMPROVANTES_BOLETOS_0_5_2.md).
+
 ## Complemento atual — 0.5.1
 
 Observacoes (coluna J) é reaproveitada no cadastro/consulta/edição dos dois tipos, inclusive boletos antigos/pagos. Texto opcional até 4.000 caracteres, sem conversão numérica. Edição por OBSERVACOES_BOLETO usa ID/revisão, antes/depois, histórico e retomada, sem afetar valor/documento/quitação; a busca inclui notas. [Contrato e atualização](OBSERVACOES_BOLETOS_0_5_1.md).

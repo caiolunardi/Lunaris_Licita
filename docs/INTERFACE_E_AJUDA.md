@@ -1,5 +1,9 @@
 # Interface, estilo e ajuda
 
+## Comprovantes — 0.5.2
+
+Campo de arquivo nos detalhes e na confirmação de pagamento. Escolher/Trocar/Remover escolha mostram nome/tamanho e mensagens claras; arquivo/link são alternativas. Com comprovante existente, Abrir comprovante é independente de Abrir boleto e Substituir torna a troca explícita. Anexo isolado explica que não registra pagamento. Ajuda conserva File/data/valor; fechar/Cancelar pede descarte de escolha não enviada. Cabeçalho/ações continuam acessíveis com corpo rolável. [Uso, limites e inspeção](COMPROVANTES_BOLETOS_0_5_2.md).
+
 ## Observações — 0.5.1
 
 Textarea opcional no cadastro dos dois tipos e Editar observações na ficha de aberto/pago. Notas visíveis, selecionáveis e com quebras/zeros; busca inclui o texto. Editor mantém rascunho ao abrir ajuda, trava Escape/fundo e exige confirmação pelo X/Cancelar quando houve alteração. Salvar permanece acessível com corpo rolável; campo vazio limpa somente notas. [Detalhes e teste de celular](OBSERVACOES_BOLETOS_0_5_1.md).

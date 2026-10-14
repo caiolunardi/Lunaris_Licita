@@ -1,6 +1,8 @@
 # Instalação — preparação de boletos e outras contas, esquema 3
 
-**Fontes atuais: 0.5.1.** Para atualizar de 0.5.0, siga [Observações 0.5.1](OBSERVACOES_BOLETOS_0_5_1.md), incluindo Operacoes.gs. Este guia conserva a preparação 1/2 → 3 da entrega 0.5.0; para instalação anterior/inicial, use todo o conjunto atual de 30 fontes. O diagnóstico mostrará App 0.5.1 / Esquema 3; manifesto/estrutura não mudaram na revisão de observações.
+**Atualização mais recente:** [Comprovantes 0.5.2](COMPROVANTES_BOLETOS_0_5_2.md), seis fontes sobre 0.5.1 e sem nova migração. Para instalação anterior/inicial, usar todos os fontes atuais e a preparação do esquema 3 descrita neste guia. Configuracao/Inicializacao/Esquema devem pertencer ao mesmo conjunto; não marcar a versão da planilha manualmente.
+
+**Fontes atuais: 0.5.2.** Para atualizar de 0.5.0, siga [Observações 0.5.1](OBSERVACOES_BOLETOS_0_5_1.md), incluindo Operacoes.gs. Este guia conserva a preparação 1/2 → 3 da entrega 0.5.0; para instalação anterior/inicial, use todo o conjunto atual de 30 fontes. O diagnóstico mostrará App 0.5.2 / Esquema 3; manifesto/estrutura não mudaram na revisão de observações.
 
 App 0.5.0, esquema 3, cálculo 1. O GitHub contém os fontes; atualizar o projeto e a implantação do Google Apps Script é necessário para disponibilizar o recurso no app.
 

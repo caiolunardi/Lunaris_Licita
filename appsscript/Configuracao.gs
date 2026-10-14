@@ -1,7 +1,7 @@
 /** Configuração do aplicativo. Para homologar, troque PLANILHA_ID por uma cópia. */
 const CONFIG = Object.freeze({
   // Auditoria: Versão das funcionalidades entregues; independente do esquema/versão das linhas.
-  APP_VERSAO: '0.5.1',
+  APP_VERSAO: '0.5.2',
   // Auditoria: Esquema 3 acrescenta classificação a Boletos: 19 abas/324 campos, sem nova aba.
   ESQUEMA_VERSAO: '3',
   // Auditoria: Única base de dados; em homologação, apontar para uma cópia.

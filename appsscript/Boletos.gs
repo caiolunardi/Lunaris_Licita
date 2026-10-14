@@ -229,18 +229,25 @@ function solicitarPagamento_(dados, pago) {
   const versao = Number(dados.versao);
   if (!boletoID || !Number.isInteger(versao) || versao < 1 || !dados.revisao) throw new Error('Referência incompleta. Reabra o boleto.');
   const pedido = { boletoID: boletoID, versao: versao, revisao: String(dados.revisao), pago: pago };
+  let arquivoComprovante = null;
   if (pago) {
     pedido.dataPagamento = String(dados.dataPagamento || '');
     if (!dataIsoValida_(pedido.dataPagamento) || pedido.dataPagamento > hoje_()) throw new Error('Informe a data efetiva do pagamento, até hoje.');
     pedido.valorPagoCentavos = Number(dados.valorPagoCentavos);
     if (!Number.isSafeInteger(pedido.valorPagoCentavos) || pedido.valorPagoCentavos <= 0 || pedido.valorPagoCentavos > 99999999999) throw new Error('Informe o valor efetivamente pago.');
     pedido.comprovanteURL = urlSegura_(dados.comprovanteURL);
+    // Auditoria: só pedidos com novo arquivo alteram o hash; chamadas anteriores continuam recuperáveis.
+    if (dados.arquivoComprovante) {
+      if (pedido.comprovanteURL) throw new Error('Escolha o arquivo ou o link do comprovante, sem enviar os dois.');
+      arquivoComprovante = validarArquivo_(dados.arquivoComprovante);
+      pedido.arquivoComprovante = metadadosComprovanteBoleto_(arquivoComprovante);
+    }
   }
   const hash = sha256_(JSON.stringify(pedido));
   return comTrava_(() => {
     const ss = abrirBase_(); exigirBasePronta_(ss);
     const opAntiga = obterOperacao_(ss, id);
-    if (opAntiga) { conferirOperacao_(opAntiga, ator, hash); return executarOperacao_(ss, opAntiga, null); }
+    if (opAntiga) { conferirOperacao_(opAntiga, ator, hash); return executarOperacao_(ss, opAntiga, arquivoComprovante && arquivoComprovante.bytes); }
     exigirSemPendenciasFluxo_(ss,id);
     const t = tabela_(ss, 'Boletos'), r = localizar_(t, 'BoletoID', boletoID);
     if (!r) throw new Error('Boleto não encontrado. Atualize a lista.');
@@ -250,13 +257,16 @@ function solicitarPagamento_(dados, pago) {
     if (normalizar_(r.Cancelado) === 'SIM') throw new Error('Boleto cancelado não pode receber pagamento.');
     if (!['SIM', 'NAO'].includes(normalizar_(r.Pago))) throw new Error('Situação de pagamento histórica inválida. Revise o registro.');
     if ((normalizar_(r.Pago) === 'SIM') === pago) throw new Error(pago ? 'Boleto já pago.' : 'Boleto já está em aberto.');
+    if (arquivoComprovante && r.ComprovantePagamentoURL) throw new Error('Este boleto já tem comprovante. Use Substituir comprovante nos detalhes.');
+    const upload = arquivoComprovante ? planoUploadComprovanteBoleto_(r, arquivoComprovante, id, ss) : null;
     const campos = ['Pago', 'Pago em', 'ValorPago', 'ComprovantePagamentoURL', 'AtualizadoEm', 'Versao', 'OperacaoID'];
     const antes = {}; campos.forEach(c => { antes[c] = serializarCampoPagamento_(c, r[c], ss); });
     const depois = { Pago: pago ? 'SIM' : 'NÃO', 'Pago em': pago ? pedido.dataPagamento : '', ValorPago: pago ? pedido.valorPagoCentavos / 100 : '',
-      ComprovantePagamentoURL: pago ? pedido.comprovanteURL : '', AtualizadoEm: new Date().toISOString(), Versao: versao + 1, OperacaoID: id };
+      ComprovantePagamentoURL: pago ? pedido.comprovanteURL || String(r.ComprovantePagamentoURL || '') : String(r.ComprovantePagamentoURL || ''), AtualizadoEm: new Date().toISOString(), Versao: versao + 1, OperacaoID: id };
     const p = { boletoID: boletoID, eventoID: uuid_(), antes: antes, depois: depois, base: basePagamento_(r, ss), observacoesBase: String(r.Observacoes || ''), resumo: pago ? 'Pagamento integral registrado manualmente' : 'Marcação de pagamento desfeita; sem estorno bancário' };
+    if (upload) Object.assign(p, upload);
     const op = registrarOperacao_(ss, id, pago ? 'PAGAR_BOLETO' : 'DESFAZER_PAGAMENTO', hash, ator, p);
-    return executarOperacao_(ss, op, null);
+    return executarOperacao_(ss, op, arquivoComprovante && arquivoComprovante.bytes);
   });
 }
 /** Auditoria: Padroniza data civil/instante para comparar células na retomada. */
@@ -266,8 +276,8 @@ function serializarCampoPagamento_(c, v, ss) {
   return v;
 }
 /** Auditoria: Aceita apenas célula ainda no antes ou depois do plano; intervenção externa mantém pendência. */
-function aplicarPagamento_(ss, op, p) {
-  const t = tabela_(ss, 'Boletos'), r = localizar_(t, 'BoletoID', p.boletoID);
+function aplicarPagamento_(ss, op, p, bytes) {
+  const t = tabela_(ss, 'Boletos'); let r = localizar_(t, 'BoletoID', p.boletoID);
   if (!r) throw new Error('Boleto do pedido não encontrado.');
   impedirOutraPendencia_(ss, p.boletoID, op.OperacaoID);
   if (JSON.stringify(basePagamento_(r, ss)) !== JSON.stringify(p.base)) throw new Error('Os dados do boleto mudaram durante a pendência. Revisão necessária.');
@@ -276,8 +286,16 @@ function aplicarPagamento_(ss, op, p) {
   // Se houve escrita parcial, cada célula precisa ainda ser o valor anterior ou o valor do plano.
   Object.keys(p.depois).forEach(c => {
     const atual = serializarCampoPagamento_(c, r[c], ss);
-    if (JSON.stringify(atual) !== JSON.stringify(p.antes[c]) && JSON.stringify(atual) !== JSON.stringify(p.depois[c])) throw new Error('Campo ' + c + ' mudou fora deste pedido. Revisão necessária.');
+    const alvoConhecido = c !== 'ComprovantePagamentoURL' || !p.arquivo || !!p.urlArquivo;
+    const alvo = c === 'ComprovantePagamentoURL' && p.arquivo ? p.urlArquivo : p.depois[c];
+    if (JSON.stringify(atual) !== JSON.stringify(p.antes[c]) && (!alvoConhecido || JSON.stringify(atual) !== JSON.stringify(alvo))) throw new Error('Campo ' + c + ' mudou fora deste pedido. Revisão necessária.');
   });
+  // Auditoria: o comprovante é conferido e seu link persistido no plano antes de qualquer baixa do pagamento.
+  if (p.arquivo) {
+    p.depois.ComprovantePagamentoURL = carregarComprovanteBoleto_(ss, op, p, bytes);
+    checkpoint_(ss, op, {PlanoJSON: jsonSeguro_(p)});
+    r = conferirDestinoComprovanteBoleto_(ss, op, p, true);
+  }
   Object.keys(p.depois).forEach(c => {
     let v = p.depois[c];
     if (c === 'Pago em' && v) v = dataCivil_(v, ss);
@@ -339,4 +357,127 @@ function aplicarObservacoesBoleto_(ss, op, p) {
   t.aba.getRange(r._linha, t.cols.Observacoes).setNumberFormat('@');
   Object.keys(p.depois).forEach(c => atualizarCampos_(t, r._linha, {[c]: c === 'AtualizadoEm' ? new Date(p.depois[c]) : p.depois[c]}));
   checkpoint_(ss, op, {EtapaAtual: 'OBSERVACOES'});
+}
+
+/** Auditoria: Metadados de upload entram no hash/plano sem base64; MIME e digest seguem política de documentos do app. */
+function metadadosComprovanteBoleto_(a) {
+  return {sha256: a.sha256, tamanho: a.tamanho, mimeType: a.mimeType, nomeOriginal: a.nomeOriginal};
+}
+/** Auditoria: Só reconhece URLs de arquivos do Drive, incluindo links antigos open/uc e resourcekey quando presente. */
+function referenciaArquivoBoletoDrive_(url) {
+  const s = String(url || '');
+  const direto = s.match(/^https:\/\/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)(?:[/?#]|$)/i);
+  const consulta = /^https:\/\/drive\.google\.com\/(?:open|uc)\?/i.test(s) && s.match(/[?&]id=([A-Za-z0-9_-]+)(?:[&#]|$)/i);
+  const chave = s.match(/[?&]resourcekey=([A-Za-z0-9_-]+)(?:[&#]|$)/i);
+  const id = direto ? direto[1] : consulta ? consulta[1] : '';
+  if (!id) throw new Error('O arquivo do boleto precisa ter um link de arquivo do Google Drive para guardar o comprovante junto dele.');
+  return {id: id, chave: chave ? chave[1] : ''};
+}
+/** Auditoria: Descobre a única pasta real do boleto; não move arquivos nem substitui a pasta por um fallback. */
+function pastaDoArquivoBoleto_(url) {
+  const ref = referenciaArquivoBoletoDrive_(url);
+  const arquivo = ref.chave ? DriveApp.getFileByIdAndResourceKey(ref.id, ref.chave) : DriveApp.getFileById(ref.id);
+  if (arquivo.isTrashed()) throw new Error('O arquivo do boleto está na lixeira. Restaure antes de anexar o comprovante.');
+  const pais = arquivo.getParents(), pastas = [];
+  while (pais.hasNext()) pastas.push(pais.next());
+  if (pastas.length !== 1 || pastas[0].isTrashed()) throw new Error('Não foi possível identificar uma única pasta disponível do boleto. Confira o arquivo no Drive.');
+  return {arquivoID: arquivo.getId(), pastaID: pastas[0].getId(), pasta: pastas[0]};
+}
+/** Auditoria: Nome combina identificação humana e IDs definitivos; títulos iguais continuam tendo comprovantes distintos. */
+function planoUploadComprovanteBoleto_(r, a, opID, ss) {
+  const local = pastaDoArquivoBoleto_(r.Arquivo);
+  local.pasta.getName();
+  const favorecido = nomeBoleto_(r).replace(/[\\/:*?"<>|]+/g, '-').slice(0, 120) || 'sem identificação';
+  const vencimento = paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()) || 'sem data';
+  return {pastaID: local.pastaID, arquivoBoletoID: local.arquivoID, arquivoBoletoURL: String(r.Arquivo),
+    arquivo: Object.assign(metadadosComprovanteBoleto_(a), {nomeFinal: 'Comprovante ' + favorecido + ' – vencimento ' + vencimento + ' [boleto ' + r.BoletoID + '] [pedido ' + opID + ']' + CONFIG.TIPOS_PERMITIDOS[a.mimeType]})};
+}
+/** Auditoria: Reaproveita somente o arquivo do mesmo pedido/hash/pasta; remoção/movimento conhecido mantém pendência. */
+function carregarComprovanteBoleto_(ss, op, p, bytes) {
+  const local = pastaDoArquivoBoleto_(p.arquivoBoletoURL);
+  if (local.arquivoID !== p.arquivoBoletoID || local.pastaID !== p.pastaID) throw new Error('A pasta do boleto mudou durante o pedido. Preserve os arquivos e revise.');
+  const lista = local.pasta.getFilesByName(p.arquivo.nomeFinal), encontrados = [];
+  while (lista.hasNext()) encontrados.push(lista.next());
+  if (encontrados.length > 1) throw new Error('Há comprovantes duplicados para este pedido. Preserve e revise.');
+  let arquivo = encontrados[0];
+  if (!arquivo) {
+    if (p.urlArquivo || p.comprovanteArquivoID) throw new Error('O comprovante já enviado não está mais na pasta do boleto. Preserve e revise.');
+    if (!bytes) throw new Error('Reenvie o arquivo original do comprovante para concluir o pedido.');
+    arquivo = local.pasta.createFile(Utilities.newBlob(bytes, p.arquivo.mimeType, p.arquivo.nomeFinal));
+  }
+  if (arquivo.isTrashed() || arquivo.getMimeType() !== p.arquivo.mimeType || arquivo.getSize() !== p.arquivo.tamanho || sha256_(arquivo.getBlob().getBytes()) !== p.arquivo.sha256) throw new Error('O comprovante do pedido mudou. Preserve e revise.');
+  const url = arquivo.getUrl(), id = arquivo.getId();
+  if (p.urlArquivo && p.urlArquivo !== url || p.comprovanteArquivoID && p.comprovanteArquivoID !== id) throw new Error('A identidade do comprovante mudou durante o pedido.');
+  p.urlArquivo = url; p.comprovanteArquivoID = id;
+  checkpoint_(ss, op, {EtapaAtual: 'ARQUIVO_COMPROVANTE', PlanoJSON: jsonSeguro_(p)});
+  // Auditoria: uma movimentação externa logo após criar arquivo não produz vínculo fora da pasta do boleto.
+  const pais = arquivo.getParents(), idsPais = [];
+  while (pais.hasNext()) idsPais.push(pais.next().getId());
+  if (idsPais.length !== 1 || idsPais[0] !== p.pastaID) throw new Error('O comprovante mudou de pasta durante o envio. Preserve e revise.');
+  return url;
+}
+/** Auditoria: Snapshot exclui apenas o link/metadados editados; valor, quitação, notas e vínculos não podem mudar na retomada. */
+function baseComprovanteBoleto_(r, ss) {
+  return revisaoBoleto_(Object.assign({}, r, {ComprovantePagamentoURL: '', AtualizadoEm: '', Versao: '', OperacaoID: ''}), ss);
+}
+/** Auditoria: Anexa/substitui documento por ID/revisão sem marcar pagamento; arquivo anterior continua no Drive/histórico. */
+function anexarComprovanteBoleto(dados) {
+  const ator = autorizar_();
+  if (!dados) throw new Error('Boleto não informado.');
+  const opID = idPedido_(dados.operacaoID), boletoID = String(dados.boletoID || ''), versao = Number(dados.versao);
+  if (!boletoID || !Number.isInteger(versao) || versao < 1 || !dados.revisao) throw new Error('Referência incompleta. Reabra o boleto.');
+  const a = validarArquivo_(dados.arquivo);
+  const pedido = {boletoID: boletoID, versao: versao, revisao: String(dados.revisao), substituir: dados.substituir === true, arquivo: metadadosComprovanteBoleto_(a)};
+  const hash = sha256_(JSON.stringify(pedido));
+  return comTrava_(() => {
+    const ss = abrirBase_(); exigirBasePronta_(ss);
+    const anterior = obterOperacao_(ss, opID);
+    if (anterior) { conferirOperacao_(anterior, ator, hash); return executarOperacao_(ss, anterior, a.bytes); }
+    exigirSemPendenciasFluxo_(ss, opID); impedirOutraPendencia_(ss, boletoID, opID);
+    const r = localizar_(tabela_(ss, 'Boletos'), 'BoletoID', boletoID);
+    if (!r) throw new Error('Boleto não encontrado. Atualize a lista.');
+    conferirClassificacaoBoleto_(r);
+    if (normalizar_(r.Cancelado) === 'SIM') throw new Error('Boleto cancelado não recebe comprovante.');
+    if (Number(r.Versao) !== versao || revisaoBoleto_(r, ss) !== pedido.revisao) throw new Error('O boleto mudou. Reabra antes de anexar o comprovante.');
+    if (r.ComprovantePagamentoURL && !pedido.substituir) throw new Error('Este boleto já tem comprovante. Confirme a substituição nos detalhes.');
+    const antes = {ComprovantePagamentoURL: String(r.ComprovantePagamentoURL || ''), AtualizadoEm: serializarCampoPagamento_('AtualizadoEm', r.AtualizadoEm, ss), Versao: r.Versao, OperacaoID: r.OperacaoID};
+    const depois = {ComprovantePagamentoURL: '', AtualizadoEm: new Date().toISOString(), Versao: versao + 1, OperacaoID: opID};
+    const p = Object.assign({boletoID: boletoID, eventoID: uuid_(), antes: antes, depois: depois, base: baseComprovanteBoleto_(r, ss),
+      resumo: r.ComprovantePagamentoURL ? 'Comprovante do boleto substituído; arquivo anterior preservado' : 'Comprovante anexado ao boleto; sem alteração do pagamento'}, planoUploadComprovanteBoleto_(r, a, opID, ss));
+    return executarOperacao_(ss, registrarOperacao_(ss, opID, 'ANEXAR_COMPROVANTE_BOLETO', hash, ator, p), a.bytes);
+  });
+}
+/** Auditoria: Confere antes/depois antes do upload, persiste URL no plano e atualiza só link/metadados com retomada segura. */
+function aplicarComprovanteBoleto_(ss, op, p, bytes) {
+  const t = tabela_(ss, 'Boletos'); let r = localizar_(t, 'BoletoID', p.boletoID);
+  if (!r) throw new Error('Boleto do pedido não encontrado.');
+  impedirOutraPendencia_(ss, p.boletoID, op.OperacaoID);
+  if (baseComprovanteBoleto_(r, ss) !== p.base) throw new Error('O boleto mudou durante o anexo do comprovante. Preserve e revise.');
+  Object.keys(p.depois).forEach(c => {
+    const atual = serializarCampoPagamento_(c, r[c], ss);
+    const alvoConhecido = c !== 'ComprovantePagamentoURL' || !p.arquivo || !!p.urlArquivo;
+    const alvo = c === 'ComprovantePagamentoURL' && p.arquivo ? p.urlArquivo : p.depois[c];
+    if (JSON.stringify(atual) !== JSON.stringify(p.antes[c]) && (!alvoConhecido || JSON.stringify(atual) !== JSON.stringify(alvo))) throw new Error('Campo ' + c + ' mudou fora deste pedido. Revisão necessária.');
+  });
+  p.depois.ComprovantePagamentoURL = carregarComprovanteBoleto_(ss, op, p, bytes);
+  checkpoint_(ss, op, {PlanoJSON: jsonSeguro_(p)});
+  r = conferirDestinoComprovanteBoleto_(ss, op, p, false);
+  Object.keys(p.depois).forEach(c => atualizarCampos_(t, r._linha, {[c]: c === 'AtualizadoEm' ? new Date(p.depois[c]) : p.depois[c]}));
+  checkpoint_(ss, op, {EtapaAtual: 'COMPROVANTE'});
+}
+
+/** Auditoria: relocaliza por ID e reconfere após Drive/flush; reordenação da planilha não escreve sobre outro boleto. */
+function conferirDestinoComprovanteBoleto_(ss, op, p, pagamento) {
+  const r = localizar_(tabela_(ss, 'Boletos'), 'BoletoID', p.boletoID);
+  if (!r) throw new Error('Boleto do comprovante não encontrado. Preserve e revise.');
+  impedirOutraPendencia_(ss, p.boletoID, op.OperacaoID);
+  const local = pastaDoArquivoBoleto_(r.Arquivo);
+  if (local.arquivoID !== p.arquivoBoletoID || local.pastaID !== p.pastaID) throw new Error('A pasta do boleto mudou durante o envio. Preserve e revise.');
+  const baseIgual = pagamento ? JSON.stringify(basePagamento_(r, ss)) === JSON.stringify(p.base) : baseComprovanteBoleto_(r, ss) === p.base;
+  if (!baseIgual || Object.prototype.hasOwnProperty.call(p, 'observacoesBase') && String(r.Observacoes || '') !== p.observacoesBase) throw new Error('Os dados do boleto mudaram durante o envio do comprovante. Preserve e revise.');
+  Object.keys(p.depois).forEach(c => {
+    const atual = serializarCampoPagamento_(c, r[c], ss), alvo = c === 'ComprovantePagamentoURL' ? p.urlArquivo : p.depois[c];
+    if (JSON.stringify(atual) !== JSON.stringify(p.antes[c]) && JSON.stringify(atual) !== JSON.stringify(alvo)) throw new Error('Campo ' + c + ' mudou durante o envio. Revisão necessária.');
+  });
+  return r;
 }

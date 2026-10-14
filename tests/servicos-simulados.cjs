@@ -72,14 +72,40 @@ function ambiente(options={}){
     return new Date(desired.getTime()+desired.getTime()-atTZ.getTime());
   }
   const blob=(bytes,type,name)=>({getBytes:()=>Array.from(bytes),type,name});
-  const folder={getName(){if(env.folderError)throw Error('Sem permissão na pasta');return 'Boletos';},
-    getFilesByName(n){let i=0;const files=env.files.filter(f=>f.name===n);return {hasNext:()=>i<files.length,next:()=>files[i++]};},
-    createFile(b){env.hit('before-file');const f={name:b.name,type:b.type,bytes:b.getBytes(),getUrl(){return 'https://drive.google.com/file/d/'+this.id+'/view';},getSize(){return this.bytes.length;},getMimeType(){return this.type;},getBlob(){return blob(this.bytes,this.type,this.name);},id:'file'+env.files.length};env.files.push(f);env.hit('after-file');return f;}
-  };
+  // Auditoria: pastas/arquivos sintéticos preservam pais, nomes, lixeira e chaves para testar organização real.
+  env.folders=new Map();env.legacyFiles=[];env.fileAccessError=false;
+  /** Iterador mínimo usado pelos métodos de pais e arquivos do Drive. */
+  function iterator(items){let i=0;return {hasNext:()=>i<items.length,next:()=>items[i++]};}
+  /** Simula metadados e bytes de um arquivo, com movimentação externa por parentID/parents. */
+  function fileRecord(id,name,bytes,type,parentID){
+    return {id,name,bytes,type,parentID,trashed:false,
+      getId(){return this.id;},getName(){return this.name;},isTrashed(){return this.trashed;},
+      getParents(){return iterator((this.parents||[this.parentID]).filter(Boolean).map(folderById));},
+      getUrl(){return 'https://drive.google.com/file/d/'+this.id+'/view';},
+      getSize(){return this.bytes.length;},getMimeType(){return this.type;},getBlob(){return blob(this.bytes,this.type,this.name);}
+    };
+  }
+  /** Resolve a pasta pelo ID; uploads ficam apenas no pai escolhido e não criam compartilhamento. */
+  function folderById(id){
+    if(env.folderError)throw Error('Sem permissão na pasta');
+    if(!env.folders.has(id))env.folders.set(id,{id,trashed:false,getId(){return this.id;},isTrashed(){return this.trashed;},getName(){if(env.folderError)throw Error('Sem permissão na pasta');return 'Pasta '+this.id;},
+      getFilesByName(n){return iterator(env.files.filter(f=>f.name===n&&f.parentID===this.id&&!f.trashed));},
+      createFile(b){env.hit('before-file',this.id);const f=fileRecord('file'+env.files.length,b.name,b.getBytes(),b.type,this.id);env.files.push(f);env.hit('after-file',this.id);return f;}
+    });
+    return env.folders.get(id);
+  }
+  const primaryID='1ZLkl8g9P-tIO4lAgJeRshUnw8_kkR72D',folder=folderById(primaryID);
+  legado.slice(1).forEach(row=>{const m=String(row[4]||'').match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/);if(m&&!env.legacyFiles.some(f=>f.id===m[1]))env.legacyFiles.push(fileRecord(m[1],'Boleto legado',Array.from(Buffer.from('%PDF legado')),'application/pdf',primaryID));});
+  /** Acesso só a arquivos existentes; permissão e resourcekey são falhas explícitas. */
+  function fileById(id,key){
+    if(env.fileAccessError)throw Error('Sem permissão no arquivo');
+    const f=[...env.files,...env.legacyFiles].find(f=>f.id===id);if(!f)throw Error('Arquivo não encontrado');
+    if(f.requiredResourceKey&&f.requiredResourceKey!==key)throw Error('Chave de recurso necessária');return f;
+  }
   const ctx={Date,Intl,console,Session:{getActiveUser:()=>({getEmail:()=>env.identity}),getEffectiveUser:()=>({getEmail:()=>env.effective})},
     SpreadsheetApp:{openById(){env.hit('open');return ss;},flush(){env.hit('flush');}},
     LockService:{getScriptLock(){return {waitLock(){env.hit('lock');if(env.locked)throw Error('Lock ocupado');env.locked=true;},releaseLock(){env.locked=false;}};}},
-    DriveApp:{getFolderById(){if(env.folderError)throw Error('Sem permissão na pasta');return folder;}},
+    DriveApp:{getFolderById:folderById,getFileById:id=>fileById(id),getFileByIdAndResourceKey:fileById},
     Utilities:{DigestAlgorithm:{SHA_256:'sha256'},computeDigest(a,s){return Array.from(crypto.createHash(a).update(typeof s==='string'?s:Buffer.from(s.map(x=>x&255))).digest()).map(x=>x>127?x-256:x);},
       getUuid:()=>crypto.randomUUID(),formatDate,parseDate,base64Decode:s=>Array.from(Buffer.from(s,'base64')),newBlob:blob}
   };

@@ -463,6 +463,7 @@
   ===================================================== */
   var boletoAtual = null;
   var salvandoBoleto = false, modoDetalhe = "ver", rascunhoObservacoes = "", descarteObservacoes = false, fecharAposDescarteObservacoes = false;
+  var comprovanteEscolhido = null, erroComprovante = "", descarteComprovante = false, fecharAposDescarteComprovante = false, rascunhoPagamento = null;
 
   /** Auditoria: Busca ID único no snapshot; não utiliza índice/linha que pode ter sido reordenada. */
   function encontrarBoleto(id) {
@@ -488,6 +489,7 @@
   /** Auditoria: Abre ficha do boleto selecionado por identidade lógica. */
   function abrirDetalhe(b) {
     boletoAtual = b;
+    comprovanteEscolhido = null; erroComprovante = ""; descarteComprovante = false; rascunhoPagamento = null;
     salvandoBoleto = false; rascunhoObservacoes = String(b.observacoes || ""); descarteObservacoes = false;
     montarDetalhe("ver");
     abrirModal($("modalDetalhe"), { aoFechar: function () { boletoAtual = null; } });
@@ -498,7 +500,7 @@
     var b = boletoAtual;
     if (!b) return;
     modoDetalhe = modo;
-    if (modalAberto && modalAberto.overlay === $("modalDetalhe")) modalAberto.travado = modo === "editarObservacoes" || modo === "salvando";
+    if (modalAberto && modalAberto.overlay === $("modalDetalhe")) modalAberto.travado = modo === "editarObservacoes" || modo === "anexarComprovante" || modo === "confirmarPagar" && !!comprovanteEscolhido || modo === "salvando";
     var s = situacao(b);
     $("tituloDetalhe").textContent = b.pago ? "Boleto pago" : "Boleto a pagar";
 
@@ -521,8 +523,16 @@
       corpo += '<div class="campo"><label for="editObservacoesBoleto">Observações</label><textarea id="editObservacoesBoleto" rows="5" maxlength="4000" spellcheck="false" aria-describedby="ajudaEditObservacoes"></textarea><p id="ajudaEditObservacoes" class="ajudaCampo">Até 4.000 caracteres. Use para código de barras, linha digitável ou qualquer anotação. Salvar altera somente as observações.</p></div>';
     } else corpo += '<h3>Observações</h3><div class="observacoesBoletoTexto">' + (b.observacoes ? esc(b.observacoes) : 'Nenhuma observação.') + '</div>';
 
+    if (modo === "ver") {
+      corpo += '<section class="comprovanteBoletoBloco"><h3>Comprovante de pagamento</h3><p class="ajudaCampo">'+
+        (b.comprovante ? 'Já há um comprovante vinculado a este boleto.' : 'Você pode anexar antes ou depois de registrar o pagamento.')+
+        '</p><button type="button" class="botaoSecundario" data-acao-comprovante="abrir">'+(b.comprovante ? 'Substituir comprovante' : 'Anexar comprovante')+'</button></section>';
+    }
     var rodape = "";
-    if (modo === "editarObservacoes") {
+    if (modo === "anexarComprovante") {
+      corpo += uploadComprovanteHtml(b);
+      rodape = '<button type="button" class="botaoSecundario" data-acao="cancelarComprovante">Cancelar</button><button type="button" class="botaoPrimario" data-acao="salvarComprovante">'+(b.comprovante ? 'Substituir comprovante' : 'Salvar comprovante')+'</button>';
+    } else if (modo === "editarObservacoes") {
       rodape = descarteObservacoes ? '<button type="button" class="botaoSecundario" data-acao="continuarObservacoes">Continuar editando</button><button type="button" class="botaoPerigo" data-acao="descartarObservacoes">Descartar alterações</button>' :
         '<button type="button" class="botaoSecundario" data-acao="cancelarObservacoes">Cancelar</button><button type="button" class="botaoPrimario" data-acao="salvarObservacoes">Salvar observações</button>';
     } else if (modo === "ver") {
@@ -534,25 +544,34 @@
         "Confirme somente depois de efetuar o pagamento. O registro considera o boleto integralmente quitado.</div>" +
         '<div class="campo"><label for="dataPagamento">Data efetiva</label><input id="dataPagamento" type="date" value="' + estado.hoje + '" max="' + estado.hoje + '"></div>' +
         '<div class="campo"><label for="valorPagamento">Valor efetivamente pago (R$)</label><input id="valorPagamento" type="text" inputmode="decimal" value="' + numeroBR(b.valor) + '"></div>' +
-        '<div class="campo"><label for="comprovantePagamento">Link do comprovante (opcional)</label><input id="comprovantePagamento" type="url" placeholder="https://…"></div>';
+        '<div class="campo" id="campoLinkComprovante"><label for="comprovantePagamento">Ou link de um comprovante existente (opcional)</label><input id="comprovantePagamento" type="url" placeholder="https://…" value="'+esc(b.comprovante || "")+'"></div>'+
+        (b.comprovante ? '<p class="ajudaCampo">O comprovante já vinculado será mantido. Para trocar o arquivo, use Substituir comprovante nos detalhes.</p>' : uploadComprovanteHtml(b));
 
       rodape = '<button type="button" class="botaoSecundario" data-acao="voltar">Voltar</button>' +
         '<button type="button" class="botaoPrimario botaoSucesso" data-acao="confirmarPagar">Sim, confirmar pagamento</button>';
     } else if (modo === "confirmarDesfazer") {
       corpo += '<div class="caixaConfirmacao caixaConfirmacao--aviso" role="alert"><strong>Desfazer o pagamento?</strong><br>' +
-        "O boleto volta para a lista <strong>A pagar</strong> e a data de pagamento é apagada. Use isso só se ele foi marcado por engano.</div>";
+        "O boleto volta para a lista <strong>A pagar</strong> e a data de pagamento é apagada. Use isso só se ele foi marcado por engano. O comprovante continuará vinculado ao boleto.</div>";
       rodape = '<button type="button" class="botaoSecundario" data-acao="voltar">Voltar</button>' +
         '<button type="button" class="botaoPerigo" data-acao="confirmarDesfazer">Sim, desfazer pagamento</button>';
     } else if (modo === "salvando") {
       rodape = '<button type="button" class="botaoPrimario" disabled><span class="spinner" aria-hidden="true"></span>Salvando…</button>';
     }
 
+    if (descarteComprovante && (modo === "anexarComprovante" || modo === "confirmarPagar")) {
+      corpo += '<div class="alerta alerta--aviso" role="alert"><strong>Descartar o arquivo escolhido?</strong>Ele ainda não foi enviado.</div>';
+      rodape = '<button type="button" class="botaoSecundario" data-acao="continuarComprovante">Continuar preenchendo</button><button type="button" class="botaoPerigo" data-acao="descartarComprovante">Descartar arquivo</button>';
+    }
     if (modo === "ver" && window.Fluxo) corpo += window.Fluxo.vinculoHtml(b);
     // Auditoria: Gatilho local abre o guia sem recriar nem fechar a confirmação de pagamento.
     corpo += '<button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-boletos">Entenda o pagamento e as correções</button>';
     $("corpoDetalhe").innerHTML = corpo;
     $("rodapeDetalhe").innerHTML = rodape;
     $("fecharDetalhe").disabled = modo === "salvando";
+    if (modo === "confirmarPagar" && rascunhoPagamento) {
+      $("dataPagamento").value = rascunhoPagamento.data; $("valorPagamento").value = rascunhoPagamento.valor; $("comprovantePagamento").value = rascunhoPagamento.link;
+    }
+    if (modo === "anexarComprovante" || modo === "confirmarPagar") mostrarComprovanteEscolhido();
     if (modo === "editarObservacoes") {
       $("editObservacoesBoleto").value = rascunhoObservacoes;
       var salvar = $("rodapeDetalhe").querySelector('[data-acao="salvarObservacoes"]');
@@ -574,9 +593,13 @@
     else if (acao === "cancelarObservacoes") pedirSairObservacoes(false);
     else if (acao === "continuarObservacoes") { descarteObservacoes = false; montarDetalhe("editarObservacoes"); }
     else if (acao === "descartarObservacoes") { rascunhoObservacoes = String(boletoAtual.observacoes || ""); descarteObservacoes = false; pedirSairObservacoes(fecharAposDescarteObservacoes); }
-    else if (acao === "pedirPagar") montarDetalhe("confirmarPagar");
+    else if (acao === "salvarComprovante") salvarComprovanteBoleto();
+    else if (acao === "cancelarComprovante") pedirSairComprovante(false);
+    else if (acao === "continuarComprovante") { descarteComprovante = false; montarDetalhe(modoDetalhe); }
+    else if (acao === "descartarComprovante") { comprovanteEscolhido = null; descarteComprovante = false; pedirSairComprovante(fecharAposDescarteComprovante); }
+    else if (acao === "pedirPagar") { comprovanteEscolhido = null; erroComprovante = ""; rascunhoPagamento = null; montarDetalhe("confirmarPagar"); }
     else if (acao === "pedirDesfazer") montarDetalhe("confirmarDesfazer");
-    else if (acao === "voltar") montarDetalhe("ver");
+    else if (acao === "voltar") { if (modoDetalhe === "confirmarPagar") pedirSairComprovante(false); else montarDetalhe("ver"); }
     else if (acao === "confirmarPagar") salvarPagamento(true);
     else if (acao === "confirmarDesfazer") salvarPagamento(false);
   });
@@ -590,8 +613,85 @@
   });
   $("fecharDetalhe").addEventListener("click", function () {
     if (salvandoBoleto) return;
-    if (modoDetalhe === "editarObservacoes") pedirSairObservacoes(true); else fecharModal();
+    if (modoDetalhe === "editarObservacoes") pedirSairObservacoes(true); else if (modoDetalhe === "anexarComprovante" || modoDetalhe === "confirmarPagar") pedirSairComprovante(true); else fecharModal();
   });
+
+  /** Auditoria: campo independente do arquivo do boleto; somente PDF/imagem dentro do limite existente. */
+  function uploadComprovanteHtml(b) {
+    return '<div class="campo comprovanteBoletoBloco"><h3>Arquivo do comprovante'+(modoDetalhe === "confirmarPagar" ? ' (opcional)' : '')+'</h3>'+
+      (b.comprovante ? '<p class="ajudaCampo">O novo arquivo substituirá o link atual. O anterior continuará no Drive e no histórico.</p>' : '')+
+      '<input type="file" id="arquivoComprovanteBoleto" accept="application/pdf,image/*" class="srOnly" tabindex="-1" aria-hidden="true">'+
+      '<button type="button" class="botaoSecundario" id="escolherComprovanteBoleto" data-acao-comprovante="escolher">Escolher comprovante</button>'+
+      '<p id="nomeComprovanteEscolhido" class="observacoesBoletoTexto"></p>'+
+      '<button type="button" class="botaoSecundario" id="removerComprovanteEscolhido" data-acao-comprovante="remover" hidden>Remover escolha</button>'+
+      '<p class="ajudaCampo">PDF ou imagem, até 10 MB. Será guardado junto ao arquivo deste boleto no Drive. Anexar sozinho não marca pagamento.</p>'+
+      '<p id="erroComprovanteBoleto" class="erroComprovante" role="alert"></p></div>';
+  }
+  /** Auditoria: atualiza apenas controles do arquivo; data/valor/link digitados não são recriados ao escolher um anexo. */
+  function mostrarComprovanteEscolhido() {
+    var nome = $("nomeComprovanteEscolhido");
+    if (!nome) return;
+    nome.textContent = comprovanteEscolhido ? comprovanteEscolhido.file.name + " · " + tamanhoLegivel(comprovanteEscolhido.file.size) : "Nenhum arquivo escolhido.";
+    $("escolherComprovanteBoleto").textContent = comprovanteEscolhido ? "Trocar arquivo" : "Escolher comprovante";
+    $("removerComprovanteEscolhido").hidden = !comprovanteEscolhido;
+    $("erroComprovanteBoleto").textContent = erroComprovante;
+    var salvar = $("rodapeDetalhe").querySelector('[data-acao="salvarComprovante"]');
+    if (salvar) salvar.disabled = !comprovanteEscolhido;
+    if ($("campoLinkComprovante")) { $("campoLinkComprovante").hidden = !!comprovanteEscolhido; $("comprovantePagamento").disabled = !!comprovanteEscolhido; }
+    if (modalAberto) modalAberto.travado = modoDetalhe === "anexarComprovante" || !!comprovanteEscolhido;
+  }
+  /** Auditoria: seleção inválida não substitui um arquivo salvo; tamanho/tipo/vazio são conferidos antes de qualquer RPC. */
+  function escolherComprovanteBoleto(file) {
+    if (salvandoBoleto) return;
+    var tipo = tipoDoArquivo(file); erroComprovante = ""; comprovanteEscolhido = null;
+    if (!tipo) erroComprovante = "Escolha PDF ou imagem aceita.";
+    else if (!file.size || file.size > TAMANHO_MAX) erroComprovante = "O comprovante deve ter conteúdo e até 10 MB.";
+    else comprovanteEscolhido = {file: file, tipo: tipo};
+    mostrarComprovanteEscolhido();
+  }
+  $("corpoDetalhe").addEventListener("change", function(e) {
+    if (e.target.id === "arquivoComprovanteBoleto" && e.target.files[0]) escolherComprovanteBoleto(e.target.files[0]);
+  });
+  $("corpoDetalhe").addEventListener("click", function(e) {
+    var btn = e.target.closest("[data-acao-comprovante]"); if (!btn || salvandoBoleto) return;
+    var acao = btn.getAttribute("data-acao-comprovante");
+    if (acao === "abrir") { comprovanteEscolhido = null; erroComprovante = ""; descarteComprovante = false; montarDetalhe("anexarComprovante"); $("escolherComprovanteBoleto").focus(); }
+    else if (acao === "escolher") $("arquivoComprovanteBoleto").click();
+    else if (acao === "remover") { comprovanteEscolhido = null; erroComprovante = ""; $("arquivoComprovanteBoleto").value = ""; mostrarComprovanteEscolhido(); }
+  });
+  /** Auditoria: conserva data/valor/link em remonte da confirmação, mantendo o objeto File separado em memória. */
+  function guardarRascunhoPagamento() {
+    if (modoDetalhe === "confirmarPagar") rascunhoPagamento = {data: $("dataPagamento").value, valor: $("valorPagamento").value, link: $("comprovantePagamento").value};
+  }
+  /** Auditoria: escolha de arquivo exige descarte consciente; pedido incerto conserva sua identidade e efeitos conhecidos. */
+  function pedirSairComprovante(fechar) {
+    guardarRascunhoPagamento();
+    if (comprovanteEscolhido && !pedidoIncerto) { fecharAposDescarteComprovante = fechar; descarteComprovante = true; montarDetalhe(modoDetalhe); return; }
+    if (modalAberto) modalAberto.travado = false;
+    if (fechar) fecharModal(); else { descarteComprovante = false; montarDetalhe("ver"); }
+  }
+  /** Auditoria: lê bytes antes de enviar uma única intenção; falha de leitura/servidor conserva campo e identidade do boleto. */
+  function enviarComArquivoBoleto(endpoint, dados, campoArquivo, modoVolta) {
+    var selecionado = comprovanteEscolhido;
+    guardarRascunhoPagamento(); salvandoBoleto = true;
+    montarDetalhe("salvando");
+    /** Auditoria: falha conserva File/rascunho e permite consultar o pedido antes de qualquer repetição. */
+    function falhou(msg) { salvandoBoleto = false; montarDetalhe(modoVolta, msg); }
+    /** Auditoria: confirmação fecha a ficha; a recarga comum distingue sucesso de falha de leitura. */
+    function concluido() { salvandoBoleto = false; comprovanteEscolhido = null; fecharModal(); }
+    if (!selecionado) { enviarPedido(endpoint, dados, concluido, falhou); return; }
+    lerBase64(selecionado.file).then(function(base64) {
+      dados[campoArquivo] = {nome: selecionado.file.name, mimeType: selecionado.tipo, base64: base64};
+      enviarPedido(endpoint, dados, concluido, falhou);
+    }).catch(function(e) { falhou(mensagemErro(e)); });
+  }
+  /** Auditoria: anexar isoladamente não envia valores/data de pagamento; substituição é explícita e registra antes/depois. */
+  function salvarComprovanteBoleto() {
+    if (pedidoIncerto) { toast("Conclua a conferência do pedido pendente antes de anexar."); return; }
+    if (!boletoAtual || !comprovanteEscolhido) return;
+    var b = boletoAtual;
+    enviarComArquivoBoleto("anexarComprovanteBoleto", {operacaoID: novoID(), boletoID: b.id, versao: b.versao, revisao: b.revisao, substituir: !!b.comprovante}, "arquivo", "anexarComprovante");
+  }
 
   /** Auditoria: cancelamento só descarta rascunho após confirmação; pedido incerto conserva diário/ID para recuperação. */
   function pedirSairObservacoes(fechar) {
@@ -625,21 +725,11 @@
     if (pago) {
       dados.dataPagamento = $("dataPagamento").value;
       dados.valorPagoCentavos = textoParaCentavos($("valorPagamento").value);
-      dados.comprovanteURL = $("comprovantePagamento").value.trim();
+      dados.comprovanteURL = comprovanteEscolhido ? "" : $("comprovantePagamento").value.trim();
       if (!dados.dataPagamento || !dados.valorPagoCentavos) { toast("Confira a data e o valor efetivo."); return; }
     }
-    salvandoBoleto = true;
-    if (modalAberto) modalAberto.travado = true;
-    montarDetalhe("salvando");
-    enviarPedido(pago ? "marcarComoPago" : "desfazerPagamento", dados, function () {
-      salvandoBoleto = false;
-      if (modalAberto) modalAberto.travado = false;
-      fecharModal();
-    }, function (msg) {
-      salvandoBoleto = false;
-      if (modalAberto) modalAberto.travado = false;
-      montarDetalhe("ver", msg);
-    });
+    if (!pago) comprovanteEscolhido = null;
+    enviarComArquivoBoleto(pago ? "marcarComoPago" : "desfazerPagamento", dados, "arquivoComprovante", pago ? "confirmarPagar" : "confirmarDesfazer");
   }
 
   /* =====================================================

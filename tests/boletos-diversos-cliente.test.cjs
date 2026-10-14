@@ -22,7 +22,7 @@ function cliente(data=dados()){
  dom.HTMLElement.prototype.reset=function(){this.querySelectorAll('input,select,textarea').forEach(n=>{n.value=defaults.get(n)||'';});};
  const ctx={window,document,console,Uint8Array,crypto:crypto.webcrypto,setTimeout(fn){fn();return 1;},clearTimeout(){},localStorage:{getItem:()=>null,setItem(){},removeItem(){}},google:{script:{get run(){calls.push('RPC');throw Error('Filtro local não deve usar RPC');}}}};
  let code=fs.readFileSync(app+'Script.html','utf8').replace(/^<script>/,'').replace(/<\/script>\s*$/,'');
- code=code.replace('  $("btnNovo").disabled = true;\n  carregar();','globalThis.ui={aplicarDados,renderTudo,grupos,boletosFiltrados,cardHtml,textoBusca,cad,alterarTipoCadastroBoleto,pedidoCadastroBoleto,boletoDuplicado,validarCadastro,limparCadastro,cadastroPreenchido,preencherFornecedores,abrirDetalhe,montarDetalhe,pedirSairObservacoes};');
+ code=code.replace('  $("btnNovo").disabled = true;\n  carregar();','globalThis.ui={aplicarDados,renderTudo,grupos,boletosFiltrados,cardHtml,textoBusca,cad,alterarTipoCadastroBoleto,pedidoCadastroBoleto,boletoDuplicado,validarCadastro,limparCadastro,cadastroPreenchido,preencherFornecedores,abrirDetalhe,montarDetalhe,pedirSairObservacoes,escolherComprovanteBoleto,mostrarComprovanteEscolhido};');
  vm.createContext(ctx);vm.runInContext(code,ctx);ctx.ui.aplicarDados(data);
  /** Dispara a interação real de input/change usada pela tela. */
  function evento(id,type){document.getElementById(id).dispatchEvent(new dom.Event(type,{bubbles:true,cancelable:true}));}
@@ -96,4 +96,32 @@ test('detalhes escapam notas e editor conserva texto exato; descarte exige confi
  c.$('rodapeDetalhe').querySelector('[data-acao="continuarObservacoes"]').click();assert.equal(c.$('editObservacoesBoleto').value,'Alterada');
  c.$('rodapeDetalhe').querySelector('[data-acao="cancelarObservacoes"]').click();c.$('rodapeDetalhe').querySelector('[data-acao="descartarObservacoes"]').click();
  assert.equal(c.$('modalDetalhe').hidden,false);assert.equal(c.$('corpoDetalhe').querySelector('.observacoesBoletoTexto').textContent,b.observacoes);assert.deepEqual(c.calls,[]);
+});
+
+test('comprovante aparece em boletos abertos/pagos dos dois tipos e link é separado do boleto',()=>{
+ for(const tipo of ['FORNECEDOR','DIVERSO'])for(const pago of [false,true]){
+  const c=cliente();c.ui.abrirDetalhe({id:'x',fornecedor:'Fornecedor',beneficiario:'Enel',tipoBoleto:tipo,valor:10,pago,vencimento:'2026-10-20',arquivo:'https://example.com/boleto',comprovante:'https://example.com/comprovante'});
+  assert.match(c.$('corpoDetalhe').innerHTML,/Abrir comprovante/);assert.match(c.$('corpoDetalhe').innerHTML,/Substituir comprovante/);
+  assert.equal(c.$('corpoDetalhe').querySelector('a[href="https://example.com/comprovante"]').getAttribute('href'),'https://example.com/comprovante');assert.deepEqual(c.calls,[]);
+ }
+});
+test('seleção de comprovante valida tipo/tamanho/vazio antes de RPC e aceita fallback de extensão',()=>{
+ const c=cliente();c.ui.abrirDetalhe({id:'x',fornecedor:'Fornecedor',valor:10,pago:false,vencimento:'2026-10-20'});c.$('corpoDetalhe').querySelector('[data-acao-comprovante="abrir"]').click();
+ for(const f of [{name:'a.xml',type:'application/xml',size:12},{name:'a.pdf',type:'application/pdf',size:0},{name:'a.pdf',type:'application/pdf',size:10*1024*1024+1}]){
+  c.ui.escolherComprovanteBoleto(f);assert.ok(c.$('erroComprovanteBoleto').textContent);assert.equal(c.$('rodapeDetalhe').querySelector('[data-acao="salvarComprovante"]').disabled,true);
+ }
+ c.ui.escolherComprovanteBoleto({name:'meu comprovante.pdf',type:'',size:12});assert.equal(c.$('erroComprovanteBoleto').textContent,'');assert.match(c.$('nomeComprovanteEscolhido').textContent,/meu comprovante/);assert.equal(c.$('rodapeDetalhe').querySelector('[data-acao="salvarComprovante"]').disabled,false);assert.deepEqual(c.calls,[]);
+});
+test('selecionar/remover comprovante mantém data/valor e oculta link alternativo sem apagar rascunho',()=>{
+ const c=cliente();c.ui.abrirDetalhe({id:'x',fornecedor:'Fornecedor',valor:10,pago:false,vencimento:'2026-10-20'});c.$('rodapeDetalhe').querySelector('[data-acao="pedirPagar"]').click();
+ c.$('dataPagamento').value='2026-10-01';c.$('valorPagamento').value='9,50';c.$('comprovantePagamento').value='https://example.com/alternativo';
+ c.ui.escolherComprovanteBoleto({name:'prova.png',type:'image/png',size:20});assert.equal(c.$('campoLinkComprovante').hidden,true);assert.equal(c.$('dataPagamento').value,'2026-10-01');assert.equal(c.$('valorPagamento').value,'9,50');
+ c.$('corpoDetalhe').querySelector('[data-acao-comprovante="remover"]').click();assert.equal(c.$('campoLinkComprovante').hidden,false);assert.equal(c.$('comprovantePagamento').value,'https://example.com/alternativo');assert.deepEqual(c.calls,[]);
+});
+test('X/Cancelar pede descarte do arquivo; continuar preserva nome e dados do pagamento',()=>{
+ const c=cliente();c.ui.abrirDetalhe({id:'x',fornecedor:'Fornecedor',valor:10,pago:false,vencimento:'2026-10-20'});c.$('rodapeDetalhe').querySelector('[data-acao="pedirPagar"]').click();
+ c.$('dataPagamento').value='2026-10-01';c.$('valorPagamento').value='9,50';c.ui.escolherComprovanteBoleto({name:'prova.pdf',type:'application/pdf',size:20});
+ c.evento('fecharDetalhe','click');assert.equal(c.$('modalDetalhe').hidden,false);assert.match(c.$('corpoDetalhe').textContent,/Descartar o arquivo/);
+ c.$('rodapeDetalhe').querySelector('[data-acao="continuarComprovante"]').click();assert.equal(c.$('dataPagamento').value,'2026-10-01');assert.equal(c.$('valorPagamento').value,'9,50');assert.match(c.$('nomeComprovanteEscolhido').textContent,/prova.pdf/);
+ c.$('rodapeDetalhe').querySelector('[data-acao="voltar"]').click();c.$('rodapeDetalhe').querySelector('[data-acao="descartarComprovante"]').click();assert.equal(c.$('modalDetalhe').hidden,false);assert.ok(!c.$('arquivoComprovanteBoleto'));assert.deepEqual(c.calls,[]);
 });

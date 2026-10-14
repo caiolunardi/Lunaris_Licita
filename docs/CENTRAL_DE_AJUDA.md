@@ -1,4 +1,4 @@
-# Central de Ajuda — Lunaris 0.5.1
+# Central de Ajuda — Lunaris 0.5.2
 
 Caio pediu ler o padrão de guias/FAQ dos sistemas IPUSP e implementá-lo no app de licitações. A adaptação usa o contrato GRADIP e conteúdo conferido contra o Lunaris 0.3.0. Os comentários solicitados na etapa anterior permanecem obrigatórios.
 
@@ -23,7 +23,7 @@ A identidade comercial Lunaris permanece. Textos, marcas, contatos e regras acad
 
 ## Conteúdo disponível
 
-14 seções; 39 unidades de orientação e 19 perguntas frequentes. A versão 0.4.0 acrescentou o guia de cálculo/cotações; a 0.5.0 atualiza Boletos e contas e acrescenta duas FAQs sobre beneficiário independente e filtros. A versão 0.5.1 acrescenta o guia de observações por boleto, com edição posterior e busca. A quantidade resulta da cobertura das tarefas, não de uma quota de FAQ.
+14 seções; 40 unidades de orientação e 19 perguntas frequentes. A versão 0.4.0 acrescentou o guia de cálculo/cotações; a 0.5.0 atualiza Boletos e contas e acrescenta duas FAQs sobre beneficiário independente e filtros. A versão 0.5.1 acrescenta o guia de observações por boleto, com edição posterior e busca. A versão 0.5.2 acrescenta o guia de anexos de comprovantes. A quantidade resulta da cobertura das tarefas, não de uma quota de FAQ.
 
 | Seção / ID | Assuntos |
 | --- | --- |

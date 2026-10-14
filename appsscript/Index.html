@@ -308,6 +308,10 @@ button{ font:inherit; }
 }
 /* Auditoria: notas são texto multilinha selecionável; longos códigos não alargam a ficha. */
 .campo textarea{min-height:112px;padding:10px 12px;line-height:1.45;resize:vertical;}
+/* Auditoria: comprovante é um campo independente; erros e nomes longos ficam dentro da ficha. */
+.comprovanteBoletoBloco{margin:18px 0;padding-top:12px;border-top:1px solid var(--gradip-border);}
+.erroComprovante{color:var(--gradip-danger);font-size:13px;font-weight:bold;overflow-wrap:anywhere;}
+.erroComprovante:empty{display:none;}
 .observacoesBoletoTexto{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;}
 .campo input::placeholder{ color:var(--gradip-text-muted); }
 .campo input:focus-visible, .campo select:focus-visible, .campo textarea:focus-visible{ outline:3px solid var(--gradip-focus); outline-offset:1px; }

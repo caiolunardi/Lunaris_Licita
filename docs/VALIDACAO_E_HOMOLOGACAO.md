@@ -1,6 +1,12 @@
 # Validação e homologação planejadas
 
-## Execução atual — observações 0.5.1
+## Execução atual — comprovantes 0.5.2
+
+204 testes (181 regressões + 19 backend + 4 DOM), verificação estática e quatro roteiros Chromium. Novo roteiro cobre identidade/pasta, documento legado/reorganizado, aberto/pago, quitação, substituição/desfazer, ajuda/descarte, resposta perdida/reenvio, telas menores/temas. Backend inclui reordenação/intervenção durante upload, movimento de pais/arquivos, lixeira/permissão/URLs/chave, digest/idempotência e falhas em células/histórico.
+
+Homologar em cópia com documentos/pastas de teste próprios: link/pasta/identidade exatos, duas contas iguais, tipos, aberto/pago, pagamento efetivo, preservar/complementar/substituir, reenvio e outro usuário autorizado. Copiar a planilha conserva links originais do Drive; não usar documentos da operação nesse ensaio. Nenhuma escrita real ou implantação nesta rodada. [Relatório/instalação](COMPROVANTES_BOLETOS_0_5_2.md).
+
+## Execução anterior — observações 0.5.1
 
 181 testes Node (166 anteriores + 15 novos), verificação estática e três roteiros Chromium aprovados. Novo percurso inclui observações no cadastro, editar aberto/pago, zeros/quebras/busca, cancelar/ajuda, resposta perdida e celulares/temas. Backend testa alteração de células/versão/histórico interrompida, intervenção externa, plano 0.5.0 e preservação de financeiro.
 

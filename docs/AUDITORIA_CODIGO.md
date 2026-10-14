@@ -1,4 +1,10 @@
-# Guia de auditoria do código — 0.5.1
+# Guia de auditoria do código — 0.5.2
+
+## Revisão atual — comprovantes 0.5.2
+
+Boletos.gs resolve arquivo/pasta real, cria nome com BoletoID/pedido e planeja upload por digest. anexarComprovanteBoleto/ANEXAR_COMPROVANTE_BOLETO alteram somente link/metadados; PAGAR_BOLETO com arquivo conclui upload antes da baixa. aplicarPagamento_ recebe bytes opcionais; hash sem arquivo e planos antigos preservados. Reconferência de pais/ID/células após Drive relocaliza por BoletoID, protegendo reordenação e edição manual durante envio. Substituição guarda anterior/histórico; desfazer novo conserva comprovante.
+
+Operacoes.gs despacha/reenvia só tipos/planos com arquivo. Script.html mantém File em memória, guarda data/valor na remontagem, pede descarte e envia um pedido único. Sem bytes em Sheets/localStorage. Testes simulam várias pastas/IDs/pais/chaves/lixeira, interrupções e intervenção externa; 204 testes e quatro roteiros Chromium. [Contrato, seis fontes e evidências](COMPROVANTES_BOLETOS_0_5_2.md).
 
 ## Revisão 0.5.1 — observações
 
@@ -87,12 +93,13 @@ JSON não admite comentários. Mantê-lo válido exige explicar as propriedades 
 
 | Propriedade de package.json | Finalidade |
 | --- | --- |
-| name / version | Identificação local; versão 0.5.1 |
+| name / version | Identificação local; versão 0.5.2 |
 | private | Evita publicação acidental como pacote npm |
 | description | Escopo financeiro e acabamento |
-| scripts.test | 181 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
+| scripts.test | 204 testes de lógica/cliente e regressão de sintaxe em serviços simulados |
 | scripts.check | Sintaxe, motor em perfil ES2019, inclusões, IDs, comentários, esquema e vínculos de documentos |
 | scripts.test:browser | Roteiro opcional no navegador real |
+| scripts.test:receipts | Upload/pasta/ID, pagamento/substituição/desfazer e recuperação do comprovante no Chromium |
 | scripts.test:expenses | Cadastro/contas gerais, filtros, pagamento, financeiro e layout no Chromium |
 | scripts.test:calculator | Roteiro específico do modal e histórico em Chromium |
 | scripts.generate:calculator | Gera o HTML a partir da fonte única do motor |
@@ -119,6 +126,7 @@ O navegador é opcional ao teste local e exige seu executável:
     npm run test:browser
     npm run test:calculator
     npm run test:expenses
+    npm run test:receipts
 
 Na revisão 0.5.1 passaram 181 testes locais, verificação estática e três roteiros Chromium. O binário pode ser indicado por LUNARIS_CHROMIUM_EXECUTABLE; resultados e limites constam de [Observações 0.5.1](OBSERVACOES_BOLETOS_0_5_1.md). Serviços simulados não comprovam permissões, quotas, rede ou execução no Google. O [guia atual](INSTALACAO_BOLETOS_0_5_0.md) inclui ensaio em cópia e migração 1/2 → 3.
 

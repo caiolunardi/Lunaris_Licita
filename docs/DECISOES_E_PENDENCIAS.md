@@ -1,5 +1,9 @@
 # Decisões e pendências
 
+## Comprovantes — 0.5.2
+
+Usar a coluna L existente e a pasta pai real do arquivo original; nenhuma nova hierarquia/movimentação. Nome legível com BoletoID/pedido e link na linha por identidade. Anexo independente disponível antes/depois do pagamento; upload na quitação opcional, com pedido único. Pagar sem anexo e desfazer conservam documento; substituir conserva anterior/histórico. Falta de acesso/URL/pasta única bloqueia sem fallback. Shared Drives/permissões reais ficam para homologação, sem alegar suporte verificado. [Contrato/evidências](COMPROVANTES_BOLETOS_0_5_2.md).
+
 ## Observações — 0.5.1
 
 Reaproveitar a coluna J existente, sem migração extra. Texto opcional multilinha até 4.000 caracteres, preservado sem trim/conversão; descrição mantém finalidade curta. Disponível no cadastro e edição posterior de fornecedor/outra conta, aberto/pago; busca pelo conteúdo. Edição registra antes/depois e autoria, com revisão/diário/retomada e descarte consciente. Não modifica dados financeiros. 181 testes e três roteiros Chromium aprovados; aplicação no Google pendente. [Contrato/instalação](OBSERVACOES_BOLETOS_0_5_1.md).

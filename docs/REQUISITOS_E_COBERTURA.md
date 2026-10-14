@@ -1,11 +1,15 @@
 # Requisitos e cobertura do planejamento
 
+## Cobertura atual — comprovantes 0.5.2
+
+Anexo adicional por boleto; link em ComprovantePagamentoURL (L); arquivo na mesma pasta do documento original, nome com ID/pedido. Detalhes aberto/pago e quitação opcional dos dois tipos. Substituição preservadora, dados/rascunho, hash/revisão/retomada e defesa de reordenação durante Drive. 204 testes e quatro roteiros Chromium aprovados. [Rastreabilidade, instalação e limites](COMPROVANTES_BOLETOS_0_5_2.md).
+
 ## Cobertura atual — observações 0.5.1
 
 Campo opcional por boleto no cadastro, texto para código de barras/linha digitável/lembretes; várias linhas e até 4.000 caracteres. Consulta/edição posterior em ambos os tipos e estados; busca pelas notas. Reaproveita Observacoes (J), sem novo esquema. Backend/DOM/Chromium cobrem zeros/quebras, autorização, limites, escaping, hash anterior, idempotência, concorrência/retomada, histórico, ajuda/descarte e valores preservados. [Entrega e 181 testes](OBSERVACOES_BOLETOS_0_5_1.md).
 
-**Atualização:** 13/10/2026.  
-**Estado:** app 0.5.1 / esquema 3; sete áreas, ajuda, calculadora e boletos diversos implementados. 181 testes e três roteiros Chromium aprovados. Instalação/homologação/implantação Google desta revisão pendentes; [evidências](RELATORIO_BOLETOS_0_5_0.md).
+**Atualização:** 14/10/2026.  
+**Estado:** app 0.5.2 / esquema 3; sete áreas, ajuda, calculadora e boletos diversos implementados. 204 testes e quatro roteiros Chromium aprovados. Instalação/homologação/implantação Google desta revisão pendentes; [evidências](RELATORIO_BOLETOS_0_5_0.md).
 
 ## Cobertura adicional — boletos diversos
 

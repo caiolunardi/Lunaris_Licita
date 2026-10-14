@@ -2,14 +2,15 @@
 
 Controle simplificado de vendas ao governo, da licitação ao recebimento, com Google Apps Script, Google Sheets e Google Drive.
 
-**Versão 0.5.1 — boletos de fornecedores e outras contas na mesma tela.** Energia/Enel, internet, aluguel e despesas gerais têm beneficiário e categoria, com descrição e observações opcionais, sem criar fornecedores. Sete áreas, financeiro, ajuda GRADIP, calculadora/histórico e escolha entre abas/menu lateral continuam disponíveis.
+**Versão 0.5.2 — comprovantes anexados e vinculados a cada boleto.** Energia/Enel, internet, aluguel e despesas gerais têm beneficiário e categoria, com descrição e observações opcionais, sem criar fornecedores. Sete áreas, financeiro, ajuda GRADIP, calculadora/histórico e escolha entre abas/menu lateral continuam disponíveis.
 
 ## Comece aqui
 
-Para atualizar uma instalação 0.5.0, use [o guia de observações 0.5.1](docs/OBSERVACOES_BOLETOS_0_5_1.md), com seis fontes atualizados. Para instalação inicial ou anterior, use todo o conjunto atual e [o guia de preparação](docs/INSTALACAO_BOLETOS_0_5_0.md). Os fontes completos e comentados estão em [appsscript](appsscript). Em base anterior ao esquema 3, a primeira abertura autorizada prepara as quatro colunas de classificação da entrega 0.5.0. Observações reaproveitam J e não acrescentam coluna ou aba.
+Para atualizar uma instalação 0.5.1, use [o guia de comprovantes 0.5.2](docs/COMPROVANTES_BOLETOS_0_5_2.md), com seis fontes atualizados. Para instalação inicial ou anterior, use todo o conjunto atual e [o guia de preparação](docs/INSTALACAO_BOLETOS_0_5_0.md). Os fontes completos e comentados estão em [appsscript](appsscript). Em base anterior ao esquema 3, a primeira abertura autorizada prepara as quatro colunas de classificação da entrega 0.5.0. Observações reaproveitam J e não acrescentam coluna ou aba.
 
 | Documento | Conteúdo |
 | --- | --- |
+| [Comprovantes 0.5.2](docs/COMPROVANTES_BOLETOS_0_5_2.md) | Upload, vínculo/pasta do boleto, recuperação e instalação |
 | [Observações 0.5.1](docs/OBSERVACOES_BOLETOS_0_5_1.md) | Anotações/códigos, edição posterior, testes e atualização |
 | [Boletos e outras contas](docs/BOLETOS_DIVERSOS.md) | Cadastro, categorias, filtros e regras financeiras |
 | [Instalação 0.5.0](docs/INSTALACAO_BOLETOS_0_5_0.md) | Arquivos, migração, teste em cópia e implantação Google |
@@ -46,9 +47,9 @@ Boleto pode surgir na compra e NF pode existir antes do despacho. Visão geral r
 
 ## Base e entrega
 
-Planilha ID 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk. **App 0.5.1 / esquema 3 / cálculo 1: 19 abas, 324 campos e 30 arquivos Apps Script** (14 scripts, 15 HTMLs e manifesto). A migração acrescenta TipoBoleto, CategoriaDespesa, Beneficiario e DescricaoBoleto ao final de Boletos, preservando A:S, IDs e pagamentos. Tipo antigo ausente vira FORNECEDOR, sem adivinhar categorias. Observações reaproveitam a coluna J: texto de até 4.000 caracteres, editável nos detalhes inclusive após o pagamento; a busca também encontra essas notas.
+Planilha ID 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk. **App 0.5.2 / esquema 3 / cálculo 1: 19 abas, 324 campos e 30 arquivos Apps Script** (14 scripts, 15 HTMLs e manifesto). A migração acrescenta TipoBoleto, CategoriaDespesa, Beneficiario e DescricaoBoleto ao final de Boletos, preservando A:S, IDs e pagamentos. Tipo antigo ausente vira FORNECEDOR, sem adivinhar categorias. Comprovantes usam a coluna L existente: upload PDF/imagem, junto ao arquivo do boleto na mesma pasta, com identificação por BoletoID; consulta e substituição preservadora. Observações reaproveitam a coluna J: texto de até 4.000 caracteres, editável nos detalhes inclusive após o pagamento; a busca também encontra essas notas.
 
-**181 testes locais, verificação estática e três roteiros Chromium aprovados**, com serviços/dados sintéticos. Inspeção em desktop/celular e temas claro/escuro; fluxos comercial, financeiro e calculadora conferidos. Guia de ajuda com 14 seções, 39 cards de orientação e 19 FAQs. Fontes e testes comentados; JSONs explicados no guia de auditoria.
+**204 testes locais, verificação estática e quatro roteiros Chromium aprovados**, com serviços/dados sintéticos. Inspeção em desktop/celular e temas claro/escuro; fluxos comercial, financeiro e calculadora conferidos. Guia de ajuda com 14 seções, 40 cards de orientação e 19 FAQs. Fontes e testes comentados; JSONs explicados no guia de auditoria.
 
 Esta revisão não escreveu na planilha real nem atualizou o projeto/implantação Google. A criação de CotacoesPrecos em 10/10/2026 é evidência histórica; o estado atual da base precisa ser conferido na instalação. Publicar no GitHub não atualiza o Web App.
 

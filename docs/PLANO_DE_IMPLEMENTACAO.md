@@ -1,6 +1,10 @@
 # Plano de implementação por entregas
 
-## Estado atual — 0.5.1
+## Estado atual — 0.5.2
+
+Comprovantes implementados na mesma ficha/pagamento, com coluna/pasta existentes, recuperação e documentação. 204 testes, estática e quatro roteiros Chromium aprovados. Próximo passo: instalar seis fontes sobre 0.5.1, conferir preparação caso base ainda seja esquema 1/2, homologar numa cópia com documentos de teste e publicar nova versão da implantação. [Guia atual](COMPROVANTES_BOLETOS_0_5_2.md).
+
+## Estado anterior — 0.5.1
 
 Observações por boleto implementadas, documentadas e validadas: cadastro, consulta/edição recuperável, busca e guia. 181 testes e três roteiros Chromium aprovados; seis fontes a atualizar sobre 0.5.0, sem mudar esquema 3. Próxima execução: homologar numa cópia e publicar nova versão da implantação Google conforme [o guia atual](OBSERVACOES_BOLETOS_0_5_1.md).
 

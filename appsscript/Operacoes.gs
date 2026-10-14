@@ -56,8 +56,9 @@ function reenviarArquivoOperacao(dados) {
     const op = obterOperacao_(ss, id);
     if (!op) throw new Error('Pedido não encontrado.');
     conferirOperacao_(op, ator);
-    if (!['CADASTRAR_BOLETO','ANEXAR_DOCUMENTO'].includes(op.Tipo)) throw new Error('Este pedido não recebe arquivo.');
+    if (!['CADASTRAR_BOLETO','ANEXAR_DOCUMENTO','ANEXAR_COMPROVANTE_BOLETO','PAGAR_BOLETO'].includes(op.Tipo)) throw new Error('Este pedido não recebe arquivo.');
     const p = JSON.parse(op.PlanoJSON);
+    if (!p.arquivo) throw new Error('Este pedido não recebe arquivo.');
     const arquivo = op.Tipo === 'ANEXAR_DOCUMENTO' ? validarArquivoDocumento_(entradaArquivo,p.campo) : validarArquivo_(entradaArquivo);
     if (arquivo.sha256 !== p.arquivo.sha256 || arquivo.mimeType !== p.arquivo.mimeType || arquivo.tamanho !== p.arquivo.tamanho) throw new Error('O arquivo difere do original. Selecione o mesmo conteúdo.');
     return executarOperacao_(ss, op, arquivo.bytes);
@@ -71,7 +72,8 @@ function executarOperacao_(ss, op, bytes) {
     checkpoint_(ss, op, { Estado: 'EM_ANDAMENTO', Erro: '' });
     const p = JSON.parse(op.PlanoJSON);
     if (op.Tipo === 'CADASTRAR_BOLETO') aplicarCadastro_(ss, op, p, bytes);
-    else if (op.Tipo === 'PAGAR_BOLETO' || op.Tipo === 'DESFAZER_PAGAMENTO') aplicarPagamento_(ss, op, p);
+    else if (op.Tipo === 'PAGAR_BOLETO' || op.Tipo === 'DESFAZER_PAGAMENTO') aplicarPagamento_(ss, op, p, bytes);
+    else if (op.Tipo === 'ANEXAR_COMPROVANTE_BOLETO') aplicarComprovanteBoleto_(ss, op, p, bytes);
     else if (op.Tipo === 'OBSERVACOES_BOLETO') aplicarObservacoesBoleto_(ss, op, p);
     else if (op.Tipo === 'SALVAR_OPERACIONAL') aplicarPlanoFluxo_(ss,op,p);
     else if (op.Tipo === 'SALVAR_COTACAO_PRECO') aplicarCotacaoPreco_(ss,op,p);

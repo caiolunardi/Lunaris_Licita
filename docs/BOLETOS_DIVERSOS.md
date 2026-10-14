@@ -1,5 +1,7 @@
 # Boletos de fornecedores e outras contas — versão 0.5.0
 
+**Complemento atual 0.5.2:** comprovante por arquivo em detalhes/pagamento, link em L e documento na mesma pasta do boleto. Pagar sem novo anexo/desfazer conservam o link. [Contrato e instalação](COMPROVANTES_BOLETOS_0_5_2.md).
+
 **Complemento 0.5.1:** observações opcionais no cadastro e editáveis nos detalhes, inclusive após o pagamento; busca também pelas notas. Reaproveita a coluna J sem mudar esquema 3. [Guia/contrato atual](OBSERVACOES_BOLETOS_0_5_1.md). A entrega 0.5.0 abaixo conserva seu escopo e evidências.
 
 Caio autorizou implementar e documentar boletos diversos (energia/Enel, internet, aluguel etc.) na mesma tela de boletos. Base: app 0.4.2, esquema 2, commit 82208ac09252f3c832dcb65f6881ec615861673b.
