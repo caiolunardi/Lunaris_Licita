@@ -128,7 +128,7 @@ test('autorização precede qualquer abertura da planilha em todos os endpoints 
 });
 test('migração aditiva 1 para 3 mantém boletos, IDs e demais abas; repetir preserva cotações',()=>{
  const e=ambiente();e.prepare();const antes=JSON.stringify(e.rows('Boletos'));e.api.configDefinir_(e.table('Configuracoes'),'VersaoEsquema','1');
- e.ss.sheets=e.ss.sheets.filter(s=>s.name!=='CotacoesPrecos');assert.equal(e.prepare().pronta,true);assert.equal(e.ss.sheets.length,19);assert.equal(JSON.stringify(e.rows('Boletos')),antes);
+ e.ss.sheets=e.ss.sheets.filter(s=>s.name!=='CotacoesPrecos');assert.equal(e.prepare().pronta,true);assert.equal(e.ss.sheets.length,20);assert.equal(JSON.stringify(e.rows('Boletos')),antes);
  assert.equal(e.api.configLer_(e.table('Configuracoes'),'VersaoEsquema'),'3');e.api.salvarCotacaoPreco(pedido());const cotacoes=JSON.stringify(e.rows('CotacoesPrecos'));e.prepare();assert.equal(JSON.stringify(e.rows('CotacoesPrecos')),cotacoes);
 });
 test('aba homônima incompatível bloqueia preparação antes de escrever',()=>{

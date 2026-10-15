@@ -1,5 +1,15 @@
 # Histórico
 
+## 0.6.0 — Resumos de boletos por e-mail
+
+- Configuração de dias da semana, quantidade/horários e destinatários; ativar/pausar e prévia sem enviar.
+- Uma mensagem individual com vencidos, hoje e D+1..D+5 repetida em todos os horários; dados relidos e pagamentos respeitados.
+- Acionador único de cinco minutos, vínculo de identidade/projeto/base e diário por data/horário/destinatário.
+- Tratamento de cota, dados pendentes e resultado incerto; supressão de duplicação acidental sem suprimir outro horário.
+- Configuração pausada e aba NotificacoesEnvios criadas/conferidas na base real, sem alterar esquema 3 nem boletos/pagamentos.
+- Três fontes novos, cinco atualizados, novas permissões MailApp/ScriptApp; fontes comentados e documentação completa.
+- 221 testes locais/estática; detalhes e evidências de interface no [guia atual](docs/NOTIFICACOES_BOLETOS_0_6_0.md). Instalação/consentimento/ativação Google pendentes.
+
 ## 0.5.3 — Arrastar e soltar comprovante no modal
 
 - Área tracejada com realce nos detalhes e na confirmação do pagamento; botão/teclado continuam disponíveis.

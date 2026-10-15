@@ -152,6 +152,8 @@ function prepararBase_(ss) {
     configDefinir_(cfg, 'EstadoInicializacao', 'CONCLUIDA');
     if (estadoAnterior !== 'CONCLUIDA') configDefinir_(cfg, 'InicializacaoConcluidaEm', new Date().toISOString());
     configDefinir_(cfg, 'UltimoErroInicializacao', '');
+    // Área técnica independente: não muda o esquema/revisões financeiras nem ativa envios.
+    prepararNotificacoes_(ss);
     return diagnostico_(ss);
   } catch (e) {
     configDefinir_(cfg, 'UltimoErroInicializacao', mensagem_(e));

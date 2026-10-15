@@ -42,7 +42,7 @@ class Sheet {
 }
 /** Auditoria: Monta serviços e planilha sintéticos com ganchos de falha antes/depois de cada efeito. */
 function ambiente(options={}){
-  const env={writes:0,fail:null,files:[],identity:options.identity??'dono@example.com',effective:options.effective??'dono@example.com',locked:false,folderError:false};
+  const env={emails:[],triggers:[],quota:100,scriptID:'projeto-sintetico',writes:0,fail:null,files:[],identity:options.identity??'dono@example.com',effective:options.effective??'dono@example.com',locked:false,folderError:false};
   env.hit=(...args)=>{if(env.fail)env.fail(...args);};
   const legado=options.cells??[
     ['Fornecedor','Valor','Vencimento','Pago','Arquivo','Pago em'],
@@ -61,8 +61,8 @@ function ambiente(options={}){
   };env.ss=ss;
   /** Auditoria: Simula formatação civil pelo fuso indicado usando Intl. */
   function formatDate(d,tz,f){
-    const a=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d).map(p=>[p.type,p.value]));
-    return `${a.year}-${a.month}-${a.day}`;
+    const a=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(d).map(p=>[p.type,p.value]));
+    return f.replace(/yyyy|MM|dd|HH|mm|ss/g,k=>({yyyy:a.year,MM:a.month,dd:a.day,HH:a.hour,mm:a.minute,ss:a.second}[k]));
   }
   /** Auditoria: Simula interpretação de data civil no fuso da base, conservando o dia. */
   function parseDate(s,tz){
@@ -71,7 +71,7 @@ function ambiente(options={}){
     const atTZ=new Date(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}Z`);
     return new Date(desired.getTime()+desired.getTime()-atTZ.getTime());
   }
-  const blob=(bytes,type,name)=>({getBytes:()=>Array.from(bytes),type,name});
+  const blob=(bytes,type,name)=>({getBytes:()=>typeof bytes==='string'?Array.from(Buffer.from(bytes)):Array.from(bytes),type,name});
   // Auditoria: pastas/arquivos sintéticos preservam pais, nomes, lixeira e chaves para testar organização real.
   env.folders=new Map();env.legacyFiles=[];env.fileAccessError=false;
   /** Iterador mínimo usado pelos métodos de pais e arquivos do Drive. */
@@ -102,7 +102,12 @@ function ambiente(options={}){
     const f=[...env.files,...env.legacyFiles].find(f=>f.id===id);if(!f)throw Error('Arquivo não encontrado');
     if(f.requiredResourceKey&&f.requiredResourceKey!==key)throw Error('Chave de recurso necessária');return f;
   }
-  const ctx={Date,Intl,console,Session:{getActiveUser:()=>({getEmail:()=>env.identity}),getEffectiveUser:()=>({getEmail:()=>env.effective})},
+  // Auditoria: relógios/e-mails são objetos locais; toda tentativa de envio passa pelos ganchos de falha.
+  const scriptApp={getScriptId:()=>env.scriptID,getProjectTriggers:()=>env.triggers.filter(t=>t.owner===env.effective),
+    deleteTrigger(t){env.hit('delete-trigger',t);env.triggers=env.triggers.filter(x=>x!==t);},
+    newTrigger(handler){let minutos;return {timeBased(){return this;},everyMinutes(n){minutos=n;return this;},create(){env.hit('create-trigger');const t={id:crypto.randomUUID(),owner:env.effective,handler,minutos,getHandlerFunction(){return this.handler;},getUniqueId(){return this.id;}};env.triggers.push(t);return t;}};}};
+  const mailApp={getRemainingDailyQuota(){env.hit('email-quota');return env.quota;},sendEmail(msg){env.hit('before-email',msg);if(env.quota<1)throw Error('Cota esgotada');env.emails.push(structuredClone(msg));env.quota--;env.hit('after-email',msg);}};
+  const ctx={Date,Intl,console,ScriptApp:scriptApp,MailApp:mailApp,Session:{getActiveUser:()=>({getEmail:()=>env.identity}),getEffectiveUser:()=>({getEmail:()=>env.effective})},
     SpreadsheetApp:{openById(){env.hit('open');return ss;},flush(){env.hit('flush');}},
     LockService:{getScriptLock(){return {waitLock(){env.hit('lock');if(env.locked)throw Error('Lock ocupado');env.locked=true;},releaseLock(){env.locked=false;}};}},
     DriveApp:{getFolderById:folderById,getFileById:id=>fileById(id),getFileByIdAndResourceKey:fileById},
@@ -110,9 +115,9 @@ function ambiente(options={}){
       getUuid:()=>crypto.randomUUID(),formatDate,parseDate,base64Decode:s=>Array.from(Buffer.from(s,'base64')),newBlob:blob}
   };
   vm.createContext(ctx);
-  for(const f of ['Configuracao.gs','Esquema.gs','Utilitarios.gs','Inicializacao.gs','CatalogoOperacional.gs','FluxoOperacional.gs','ValidacaoFluxo.gs','Financeiro.gs','DocumentosEVinculos.gs','Operacoes.gs','Boletos.gs','PrecificacaoMotor.gs','Precificacao.gs','Codigo.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript',f),'utf8'),ctx,{filename:f});
+  for(const f of ['Configuracao.gs','Esquema.gs','Utilitarios.gs','Inicializacao.gs','CatalogoOperacional.gs','FluxoOperacional.gs','ValidacaoFluxo.gs','Financeiro.gs','DocumentosEVinculos.gs','Operacoes.gs','Boletos.gs','Notificacoes.gs','PrecificacaoMotor.gs','Precificacao.gs','Codigo.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript',f),'utf8'),ctx,{filename:f});
   env.run=(s)=>vm.runInContext(s,ctx);env.api=ctx;env.folder=folder;
-  env.table=n=>ctx.tabela_(ss,n);env.rows=n=>ctx.linhas_(env.table(n));
+  env.table=n=>n==='NotificacoesEnvios'?ctx.tabelaNotificacoes_(ss):ctx.tabela_(ss,n);env.rows=n=>ctx.linhas_(env.table(n));
   env.prepare=()=>{let r;for(let i=0;i<20;i++){r=ctx.prepararBase();if(r.pronta||r.estado!=='EM_ANDAMENTO'||r.erro)return r;}throw Error('Migração sem conclusão');};
   env.input=(id=crypto.randomUUID(),extra={})=>({operacaoID:id,fornecedor:'Friopeças',fornecedorID:env.rows('Fornecedores')[0].FornecedorID,valorCentavos:123450,vencimento:'2026-10-20',arquivo:{nome:'boleto.pdf',mimeType:'application/pdf',base64:Buffer.from('%PDF-1.4\nfixture').toString('base64')},...extra});
   env.payInput=(b,extra={})=>({operacaoID:crypto.randomUUID(),boletoID:b.id,versao:b.versao,revisao:b.revisao,dataPagamento:'2026-10-01',valorPagoCentavos:350099,comprovanteURL:'',...extra});

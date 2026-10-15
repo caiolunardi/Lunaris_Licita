@@ -1,5 +1,11 @@
 # Inicialização automática e migração
 
+## Extensão técnica atual — notificações 0.6.0
+
+A preparação e a abertura de Notificações acrescentam a chave JSON NotificacoesBoletos (pausada, sem destinatários) e a aba auxiliar NotificacoesEnvios. Não instalam acionador nem enviam e-mail; reconhecem a extensão já criada e preservam conteúdo/configuração existentes. Cabeçalho homônimo incompatível é erro.
+
+ESQUEMA/VersaoEsquema continuam em 3; o diário de mensagens não integra fontes/hashes comerciais. Base padrão: 19 tabelas centrais/324 campos + 1 diário auxiliar/12 campos. A base real foi conferida já migrada em 15/10/2026 e recebeu somente a nova chave/aba. [Estrutura, escrita real e atualização](NOTIFICACOES_BOLETOS_0_6_0.md).
+
 ## Migração atual — 1/2 → 3, app 0.5.0
 
 A preparação aceita base sem versão, esquema 1, esquema 2 ou o próprio 3; versões futuras/desconhecidas são recusadas. Conserve a versão registrada pela finalização automática, sem editar para contornar diagnóstico.

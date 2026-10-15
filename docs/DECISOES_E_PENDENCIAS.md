@@ -1,5 +1,11 @@
 # Decisões e pendências
 
+## Decisões atuais — notificações 0.6.0
+
+Uma mensagem individual contém três grupos e se repete em todos os horários escolhidos; resumo é relido, inclusive sem mudanças ou sem pendências. D+1..D+5 corridos; datas não são antecipadas/prorrogadas por finais de semana. Um relógio de cinco minutos atende todos os dias/horários, com janela de 30 minutos. Até 24 horários/50 destinatários sujeitos à cota efetiva da remetente.
+
+Configuração JSON única em Configuracoes e diário técnico separado de ESQUEMA/Operacoes para não mudar hashes ou esquema financeiro. Somente a remetente altera agendamento ativo; outra conta pode assumir depois de pausado. Nenhum destinatário inferido. Resultado incerto não se repete naquele horário; próximo horário continua. Estrutura real criada e conferida, mas faltam instalar oito fontes, autorizar/publicar e preencher destinatários no app. [Guia e testes](NOTIFICACOES_BOLETOS_0_6_0.md).
+
 ## Comprovantes — 0.5.2
 
 Usar a coluna L existente e a pasta pai real do arquivo original; nenhuma nova hierarquia/movimentação. Nome legível com BoletoID/pedido e link na linha por identidade. Anexo independente disponível antes/depois do pagamento; upload na quitação opcional, com pedido único. Pagar sem anexo e desfazer conservam documento; substituir conserva anterior/histórico. Falta de acesso/URL/pasta única bloqueia sem fallback. Shared Drives/permissões reais ficam para homologação, sem alegar suporte verificado. [Contrato/evidências](COMPROVANTES_BOLETOS_0_5_2.md).
@@ -104,7 +110,7 @@ Desenho original. As escolhas aplicadas à etapa 1 estão registradas abaixo; as
 | P08 | Recusa, troca e devolução | Registrar ocorrência no MVP; decidir controle de remessa de substituição e saldo sem dupla contagem | Antes da fase 4 |
 | P09 | Recebimento e encerramento | Confirmar marco do prazo, retenções, créditos parciais e distinção venda/financeiro encerrados | Antes da fase 5 |
 | P10 | Acesso ao app | Confirmar usuários e configuração real; não copiar automaticamente a exposição sugerida no ZIP | Antes de implantar |
-| P11 | Alertas | Indicadores na tela primeiro; antecedência proposta 5 dias. Canal externo e destinatários a decidir | Antes de ativar acionador/envio |
+| P11 | Alertas | Painel local preservado; notificações internas de boletos implementadas na 0.6.0, com três grupos, dias/horários/destinatários configuráveis | Instalar/autorizar e cadastrar destinatários antes de ativar |
 | P12 | Caixa e margem | Indicadores separados e saldo bancário manual identificado; caixa conciliado exige escopo adicional | Antes de chamar qualquer indicador de saldo disponível |
 | P13 | Pedido direto ou marketplace | Confirmar se a entrada genérica de operação será parte da primeira versão ou extensão posterior. Definir documento de origem e empenho opcional, sem criar licitação fictícia | Antes de fechar o modelo aprovado, caso incluído no MVP |
 | P14 | Local da sidebar | Menu lateral do Web App como direção recomendada; navegação auxiliar na própria planilha é viável com script vinculado. Confirmar qual superfície será desejada antes de implementar | Antes de implementar a navegação |

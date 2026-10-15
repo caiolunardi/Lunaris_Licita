@@ -1,0 +1,72 @@
+<script>
+/** Formulário de notificações: preferências ficam na planilha, não no navegador. */
+(function(){
+ 'use strict';
+ var L=window.Lunaris,$=function(id){return document.getElementById(id);},esc=L.esc;
+ var estado={dados:null,ocupado:false,sujo:false,carga:0};
+ /** Quantidade deriva da lista de horários preenchidos na tela. */
+ function horarios(){return Array.from($('notHorarios').querySelectorAll('input')).map(function(n){return n.value;});}
+ /** Atualiza somente os horários; dias, destinatários e ativação permanecem no formulário. */
+ function renderHorarios(lista){
+  $('notHorarios').innerHTML=lista.map(function(h,i){return '<div class="campo"><label for="notHora'+i+'">Envio '+(i+1)+'</label><input type="time" id="notHora'+i+'" value="'+esc(h)+'" required></div>';}).join('');
+  $('notQuantidade').value=String(lista.length);estimativa();
+ }
+ /** Explica consumo por destinatário/horário, sem prometer cota disponível. */
+ function estimativa(){
+  var emails=Array.from(new Set($('notDestinatarios').value.toLowerCase().split(/[\s,;]+/).filter(Boolean))),n=horarios().length;
+  $('notEstimativa').textContent=n+' envio(s) por dia selecionado para '+emails.length+' destinatário(s): até '+(n*emails.length)+' entregas diárias. As cotas de envio da conta Google se aplicam.';
+ }
+ /** Mantém leitura e gravação mutuamente exclusivas sem apagar rascunho. */
+ function ocupar(sim){estado.ocupado=sim;$('notCampos').disabled=sim || !estado.dados || !estado.dados.podeEditar;$('notSalvar').disabled=$('notCampos').disabled;$('notFechar').disabled=sim;$('notCancelar').disabled=sim;$('notAtualizar').disabled=sim;}
+ /** Data do histórico é somente apresentação; agendamento usa relógio e fuso do servidor. */
+ function dataHistorico(v){var d=new Date(v);return isNaN(d)?String(v||''):d.toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'});}
+ /** Registros são texto escapado e não incluem documentos nem o conteúdo completo dos boletos. */
+ function preencher(d){
+  estado.dados=d;var c=d.configuracao;$('notAtivo').checked=c.ativo;
+  $('notDias').querySelectorAll('input').forEach(function(n){n.checked=c.diasSemana.includes(Number(n.value));});
+  $('notDestinatarios').value=c.destinatarios.join('\n');renderHorarios(c.horarios);
+  $('notRemetente').textContent='Conta remetente: '+(c.remetente || d.contaAtual)+'. Ao ativar, essa conta precisa autorizar o envio e o agendamento uma vez. Funciona com o app e o computador fechados.';
+  $('notMensagem').textContent=!d.podeEditar?'Agendamento ativo de '+c.remetente+'. Somente essa conta pode alterá-lo enquanto estiver ativo.':c.ativo?(d.instalado?'Lembretes ativos. O resumo completo se repetirá nos dias e horários escolhidos.':'Configuração ativa, mas o agendamento desta conta/projeto precisa ser reparado. Salve novamente para instalar o relógio.'):'Lembretes pausados. Configure os destinatários e marque Ativar para começar.';
+  var rotulos={ENVIADO:'Enviado ao serviço de e-mail',RESERVADO:'Resultado em conferência — sem repetição automática neste horário',INCERTO:'Resultado incerto — confira o recebimento',SEM_COTA:'Cota esgotada',BLOQUEADO_DADOS:'Dados precisam de conferência'};
+  $('notHistorico').innerHTML=d.historico.length?d.historico.map(function(r){return '<div class="notRegistro"><strong>'+esc(r.DataReferencia.split('-').reverse().join('/')+' · '+r.Horario)+'</strong><br>'+esc(r.Destinatario)+'<br>'+esc(rotulos[r.Estado] || r.Estado)+(r.EnviadoEm?'<br>'+esc(dataHistorico(r.EnviadoEm)):'')+(r.Erro?'<p>'+esc(r.Erro)+'</p>':'')+'</div>';}).join(''):'Nenhum envio registrado.';
+  estado.sujo=false;$('notDescartar').hidden=true;ocupar(false);
+ }
+ /** Carga explícita atualiza configuração e histórico; respostas antigas são descartadas. */
+ function carregar(){
+  var carga=++estado.carga;estado.dados=null;ocupar(true);$('notMensagem').textContent='Conferindo configurações…';
+  L.rpc('obterConfiguracaoNotificacoes').then(function(d){if(carga===estado.carga)preencher(d);}).catch(function(e){if(carga!==estado.carga)return;ocupar(false);$('notMensagem').textContent=String(e.message||e)+' Recarregue para conferir.';});
+ }
+ /** Abre modal travado para que Escape/clique externo não descarte configurações em edição. */
+ function abrir(){
+  L.abrirModal($('modalNotificacoes'),{travado:true});$('notPreviaTexto').textContent='';$('notPrevia').open=false;carregar();
+ }
+ /** Fechar/recarregar com rascunho pede descarte explícito no próprio modal. */
+ function sair(){if(estado.ocupado)return;if(estado.sujo){$('notDescartar').hidden=false;$('notContinuar').focus();return;}L.fecharModal();}
+ /** Coleta somente preferências públicas; remetente, vínculo do relógio e revisão são controlados no servidor. */
+ function coletar(){return {ativo:$('notAtivo').checked,diasSemana:Array.from($('notDias').querySelectorAll('input:checked')).map(function(n){return Number(n.value);}),horarios:horarios(),destinatarios:$('notDestinatarios').value,revisao:estado.dados.revisao};}
+ $('btnNotificacoes').addEventListener('click',abrir);
+ $('notFechar').addEventListener('click',sair);$('notCancelar').addEventListener('click',sair);
+ $('notContinuar').addEventListener('click',function(){$('notDescartar').hidden=true;$('notAtivo').focus();});
+ $('notConfirmarDescarte').addEventListener('click',function(){estado.sujo=false;L.fecharModal();});
+ $('notAtualizar').addEventListener('click',function(){if(estado.sujo){$('notMensagem').textContent='Salve suas alterações ou feche e descarte antes de recarregar.';return;}carregar();});
+ $('notCampos').addEventListener('input',function(){estado.sujo=true;estimativa();});
+ $('notCampos').addEventListener('change',function(){estado.sujo=true;estimativa();});
+ $('notQuantidade').addEventListener('change',function(){
+  var n=Number(this.value);if(!Number.isInteger(n)||n<1||n>24){this.setCustomValidity('Escolha entre 1 e 24 envios por dia.');return;}this.setCustomValidity('');
+  // Um change repetido no blur não deve substituir o input de horário que acabou de receber foco.
+  if(horarios().length===n)return;
+  var lista=horarios().slice(0,n);while(lista.length<n){var candidato=String(lista.length).padStart(2,'0')+':00';while(lista.includes(candidato)){candidato=String((Number(candidato.slice(0,2))+1)%24).padStart(2,'0')+':00';}lista.push(candidato);}renderHorarios(lista);estado.sujo=true;
+ });
+ $('notFormulario').addEventListener('submit',function(e){
+  e.preventDefault();if(estado.ocupado || !estado.dados || !estado.dados.podeEditar)return;
+  var p=coletar();if(!p.diasSemana.length){$('notMensagem').textContent='Selecione pelo menos um dia da semana.';return;}
+  if(new Set(p.horarios).size!==p.horarios.length){$('notMensagem').textContent='Cada envio precisa ter um horário diferente.';return;}
+  ocupar(true);$('notMensagem').textContent='Salvando configurações e conferindo o agendamento…';
+  L.rpc('salvarConfiguracaoNotificacoes',p).then(function(d){preencher(d);L.toast('Configurações de notificações salvas.');}).catch(function(e){ocupar(false);$('notMensagem').textContent=String(e.message||e)+' Se a resposta foi interrompida, reabra esta tela para conferir o estado salvo antes de tentar novamente.';});
+ });
+ $('notCarregarPrevia').addEventListener('click',function(){
+  var b=this;b.disabled=true;$('notPreviaTexto').textContent='Conferindo os boletos…';
+  L.rpc('visualizarResumoNotificacoes').then(function(r){$('notPreviaTexto').textContent=r.texto;}).catch(function(e){$('notPreviaTexto').textContent=String(e.message||e);}).then(function(){b.disabled=false;});
+ });
+})();
+</script>

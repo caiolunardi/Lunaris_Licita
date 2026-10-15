@@ -1,5 +1,9 @@
 # Interface, estilo e ajuda
 
+## Notificações — 0.6.0
+
+Botão Notificações no menu comum, modal com dias/quantidade/horários/destinatários, estimativa de entregas, ativação/pausa, prévia textual e últimos 20 registros. Rascunho protegido contra fechamento acidental; ajuda conserva os campos e explica repetição dos três grupos, conta remetente, resultados incertos, cotas e janela. [Contrato e instalação](NOTIFICACOES_BOLETOS_0_6_0.md).
+
 ## Arrastar/soltar — 0.5.3
 
 A zona tracejada do comprovante informa arraste ou clique, recebe realce durante arraste e mantém foco por teclado. Drop no filho da área e após remontagem funciona por delegação; exige um arquivo, mesma validação do botão, sem envio automático. Fora da área não seleciona/navega para arquivo. Campo/data/valor são conservados. [Atualização, testes e inspeção](ARRASTAR_COMPROVANTE_0_5_3.md).

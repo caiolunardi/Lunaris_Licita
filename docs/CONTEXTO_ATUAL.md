@@ -1,5 +1,11 @@
 # Contexto atual
 
+## Revisão atual — 15/10/2026, notificações 0.6.0
+
+Caio confirmou um e-mail completo com três grupos, repetido em cada horário, e pediu dias da semana, quantidade, horários e destinatários configuráveis, com alterações na planilha. Implementados Notificacoes.gs, InterfaceNotificacoes.html e NotificacoesUI.html; preparação, menu, ajuda, versão e manifesto integrados. As entradas remotas conservam autorização; o acionador privado verifica conta efetiva/trigger/projeto/base. Diário auxiliar não altera hashes financeiros. Janela de 30 minutos e resultados incertos documentados.
+
+Base real conferida em esquema 3 e Boletos A:W; somente Configuracoes!A20:E20 e nova NotificacoesEnvios/12 campos foram escritos e relidos. Configuração pausada, sem destinatários. App 0.6.0/esquema 3/cálculo 1, 20 abas na base padrão/33 fontes. Nenhuma instalação no Apps Script, relógio Google ou e-mail real. 221 testes/estática e Chromium de notificações/sete áreas aprovados; evidências visuais e os oito fontes a instalar no [guia atual](NOTIFICACOES_BOLETOS_0_6_0.md). Destinatários serão digitados pelo usuário, sem inferência de contatos. Publicação no GitHub não ativa o recurso no webapp.
+
 ## Revisão atual — 14/10/2026, arrastar comprovante 0.5.3
 
 Caio pediu arrastar/soltar no campo de anexo do modal. Área tracejada do comprovante em Anexar/Substituir e Confirmar pagamento; botão/teclado preservados. Eventos delegados funcionam após remontagem e usam a mesma validação: um PDF/imagem com conteúdo até 10 MB, sem enviar sozinho. Destaque durante arraste, erros para múltiplos/inválidos e proteção fora da área; File/data/valor conservados com ajuda/descarte.

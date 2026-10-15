@@ -1,4 +1,10 @@
-# Manual de operação — app 0.5.3
+# Manual de operação — app 0.6.0
+
+## Programar os lembretes de boletos
+
+Abra **Notificações**, marque os dias, escolha quantas vezes por dia e preencha os horários. Cadastre os destinatários, confira a prévia, marque Ativar e salve. Cada pessoa recebe um e-mail com vencidos, hoje e próximos cinco dias em cada horário, mesmo com a mesma lista. Ao pagar, marque o pagamento no app para sair dos próximos resumos. Comprovante sozinho não dá baixa.
+
+Para pausar, desmarque Ativar e salve. Só a remetente pode alterar programação ativa. Confira problemas no histórico e resolva operações pendentes/dados inválidos; a prévia não envia. Horários de Brasília são aproximados e não recuperam execuções anteriores. A primeira instalação requer autorizações adicionais conforme [o guia 0.6.0](NOTIFICACOES_BOLETOS_0_6_0.md).
 
 ## Anexar um comprovante a cada boleto
 

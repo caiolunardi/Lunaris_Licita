@@ -1,4 +1,10 @@
-# Guia de auditoria do código — 0.5.3
+# Guia de auditoria do código — 0.6.0
+
+## Revisão atual — notificações 0.6.0
+
+[Notificacoes.gs](../appsscript/Notificacoes.gs) centraliza validação, configuração JSON com revisão, instalação/pausa do relógio, resumo por data/ID e diário por destinatário/horário. A entrada de fundo usa usuário efetivo e vínculo explícito; autorizar_ permanece intacto para RPCs. Reserva anterior ao envio e supressão de repetição em resultado incerto; próximos horários são independentes. Quotas/dados em revisão permitem retentativa na janela.
+
+[InterfaceNotificacoes.html](../appsscript/InterfaceNotificacoes.html) e [NotificacoesUI.html](../appsscript/NotificacoesUI.html) cuidam de formulário/rascunho/prévia/histórico com dados escapados. Inicializacao prepara apenas a área técnica. Novos escopos MailApp/ScriptApp no manifesto. Contrato próprio fora de ESQUEMA preserva hashes comerciais. Código/testes comentados e 221 testes/estática. [Contrato, limites, escrita real e instalação](NOTIFICACOES_BOLETOS_0_6_0.md).
 
 ## Revisão atual — arrastar/soltar 0.5.3
 

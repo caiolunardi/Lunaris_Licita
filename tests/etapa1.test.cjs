@@ -6,13 +6,13 @@ const {ambiente,Sheet}=require('./servicos-simulados.cjs');
 function first(e){return e.api.obterDados().boletos[0];}
 /** Auditoria: Injeta uma falha uma vez em ponto preciso e exige que ela tenha sido alcançada. */
 function boomOnce(e,predicate){let fired=false;e.fail=(...args)=>{if(!fired&&predicate(...args)){fired=true;throw Error('Falha simulada');}};return ()=>{assert.ok(fired,'injeção de falha não foi alcançada');e.fail=null;};}
-test('19 abas em ordem; dados, fórmulas legadas e lacunas preservados; repetição mantém IDs',()=>{
+test('19 abas centrais e diário auxiliar em ordem; dados, fórmulas legadas e lacunas preservados; repetição mantém IDs',()=>{
  const e=ambiente();e.ss.sheets.push(new Sheet(e,'Minha aba',[['Não apagar']]));e.ss.sheets.push(new Sheet(e,'Outra aba',[['Também preservar']]));
  const old=e.ss.sheets[0].cells.map(r=>r.slice(0,6));const fs=e.ss.sheets[1].cells.map(r=>r[0]);
  assert.equal(e.prepare().pronta,true);
- assert.equal(e.ss.sheets.length,21);
+ assert.equal(e.ss.sheets.length,22);
  assert.deepEqual(e.ss.getSheets().map(s=>s.name).slice(0,19),Array.from(e.run('ESQUEMA.map(d=>d.nome)')));
- assert.deepEqual(e.ss.getSheets().map(s=>s.name).slice(19),['Minha aba','Outra aba']);
+ assert.deepEqual(e.ss.getSheets().map(s=>s.name).slice(19),['Minha aba','Outra aba','NotificacoesEnvios']);
  assert.deepEqual(e.ss.getSheetByName('Boletos').cells.map(r=>r.slice(0,6)),old);
  assert.deepEqual(e.ss.getSheetByName('Fornecedores').cells.map(r=>r[0]),fs);
  let bs=e.rows('Boletos').filter(e.api.registroBoleto_);assert.equal(new Set(bs.map(r=>r.BoletoID)).size,4);
@@ -38,7 +38,7 @@ test('migração em lotes, interrupção e retomada não recriam IDs',()=>{
  e.prepare();assert.equal(e.api.obterDados().boletos.length,425);assert.deepEqual(e.rows('Boletos').slice(0,ids.length).map(r=>r.BoletoID),ids);
  const f=ambiente();const finish=boomOnce(f,(p,n,r,c)=>p==='after-write'&&n==='Boletos'&&r===2&&c===7);assert.equal(f.api.prepararBase().estado,'EM_ANDAMENTO');finish();const id=f.ss.getSheetByName('Boletos').cells[1][6];assert.ok(id);assert.equal(f.prepare().pronta,true);assert.equal(f.rows('Boletos')[0].BoletoID,id);
 });
-test('interrupção ao criar abas é retomável',()=>{const e=ambiente();const finish=boomOnce(e,(p,n)=>p==='insert-sheet'&&n==='Compras');assert.throws(()=>e.api.prepararBase(),/Falha simulada/);finish();assert.equal(e.prepare().pronta,true);assert.equal(e.ss.sheets.length,19);});
+test('interrupção ao criar abas é retomável',()=>{const e=ambiente();const finish=boomOnce(e,(p,n)=>p==='insert-sheet'&&n==='Compras');assert.throws(()=>e.api.prepararBase(),/Falha simulada/);finish();assert.equal(e.prepare().pronta,true);assert.equal(e.ss.sheets.length,20);});
 test('versão mais nova não recebe efeitos de versão antiga',()=>{const e=ambiente();e.prepare();const t=e.table('Configuracoes');e.api.configDefinir_(t,'VersaoEsquema','4');const before=e.writes;assert.equal(e.api.prepararBase().estado,'PRECISA_REVISAO');assert.equal(e.writes,before);});
 test('cadastro usa IDs e mesma operação não duplica arquivo/boleto; ID com outros dados é recusado',()=>{
  const e=ambiente();e.prepare();const d=e.input();const r=e.api.cadastrarBoleto(d);assert.equal(r.estado,'CONCLUIDA');assert.equal(e.files.length,1);assert.equal(e.api.obterDados().boletos.length,5);assert.equal(e.api.cadastrarBoleto(d).estado,'CONCLUIDA');assert.equal(e.files.length,1);assert.equal(e.rows('Historico').length,1);

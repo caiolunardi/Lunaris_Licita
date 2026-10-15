@@ -608,3 +608,9 @@ EstornoDeID aponta um original da mesma parcela, preservando valores/data civil;
 
 O painel separa custo de compra, nominal de boleto e pagamento efetivo conhecido. O encerramento usa demanda empenhada e avisa sobre ganhos não empenhados. Regras completas: [ESCOPO_ETAPA_3.md](ESCOPO_ETAPA_3.md), [AUDITORIA_CODIGO.md](AUDITORIA_CODIGO.md).
 
+
+## Extensão técnica de notificações — 0.6.0
+
+O esquema central permanece em 3 (19 tabelas/324 campos). Acrescenta-se a chave NotificacoesBoletos à tabela Configuracoes existente e uma aba técnica NotificacoesEnvios com 12 campos, fora de ESQUEMA e dos hashes comerciais. Base padrão totaliza 20 abas; a ordem das sete etapas permanece.
+
+O [dicionário completo](NOTIFICACOES_BOLETOS_0_6_0.md) documenta JSON e cabeçalhos: EnvioID, DataReferencia, Horario, Destinatario, Estado, CriadoEm, EnviadoEm, QuantidadeBoletos, TotalCentavos, HashResumo, Remetente e Erro. O módulo cria somente o que faltar; configuração inicial pausada não instala relógio.

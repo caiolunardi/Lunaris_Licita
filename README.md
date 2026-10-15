@@ -2,14 +2,15 @@
 
 Controle simplificado de vendas ao governo, da licitação ao recebimento, com Google Apps Script, Google Sheets e Google Drive.
 
-**Versão 0.5.3 — comprovante por botão ou arrastar e soltar no modal.** Energia/Enel, internet, aluguel e despesas gerais têm beneficiário e categoria, com descrição e observações opcionais, sem criar fornecedores. Sete áreas, financeiro, ajuda GRADIP, calculadora/histórico e escolha entre abas/menu lateral continuam disponíveis.
+**Versão 0.6.0 — notificações de boletos configuráveis, mesmo com o app fechado.** Cada horário repete uma mensagem com vencidos, vencem hoje e próximos cinco dias; dias da semana, quantidade de envios, horários e destinatários são escolhidos na interface. Fornecedores e outras contas, comprovantes, observações, sete áreas, financeiro, calculadora, ajuda e visual preservados.
 
 ## Comece aqui
 
-Para atualizar uma instalação 0.5.2, use [o guia de arrastar/soltar 0.5.3](docs/ARRASTAR_COMPROVANTE_0_5_3.md), com três fontes atualizados. Para versão anterior, use o conjunto atual e [o guia de comprovantes](docs/COMPROVANTES_BOLETOS_0_5_2.md). Para instalação inicial ou anterior, use todo o conjunto atual e [o guia de preparação](docs/INSTALACAO_BOLETOS_0_5_0.md). Os fontes completos e comentados estão em [appsscript](appsscript). Em base anterior ao esquema 3, a primeira abertura autorizada prepara as quatro colunas de classificação da entrega 0.5.0. Observações reaproveitam J e não acrescentam coluna ou aba.
+Para atualizar a 0.5.3, siga [Notificações 0.6.0](docs/NOTIFICACOES_BOLETOS_0_6_0.md): três fontes novos, cinco atualizados e novas permissões de e-mail/acionadores. A base real já recebeu configuração pausada e o diário de envios. Instale os fontes no Apps Script, autorize a conta remetente, publique nova versão e configure os destinatários. O GitHub não atualiza a implantação automaticamente. Para versão anterior, use o conjunto completo em [appsscript](appsscript).
 
 | Documento | Conteúdo |
 | --- | --- |
+| [Notificações 0.6.0](docs/NOTIFICACOES_BOLETOS_0_6_0.md) | Configuração, resumo com três grupos, agendamento, diário, testes e instalação |
 | [Arrastar/soltar 0.5.3](docs/ARRASTAR_COMPROVANTE_0_5_3.md) | Anexo no modal, validação, rascunho e atualização |
 | [Comprovantes 0.5.2](docs/COMPROVANTES_BOLETOS_0_5_2.md) | Upload, vínculo/pasta do boleto, recuperação e instalação |
 | [Observações 0.5.1](docs/OBSERVACOES_BOLETOS_0_5_1.md) | Anotações/códigos, edição posterior, testes e atualização |
@@ -48,10 +49,10 @@ Boleto pode surgir na compra e NF pode existir antes do despacho. Visão geral r
 
 ## Base e entrega
 
-Planilha ID 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk. **App 0.5.3 / esquema 3 / cálculo 1: 19 abas, 324 campos e 30 arquivos Apps Script** (14 scripts, 15 HTMLs e manifesto). A migração acrescenta TipoBoleto, CategoriaDespesa, Beneficiario e DescricaoBoleto ao final de Boletos, preservando A:S, IDs e pagamentos. Tipo antigo ausente vira FORNECEDOR, sem adivinhar categorias. Comprovantes usam a coluna L existente: upload PDF/imagem, junto ao arquivo do boleto na mesma pasta, com identificação por BoletoID; consulta e substituição preservadora. Observações reaproveitam a coluna J: texto de até 4.000 caracteres, editável nos detalhes inclusive após o pagamento; a busca também encontra essas notas.
+Planilha ID 1S4cBLHNpPPLmTJqZ0pBLvTIfBQeIjKwY-5p8i58-Gwk. **App 0.6.0 / esquema 3 / cálculo 1: 19 tabelas centrais/324 campos + diário auxiliar de notificações/12 campos; 20 abas e 33 arquivos Apps Script** (15 scripts, 17 HTMLs e manifesto). A migração acrescenta TipoBoleto, CategoriaDespesa, Beneficiario e DescricaoBoleto ao final de Boletos, preservando A:S, IDs e pagamentos. Tipo antigo ausente vira FORNECEDOR, sem adivinhar categorias. Comprovantes usam a coluna L existente: upload PDF/imagem, junto ao arquivo do boleto na mesma pasta, com identificação por BoletoID; consulta e substituição preservadora. Observações reaproveitam a coluna J: texto de até 4.000 caracteres, editável nos detalhes inclusive após o pagamento; a busca também encontra essas notas.
 
-**207 testes locais e verificação estática aprovados**; os roteiros Chromium de comprovantes e sete áreas passaram nesta revisão, com calculadora e contas/observações aprovadas na 0.5.2, com serviços/dados sintéticos. Inspeção em desktop/celular e temas claro/escuro; fluxos comercial, financeiro e calculadora conferidos. Guia de ajuda com 14 seções, 40 cards de orientação e 19 FAQs. Fontes e testes comentados; JSONs explicados no guia de auditoria.
+**221 testes locais e verificação estática aprovados**, incluindo 14 cenários de notificações. Roteiros Chromium de notificações/sete áreas também aprovados. Testes usam serviços/dados sintéticos; evidências da interface e instalação constam no [guia atual](docs/NOTIFICACOES_BOLETOS_0_6_0.md). Fontes e testes comentados.
 
-Esta revisão não escreveu na planilha real nem atualizou o projeto/implantação Google. A criação de CotacoesPrecos em 10/10/2026 é evidência histórica; o estado atual da base precisa ser conferido na instalação. Publicar no GitHub não atualiza o Web App.
+Nesta revisão, a base real recebeu somente NotificacoesBoletos em Configuracoes e a nova aba NotificacoesEnvios, com leitura de volta. Nenhum boleto/pagamento/anexo foi alterado, nenhum e-mail real enviado e nenhum acionador Google instalado. A ativação depende da instalação e autorização descritas no guia.
 
 Saldo comercial, custo dos produtos, títulos e caixa informado são separados. O app não consulta banco, emite NF, gera contas recorrentes ou envia cobrança. Marketplace, documentos multiempenho, pagamento parcial de boleto e remessa de substituição permanecem extensões.

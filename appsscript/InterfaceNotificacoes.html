@@ -1,0 +1,53 @@
+<!-- Configuração administrativa; nenhum envio ocorre ao abrir ou visualizar a prévia. -->
+<style>
+ /* Cabeçalho e ações permanecem visíveis; só o conteúdo do formulário rola. */
+ #modalNotificacoes .modalPainel{max-width:860px;display:flex;flex-direction:column;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:hidden}
+ #notFormulario{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+ #notFormulario .modalCorpo{overflow-y:auto;min-height:0;overscroll-behavior:contain}
+ #modalNotificacoes .modalCabecalho,#modalNotificacoes .modalRodape{flex-shrink:0}
+ .notSecao{margin:0 0 22px;padding:16px;border:1px solid var(--gradip-border,#d8dfe8);border-radius:12px}
+ .notSecao legend{padding:0 6px;font-weight:700}
+ .notDias{display:flex;flex-wrap:wrap;gap:10px 16px}
+ .notDias label,.notAtivar{display:flex;align-items:center;gap:8px;cursor:pointer}
+ #notHorarios{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:14px}
+ #notHorarios input,#notQuantidade{width:100%;box-sizing:border-box}
+ #notHorarios input,#notQuantidade{min-height:46px;padding:8px 12px;border:1px solid var(--gradip-border-strong);border-radius:8px;background:var(--gradip-input-bg);color:var(--gradip-input-text);font:inherit}
+ #notDestinatarios{box-sizing:border-box;width:100%;min-height:100px;resize:vertical}
+ #notPreviaTexto{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.5}
+ #notHistorico{display:grid;gap:10px;overflow-wrap:anywhere}
+ .notRegistro{border-bottom:1px solid var(--gradip-border,#d8dfe8);padding-bottom:10px}
+ #notMensagem{white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:14px}
+ #notQuantidade{max-width:180px}
+ #notDescartar{padding:12px;margin-top:12px;border:1px solid var(--gradip-border,#d8dfe8);border-radius:10px}
+ #notDescartar button{margin:6px 8px 0 0}
+ @media(max-width:600px){#modalNotificacoes{padding:8px}#modalNotificacoes .modalPainel{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px)}}
+</style>
+<div class="modalOverlay" id="modalNotificacoes" hidden>
+ <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="notTitulo">
+  <div class="modalCabecalho"><h2 id="notTitulo">Configurações de notificações</h2><button type="button" id="notFechar" class="botaoFechar" aria-label="Fechar notificações">×</button></div>
+  <form id="notFormulario">
+   <div class="modalCorpo">
+    <p>Um único e-mail reúne <strong>vencidos</strong>, <strong>vencem hoje</strong> e <strong>próximos cinco dias</strong>. O resumo completo se repete em cada horário escolhido, atualizado pelos pagamentos registrados.</p>
+    <div id="notMensagem" role="status" aria-live="polite">Carregando configurações…</div>
+    <fieldset class="notSecao" id="notCampos" disabled>
+     <legend>Envios automáticos</legend>
+     <label class="notAtivar"><input type="checkbox" id="notAtivo"> Ativar lembretes por e-mail</label>
+     <p class="ajudaCampo" id="notRemetente"></p>
+     <fieldset class="notSecao"><legend>Dias da semana</legend><div class="notDias" id="notDias">
+      <label><input type="checkbox" value="0">Domingo</label><label><input type="checkbox" value="1">Segunda</label><label><input type="checkbox" value="2">Terça</label><label><input type="checkbox" value="3">Quarta</label><label><input type="checkbox" value="4">Quinta</label><label><input type="checkbox" value="5">Sexta</label><label><input type="checkbox" value="6">Sábado</label>
+     </div></fieldset>
+     <div class="campo"><label for="notQuantidade">Quantas vezes por dia?</label><input type="number" id="notQuantidade" min="1" max="24" step="1" value="3" required><div id="notHorarios"></div></div>
+     <p class="ajudaCampo">Horário de Brasília. O Google verifica a programação a cada cinco minutos; o envio pode atrasar. Alterações valem para os próximos horários. Uma interrupção superior a 30 minutos pode deixar um horário sem envio.</p>
+     <div class="campo"><label for="notDestinatarios">E-mails dos destinatários</label><textarea id="notDestinatarios" placeholder="Uma pessoa por linha, ou separe com vírgula ou ponto e vírgula" autocomplete="off" spellcheck="false"></textarea></div>
+     <p class="ajudaCampo" id="notEstimativa"></p>
+     <p class="ajudaCampo">Cada pessoa recebe sua própria mensagem, com os três grupos. Mesmo sem pendências, o resumo informa que não há boletos nesse período. Pausar interrompe os envios futuros.</p>
+    </fieldset>
+    <button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-boletos">Como funcionam os lembretes</button>
+    <details id="notPrevia"><summary>Ver uma prévia com os boletos de agora</summary><p class="ajudaCampo">Esta prévia não envia e-mail e não salva alterações do formulário.</p><button type="button" id="notCarregarPrevia" class="botaoSecundario">Atualizar prévia</button><pre id="notPreviaTexto"></pre></details>
+    <details><summary>Últimos envios e problemas</summary><div id="notHistorico"></div><button type="button" id="notAtualizar" class="botaoSecundario">Recarregar configurações e histórico</button></details>
+    <div id="notDescartar" hidden><p>Há alterações que ainda não foram salvas.</p><button type="button" id="notContinuar" class="botaoPrimario">Continuar editando</button><button type="button" id="notConfirmarDescarte" class="botaoSecundario">Descartar alterações</button></div>
+   </div>
+   <div class="modalRodape"><button type="submit" id="notSalvar" class="botaoPrimario" disabled>Salvar configurações</button><button type="button" id="notCancelar" class="botaoSecundario">Fechar</button></div>
+  </form>
+ </div>
+</div>

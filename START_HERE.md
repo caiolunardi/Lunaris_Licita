@@ -1,40 +1,31 @@
 # Entrada para retomar o projeto
 
 **Projeto:** Lunaris Apps Script — licitações, pós-venda e contas.  
-**Versão:** app 0.5.3; esquema 3; cálculo 1.  
-**Situação:** comprovantes por arquivo, junto ao boleto na mesma pasta e vinculados por ID; fornecedores e outras contas na mesma tela, com categoria/beneficiário/descrição/observações, filtros e discriminação financeira. Sete áreas, calculadora/histórico, ajuda e visual anterior preservados. 207 testes locais aprovados; roteiros de comprovantes/sete áreas aprovados nesta revisão. Implantação Google desta revisão pendente.
+**Versão atual:** app 0.6.0; esquema central 3; cálculo 1.  
+**Base remota de partida:** main 349a1c0c7592cb62b2b6ad357aa0e0e878dff7ff, 90 arquivos conferidos por SHA antes de editar.
 
 ## Ler primeiro
 
-1. [CONTEXTO_ATUAL.md](docs/CONTEXTO_ATUAL.md): pedido, autorizações e ponto de retomada.
-2. [Arrastar/soltar 0.5.3](docs/ARRASTAR_COMPROVANTE_0_5_3.md): três arquivos atualizados e validação do modal. [Comprovantes 0.5.2](docs/COMPROVANTES_BOLETOS_0_5_2.md): entrega atual, seis arquivos, pasta/link e testes. [Observações 0.5.1](docs/OBSERVACOES_BOLETOS_0_5_1.md): atualização atual, seis arquivos e edição das notas. [BOLETOS_DIVERSOS.md](docs/BOLETOS_DIVERSOS.md) e [RELATORIO_BOLETOS_0_5_0.md](docs/RELATORIO_BOLETOS_0_5_0.md): contrato, entrega, testes e limites.
-3. [INSTALACAO_BOLETOS_0_5_0.md](docs/INSTALACAO_BOLETOS_0_5_0.md): 12 fontes atualizados desde 0.4.2, preparação 1/2 → 3 e implantação.
-4. [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md): cadastro de outras contas e operação das sete áreas.
-5. [MODELO_DE_DADOS.md](docs/MODELO_DE_DADOS.md) e [INICIALIZACAO_E_MIGRACAO.md](docs/INICIALIZACAO_E_MIGRACAO.md): 19 abas/324 campos e preservação.
-6. [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md), [DECISOES_E_PENDENCIAS.md](docs/DECISOES_E_PENDENCIAS.md) e [PLANO_DE_IMPLEMENTACAO.md](docs/PLANO_DE_IMPLEMENTACAO.md): código comentado, escolhas e extensões.
-7. [CALCULADORA_DE_PRECOS.md](docs/CALCULADORA_DE_PRECOS.md), [CENTRAL_DE_AJUDA.md](docs/CENTRAL_DE_AJUDA.md) e relatórios anteriores: contratos preservados e evidências históricas.
+1. [CONTEXTO_ATUAL.md](docs/CONTEXTO_ATUAL.md): estado, autorizações e limites reais.
+2. [Notificações 0.6.0](docs/NOTIFICACOES_BOLETOS_0_6_0.md): contrato, oito fontes para instalar, permissões, configuração/diário e testes.
+3. [MANUAL_OPERACAO.md](docs/MANUAL_OPERACAO.md) e [AUDITORIA_CODIGO.md](docs/AUDITORIA_CODIGO.md): operação e mapa comentado.
+4. [MODELO_DE_DADOS.md](docs/MODELO_DE_DADOS.md) e [INICIALIZACAO_E_MIGRACAO.md](docs/INICIALIZACAO_E_MIGRACAO.md): 19 tabelas centrais/324 campos + diário técnico/12 campos, sem mudança de esquema financeiro.
+5. [DECISOES_E_PENDENCIAS.md](docs/DECISOES_E_PENDENCIAS.md) e [PLANO_DE_IMPLEMENTACAO.md](docs/PLANO_DE_IMPLEMENTACAO.md): escolhas e continuidade.
+6. Histórico: [arrastar comprovante 0.5.3](docs/ARRASTAR_COMPROVANTE_0_5_3.md), [comprovantes 0.5.2](docs/COMPROVANTES_BOLETOS_0_5_2.md), [observações 0.5.1](docs/OBSERVACOES_BOLETOS_0_5_1.md), [contas diversas](docs/BOLETOS_DIVERSOS.md), [calculadora](docs/CALCULADORA_DE_PRECOS.md) e [ajuda](docs/CENTRAL_DE_AJUDA.md).
 
-## O que existe
+## Entrega atual
 
-- 14 .gs, 15 .html e manifesto em [appsscript](appsscript); sem dependência externa de produção.
-- Preparação preservadora em lotes, IDs estáveis, controle de revisão e diário/hash/retomada.
-- Cadastros, licitações/resultados, empenhos, compras, envios, NF externa e parcelas.
-- Fornecedor ou Outra conta no boleto; nove categorias, anexo obrigatório e descrição opcional. A pagar/Pagos compartilhados com filtros/busca e total filtrado explícito.
-- Observações multilinha opcionais (J), com zeros/quebras preservados, busca e edição por ID/revisão/histórico em boletos abertos/pagos.
-- Comprovante escolhido por botão/teclado ou arrastar/soltar na área tracejada; um PDF/imagem até 10 MB, mesma validação e rascunho.
-- Upload de comprovante em aberto/pago, junto ao arquivo original e por BoletoID; envio isolado ou na quitação. Substituição/histórico e recuperação; desfazer conserva o documento.
-- Pagamento efetivo integral, comprovante opcional e desfazer por ID/revisão. Conta geral não admite fornecedor/compra.
-- Recebimentos parciais, retenção confirmada, estorno integral, vencimento, cobrança interna e encerramento/reabertura.
-- Visão geral com todos os títulos/pagamentos conhecidos e valores separados por tipo; conta geral não entra no custo/margem/fechamento das vendas.
-- Abas/menu lateral e Claro/Escuro/Sistema por preferência local; 13 ícones, brilho, elevação e movimento reduzido.
-- Central GRADIP: 14 seções/19 FAQs, busca local, guias e problemas; ajuda conserva ficha/arquivo.
-- Calculadora com cinco objetivos e histórico append-only; motor matemático 1, fonte cliente gerada, modal fechado somente pelo X.
-- Fontes/testes comentados; 207 testes e estática aprovados, com comprovantes/sete áreas em Chromium nesta revisão. Calculadora e contas/observações aprovadas na 0.5.2.
+- Configurações de Notificações em modal acessível, nos dois modos de navegação; dias, 1–24 envios, horários distintos, múltiplos destinatários, ativar/pausar, prévia sem enviar e histórico.
+- Uma mensagem por destinatário/horário com vencidos, hoje e D+1..D+5; repete mesmo sem mudança, com dados relidos. Pago/cancelado sai; comprovante sozinho não quita.
+- Um relógio a cada cinco minutos, conta efetiva/trigger/projeto/base conferidos e diário por data/horário/destinatário. Janela de 30 minutos; não há pontualidade ou entrega garantida.
+- Fonte técnica independente dos hashes/revisões do financeiro. 33 fontes (15 GS, 17 HTML, manifesto), sem dependências externas de produção.
+- Preservados: sete áreas, boletos fornecedor/diversos, observações, upload de comprovante na pasta do boleto, arrastar/soltar, pagamentos/estornos, diário/recuperação, calculadora, ajuda e temas.
+- 221 testes/estática e roteiros Chromium de notificações/sete áreas aprovados; capturas claro/escuro e celular/desktop inspecionadas.
 
-## Próximo passo e limites
+## Estado real e próximo passo
 
-Aplicar os três fontes da revisão 0.5.3 sobre 0.5.2; sem nova migração. Para instalação anterior, instalar o conjunto atual numa cópia, preparar esquema 3 e homologar no Google conforme o guia. Resolver pedidos pendentes usando a versão anterior antes da migração. Aplicar à operação e atualizar a implantação existente, preservando autenticação/IDs/pastas. Registrar versão da implantação e resultados. O estado real da planilha não foi reconferido nesta rodada.
+A base real foi lida em 15/10/2026: esquema 3 CONCLUIDA, Boletos A:W. Foi acrescentada somente a chave NotificacoesBoletos em Configuracoes!A20:E20 e a aba NotificacoesEnvios (sheetId 1961020501), com cabeçalhos/formatos conferidos por leitura de volta. Configuração pausada, todos os dias, horários sugeridos 08:00/13:00/18:00 e nenhum destinatário/remetente.
 
-Não há recorrência automática ou reclassificação/edição dos dados comerciais de conta; a edição de observações está entregue. Permanecem extensões: pagamento parcial de boleto, integração bancária, emissão fiscal, multiempenho ou remessa de troca. Legado sem tipo permanece fornecedor; sem inferência de valor/data de pagamento. Cópia da planilha não copia documentos do Drive.
+Código Google/implantação não foram atualizados nesta rodada; nenhum relógio ou e-mail real foi criado/enviado. Próximo passo: instalar os oito fontes, conceder novas permissões pela conta remetente, publicar nova versão e preencher/ativar os lembretes. O guia explica como expor appsscript.json sem criar arquivo JSON novo. Preservar opções de acesso da implantação que já funciona; não mudar para execução como proprietário para resolver autorização.
 
-Caio autorizou upload/vínculo/pasta de comprovante e acrescentar observações por boleto e implementar/documentar boletos diversos na tela existente. Não solicitar novamente aprovação para concluir esta entrega. A publicação no GitHub e os testes sintéticos não comprovam implantação Google. Atualizar contexto, decisões, plano e changelog em cada rodada.
+Caio autorizou implementar notificações configuráveis, atualizar a planilha e documentar/publicar no GitHub. Não pedir nova aprovação para concluir código, testes e documentação. Não inferir destinatários. Cópia da planilha não copia documentos/acionadores. A homologação Google permanece distinta dos testes sintéticos.

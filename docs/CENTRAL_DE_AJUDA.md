@@ -1,5 +1,9 @@
 # Central de Ajuda — Lunaris 0.5.3
 
+## Atualização 0.6.0
+
+Acrescentado um guia pesquisável em Boletos e contas para configurar dias/horários/destinatários, repetir os três grupos, visualizar sem enviar, ativar/pausar e conferir problemas. A ajuda abre sobre o modal de notificações sem apagar rascunho. Mesmas 14 seções/19 FAQs; um novo card de orientação. [Contrato e instalação](NOTIFICACOES_BOLETOS_0_6_0.md).
+
 Caio pediu ler o padrão de guias/FAQ dos sistemas IPUSP e implementá-lo no app de licitações. A adaptação usa o contrato GRADIP e conteúdo conferido contra o Lunaris 0.3.0. Os comentários solicitados na etapa anterior permanecem obrigatórios.
 
 ## Referência consultada

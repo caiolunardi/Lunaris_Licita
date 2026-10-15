@@ -1,5 +1,9 @@
 # Plano de implementação por entregas
 
+## Estado atual — 0.6.0
+
+Notificações implementadas com configuração administrativa, resumo com três grupos repetido por horário, execução de fundo e diário auxiliar. Configuração pausada/aba de histórico criadas na base real e conferidas; esquema 3 preservado. 221 testes/estática; documentação e evidências de interface no [guia atual](NOTIFICACOES_BOLETOS_0_6_0.md). Próximo passo: instalar três fontes novos/cinco atualizados, autorizar remetente, publicar nova versão e ativar após cadastrar destinatários. Não confundir GitHub atualizado com webapp implantado.
+
 ## Estado atual — 0.5.2
 
 Comprovantes implementados na mesma ficha/pagamento, com coluna/pasta existentes, recuperação e documentação. 204 testes, estática e quatro roteiros Chromium aprovados. Próximo passo: instalar seis fontes sobre 0.5.1, conferir preparação caso base ainda seja esquema 1/2, homologar numa cópia com documentos de teste e publicar nova versão da implantação. [Guia atual](COMPROVANTES_BOLETOS_0_5_2.md).
