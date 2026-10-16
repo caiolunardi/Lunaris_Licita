@@ -1,5 +1,11 @@
 # Decisões e pendências
 
+## Decisões atuais — próximos boletos 0.6.1
+
+Limitar futuros por quantidade, sem horizonte de dias; padrão cinco, mínimo um/máximo cinquenta. Vencidos e hoje completos. Mostrar prazo em dias e quantos futuros foram exibidos, com total do recorte. Nenhum aberto: continuar os horários, apenas mensagem curta. Não omitir envios só porque o conteúdo é igual.
+
+Extensão aditiva do JSON v1 com quantidadeProximos, ausência antiga equivalente a cinco; não alterar esquema, vigência ou gatilho só por atualizar o código. Prévia usa preenchimento atual sem persistir. Instalados 0.6.0 e envios reais confirmados pelo usuário; atraso não foi tratado como falha de autorização. Próximo passo: instalar os cinco fontes/publicar 0.6.1. [Guia](NOTIFICACOES_BOLETOS_0_6_1.md).
+
 ## Decisões atuais — notificações 0.6.0
 
 Uma mensagem individual contém três grupos e se repete em todos os horários escolhidos; resumo é relido, inclusive sem mudanças ou sem pendências. D+1..D+5 corridos; datas não são antecipadas/prorrogadas por finais de semana. Um relógio de cinco minutos atende todos os dias/horários, com janela de 30 minutos. Até 24 horários/50 destinatários sujeitos à cota efetiva da remetente.

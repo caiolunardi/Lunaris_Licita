@@ -1,5 +1,9 @@
 # Plano de implementação por entregas
 
+## Estado atual — 0.6.1
+
+Concluída a mudança de horizonte por dias para quantidade de próximos futuros, com configuração/prévia, mensagem sem pendências, compatibilidade e documentação. 227 testes/estática; evidências de navegador no [guia atual](NOTIFICACOES_BOLETOS_0_6_1.md). Base recebe apenas quantidadeProximos=5 conservando agendamento ativo. Atualizar cinco fontes no Apps Script e publicar a implantação; manifesto e relógio existentes permanecem.
+
 ## Estado atual — 0.6.0
 
 Notificações implementadas com configuração administrativa, resumo com três grupos repetido por horário, execução de fundo e diário auxiliar. Configuração pausada/aba de histórico criadas na base real e conferidas; esquema 3 preservado. 221 testes/estática; documentação e evidências de interface no [guia atual](NOTIFICACOES_BOLETOS_0_6_0.md). Próximo passo: instalar três fontes novos/cinco atualizados, autorizar remetente, publicar nova versão e ativar após cadastrar destinatários. Não confundir GitHub atualizado com webapp implantado.

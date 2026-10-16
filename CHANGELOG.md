@@ -1,5 +1,13 @@
 # Histórico
 
+## 0.6.1 — Próximos boletos por quantidade
+
+- Substitui próximos cinco dias pelos N futuros mais próximos, sem limite de data, com quantidade 1–50/padrão cinco.
+- Vencidos/hoje completos; ordem por vencimento, prazo em dias, recorte explícito e totais apenas dos exibidos.
+- Prévia usa número ainda não salvo; base sem abertos recebe texto curto, mantendo todos os horários.
+- Compatibilidade do JSON 0.6.0 e cliente anterior, sem nova aba/coluna/permissão/acionador; configuração real conserva todas as chaves e ganha quantidadeProximos=5.
+- Fontes comentados; 227 testes e estática. [Guia atual e cinco fontes para atualizar](docs/NOTIFICACOES_BOLETOS_0_6_1.md).
+
 ## 0.6.0 — Resumos de boletos por e-mail
 
 - Configuração de dias da semana, quantidade/horários e destinatários; ativar/pausar e prévia sem enviar.

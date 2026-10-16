@@ -24,7 +24,7 @@
  function preencher(d){
   estado.dados=d;var c=d.configuracao;$('notAtivo').checked=c.ativo;
   $('notDias').querySelectorAll('input').forEach(function(n){n.checked=c.diasSemana.includes(Number(n.value));});
-  $('notDestinatarios').value=c.destinatarios.join('\n');renderHorarios(c.horarios);
+  $('notDestinatarios').value=c.destinatarios.join('\n');$('notProximos').value=String(c.quantidadeProximos==null?5:c.quantidadeProximos);renderHorarios(c.horarios);
   $('notRemetente').textContent='Conta remetente: '+(c.remetente || d.contaAtual)+'. Ao ativar, essa conta precisa autorizar o envio e o agendamento uma vez. Funciona com o app e o computador fechados.';
   $('notMensagem').textContent=!d.podeEditar?'Agendamento ativo de '+c.remetente+'. Somente essa conta pode alterá-lo enquanto estiver ativo.':c.ativo?(d.instalado?'Lembretes ativos. O resumo completo se repetirá nos dias e horários escolhidos.':'Configuração ativa, mas o agendamento desta conta/projeto precisa ser reparado. Salve novamente para instalar o relógio.'):'Lembretes pausados. Configure os destinatários e marque Ativar para começar.';
   var rotulos={ENVIADO:'Enviado ao serviço de e-mail',RESERVADO:'Resultado em conferência — sem repetição automática neste horário',INCERTO:'Resultado incerto — confira o recebimento',SEM_COTA:'Cota esgotada',BLOQUEADO_DADOS:'Dados precisam de conferência'};
@@ -43,7 +43,7 @@
  /** Fechar/recarregar com rascunho pede descarte explícito no próprio modal. */
  function sair(){if(estado.ocupado)return;if(estado.sujo){$('notDescartar').hidden=false;$('notContinuar').focus();return;}L.fecharModal();}
  /** Coleta somente preferências públicas; remetente, vínculo do relógio e revisão são controlados no servidor. */
- function coletar(){return {ativo:$('notAtivo').checked,diasSemana:Array.from($('notDias').querySelectorAll('input:checked')).map(function(n){return Number(n.value);}),horarios:horarios(),destinatarios:$('notDestinatarios').value,revisao:estado.dados.revisao};}
+ function coletar(){return {ativo:$('notAtivo').checked,diasSemana:Array.from($('notDias').querySelectorAll('input:checked')).map(function(n){return Number(n.value);}),horarios:horarios(),destinatarios:$('notDestinatarios').value,quantidadeProximos:Number($('notProximos').value),revisao:estado.dados.revisao};}
  $('btnNotificacoes').addEventListener('click',abrir);
  $('notFechar').addEventListener('click',sair);$('notCancelar').addEventListener('click',sair);
  $('notContinuar').addEventListener('click',function(){$('notDescartar').hidden=true;$('notAtivo').focus();});
@@ -65,8 +65,9 @@
   L.rpc('salvarConfiguracaoNotificacoes',p).then(function(d){preencher(d);L.toast('Configurações de notificações salvas.');}).catch(function(e){ocupar(false);$('notMensagem').textContent=String(e.message||e)+' Se a resposta foi interrompida, reabra esta tela para conferir o estado salvo antes de tentar novamente.';});
  });
  $('notCarregarPrevia').addEventListener('click',function(){
+  var limite=Number($('notProximos').value);if(!Number.isInteger(limite)||limite<1||limite>50){$('notPreviaTexto').textContent='Escolha entre 1 e 50 próximos boletos.';return;}
   var b=this;b.disabled=true;$('notPreviaTexto').textContent='Conferindo os boletos…';
-  L.rpc('visualizarResumoNotificacoes').then(function(r){$('notPreviaTexto').textContent=r.texto;}).catch(function(e){$('notPreviaTexto').textContent=String(e.message||e);}).then(function(){b.disabled=false;});
+  L.rpc('visualizarResumoNotificacoes',{quantidadeProximos:limite}).then(function(r){$('notPreviaTexto').textContent=r.texto;}).catch(function(e){$('notPreviaTexto').textContent=String(e.message||e);}).then(function(){b.disabled=false;});
  });
 })();
 </script>

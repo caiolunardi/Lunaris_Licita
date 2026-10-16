@@ -1,5 +1,11 @@
 # Manual de operação — app 0.6.0
 
+## Escolher quantos próximos boletos aparecem
+
+Em Notificações, ajuste **Quantos próximos boletos mostrar?** (1–50, padrão cinco). A seção Próximos boletos a vencer mostra os futuros mais próximos, sem limitar dias, com data e “vence em X dias”. Vencidos e hoje aparecem completos. Totais consideram somente o que está exibido, e a seção informa o recorte.
+
+A prévia usa a quantidade preenchida sem salvar nem enviar; depois salve para aplicar aos próximos horários. Quantas vezes por dia continua controlando os envios, de forma independente. Sem nenhum boleto aberto cadastrado, o e-mail traz uma mensagem curta nos mesmos horários. [Atualização 0.6.1](NOTIFICACOES_BOLETOS_0_6_1.md).
+
 ## Programar os lembretes de boletos
 
 Abra **Notificações**, marque os dias, escolha quantas vezes por dia e preencha os horários. Cadastre os destinatários, confira a prévia, marque Ativar e salve. Cada pessoa recebe um e-mail com vencidos, hoje e próximos cinco dias em cada horário, mesmo com a mesma lista. Ao pagar, marque o pagamento no app para sair dos próximos resumos. Comprovante sozinho não dá baixa.

@@ -1,5 +1,9 @@
 # Central de Ajuda — Lunaris 0.5.3
 
+## Atualização 0.6.1
+
+O guia existente de notificações passa a explicar próximos boletos por quantidade (1–50, padrão cinco), sem limite de data; vencidos/hoje completos, recorte/totais explícitos e prévia com número não salvo. Sem abertos: mensagem curta. Não foram acrescentadas seções/FAQs; busca e rascunho mantidos. [Regra e atualização](NOTIFICACOES_BOLETOS_0_6_1.md).
+
 ## Atualização 0.6.0
 
 Acrescentado um guia pesquisável em Boletos e contas para configurar dias/horários/destinatários, repetir os três grupos, visualizar sem enviar, ativar/pausar e conferir problemas. A ajuda abre sobre o modal de notificações sem apagar rascunho. Mesmas 14 seções/19 FAQs; um novo card de orientação. [Contrato e instalação](NOTIFICACOES_BOLETOS_0_6_0.md).

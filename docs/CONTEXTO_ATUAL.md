@@ -1,5 +1,13 @@
 # Contexto atual
 
+## Revisão atual — 16/10/2026, próximos boletos 0.6.1
+
+Caio aprovou substituir a janela de cinco dias pelos próximos boletos futuros, sem limite de data, com quantidade configurável (1–50, padrão cinco). Vencidos/hoje continuam completos; futuros são ordenados antes do limite, com “vence em X dias”, contagem do recorte e totais somente dos exibidos. Sem abertos, texto curto em vez de tabelas zeradas. A prévia usa o número digitado sem salvar/enviar.
+
+JSON ganha quantidadeProximos; ausência em 0.6.0 usa cinco sem escrever/reiniciar vigência. Cliente antigo conserva valor salvo. Esquema 3/cálculo 1/20 abas/33 fontes/manifesto/acionador mantidos. 227 testes/estática, validação de navegador e instalação de cinco fontes no [guia atual](NOTIFICACOES_BOLETOS_0_6_1.md).
+
+Estado real: 0.6.0 já instalado pelo usuário, configuração ativa nos sete dias, 11:00/15:00/18:00, quatro destinatários, acionador identificado. Histórico das 11h teve quatro envios e usuário confirmou chegada para si após atraso. Não houve correção de código por essa demora. Nesta entrega, somente quantidadeProximos=5 é acrescentado ao JSON real, sem mudar outras chaves e sem enviar mensagens adicionais. A implantação Google 0.6.1 continua dependente da substituição/publicação dos cinco fontes.
+
 ## Revisão atual — 15/10/2026, notificações 0.6.0
 
 Caio confirmou um e-mail completo com três grupos, repetido em cada horário, e pediu dias da semana, quantidade, horários e destinatários configuráveis, com alterações na planilha. Implementados Notificacoes.gs, InterfaceNotificacoes.html e NotificacoesUI.html; preparação, menu, ajuda, versão e manifesto integrados. As entradas remotas conservam autorização; o acionador privado verifica conta efetiva/trigger/projeto/base. Diário auxiliar não altera hashes financeiros. Janela de 30 minutos e resultados incertos documentados.

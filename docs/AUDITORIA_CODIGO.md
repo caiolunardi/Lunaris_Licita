@@ -1,5 +1,11 @@
 # Guia de auditoria do código — 0.6.0
 
+## Revisão atual — próximos boletos 0.6.1
+
+Notificacoes.gs valida quantidade 1–50, normaliza ausência antiga sem gravar, conserva campo ausente em cliente antigo e ordena antes de recortar somente futuros. Totais são recalculados dos exibidos; vencidos/hoje são completos. Mensagem vazia omite tabelas/zeros. Prévia autenticada aceita quantidade transitória, sem efeito de envio/persistência.
+
+NotificacoesUI/InterfaceNotificacoes oferecem controle separado da frequência e preservam rascunho. Ajuda/versão atualizadas; mesmos escopos, identidade, relógio e diário. 227 testes, incluindo seis novos contratos de seleção/compatibilidade/prévia. [Regra, escrita real e cinco fontes para atualizar](NOTIFICACOES_BOLETOS_0_6_1.md).
+
 ## Revisão atual — notificações 0.6.0
 
 [Notificacoes.gs](../appsscript/Notificacoes.gs) centraliza validação, configuração JSON com revisão, instalação/pausa do relógio, resumo por data/ID e diário por destinatário/horário. A entrada de fundo usa usuário efetivo e vínculo explícito; autorizar_ permanece intacto para RPCs. Reserva anterior ao envio e supressão de repetição em resultado incerto; próximos horários são independentes. Quotas/dados em revisão permitem retentativa na janela.

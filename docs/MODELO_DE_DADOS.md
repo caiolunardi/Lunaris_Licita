@@ -614,3 +614,7 @@ O painel separa custo de compra, nominal de boleto e pagamento efetivo conhecido
 O esquema central permanece em 3 (19 tabelas/324 campos). Acrescenta-se a chave NotificacoesBoletos à tabela Configuracoes existente e uma aba técnica NotificacoesEnvios com 12 campos, fora de ESQUEMA e dos hashes comerciais. Base padrão totaliza 20 abas; a ordem das sete etapas permanece.
 
 O [dicionário completo](NOTIFICACOES_BOLETOS_0_6_0.md) documenta JSON e cabeçalhos: EnvioID, DataReferencia, Horario, Destinatario, Estado, CriadoEm, EnviadoEm, QuantidadeBoletos, TotalCentavos, HashResumo, Remetente e Erro. O módulo cria somente o que faltar; configuração inicial pausada não instala relógio.
+
+## Quantidade de próximos boletos — 0.6.1
+
+NotificacoesBoletos ganha quantidadeProximos, inteiro de 1 a 50 (padrão 5). JSON v1 sem a chave é compatível e usa cinco; leitura não grava nem modifica vigência/acionador. Nenhuma tabela/coluna é adicionada. Os campos QuantidadeBoletos e TotalCentavos no diário representam somente os títulos exibidos no resumo. [Detalhes](NOTIFICACOES_BOLETOS_0_6_1.md).

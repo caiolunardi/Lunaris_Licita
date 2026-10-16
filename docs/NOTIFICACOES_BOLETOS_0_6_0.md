@@ -1,5 +1,7 @@
 # Notificações de boletos — 0.6.0
 
+**Contrato histórico 0.6.0. A regra atual foi atualizada em [0.6.1](NOTIFICACOES_BOLETOS_0_6_1.md): próximos boletos por quantidade, sem limite de data, prévia com número não salvo e mensagem curta sem pendências.** Este documento conserva a instalação inicial do agendamento; sobre 0.6.0, atualize os cinco fontes do guia novo.
+
 ## Pedido e resultado
 
 Pedido de Caio em 15/10/2026: repetir um resumo completo de boletos três vezes por dia, com dias da semana, quantidade, horário de cada envio e destinatários configuráveis. Cada mensagem reúne **Vencidos**, **Vencem hoje** e **Próximos cinco dias**. Não são três mensagens separadas por situação.

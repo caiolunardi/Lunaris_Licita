@@ -1,5 +1,9 @@
 # Inicialização automática e migração
 
+## Extensão atual — quantidade de próximos boletos 0.6.1
+
+Somente quantidadeProximos é acrescentado ao JSON de NotificacoesBoletos, com padrão cinco. Ausência em configuração 0.6.0 é aceita na leitura, sem gravação implícita/reinício da vigência; será persistida no próximo salvamento pelo app. Não há nova aba, coluna, permissão ou versão de esquema. Agendamento e chaves anteriores preservados. [Contrato e instalação](NOTIFICACOES_BOLETOS_0_6_1.md).
+
 ## Extensão técnica atual — notificações 0.6.0
 
 A preparação e a abertura de Notificações acrescentam a chave JSON NotificacoesBoletos (pausada, sem destinatários) e a aba auxiliar NotificacoesEnvios. Não instalam acionador nem enviam e-mail; reconhecem a extensão já criada e preservam conteúdo/configuração existentes. Cabeçalho homônimo incompatível é erro.

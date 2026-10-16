@@ -1,5 +1,9 @@
 # Interface, estilo e ajuda
 
+## Próximos boletos — 0.6.1
+
+Novo campo numérico Quantos próximos boletos mostrar?, separado da frequência diária. Prévia considera seu valor ainda não salvo. Textos/ajuda explicam futuros sem limite de data, prazo em dias, recorte e total dos exibidos. Modal conserva rascunho, cabeçalho e ações; sem abertos, e-mail curto. [Guia atual](NOTIFICACOES_BOLETOS_0_6_1.md).
+
 ## Notificações — 0.6.0
 
 Botão Notificações no menu comum, modal com dias/quantidade/horários/destinatários, estimativa de entregas, ativação/pausa, prévia textual e últimos 20 registros. Rascunho protegido contra fechamento acidental; ajuda conserva os campos e explica repetição dos três grupos, conta remetente, resultados incertos, cotas e janela. [Contrato e instalação](NOTIFICACOES_BOLETOS_0_6_0.md).
