@@ -1,5 +1,16 @@
 # Histórico
 
+## 0.7.0 — Contas mensais recorrentes
+
+- Outra conta aceita arquivo opcional e repetição mensal, primeiro vencimento, dia fixo e último mês opcional.
+- Um título por regra/competência, IDs determinísticos, diário/retomada e janela móvel; dias 29–31 usam fim do mês sem deriva.
+- Alterar valor a partir do próximo mês e encerrar com último mês inclusivo; pagos preservados, futuros cancelados com motivo/histórico.
+- Notas e arquivo originais pertencem só ao primeiro mês. Comprovantes funcionam individualmente mesmo sem boleto original.
+- Total inferior, compromissos por vencimento no período e e-mails usam os mesmos títulos, sem somar a regra novamente.
+- Esquema 4: Boletos X:Y + ContasRecorrentes/12 campos; 20 tabelas centrais/338 campos, além do diário de e-mail. Preparação 1/2/3 → 4 preservadora.
+- [Contrato, fontes, validações e instalação](docs/CONTAS_RECORRENTES_0_7_0.md). Nenhuma implantação Google/escrita real nesta revisão.
+
+
 ## 0.6.1 — Próximos boletos por quantidade
 
 - Substitui próximos cinco dias pelos N futuros mais próximos, sem limite de data, com quantidade 1–50/padrão cinco.

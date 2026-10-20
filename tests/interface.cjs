@@ -109,7 +109,7 @@ async function main(){
  assert.equal(e.rows('Recebimentos').length,4);assert.equal(e.rows('Recebimentos').filter(r=>r.TipoMovimento==='ESTORNO').length,1);
  await page.locator('[data-pagina="Boletos"]').click();
  // Safe output, no script URLs, modal keyboard, and base diagnostics.
- await page.locator('#btnBase').click();await page.waitForFunction(()=>document.getElementById('conteudoBase').textContent.includes('18. Operacoes'));
+ await page.locator('#btnBase').click();await page.waitForFunction(()=>document.getElementById('conteudoBase').textContent.includes('19. Operacoes'));
  await page.keyboard.press('Escape');assert.equal(await page.locator('#modalBase').isVisible(),false);
  // Auditoria: central global, busca, FAQ e navegação sem RPC; referência de foco é preservada.
  const helpCalls=calls.length;await page.locator('#btnAjuda').click();

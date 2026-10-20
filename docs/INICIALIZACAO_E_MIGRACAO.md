@@ -1,5 +1,14 @@
 # Inicialização automática e migração
 
+## Migração atual — esquema 1/2/3 → 4, app 0.7.0
+
+O código novo acrescenta somente RecorrenciaID/Competencia em Boletos X:Y e ContasRecorrentes/12 campos. As 19 tabelas anteriores conservam nomes, IDs e contratos anteriores; a ordem relativa delas é mantida. São 20 tabelas/338 campos centrais + NotificacoesEnvios/12 campos = 21 abas padrão. A:W e todos os pagamentos permanecem intactos na migração 3 → 4.
+
+Preparação automática por obterDados ou Conferir base: inspeciona conflitos/coluna ocupada, recusa migrar com qualquer pedido antigo pendente antes dos efeitos, cria cabeçalhos e a tabela, confere legado/formatos/ordem e só então grava esquema 4. Repetir é seguro. Não editar VersaoEsquema manualmente. Não há conversão automática de contas avulsas em recorrências.
+
+Concluir pendências na versão anterior e instalar todos os fontes juntos; nenhuma versão antiga deve escrever depois da migração. O relógio executa o código salvo, mesmo sem nova implantação. Horários/destinatários/diário preservados; nenhuma nova permissão ou relógio. A base real não foi alterada nesta revisão. [Instalação e testes](CONTAS_RECORRENTES_0_7_0.md). Demais seções são histórico.
+
+
 ## Extensão atual — quantidade de próximos boletos 0.6.1
 
 Somente quantidadeProximos é acrescentado ao JSON de NotificacoesBoletos, com padrão cinco. Ausência em configuração 0.6.0 é aceita na leitura, sem gravação implícita/reinício da vigência; será persistida no próximo salvamento pelo app. Não há nova aba, coluna, permissão ou versão de esquema. Agendamento e chaves anteriores preservados. [Contrato e instalação](NOTIFICACOES_BOLETOS_0_6_1.md).

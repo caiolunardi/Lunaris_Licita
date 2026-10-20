@@ -1,4 +1,4 @@
-/** Esquema 2: mantém as 18 tabelas anteriores e acrescenta o histórico de preços. */
+/** Esquema 4: preserva o legado e acrescenta regras mensais e identificação de competência. */
 const ESQUEMA = [
   {
     // Auditoria: Processo de origem e encerramento humano; metadados preservam autoria/revisão.
@@ -496,7 +496,9 @@ const ESQUEMA = [
       "TipoBoleto",
       "CategoriaDespesa",
       "Beneficiario",
-      "DescricaoBoleto"
+      "DescricaoBoleto",
+      "RecorrenciaID",
+      "Competencia"
     ],
     "tipos": {
       "Fornecedor": "texto",
@@ -521,9 +523,44 @@ const ESQUEMA = [
       "TipoBoleto": "enum",
       "CategoriaDespesa": "enum",
       "Beneficiario": "texto",
-      "DescricaoBoleto": "texto"
+      "DescricaoBoleto": "texto",
+      "RecorrenciaID": "ID",
+      "Competencia": "texto"
     },
     "legadas": 6
+  },
+  // Auditoria: Regra mensal; somente os títulos vinculados são somados ao financeiro.
+  {
+    "nome": "ContasRecorrentes",
+    "campos": [
+      "RecorrenciaID",
+      "Beneficiario",
+      "CategoriaDespesa",
+      "DescricaoBoleto",
+      "Valor",
+      "DiaVencimento",
+      "PrimeiroVencimento",
+      "UltimaCompetencia",
+        "CriadoEm",
+      "AtualizadoEm",
+      "Versao",
+      "OperacaoID"
+    ],
+    "tipos": {
+      "RecorrenciaID": "ID",
+      "Beneficiario": "texto",
+      "CategoriaDespesa": "texto",
+      "DescricaoBoleto": "texto",
+      "Valor": "moeda",
+      "DiaVencimento": "inteiro",
+      "PrimeiroVencimento": "data",
+      "UltimaCompetencia": "texto",
+        "CriadoEm": "instante",
+      "AtualizadoEm": "instante",
+      "Versao": "inteiro",
+      "OperacaoID": "ID"
+    },
+    "legadas": 0
   },
   {
     // Auditoria: Direito bruto da parcela; previsão de retenção não liquida saldo.

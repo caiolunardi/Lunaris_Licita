@@ -126,10 +126,10 @@ test('autorização precede qualquer abertura da planilha em todos os endpoints 
   assert.throws(()=>e.api[nome](nome==='salvarCotacaoPreco'?pedido():{}));assert.equal(open,0);assert.equal(e.writes,0);
  }
 });
-test('migração aditiva 1 para 3 mantém boletos, IDs e demais abas; repetir preserva cotações',()=>{
+test('migração aditiva 1 para 4 mantém boletos, IDs e demais abas; repetir preserva cotações',()=>{
  const e=ambiente();e.prepare();const antes=JSON.stringify(e.rows('Boletos'));e.api.configDefinir_(e.table('Configuracoes'),'VersaoEsquema','1');
- e.ss.sheets=e.ss.sheets.filter(s=>s.name!=='CotacoesPrecos');assert.equal(e.prepare().pronta,true);assert.equal(e.ss.sheets.length,20);assert.equal(JSON.stringify(e.rows('Boletos')),antes);
- assert.equal(e.api.configLer_(e.table('Configuracoes'),'VersaoEsquema'),'3');e.api.salvarCotacaoPreco(pedido());const cotacoes=JSON.stringify(e.rows('CotacoesPrecos'));e.prepare();assert.equal(JSON.stringify(e.rows('CotacoesPrecos')),cotacoes);
+ e.ss.sheets=e.ss.sheets.filter(s=>s.name!=='CotacoesPrecos');assert.equal(e.prepare().pronta,true);assert.equal(e.ss.sheets.length,21);assert.equal(JSON.stringify(e.rows('Boletos')),antes);
+ assert.equal(e.api.configLer_(e.table('Configuracoes'),'VersaoEsquema'),'4');e.api.salvarCotacaoPreco(pedido());const cotacoes=JSON.stringify(e.rows('CotacoesPrecos'));e.prepare();assert.equal(JSON.stringify(e.rows('CotacoesPrecos')),cotacoes);
 });
 test('aba homônima incompatível bloqueia preparação antes de escrever',()=>{
  const e=ambiente();e.ss.sheets.push(new Sheet(e,'CotacoesPrecos',[['Anotações'],['Preservar']]));

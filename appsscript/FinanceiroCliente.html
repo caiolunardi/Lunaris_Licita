@@ -67,7 +67,9 @@
  function renderGeral(){
   var d=estado.dados;if(!d)return;var p=d.consolidados ? d.painel : null;
   $('geralIndicadores').innerHTML=p ? [
-   ['Saldo a receber — atual',p.aReceberCentavos],['Boletos a pagar — atual',p.aPagarCentavos,'Fornecedores: '+moeda(p.aPagarFornecedoresCentavos)+' · Outras contas: '+moeda(p.aPagarDiversosCentavos)],
+   ['Compromissos com vencimento no período',p.compromissosPeriodoCentavos || 0,'Inclui pagos e abertos pelo valor nominal; recorrentes: '+moeda(p.recorrentesPeriodoCentavos || 0)],
+   ['Falta pagar dos vencimentos do período',p.abertosPeriodoCentavos || 0,'Sem os vencidos de períodos anteriores. O total inferior da tela de boletos também inclui atrasados.'],
+   ['Saldo a receber — atual',p.aReceberCentavos],['Contas a pagar — todos os meses preparados',p.aPagarCentavos,'Fornecedores: '+moeda(p.aPagarFornecedoresCentavos)+' · Outras contas: '+moeda(p.aPagarDiversosCentavos)],
    ['Dinheiro creditado — período',p.creditosPeriodoCentavos],['Retenção confirmada — período',p.retencoesPeriodoCentavos],
    ['Boletos pagos, valor conhecido — período',p.pagosPeriodoCentavos,'Fornecedores: '+moeda(p.pagosFornecedoresPeriodoCentavos)+' · Outras contas: '+moeda(p.pagosDiversosPeriodoCentavos)],['Custo das compras confirmadas — total',p.comprasCustoCentavos]
   ].map(function(a){return '<article class="finCard">'+esc(a[0])+'<strong class="finNumero">'+moeda(a[1])+'</strong>'+(a[2] ? '<p class="ajudaCampo">'+esc(a[2])+'</p>' : '')+'</article>';}).join('')+

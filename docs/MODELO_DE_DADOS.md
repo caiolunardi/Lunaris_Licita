@@ -1,12 +1,12 @@
-# Modelo de dados — esquema 3
+# Modelo de dados — esquema 4
 
-**Situação:** app 0.5.2, esquema 3 de 19 abas/324 campos, implementado em [Esquema.gs](../appsscript/Esquema.gs). Quatro campos novos T:W em Boletos; as outras 18 tabelas mantêm seu contrato. A migração automática 1/2 → 3 preserva A:S e registros anteriores. [Instalação e limites](INSTALACAO_BOLETOS_0_5_0.md).
+**Situação:** app 0.7.0, 20 tabelas centrais/338 campos, além de NotificacoesEnvios/12 campos (21 abas padrão). [Esquema implementado](../appsscript/Esquema.gs), [contrato e instalação](CONTAS_RECORRENTES_0_7_0.md). A migração 1/2/3 → 4 preserva A:W, acrescenta X:Y de Boletos e cria ContasRecorrentes; versão só muda após preparação completa.
 
-Os status do inventário conservam a observação inicial: as 18 primeiras abas já existiam na conferência de 10/10/2026, quando CotacoesPrecos foi acrescentada. O estado atual da base real não foi reconferido nesta entrega; publicar fontes não migra a planilha.
+A estrutura real não foi migrada nesta revisão. Situações do inventário conservam observações históricas; publicar código não prepara o Google.
 
 ## Inventário
 
-**19 abas ao todo: as 18 tabelas anteriores + CotacoesPrecos.**
+**20 tabelas centrais, na ordem do processo. O diário auxiliar de e-mail fica depois delas.**
 
 | Ordem | Aba | Situação observada | Chave | Finalidade |
 | --- | --- | --- | --- | --- |
@@ -21,14 +21,15 @@ Os status do inventário conservam a observação inicial: as 18 primeiras abas 
 | 9 | NotasFiscais | Nova, a criar | NotaFiscalID | NF de venda ao órgão, emitida fora do app. |
 | 10 | ItensNotaFiscal | Nova, a criar | ItemNotaFiscalID | Quantidades e preços faturados por item. |
 | 11 | Boletos | Existente; ampliar à direita | BoletoID | Obrigações de pagamento a fornecedores e outras contas, preservando o módulo existente. |
-| 12 | ContasReceber | Nova, a criar | ContaReceberID | Uma linha por parcela/direito a receber de uma NF. |
-| 13 | Recebimentos | Nova, a criar | RecebimentoID | Créditos e correções por estorno, sem apagar o original. |
-| 14 | Orgaos | Nova, a criar | OrgaoID | Órgãos compradores e seus contatos. |
-| 15 | Fornecedores | Existente; ampliar à direita | FornecedorID | Cadastro ampliado, mantendo os nomes da coluna A. |
-| 16 | Configuracoes | Nova, a criar | Chave | Versão do esquema, progresso de preparação e preferências operacionais. |
-| 17 | Historico | Nova, a criar | EventoID | Eventos internos para rastrear mudanças e acompanhamento. |
-| 18 | Operacoes | Nova, a criar | OperacaoID | Pedidos de escrita e preparação recuperáveis, com deduplicação. |
-| 19 | CotacoesPrecos | Adicionada em 10/10/2026 | CotacaoPrecoID | Cotações de preço com premissas e resultados históricos. |
+| 12 | ContasRecorrentes | Nova na 0.7.0; criada pelo app | RecorrenciaID | Regra mensal de despesa; seus títulos são as obrigações somadas. |
+| 13 | ContasReceber | Nova, a criar | ContaReceberID | Uma linha por parcela/direito a receber de uma NF. |
+| 14 | Recebimentos | Nova, a criar | RecebimentoID | Créditos e correções por estorno, sem apagar o original. |
+| 15 | Orgaos | Nova, a criar | OrgaoID | Órgãos compradores e seus contatos. |
+| 16 | Fornecedores | Existente; ampliar à direita | FornecedorID | Cadastro ampliado, mantendo os nomes da coluna A. |
+| 17 | Configuracoes | Nova, a criar | Chave | Versão do esquema, progresso de preparação e preferências operacionais. |
+| 18 | Historico | Nova, a criar | EventoID | Eventos internos para rastrear mudanças e acompanhamento. |
+| 19 | Operacoes | Nova, a criar | OperacaoID | Pedidos de escrita e preparação recuperáveis, com deduplicação. |
+| 20 | CotacoesPrecos | Adicionada em 10/10/2026 | CotacaoPrecoID | Cotações de preço com premissas e resultados históricos. |
 
 A linha 1 contém os cabeçalhos e cada linha seguinte representa um registro. As tabelas de itens permitem quantidades parciais sem colunas repetidas Item1/Item2. Historico e Operacoes têm finalidades diferentes: trilha do negócio e recuperação de pedidos.
 
@@ -331,14 +332,14 @@ Obrigações de pagamento a fornecedores e outras contas, preservando o módulo 
 | Valor | moeda | Sim | Coluna B; valor integral do boleto, numérico em BRL. |
 | Vencimento | data | Sim | Coluna C; dia civil. |
 | Pago | SIM/NÃO | Sim | Coluna D; pagamento integral informado manualmente. |
-| Arquivo | URL | Sim no cadastro atual | Coluna E; link atual do boleto no Drive. |
+| Arquivo | URL | Obrigatório FORNECEDOR; opcional DIVERSO | Coluna E; link do boleto original no Drive; conta sem arquivo continua obrigação válida. |
 | Pago em | data | Condicional | Coluna F; data real informada pelo operador, com hoje como sugestão editável. Não inventar data ausente de boleto antigo. |
 | BoletoID | ID | Sistema | Coluna G proposta; identificador definitivo. |
 | CompraID | ID | Não | Compra vinculada; vazio em boleto avulso/legado. |
 | FornecedorID | ID | Novos FORNECEDOR | Fornecedor único; vazio em DIVERSO; ambiguidades antigas ficam para revisão. |
 | Observacoes | texto | Não | J: texto livre até 4.000 caracteres, com espaços/quebras/zeros; disponível no cadastro e edição posterior por ID/revisão/histórico; não confundir com DescricaoBoleto. |
 | ValorPago | moeda | Condicional | Valor efetivo informado no pagamento integral, que pode diferir do nominal por juros/desconto. Legado desconhecido permanece vazio; não liquidar parcialmente por este campo. |
-| ComprovantePagamentoURL | URL | Não | L: link atual do comprovante, distinto de Arquivo (E). Upload opcional por BoletoID em aberto/pago; arquivo na mesma pasta do boleto. Substituição mantém anterior no Drive/histórico; pagar sem anexo/desfazer conservam link. |
+| ComprovantePagamentoURL | URL | Não | L: link atual do comprovante, distinto de Arquivo (E). Upload opcional por BoletoID em aberto/pago; arquivo na mesma pasta do boleto ou, sem original em DIVERSO, na pasta configurada de boletos. Substituição mantém anterior no Drive/histórico; pagar sem anexo/desfazer conservam link. |
 | Cancelado | SIM/NÃO | Sistema | Padrão NÃO para registro válido; motivo obrigatório ao cancelar. |
 | MotivoCancelamento | texto | Condicional | Não eliminar o histórico de pagamento. |
 | MigradoEm | instante | Legado | Data da identificação inicial; não substitui data de criação. |
@@ -350,6 +351,28 @@ Obrigações de pagamento a fornecedores e outras contas, preservando o módulo 
 | CategoriaDespesa | enum | Condicional | U: obrigatória em DIVERSO; ENERGIA, INTERNET, ALUGUEL, AGUA, TELEFONE, CONDOMINIO, IMPOSTOS, SERVICOS ou OUTROS; vazia em FORNECEDOR. |
 | Beneficiario | texto | Condicional | V: obrigatório em DIVERSO, até 120 caracteres; vazio em FORNECEDOR; não cria cadastro. |
 | DescricaoBoleto | texto | Não | W: identificação pesquisável, até 500 caracteres, disponível nos dois tipos. |
+
+| RecorrenciaID | ID | Condicional | X: regra de origem; vazio no legado e nas contas avulsas. |
+| Competencia | texto | Condicional | Y: YYYY-MM do vencimento; par com RecorrenciaID único e ID do título determinístico. |
+
+### ContasRecorrentes
+
+Regra mensal de conta DIVERSO; não é somada aos indicadores. Não apaga títulos pagos/cancelados ao encerrar.
+
+| Campo | Tipo | Preenchimento | Regra / significado |
+| --- | --- | --- | --- |
+| RecorrenciaID | ID | Sistema | Identidade estável da repetição. |
+| Beneficiario | texto | Sim | Quem recebe; não cria fornecedor. |
+| CategoriaDespesa | texto | Sim | Mesmo catálogo de Boletos DIVERSO. |
+| DescricaoBoleto | texto | Não | Identificação fixa copiada nos títulos; competência é separada. |
+| Valor | moeda | Sim | Valor mensal atual; alterações valem desde o próximo mês e têm histórico. |
+| DiaVencimento | inteiro | Sim | 1–31; meses menores usam último dia sem alterar a regra. |
+| PrimeiroVencimento | data | Sim | Primeiro mês incluído; deve corresponder ao dia mensal ajustado. |
+| UltimaCompetencia | texto | Não | YYYY-MM inclusivo; vazio significa continuidade. |
+| CriadoEm | instante | Sistema | Criação da regra. |
+| AtualizadoEm | instante | Sistema | Última alteração confirmada. |
+| Versao | inteiro | Sistema | Revisão otimista, começando em 1. |
+| OperacaoID | ID | Sistema | Pedido de criação/última edição no diário. |
 
 ### ContasReceber
 
@@ -618,3 +641,11 @@ O [dicionário completo](NOTIFICACOES_BOLETOS_0_6_0.md) documenta JSON e cabeça
 ## Quantidade de próximos boletos — 0.6.1
 
 NotificacoesBoletos ganha quantidadeProximos, inteiro de 1 a 50 (padrão 5). JSON v1 sem a chave é compatível e usa cinco; leitura não grava nem modifica vigência/acionador. Nenhuma tabela/coluna é adicionada. Os campos QuantidadeBoletos e TotalCentavos no diário representam somente os títulos exibidos no resumo. [Detalhes](NOTIFICACOES_BOLETOS_0_6_1.md).
+
+## Compromissos mensais — 0.7.0
+
+RecorrenciaID + Competencia identificam uma única obrigação. Nenhum boleto antigo é convertido ou fundido automaticamente. Arquivo/Observacoes digitados no cadastro pertencem ao primeiro título; os demais começam sem ambos para não repetir códigos de barras. Todas as alterações de regra/geração ficam em Operacoes/Historico.
+
+A janela padrão vai até mês atual+11, mantém atrasados desde o primeiro mês e inclui o primeiro título se a regra começar além dela. Consultar um período futuro amplia até seu fim (até dez anos à frente); lotes de 24 exigem nova atualização antes de devolver totais completos. Notificações ampliam a janela antes de ler os títulos. Versões anteriores abaixo conservam seus esquemas históricos.
+
+Compromissos do período = nominal dos títulos não cancelados com vencimento no intervalo, pagos ou abertos. Abertos do período filtra os não pagos. Total inferior = abertos vencidos + vencimentos restantes no mês atual, sob os filtros da tela. A pagar geral = todos os títulos abertos preparados, inclusive futuros. Nenhum desses indicadores soma o valor da regra de novo.

@@ -1,5 +1,16 @@
 # Contexto atual
 
+## Revisão atual — contas mensais recorrentes 0.7.0
+
+Caio autorizou internet/aluguel/outras contas recorrentes mensais, sem necessidade de boleto, junto aos compromissos do mês. Contrato escrito antes do código em [Contas recorrentes](CONTAS_RECORRENTES_0_7_0.md). Cadastro DIVERSO aceita arquivo opcional, repetição, dia mensal e término. Arquivo e notas do cadastro são somente do primeiro mês; outros meses começam sem código de barras.
+
+Cada mês gera um título real e independente. A regra nunca é somada ao financeiro; totais/listas/recebimentos/e-mails preservam seus conceitos. Janela atual+11, ampliada ao consultar período futuro, lote máximo 24 antes do resumo completo. Identificação determinística e diário impedem duplicar após falhas. Gestão permite valor desde o próximo mês e término inclusivo, preservando mês atual/pagos/histórico; comprovante futuro sem baixa impede alteração desse título.
+
+App 0.7.0/esquema 4/cálculo 1; 20 tabelas centrais/338 campos + diário de e-mail/12 = 21 abas padrão; 36 fontes. Migrar só após concluir pedidos antigos e instalar todos os fontes compatíveis. Não há nova permissão, relógio, integração bancária ou mensalidade variável automática.
+
+Base remota de partida 5e2f555562b83e90ec9bb7968b8cd8cf2c8252e9, todos os 97 blobs conferidos; fontes não alterados são preservados. Nenhuma leitura/escrita da planilha/Drive reais, envio real ou implantação Apps Script nesta revisão. O guia atual registra a instalação manual e evidências locais; estados anteriores abaixo são históricos.
+
+
 ## Revisão atual — 16/10/2026, próximos boletos 0.6.1
 
 Caio aprovou substituir a janela de cinco dias pelos próximos boletos futuros, sem limite de data, com quantidade configurável (1–50, padrão cinco). Vencidos/hoje continuam completos; futuros são ordenados antes do limite, com “vence em X dias”, contagem do recorte e totais somente dos exibidos. Sem abertos, texto curto em vez de tabelas zeradas. A prévia usa o número digitado sem salvar/enviar.

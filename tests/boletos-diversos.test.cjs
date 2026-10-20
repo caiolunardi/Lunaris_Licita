@@ -10,16 +10,16 @@ function falharUmaVez(e,predicate){let fired=false;e.fail=(...args)=>{if(!fired&
 /** Converte uma base de testes preparada em snapshot físico do esquema 2, com somente A:S em Boletos. */
 function base2(e){const b=e.ss.getSheetByName('Boletos');b.cells=b.cells.map(r=>r.slice(0,19));e.api.configDefinir_(e.table('Configuracoes'),'VersaoEsquema','2');return b;}
 
-test('esquema 3 acrescenta apenas T:W em Boletos; 19 abas e 324 campos',()=>{
- const e=ambiente();e.prepare();const schema=e.run('ESQUEMA');assert.equal(schema.length,19);assert.equal(schema.reduce((s,d)=>s+d.campos.length,0),324);
- assert.deepEqual(Array.from(e.table('Boletos').campos.slice(19)),['TipoBoleto','CategoriaDespesa','Beneficiario','DescricaoBoleto']);
+test('esquema 4 conserva classificação T:W e acrescenta X:Y; 20 tabelas e 338 campos',()=>{
+ const e=ambiente();e.prepare();const schema=e.run('ESQUEMA');assert.equal(schema.length,20);assert.equal(schema.reduce((s,d)=>s+d.campos.length,0),338);
+ assert.deepEqual(Array.from(e.table('Boletos').campos.slice(19,23)),['TipoBoleto','CategoriaDespesa','Beneficiario','DescricaoBoleto']);
  assert.deepEqual(e.ss.getSheetByName('Boletos').cells[0].slice(0,6),['Fornecedor','Valor','Vencimento','Pago','Arquivo','Pago em']);
 });
-test('migração real de 2 para 3 preserva A:S, pagamentos, IDs e lacunas; repetição não altera',()=>{
+test('migração real de 2 para 4 preserva A:S, pagamentos, IDs e lacunas; repetição não altera',()=>{
  const e=ambiente();e.prepare();const b=base2(e),antes=JSON.stringify(b.cells),fornecedores=JSON.stringify(e.rows('Fornecedores'));
  assert.equal(e.prepare().pronta,true);assert.equal(JSON.stringify(b.cells.map(r=>r.slice(0,19))),antes);assert.equal(JSON.stringify(e.rows('Fornecedores')),fornecedores);
  const rows=e.rows('Boletos').filter(e.api.registroBoleto_);assert.ok(rows.every(r=>r.TipoBoleto==='FORNECEDOR'));assert.equal(b.cells[4].length,0);
- const depois=JSON.stringify(b.cells);e.prepare();assert.equal(JSON.stringify(b.cells),depois);assert.equal(e.api.configLer_(e.table('Configuracoes'),'VersaoEsquema'),'3');
+ const depois=JSON.stringify(b.cells);e.prepare();assert.equal(JSON.stringify(b.cells),depois);assert.equal(e.api.configLer_(e.table('Configuracoes'),'VersaoEsquema'),'4');
 });
 test('interrupção na classificação é retomada sem regenerar IDs ou tocar A:F',()=>{
  const e=ambiente();e.prepare();const b=base2(e),legado=JSON.stringify(b.cells.map(r=>r.slice(0,6))),ids=b.cells.filter(r=>r[6]).map(r=>r[6]);

@@ -1,5 +1,10 @@
 # Decisões e pendências
 
+## Decisão atual — contas mensais 0.7.0
+
+Recorrência mensal apenas em DIVERSO, arquivo opcional, início/dia/fim, título por competência, meses curtos sem deriva. Janela móvel e geração recuperável antes dos totais/lembretes; regra nunca é somada. Valor futuro e fim preservam pagos; códigos/notas do primeiro mês não se repetem. Sem feriados, pagamento automático, valor variável, parcelamento de fornecedor, reativação retroativa ou fusão de avulsos. A extensão deixa essas escolhas explícitas em vez de inferir contratos. Implantação Google e homologação real pendentes. [Contrato e instalação](CONTAS_RECORRENTES_0_7_0.md).
+
+
 ## Decisões atuais — próximos boletos 0.6.1
 
 Limitar futuros por quantidade, sem horizonte de dias; padrão cinco, mínimo um/máximo cinquenta. Vencidos e hoje completos. Mostrar prazo em dias e quantos futuros foram exibidos, com total do recorte. Nenhum aberto: continuar os horários, apenas mensagem curta. Não omitir envios só porque o conteúdo é igual.

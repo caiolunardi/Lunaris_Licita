@@ -1,5 +1,10 @@
 # Central de Ajuda — Lunaris 0.5.3
 
+## Conteúdo atual — contas mensais 0.7.0
+
+Guia na seção Boletos e contas cobre Repetir todo mês, arquivo opcional, observações somente no primeiro mês, meses curtos, competência individual, valor futuro, término e indicadores. Abertura contextual preserva os dois novos formulários e os arquivos existentes. FAQ/mecanismo local e temas preservados. [Contrato e instalação](CONTAS_RECORRENTES_0_7_0.md).
+
+
 ## Atualização 0.6.1
 
 O guia existente de notificações passa a explicar próximos boletos por quantidade (1–50, padrão cinco), sem limite de data; vencidos/hoje completos, recorte/totais explícitos e prévia com número não salvo. Sem abertos: mensagem curta. Não foram acrescentadas seções/FAQs; busca e rascunho mantidos. [Regra e atualização](NOTIFICACOES_BOLETOS_0_6_1.md).

@@ -1,5 +1,10 @@
 # Interface, estilo e ajuda
 
+## Revisão atual — contas mensais 0.7.0
+
+Repetir todo mês no cadastro de Outra conta, campos condicionais, dia e último mês; arquivo opcional. Botão Contas recorrentes na própria tela para alterar valor futuro/encerrar. Modais com corpo rolável, ações fixas, foco, ajuda e descarte; número/mês recebem os estilos comuns. Competência aparece como Conta mensal nos cartões. Painel diferencia compromissos por vencimento e desembolsos efetivos. [Contrato e instalação](CONTAS_RECORRENTES_0_7_0.md).
+
+
 ## Próximos boletos — 0.6.1
 
 Novo campo numérico Quantos próximos boletos mostrar?, separado da frequência diária. Prévia considera seu valor ainda não salvo. Textos/ajuda explicam futuros sem limite de data, prazo em dias, recorte e total dos exibidos. Modal conserva rascunho, cabeçalho e ações; sem abertos, e-mail curto. [Guia atual](NOTIFICACOES_BOLETOS_0_6_1.md).

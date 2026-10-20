@@ -141,8 +141,9 @@ function ordinalNotificacao_(iso) { const p=iso.split('-').map(Number);return Da
  */
 function resumoNotificacoes_(ss,agora,quantidadeProximos) {
   exigirBasePronta_(ss);
+  sincronizarRecorrencias_(ss,Utilities.formatDate(agora,CONFIG.TIMEZONE,'yyyy-MM-dd'));
   const limite=quantidadeProximosNotificacoes_(quantidadeProximos===undefined?lerNotificacoes_(ss).cfg.quantidadeProximos:quantidadeProximos);
-  const tipos=['CADASTRAR_BOLETO','PAGAR_BOLETO','DESFAZER_PAGAMENTO','SALVAR_OPERACIONAL'];
+  const tipos=['CADASTRAR_BOLETO','PAGAR_BOLETO','DESFAZER_PAGAMENTO','SALVAR_OPERACIONAL','GERAR_CONTA_RECORRENTE','ALTERAR_CONTA_RECORRENTE'];
   if(linhas_(tabela_(ss,'Operacoes')).some(o=>o.OperacaoID && tipos.includes(o.Tipo) && !['CONCLUIDA','RECUSADA'].includes(o.Estado)))throw new Error('Há operação de boleto/fluxo em conferência. Conclua a recuperação no app.');
   const hoje=Utilities.formatDate(agora,CONFIG.TIMEZONE,'yyyy-MM-dd'),ordinal=ordinalNotificacao_(hoje),ids=new Set();
   const grupos=[{titulo:'Vencidos',itens:[],totalCentavos:0},{titulo:'Vencem hoje',itens:[],totalCentavos:0},{titulo:'Próximos boletos a vencer',itens:[],totalCentavos:0}];

@@ -22,7 +22,7 @@ for(const name of fs.readdirSync(app)){
  }
 }
 const ctx=vm.createContext({});vm.runInContext(fs.readFileSync(path.join(app,'Esquema.gs'),'utf8'),ctx);const schema=vm.runInContext('ESQUEMA',ctx);
-assert.equal(schema.length,19);assert.equal(new Set(schema.map(d=>d.nome)).size,19);assert.equal(schema.reduce((n,d)=>n+d.campos.length,0),324);
+assert.equal(schema.length,20);assert.equal(new Set(schema.map(d=>d.nome)).size,20);assert.equal(schema.reduce((n,d)=>n+d.campos.length,0),338);
 const dict=fs.readFileSync(path.join(root,'docs/MODELO_DE_DADOS.md'),'utf8');
 for(const d of schema){
  const part=dict.split('### '+d.nome+'\n')[1].split('\n### ')[0].split('\n## ')[0];
@@ -35,14 +35,15 @@ const interfaceFinanceiro=fs.readFileSync(path.join(app,'InterfaceFinanceiro.htm
 const ajuda=fs.readFileSync(path.join(app,'LunarisAjuda.html'),'utf8'),ajudaUI=fs.readFileSync(path.join(app,'LunarisAjudaUI.html'),'utf8');
 const calculadora=fs.readFileSync(path.join(app,'InterfaceCalculadora.html'),'utf8');
 const notificacoes=fs.readFileSync(path.join(app,'InterfaceNotificacoes.html'),'utf8'),notificacoesUI=fs.readFileSync(path.join(app,'NotificacoesUI.html'),'utf8');
-const ids=[...(html+interfaceFluxo+interfaceFinanceiro+ajuda+calculadora+notificacoes).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'ID HTML duplicado');
-for(const m of (script+fluxo+financeiro+notificacoesUI).matchAll(/\$\(["']([^"']+)["']\)/g)){ if(m[1].startsWith('registro-'))continue; const combinado=html+interfaceFluxo+interfaceFinanceiro+ajuda+script+fluxo+financeiro+ajudaUI+notificacoes+notificacoesUI;assert.ok(combinado.includes('id="'+m[1]+'"')||combinado.includes('id=\\"'+m[1]+'\\"'),'Elemento ausente: '+m[1]); }
+const interfaceRec=fs.readFileSync(path.join(app,'InterfaceRecorrencias.html'),'utf8'),recUI=fs.readFileSync(path.join(app,'RecorrenciasUI.html'),'utf8');
+const ids=[...(html+interfaceRec+interfaceFluxo+interfaceFinanceiro+ajuda+calculadora+notificacoes).matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);assert.equal(ids.length,new Set(ids).size,'ID HTML duplicado');
+for(const m of (script+fluxo+financeiro+notificacoesUI+recUI).matchAll(/\$\(["']([^"']+)["']\)/g)){ if(m[1].startsWith('registro-'))continue; const combinado=html+interfaceRec+recUI+interfaceFluxo+interfaceFinanceiro+ajuda+script+fluxo+financeiro+ajudaUI+notificacoes+notificacoesUI;assert.ok(combinado.includes('id="'+m[1]+'"')||combinado.includes('id=\\"'+m[1]+'\\"'),'Elemento ausente: '+m[1]); }
 // Auditoria: destinos semânticos e painéis FAQ precisam existir; abertura nunca aponta para ID técnico externo.
-const ajudaCombinada=html+interfaceFluxo+interfaceFinanceiro+ajuda+calculadora+notificacoes;
+const ajudaCombinada=html+interfaceRec+interfaceFluxo+interfaceFinanceiro+ajuda+calculadora+notificacoes;
 for(const m of ajudaCombinada.matchAll(/(?:data-gradip-help-(?:open|target)|aria-controls)="(ajuda-[^"]+)"/g))assert.ok(ids.includes(m[1]),'Destino de ajuda ausente: '+m[1]);
 assert.ok(!/google\.script\.run|localStorage|fetch\(/.test(ajudaUI),'Mecanismo de ajuda deve ser local');
 const manifest=JSON.parse(fs.readFileSync(path.join(app,'appsscript.json'),'utf8'));assert.equal(manifest.webapp.access,'MYSELF');assert.equal(manifest.webapp.executeAs,'USER_ACCESSING');
 const docs=fs.readdirSync(path.join(root,'docs')).filter(n=>n.endsWith('.md')).map(n=>'docs/'+n).concat(['README.md','START_HERE.md','CHANGELOG.md']);
 for(const file of docs){const text=fs.readFileSync(path.join(root,file),'utf8');for(const m of text.matchAll(/\]\(([^)]+)\)/g)){if(/^https?:|^#|^app:/.test(m[1]))continue;const target=m[1].split('#')[0];if(target)assert.ok(fs.existsSync(path.resolve(root,path.dirname(file),target)),file+': link local ausente '+m[1]);}}
-console.log('Sintaxe, motor ES2019, includes, IDs HTML, manifesto, links locais e 19 tabelas/324 campos centrais e notificações conferidos.');
+console.log('Sintaxe, motor ES2019, includes, IDs HTML, manifesto, links locais e 20 tabelas/338 campos centrais e notificações conferidos.');
 

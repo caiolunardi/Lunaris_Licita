@@ -14,6 +14,7 @@ function tipoBoleto_(r) {
 /** Auditoria: Conta geral não pode herdar fornecedor/compra nem perder beneficiário/categoria. */
 function conferirClassificacaoBoleto_(r) {
   const tipo = tipoBoleto_(r);
+  conferirVinculoRecorrencia_(r);
   if (tipo === 'DIVERSO') {
     if (!String(r.Beneficiario || '').trim() || !Object.prototype.hasOwnProperty.call(CATEGORIAS_DESPESA, r.CategoriaDespesa)) throw new Error('Outra conta sem beneficiário ou categoria válida.');
     if (r.Fornecedor || r.FornecedorID || r.CompraID) throw new Error('Outra conta não pode ter vínculo com fornecedor ou compra.');
@@ -49,13 +50,14 @@ function obterDados() {
     const prep = pronta ? null : prepararBase_(ss);
     if (prep && !prep.pronta) return { preparacao: prep, boletos: [], fornecedores: [], hoje: hoje_() };
     exigirBasePronta_(ss);
+    sincronizarRecorrencias_(ss, hoje_());
     const bs = linhas_(tabela_(ss, 'Boletos')).filter(registroBoleto_);
     if (bs.some(r => !r.BoletoID || !r.Versao)) throw new Error('Há boletos sem ID ou versão. Prepare a base e encerre as escritas pelo app antigo.');
     const fornecedoresTodos = linhas_(tabela_(ss, 'Fornecedores'));
     if (fornecedoresTodos.some(r => r.FORNECEDORES && !r.FornecedorID)) throw new Error('Há fornecedores sem ID. Prepare a base e encerre as escritas pelo app antigo.');
     const fornecedores = fornecedoresTodos.filter(r => r.FORNECEDORES && r.FornecedorID);
     return { baseID: CONFIG.PLANILHA_ID, hoje: hoje_(), appVersao: CONFIG.APP_VERSAO, esquemaVersao: CONFIG.ESQUEMA_VERSAO,
-      boletos: bs.map(r => apresentarBoleto_(r, ss)),
+      boletos: bs.map(r => apresentarBoleto_(r, ss)), recorrencias: apresentarRecorrencias_(ss),
       fornecedores: fornecedores.map(r => ({ id: r.FornecedorID, nome: String(r.FORNECEDORES), ativo: normalizar_(r.Ativo) !== 'NAO' })).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')),
       preparacao: { pronta: true, estado: 'CONCLUIDA' },
       avisoLocale: /^pt/i.test(ss.getSpreadsheetLocale()) ? '' : 'A localidade da planilha difere de Português (Brasil).',
@@ -73,13 +75,14 @@ function inspecionarCabecalhos_(ss) {
 /** Auditoria: Digest dos dados relevantes, além da versão; detecta intervenção manual antes de pagar/vincular. */
 function revisaoBoleto_(r, ss) {
   return sha256_(JSON.stringify([r.BoletoID, r.Fornecedor, r.Valor, paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()),
-    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.CompraID, r.FornecedorID, r.TipoBoleto, r.CategoriaDespesa, r.Beneficiario, r.DescricaoBoleto, r.Observacoes, r.Versao, r.OperacaoID]));
+    r.Pago, r.Arquivo, paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), r.ValorPago, r.ComprovantePagamentoURL, r.Cancelado, r.CompraID, r.FornecedorID, r.TipoBoleto, r.CategoriaDespesa, r.Beneficiario, r.DescricaoBoleto, r.Observacoes, r.RecorrenciaID, r.Competencia, r.Versao, r.OperacaoID]));
 }
 /** Auditoria: DTO para interface: separa nominal, pago efetivo, arquivo original e vínculos administrativos. */
 function apresentarBoleto_(r, ss) {
   const tipo = conferirClassificacaoBoleto_(r);
   return { id: r.BoletoID, versao: Number(r.Versao), revisao: revisaoBoleto_(r, ss), fornecedor: String(r.Fornecedor || ''), fornecedorID: String(r.FornecedorID || ''),
     tipoBoleto: tipo, beneficiario: String(r.Beneficiario || ''), favorecido: nomeBoleto_(r), categoriaDespesa: String(r.CategoriaDespesa || ''), categoriaRotulo: rotuloCategoriaDespesa_(r.CategoriaDespesa),
+    recorrenciaID: String(r.RecorrenciaID || ''), competencia: String(r.Competencia || ''),
     descricaoBoleto: String(r.DescricaoBoleto || ''), observacoes: String(r.Observacoes || ''),
     valor: paraNumero_(r.Valor), vencimento: paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()), pago: normalizar_(r.Pago) === 'SIM',
     arquivo: String(r.Arquivo || ''), pagoEm: paraDataIso_(r['Pago em'], ss.getSpreadsheetTimeZone()), valorPago: paraNumero_(r.ValorPago),
@@ -114,15 +117,18 @@ function validarCadastro_(dados) {
     if (beneficiario || categoria) throw new Error('Boleto de fornecedor não usa beneficiário/categoria de outra conta.');
   }
   const observacoes = Object.prototype.hasOwnProperty.call(dados, 'observacoes') ? validarObservacoesBoleto_(dados.observacoes) : '';
-  const arquivo = validarArquivo_(dados.arquivo);
+  const arquivo = dados.arquivo ? validarArquivo_(dados.arquivo) : null;
+  if (!arquivo && tipo !== 'DIVERSO') throw new Error('Anexe o arquivo do boleto do fornecedor.');
+  const recorrencia = dados.recorrencia ? validarRegraRecorrencia_(dados.recorrencia, dados.vencimento, tipo) : null;
   const pedido = { compraID: compraID, fornecedorID: fornecedorID, fornecedor: nome, valorCentavos: centavos, vencimento: dados.vencimento,
-    arquivo: { sha256: arquivo.sha256, tamanho: arquivo.tamanho, mimeType: arquivo.mimeType, nomeOriginal: arquivo.nomeOriginal } };
+    arquivo: arquivo ? { sha256: arquivo.sha256, tamanho: arquivo.tamanho, mimeType: arquivo.mimeType, nomeOriginal: arquivo.nomeOriginal } : null };
   // Pedido legado conserva o hash original; intenções novas incluem a classificação e a descrição.
   if (['tipoBoleto','categoriaDespesa','beneficiario','descricaoBoleto'].some(c => Object.prototype.hasOwnProperty.call(dados,c))) {
     Object.assign(pedido, {tipoBoleto: tipo, categoriaDespesa: categoria, beneficiario: beneficiario, descricaoBoleto: descricao});
   }
   // Auditoria: clientes anteriores sem Observações conservam o hash original.
   if (Object.prototype.hasOwnProperty.call(dados, 'observacoes')) pedido.observacoes = observacoes;
+  if (recorrencia) pedido.recorrencia = recorrencia;
   return { id: id, pedido: pedido, tipoBoleto: tipo, arquivo: arquivo, hash: sha256_(JSON.stringify(pedido)) };
 }
 
@@ -132,7 +138,7 @@ function cadastrarBoleto(dados) {
   return comTrava_(() => {
     const ss = abrirBase_(); exigirBasePronta_(ss);
     const anterior = obterOperacao_(ss, d.id);
-    if (anterior) { conferirOperacao_(anterior, ator, d.hash); return executarOperacao_(ss, anterior, d.arquivo.bytes); }
+    if (anterior) { conferirOperacao_(anterior, ator, d.hash); return executarOperacao_(ss, anterior, d.arquivo && d.arquivo.bytes); }
     exigirSemPendenciasFluxo_(ss,d.id);
     let fornecedor = null;
     if (d.tipoBoleto === 'FORNECEDOR') {
@@ -148,15 +154,16 @@ function cadastrarBoleto(dados) {
       if (fornecedor && !fornecedor.FornecedorID) throw new Error('Fornecedor sem ID. Prepare a base.');
       validarCompraBoleto_(ss,d.pedido.compraID,fornecedor && fornecedor.FornecedorID);
     }
-    DriveApp.getFolderById(pastaBoletos_(ss)).getName();
+    if (d.arquivo) DriveApp.getFolderById(pastaBoletos_(ss)).getName();
+    const regra = d.pedido.recorrencia ? novaRecorrencia_(d.pedido, d.id) : null;
     const nome = d.tipoBoleto === 'DIVERSO' ? d.pedido.beneficiario : fornecedor ? String(fornecedor.FORNECEDORES) : d.pedido.fornecedor;
-    const plano = { tipoBoleto: d.tipoBoleto, compraID: d.pedido.compraID, boletoID: uuid_(),
+    const plano = { tipoBoleto: d.tipoBoleto, compraID: d.pedido.compraID, recorrencia: regra, boletoID: regra ? idTituloRecorrente_(regra.RecorrenciaID, d.pedido.vencimento.slice(0,7)) : uuid_(),
       fornecedorID: d.tipoBoleto === 'DIVERSO' ? '' : fornecedor ? fornecedor.FornecedorID : uuid_(), novoFornecedor: d.tipoBoleto === 'FORNECEDOR' && !fornecedor,
-      eventoID: uuid_(), criadoEm: new Date().toISOString(), resumo: d.tipoBoleto === 'DIVERSO' ? 'Outra conta cadastrada — ' + rotuloCategoriaDespesa_(d.pedido.categoriaDespesa) : 'Boleto cadastrado', pastaID: pastaBoletos_(ss),
+      eventoID: uuid_(), criadoEm: new Date().toISOString(), resumo: regra ? 'Conta mensal recorrente cadastrada' : d.tipoBoleto === 'DIVERSO' ? 'Outra conta cadastrada — ' + rotuloCategoriaDespesa_(d.pedido.categoriaDespesa) : 'Boleto cadastrado', pastaID: pastaBoletos_(ss),
       dados: { fornecedor: d.tipoBoleto === 'DIVERSO' ? '' : nome, beneficiario: d.pedido.beneficiario || '', categoriaDespesa: d.pedido.categoriaDespesa || '', descricaoBoleto: d.pedido.descricaoBoleto || '', observacoes: d.pedido.observacoes || '', valorCentavos: d.pedido.valorCentavos, vencimento: d.pedido.vencimento },
-      arquivo: Object.assign({}, d.pedido.arquivo, { nomeFinal: montarNomeArquivo_(nome, d.pedido.valorCentavos / 100, d.pedido.vencimento) + ' [' + d.id + ']' + CONFIG.TIPOS_PERMITIDOS[d.arquivo.mimeType] }) };
+      arquivo: d.arquivo ? Object.assign({}, d.pedido.arquivo, { nomeFinal: montarNomeArquivo_(nome, d.pedido.valorCentavos / 100, d.pedido.vencimento) + ' [' + d.id + ']' + CONFIG.TIPOS_PERMITIDOS[d.arquivo.mimeType] }) : null };
     const op = registrarOperacao_(ss, d.id, 'CADASTRAR_BOLETO', d.hash, ator, plano);
-    return executarOperacao_(ss, op, d.arquivo.bytes);
+    return executarOperacao_(ss, op, d.arquivo && d.arquivo.bytes);
   });
 }
 
@@ -171,19 +178,23 @@ function montarNomeArquivo_(nome, valor, iso) {
 function aplicarCadastro_(ss, op, p, bytes) {
   const bs = tabela_(ss, 'Boletos'), tipo = tipoBoleto_({TipoBoleto: p.tipoBoleto});
   if (tipo === 'DIVERSO' && (p.fornecedorID || p.compraID || p.novoFornecedor)) throw new Error('Plano de outra conta contém vínculo de fornecedor.');
+  if (p.recorrencia) aplicarCriacaoRecorrencia_(ss, op, p.recorrencia);
   let boleto = localizar_(bs, 'BoletoID', p.boletoID);
   if (!boleto) {
-    const pasta = DriveApp.getFolderById(p.pastaID), arquivos = pasta.getFilesByName(p.arquivo.nomeFinal), encontrados = [];
-    while (arquivos.hasNext()) encontrados.push(arquivos.next());
-    if (encontrados.length > 1) throw new Error('Mais de um arquivo com o identificador deste pedido. Revisão manual necessária.');
-    let arquivo = encontrados[0];
-    if (arquivo) {
-      if (arquivo.getMimeType() !== p.arquivo.mimeType || arquivo.getSize() !== p.arquivo.tamanho || sha256_(arquivo.getBlob().getBytes()) !== p.arquivo.sha256) throw new Error('O arquivo do pedido mudou. Preserve-o e revise a operação.');
-    } else {
-      if (!bytes) throw new Error('Arquivo ainda não enviado. Reenvie o mesmo cadastro com o arquivo original e o mesmo identificador.');
-      arquivo = pasta.createFile(Utilities.newBlob(bytes, p.arquivo.mimeType, p.arquivo.nomeFinal));
-    }
-    checkpoint_(ss, op, { EtapaAtual: 'ARQUIVO' });
+    let arquivo = null;
+    if (p.arquivo) {
+      const pasta = DriveApp.getFolderById(p.pastaID), arquivos = pasta.getFilesByName(p.arquivo.nomeFinal), encontrados = [];
+      while (arquivos.hasNext()) encontrados.push(arquivos.next());
+      if (encontrados.length > 1) throw new Error('Mais de um arquivo com o identificador deste pedido. Revisão manual necessária.');
+      arquivo = encontrados[0];
+      if (arquivo) {
+        if (arquivo.getMimeType() !== p.arquivo.mimeType || arquivo.getSize() !== p.arquivo.tamanho || sha256_(arquivo.getBlob().getBytes()) !== p.arquivo.sha256) throw new Error('O arquivo do pedido mudou. Preserve-o e revise a operação.');
+      } else {
+        if (!bytes) throw new Error('Arquivo ainda não enviado. Reenvie o mesmo cadastro com o arquivo original e o mesmo identificador.');
+        arquivo = pasta.createFile(Utilities.newBlob(bytes, p.arquivo.mimeType, p.arquivo.nomeFinal));
+      }
+      checkpoint_(ss, op, { EtapaAtual: 'ARQUIVO' });
+    } else if (tipo !== 'DIVERSO') throw new Error('Plano de fornecedor sem arquivo.');
     // Contas gerais pulam integralmente a criação/localização de fornecedores.
     if (tipo === 'FORNECEDOR') {
       const fs = tabela_(ss, 'Fornecedores');
@@ -202,7 +213,8 @@ function aplicarCadastro_(ss, op, p, bytes) {
     const linhaNova = Math.max(2, bs.aba.getLastRow() + 1);
     if (linhaNova > bs.aba.getMaxRows()) bs.aba.insertRowsAfter(bs.aba.getMaxRows(), 100);
     bs.aba.getRange(linhaNova, bs.cols.Observacoes).setNumberFormat('@');
-    inserir_(bs, { Fornecedor: p.dados.fornecedor, Valor: p.dados.valorCentavos / 100, Vencimento: dataCivil_(p.dados.vencimento, ss), Pago: 'NÃO', Arquivo: arquivo.getUrl(),
+    inserir_(bs, { Fornecedor: p.dados.fornecedor, Valor: p.dados.valorCentavos / 100, Vencimento: dataCivil_(p.dados.vencimento, ss), Pago: 'NÃO', Arquivo: arquivo ? arquivo.getUrl() : '',
+      RecorrenciaID: p.recorrencia ? p.recorrencia.RecorrenciaID : '', Competencia: p.recorrencia ? p.dados.vencimento.slice(0,7) : '',
       TipoBoleto: tipo, Beneficiario: p.dados.beneficiario || '', CategoriaDespesa: p.dados.categoriaDespesa || '', DescricaoBoleto: p.dados.descricaoBoleto || '', Observacoes: p.dados.observacoes || '',
       BoletoID: p.boletoID, CompraID:p.compraID || '', FornecedorID: p.fornecedorID, Cancelado: 'NÃO', CriadoEm: new Date(p.criadoEm), AtualizadoEm: new Date(p.criadoEm), Versao: 1, OperacaoID: op.OperacaoID });
     boleto = localizar_(bs, 'BoletoID', p.boletoID);
@@ -263,7 +275,7 @@ function solicitarPagamento_(dados, pago) {
     const antes = {}; campos.forEach(c => { antes[c] = serializarCampoPagamento_(c, r[c], ss); });
     const depois = { Pago: pago ? 'SIM' : 'NÃO', 'Pago em': pago ? pedido.dataPagamento : '', ValorPago: pago ? pedido.valorPagoCentavos / 100 : '',
       ComprovantePagamentoURL: pago ? pedido.comprovanteURL || String(r.ComprovantePagamentoURL || '') : String(r.ComprovantePagamentoURL || ''), AtualizadoEm: new Date().toISOString(), Versao: versao + 1, OperacaoID: id };
-    const p = { boletoID: boletoID, eventoID: uuid_(), antes: antes, depois: depois, base: basePagamento_(r, ss), observacoesBase: String(r.Observacoes || ''), resumo: pago ? 'Pagamento integral registrado manualmente' : 'Marcação de pagamento desfeita; sem estorno bancário' };
+    const p = { boletoID: boletoID, eventoID: uuid_(), antes: antes, depois: depois, base: basePagamento_(r, ss), recorrenciaBase: [String(r.RecorrenciaID || ''),String(r.Competencia || '')], observacoesBase: String(r.Observacoes || ''), resumo: pago ? 'Pagamento integral registrado manualmente' : 'Marcação de pagamento desfeita; sem estorno bancário' };
     if (upload) Object.assign(p, upload);
     const op = registrarOperacao_(ss, id, pago ? 'PAGAR_BOLETO' : 'DESFAZER_PAGAMENTO', hash, ator, p);
     return executarOperacao_(ss, op, arquivoComprovante && arquivoComprovante.bytes);
@@ -280,6 +292,7 @@ function aplicarPagamento_(ss, op, p, bytes) {
   const t = tabela_(ss, 'Boletos'); let r = localizar_(t, 'BoletoID', p.boletoID);
   if (!r) throw new Error('Boleto do pedido não encontrado.');
   impedirOutraPendencia_(ss, p.boletoID, op.OperacaoID);
+  conferirRecorrenciaPagamento_(r,p);
   if (JSON.stringify(basePagamento_(r, ss)) !== JSON.stringify(p.base)) throw new Error('Os dados do boleto mudaram durante a pendência. Revisão necessária.');
   // Auditoria: planos novos protegem notas; plano 0.5.0 sem esse campo continua recuperável e não altera notas.
   if (Object.prototype.hasOwnProperty.call(p, 'observacoesBase') && String(r.Observacoes || '') !== p.observacoesBase) throw new Error('Observações mudaram durante o pagamento. Preserve e revise.');
@@ -385,16 +398,16 @@ function pastaDoArquivoBoleto_(url) {
 }
 /** Auditoria: Nome combina identificação humana e IDs definitivos; títulos iguais continuam tendo comprovantes distintos. */
 function planoUploadComprovanteBoleto_(r, a, opID, ss) {
-  const local = pastaDoArquivoBoleto_(r.Arquivo);
+  const local = localComprovanteConta_(ss, r.Arquivo, tipoBoleto_(r));
   local.pasta.getName();
   const favorecido = nomeBoleto_(r).replace(/[\\/:*?"<>|]+/g, '-').slice(0, 120) || 'sem identificação';
   const vencimento = paraDataIso_(r.Vencimento, ss.getSpreadsheetTimeZone()) || 'sem data';
-  return {pastaID: local.pastaID, arquivoBoletoID: local.arquivoID, arquivoBoletoURL: String(r.Arquivo),
+  return {tipoBoleto: tipoBoleto_(r), pastaID: local.pastaID, arquivoBoletoID: local.arquivoID, arquivoBoletoURL: String(r.Arquivo),
     arquivo: Object.assign(metadadosComprovanteBoleto_(a), {nomeFinal: 'Comprovante ' + favorecido + ' – vencimento ' + vencimento + ' [boleto ' + r.BoletoID + '] [pedido ' + opID + ']' + CONFIG.TIPOS_PERMITIDOS[a.mimeType]})};
 }
 /** Auditoria: Reaproveita somente o arquivo do mesmo pedido/hash/pasta; remoção/movimento conhecido mantém pendência. */
 function carregarComprovanteBoleto_(ss, op, p, bytes) {
-  const local = pastaDoArquivoBoleto_(p.arquivoBoletoURL);
+  const local = localComprovanteConta_(ss, p.arquivoBoletoURL, p.tipoBoleto);
   if (local.arquivoID !== p.arquivoBoletoID || local.pastaID !== p.pastaID) throw new Error('A pasta do boleto mudou durante o pedido. Preserve os arquivos e revise.');
   const lista = local.pasta.getFilesByName(p.arquivo.nomeFinal), encontrados = [];
   while (lista.hasNext()) encontrados.push(lista.next());
@@ -471,8 +484,9 @@ function conferirDestinoComprovanteBoleto_(ss, op, p, pagamento) {
   const r = localizar_(tabela_(ss, 'Boletos'), 'BoletoID', p.boletoID);
   if (!r) throw new Error('Boleto do comprovante não encontrado. Preserve e revise.');
   impedirOutraPendencia_(ss, p.boletoID, op.OperacaoID);
-  const local = pastaDoArquivoBoleto_(r.Arquivo);
+  const local = localComprovanteConta_(ss, r.Arquivo, tipoBoleto_(r));
   if (local.arquivoID !== p.arquivoBoletoID || local.pastaID !== p.pastaID) throw new Error('A pasta do boleto mudou durante o envio. Preserve e revise.');
+  if(pagamento)conferirRecorrenciaPagamento_(r,p);
   const baseIgual = pagamento ? JSON.stringify(basePagamento_(r, ss)) === JSON.stringify(p.base) : baseComprovanteBoleto_(r, ss) === p.base;
   if (!baseIgual || Object.prototype.hasOwnProperty.call(p, 'observacoesBase') && String(r.Observacoes || '') !== p.observacoesBase) throw new Error('Os dados do boleto mudaram durante o envio do comprovante. Preserve e revise.');
   Object.keys(p.depois).forEach(c => {
@@ -480,4 +494,9 @@ function conferirDestinoComprovanteBoleto_(ss, op, p, pagamento) {
     if (JSON.stringify(atual) !== JSON.stringify(p.antes[c]) && JSON.stringify(atual) !== JSON.stringify(alvo)) throw new Error('Campo ' + c + ' mudou durante o envio. Revisão necessária.');
   });
   return r;
+}
+
+/** Auditoria: Planos novos protegem regra/competência sem mudar a guarda legada de pagamentos anteriores. */
+function conferirRecorrenciaPagamento_(r,p) {
+  if(p.recorrenciaBase && JSON.stringify([String(r.RecorrenciaID || ''),String(r.Competencia || '')])!==JSON.stringify(p.recorrenciaBase))throw new Error('O vínculo mensal mudou durante o pagamento. Preserve e revise.');
 }

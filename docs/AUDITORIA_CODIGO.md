@@ -1,5 +1,18 @@
 # Guia de auditoria do código — 0.6.0
 
+## Pontos atuais — recorrências 0.7.0
+
+- Recorrencias.gs: calendário civil, IDs por regra/mês, geração máxima de 24 por leitura, guarda global contra pendências, planos recuperáveis e gestão de valor/término. Nenhuma regra soma diretamente no financeiro.
+- Esquema/Configuracao/Inicializacao: esquema 4, somente X:Y e ContasRecorrentes, migração bloqueada antes de efeitos se há operação antiga pendente.
+- Boletos.gs: arquivo opcional apenas em DIVERSO, criação de regra junto ao primeiro título, metadados mensais em revisão/DTO e comprovante sem original na pasta já configurada. Arquivo/notas do cadastro não se propagam.
+- Operacoes.gs: novos despachos de geração e edição. Edição usa plano compacto: diferenças + digest dos campos preservados, permitindo notas de 4.000 caracteres por mês sem extrapolar o limite de célula; lote inteiro reconferido antes de efeitos.
+- Financeiro.gs/FinanceiroCliente: compromissos por vencimento/nominal, abertos por período e rótulo explícito de todos os meses preparados. Fluxo comercial/margem não inclui despesas sem vínculo com compra.
+- Index/Script/InterfaceRecorrencias/RecorrenciasUI: escolha mensal no cadastro e gestão na mesma tela; rascunho/ajuda, modal com ações fixas e campos do tema GRADIP. Novo valor vale a partir do próximo mês; encerramento conserva mês atual e pagos.
+- Notificacoes.gs: sincroniza competências antes do resumo e bloqueia novos tipos pendentes; autorização/horários/destinatários e acionador preservados.
+
+[Contrato, atualização e evidências](CONTAS_RECORRENTES_0_7_0.md). Nenhum acesso real ao Google nesta revisão. Os estados abaixo são históricos.
+
+
 ## Revisão atual — próximos boletos 0.6.1
 
 Notificacoes.gs valida quantidade 1–50, normaliza ausência antiga sem gravar, conserva campo ausente em cliente antigo e ordena antes de recortar somente futuros. Totais são recalculados dos exibidos; vencidos/hoje são completos. Mensagem vazia omite tabelas/zeros. Prévia autenticada aceita quantidade transitória, sem efeito de envio/persistência.

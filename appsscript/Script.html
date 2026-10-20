@@ -6,7 +6,7 @@
      ESTADO
   ===================================================== */
   var estado = {
-    boletos: [],
+    boletos: [], recorrencias: [],
     fornecedores: [],
     categoriasDespesa: [],
     hoje: hojeLocalIso(),
@@ -124,7 +124,7 @@
   /** Auditoria: Resolve o nome exibido sem cadastrar beneficiário geral como fornecedor. */
   function nomeFavorecido(b) { return b.favorecido || (tipoBoletoCliente(b) === 'DIVERSO' ? b.beneficiario : b.fornecedor) || '(sem identificação)'; }
   /** Auditoria: Explica classificação com texto, além do estado de pagamento/vencimento. */
-  function rotuloTipoBoleto(b) { return tipoBoletoCliente(b) === 'DIVERSO' ? 'Outra conta' + (b.categoriaRotulo ? ' · ' + b.categoriaRotulo : '') : 'Fornecedor'; }
+  function rotuloTipoBoleto(b) { return tipoBoletoCliente(b) === 'DIVERSO' ? (b.recorrenciaID ? 'Conta mensal · '+(b.competencia ? b.competencia.slice(5)+'/'+b.competencia.slice(0,4) : '') : 'Outra conta') + (b.categoriaRotulo ? ' · ' + b.categoriaRotulo : '') : 'Fornecedor'; }
   /** Auditoria: Filtros compartilham o mesmo conjunto entre listas e total mensal, sem RPC. */
   function boletosFiltrados() {
     var tipo = $('filtroBoletosTipo').value, categoria = $('filtroBoletosCategoria').value;
@@ -328,7 +328,7 @@
       if (p.estado === "EM_ANDAMENTO" && !p.erro) setTimeout(carregar, 300);
       return;
     }
-    estado.boletos = dados.boletos || [];
+    estado.boletos = dados.boletos || []; estado.recorrencias = dados.recorrencias || [];
     estado.fornecedores = dados.fornecedores || [];
     estado.categoriasDespesa = dados.categoriasDespesa || [];
     preencherCategoriasDespesa();
@@ -480,7 +480,7 @@
 
   /** Auditoria: Gera link somente HTTPS; arquivo do boleto permanece separado do comprovante de pagamento. */
   function linkArquivoHtml(b, comoBotao) {
-    if (!/^https:\/\/[^\s<>]+$/i.test(b.arquivo || "")) return comoBotao ? "" : "—";
+    if (!/^https:\/\/[^\s<>]+$/i.test(b.arquivo || "")) return comoBotao ? "" : (tipoBoletoCliente(b)==="DIVERSO" ? "Conta cadastrada sem arquivo" : "—");
     var icone = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6M15 3h6v6M10 14 21 3"/></svg>';
     return '<a href="' + esc(b.arquivo) + '" target="_blank" rel="noopener noreferrer"' +
       (comoBotao ? ' class="botaoSecundario"' : "") + ">" + icone + " Abrir boleto<span class=\"srOnly\"> (abre em nova aba)</span></a>";
@@ -624,7 +624,7 @@
       '<button type="button" class="zonaArquivo" id="escolherComprovanteBoleto" data-acao-comprovante="escolher" data-drop-comprovante aria-describedby="ajudaUploadComprovante erroComprovanteBoleto"><span id="rotuloEscolhaComprovante" class="principal">Escolher comprovante</span><span class="secundario">ou arraste o arquivo para cá · PDF ou imagem, até 10 MB</span></button>'+
       '<p id="nomeComprovanteEscolhido" class="observacoesBoletoTexto"></p>'+
       '<button type="button" class="botaoSecundario" id="removerComprovanteEscolhido" data-acao-comprovante="remover" hidden>Remover escolha</button>'+
-      '<p id="ajudaUploadComprovante" class="ajudaCampo">PDF ou imagem, até 10 MB. Será guardado junto ao arquivo deste boleto no Drive. Anexar sozinho não marca pagamento.</p>'+
+      '<p id="ajudaUploadComprovante" class="ajudaCampo">PDF ou imagem, até 10 MB. Será guardado na pasta do boleto no Drive; contas sem arquivo usam a pasta de boletos configurada. Anexar sozinho não marca pagamento.</p>'+
       '<p id="erroComprovanteBoleto" class="erroComprovante" role="alert"></p></div>';
   }
   /** Auditoria: atualiza apenas controles do arquivo; data/valor/link digitados não são recriados ao escolher um anexo. */
@@ -769,18 +769,33 @@
   function alterarTipoCadastroBoleto() {
     var diverso=tipoCadastroBoleto()==='DIVERSO';
     $('campoFornecedor').hidden=diverso;$('campoCompraBoleto').hidden=diverso;$('camposOutraConta').hidden=!diverso;
-    $('requisitosCadastroBoleto').textContent=diverso ? 'Beneficiário, categoria, valor, vencimento e arquivo são obrigatórios.' : 'Fornecedor, valor, vencimento e arquivo são obrigatórios.';
+    $('requisitosCadastroBoleto').textContent=diverso ? 'Beneficiário, categoria, valor e vencimento são obrigatórios. Arquivo opcional.' : 'Fornecedor, valor, vencimento e arquivo são obrigatórios.';
+    $('rotuloArquivo').textContent=diverso ? 'Arquivo do boleto ou conta (opcional)' : 'Arquivo do boleto *';
+    alterarRecorrenciaCadastro();
     cad.duplicadoConfirmado=false;
     if(!diverso && window.Fluxo)window.Fluxo.preencherCompras();
   }
+  /** Auditoria: Mostra regra mensal sem apagar o rascunho ao alternar tipo/repetição. */
+  function alterarRecorrenciaCadastro() {
+    var recorrente=tipoCadastroBoleto()==='DIVERSO' && $('inpRecorrente').checked;
+    $('camposRecorrencia').hidden=!recorrente;$('ajudaPrimeiroVencimento').hidden=!recorrente;
+    $('ajudaObservacoesBoleto').textContent=recorrente ? 'Estas observações e o arquivo anexado pertencem somente ao primeiro mês. Você pode anotar o código de barras nos detalhes de cada mês depois.' : 'Texto livre, até 4.000 caracteres. Você pode editar depois nos detalhes do boleto.';
+    if(recorrente && !$('inpDiaRecorrencia').value && $('inpVencimento').value) $('inpDiaRecorrencia').value=Number($('inpVencimento').value.slice(8,10));
+    cad.duplicadoConfirmado=false;
+  }
+  $('inpRecorrente').addEventListener('change',alterarRecorrenciaCadastro);
+  $('inpVencimento').addEventListener('change',function(){if(!$('inpDiaRecorrencia').value)alterarRecorrenciaCadastro();});
+  ['inpDiaRecorrencia','inpUltimaCompetencia'].forEach(function(id){$(id).addEventListener('input',function(){cad.duplicadoConfirmado=false;});});
   /** Auditoria: Intenção envia somente os dados do tipo escolhido; vínculos ocultos não vazam para outra conta. */
   function pedidoCadastroBoleto(base64, arq, venc) {
     var diverso=tipoCadastroBoleto()==='DIVERSO';
-    return {operacaoID:novoID(),tipoBoleto:diverso ? 'DIVERSO' : 'FORNECEDOR',
+    var pedido={operacaoID:novoID(),tipoBoleto:diverso ? 'DIVERSO' : 'FORNECEDOR',
       fornecedor:diverso ? '' : fornecedorEscolhido(),fornecedorID:diverso || $('selFornecedor').value===NOVO_FORNECEDOR ? '' : $('selFornecedor').value,
       compraID:diverso ? '' : $('selCompraBoleto').value || '',beneficiario:diverso ? $('inpBeneficiario').value.trim() : '',
       categoriaDespesa:diverso ? $('selCategoriaDespesa').value : '',descricaoBoleto:$('inpDescricaoBoleto').value.trim(),observacoes:$('inpObservacoesBoleto').value,
-      valorCentavos:cad.centavos,vencimento:venc,arquivo:{nome:arq.file.name,mimeType:arq.tipo,base64:base64}};
+      valorCentavos:cad.centavos,vencimento:venc,arquivo:arq ? {nome:arq.file.name,mimeType:arq.tipo,base64:base64} : null};
+    if(diverso && $('inpRecorrente').checked)pedido.recorrencia={diaVencimento:Number($('inpDiaRecorrencia').value),ultimaCompetencia:$('inpUltimaCompetencia').value};
+    return pedido;
   }
   // Auditoria: tipo/categoria/nome/descrição mudam a conferência de duplicidade, sem apagar rascunho.
   $('selTipoBoleto').addEventListener('change',alterarTipoCadastroBoleto);
@@ -1011,8 +1026,15 @@
     }
     if (!cad.centavos) erros.push("campoValor");
     if (!$("inpVencimento").value || !partesIso($("inpVencimento").value)) erros.push("campoVencimento");
-    if (!cad.arquivo) { $("erroArquivo").textContent = "Anexe o arquivo do boleto."; erros.push("campoArquivo"); }
+    if (!diverso && !cad.arquivo) { $("erroArquivo").textContent = "Anexe o arquivo do boleto."; erros.push("campoArquivo"); }
 
+    if (diverso && $('inpRecorrente').checked) {
+      var dia=Number($('inpDiaRecorrencia').value),venc=$('inpVencimento').value,ultimo=$('inpUltimaCompetencia').value;
+      var partes=partesIso(venc),limite=partes ? new Date(Date.UTC(partes.a,partes.m,0)).getUTCDate() : 0;
+      if(!Number.isInteger(dia) || dia<1 || dia>31 || !partes || partes.d!==Math.min(dia,limite) || ultimo && ultimo<venc.slice(0,7)) {
+        mostrarErroCadastro('Confira o dia mensal e o primeiro vencimento. O último mês não pode ser anterior ao primeiro.');return false;
+      }
+    }
     ["campoFornecedor", "campoBeneficiario", "campoCategoriaDespesa", "campoValor", "campoVencimento", "campoArquivo"].forEach(function (id) {
       $(id).classList.toggle("comErro", erros.indexOf(id) >= 0);
     });
@@ -1065,7 +1087,7 @@
 
     definirSalvando(true);
     var arq = cad.arquivo;
-    lerBase64(arq.file).then(function (base64) {
+    (arq ? lerBase64(arq.file) : Promise.resolve(null)).then(function (base64) {
       enviarPedido("cadastrarBoleto", pedidoCadastroBoleto(base64, arq, venc), function () {
         definirSalvando(false); fecharModal(); limparCadastro(); selecionarAba($("aba-apagar"));
       }, function (msg) {

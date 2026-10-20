@@ -205,9 +205,9 @@ function configDefinir_(t, chave, valor) {
   if (r) atualizarCampos_(t, r._linha, campos);
   else inserir_(t, Object.assign({ Chave: chave, Descricao: 'Configuração da preparação, esquema ' + CONFIG.ESQUEMA_VERSAO }, campos));
 }
-/** Auditoria: Autoriza instalação inicial e migrações aditivas 1/2 → 3; versões futuras são recusadas. */
+/** Auditoria: Autoriza instalação inicial e migrações aditivas 1/2/3 → 4; versões futuras são recusadas. */
 function versaoPreparavel_(versao) {
-  return !versao || versao === CONFIG.ESQUEMA_VERSAO || (CONFIG.ESQUEMA_VERSAO === '3' && ['1','2'].includes(versao));
+  return !versao || versao === CONFIG.ESQUEMA_VERSAO || (CONFIG.ESQUEMA_VERSAO === '4' && ['1','2','3'].includes(versao));
 }
 /** Auditoria: Instala padrão somente se a chave não existe, conservando escolhas administrativas anteriores. */
 function configDefinirSeAusente_(t, chave, valor) { if (!localizar_(t, 'Chave', chave)) configDefinir_(t, chave, valor); }

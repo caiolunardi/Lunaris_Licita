@@ -115,7 +115,7 @@ function ambiente(options={}){
       getUuid:()=>crypto.randomUUID(),formatDate,parseDate,base64Decode:s=>Array.from(Buffer.from(s,'base64')),newBlob:blob}
   };
   vm.createContext(ctx);
-  for(const f of ['Configuracao.gs','Esquema.gs','Utilitarios.gs','Inicializacao.gs','CatalogoOperacional.gs','FluxoOperacional.gs','ValidacaoFluxo.gs','Financeiro.gs','DocumentosEVinculos.gs','Operacoes.gs','Boletos.gs','Notificacoes.gs','PrecificacaoMotor.gs','Precificacao.gs','Codigo.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript',f),'utf8'),ctx,{filename:f});
+  for(const f of ['Configuracao.gs','Esquema.gs','Utilitarios.gs','Inicializacao.gs','CatalogoOperacional.gs','FluxoOperacional.gs','ValidacaoFluxo.gs','Financeiro.gs','DocumentosEVinculos.gs','Operacoes.gs','Boletos.gs','Recorrencias.gs','Notificacoes.gs','PrecificacaoMotor.gs','Precificacao.gs','Codigo.gs'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../appsscript',f),'utf8'),ctx,{filename:f});
   env.run=(s)=>vm.runInContext(s,ctx);env.api=ctx;env.folder=folder;
   env.table=n=>n==='NotificacoesEnvios'?ctx.tabelaNotificacoes_(ss):ctx.tabela_(ss,n);env.rows=n=>ctx.linhas_(env.table(n));
   env.prepare=()=>{let r;for(let i=0;i<20;i++){r=ctx.prepararBase();if(r.pronta||r.estado!=='EM_ANDAMENTO'||r.erro)return r;}throw Error('Migração sem conclusão');};

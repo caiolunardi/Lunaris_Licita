@@ -1,5 +1,10 @@
 # Plano de implementação por entregas
 
+## Revisão atual — recorrências 0.7.0
+
+Pedido implementado com cadastro, geração mensal, gestão de valor/término, pagamentos/comprovantes, painel e notificações. Código comentado, testes locais e fluxo de navegador; instalação e migração automática 3 → 4 a executar no projeto Google pelo usuário. Não há alteração real da planilha nesta revisão. [Contrato e instalação](CONTAS_RECORRENTES_0_7_0.md).
+
+
 ## Estado atual — 0.6.1
 
 Concluída a mudança de horizonte por dias para quantidade de próximos futuros, com configuração/prévia, mensagem sem pendências, compatibilidade e documentação. 227 testes/estática; evidências de navegador no [guia atual](NOTIFICACOES_BOLETOS_0_6_1.md). Base recebe apenas quantidadeProximos=5 conservando agendamento ativo. Atualizar cinco fontes no Apps Script e publicar a implantação; manifesto e relógio existentes permanecem.

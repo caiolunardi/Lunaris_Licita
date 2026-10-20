@@ -1,5 +1,10 @@
 # Requisitos e cobertura do planejamento
 
+## Pedido atual — contas mensais sem boleto
+
+Caio pediu contas como internet, com mesmo valor/dia todo mês, mesmo sem arquivo, somadas aos compromissos. Atendido no cadastro DIVERSO, regra mensal, lançamentos independentes, total inferior, painel do período e e-mails existentes. Gestão de valor/término, preparação preservadora e comentários fazem parte da entrega. Não foi instalada no Google. [Contrato e instalação](CONTAS_RECORRENTES_0_7_0.md).
+
+
 ## Cobertura atual — comprovantes 0.5.2
 
 Anexo adicional por boleto; link em ComprovantePagamentoURL (L); arquivo na mesma pasta do documento original, nome com ID/pedido. Detalhes aberto/pago e quitação opcional dos dois tipos. Substituição preservadora, dados/rascunho, hash/revisão/retomada e defesa de reordenação durante Drive. 204 testes e quatro roteiros Chromium aprovados. [Rastreabilidade, instalação e limites](COMPROVANTES_BOLETOS_0_5_2.md).

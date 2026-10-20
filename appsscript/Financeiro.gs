@@ -414,7 +414,10 @@ function snapshotFinanceiro_(ss,b,periodo) {
       creditos+=sinal*decimalInteiro_(r.ValorRecebido,100,'crédito');retencoes+=sinal*decimalInteiro_(r.RetencaoConfirmada || 0,100,'retenção');
     });
     const abertos=boletos.filter(b=>!b.cancelado && !b.pago);
-    painel={aReceberCentavos:ativas.reduce((s,c)=>s+c.saldoCentavos,0),creditosPeriodoCentavos:creditos,retencoesPeriodoCentavos:retencoes,
+    const compromissos=boletos.filter(b=>!b.cancelado && b.vencimento>=periodo.inicio && b.vencimento<=periodo.fim);
+    painel={compromissosPeriodoCentavos:compromissos.reduce((s,b)=>s+b.nominalCentavos,0),
+      recorrentesPeriodoCentavos:compromissos.filter(b=>b.recorrenciaID).reduce((s,b)=>s+b.nominalCentavos,0),
+      abertosPeriodoCentavos:compromissos.filter(b=>!b.pago).reduce((s,b)=>s+b.nominalCentavos,0),aReceberCentavos:ativas.reduce((s,c)=>s+c.saldoCentavos,0),creditosPeriodoCentavos:creditos,retencoesPeriodoCentavos:retencoes,
       aPagarCentavos:abertos.reduce((s,b)=>s+b.nominalCentavos,0),
       aPagarFornecedoresCentavos:abertos.filter(b=>b.tipoBoleto==='FORNECEDOR').reduce((s,b)=>s+b.nominalCentavos,0),
       aPagarDiversosCentavos:abertos.filter(b=>b.tipoBoleto==='DIVERSO').reduce((s,b)=>s+b.nominalCentavos,0),
@@ -439,10 +442,10 @@ function snapshotFinanceiro_(ss,b,periodo) {
     contas:contas,boletos:boletos,processos:processos,resumosNF:resumosNF,resumosEmpenho:resumosEmpenho,painel:painel,alertas:alertas};
 }
 
-/** Endpoint somente de leitura; nenhum saldo derivado é persistido como segunda fonte. */
+/** Atualiza competências antes do snapshot; saldos são derivados, sem uma segunda fonte de totais. */
 function obterFinanceiro(dados) {
   autorizar_();const periodo=periodoFinanceiro_(dados);
-  return comTrava_(()=>{const ss=abrirBase_();exigirBasePronta_(ss);return snapshotFinanceiro_(ss,dadosFluxo_(ss),periodo);});
+  return comTrava_(()=>{const ss=abrirBase_();exigirBasePronta_(ss);sincronizarRecorrencias_(ss,hoje_(),periodo.fim);return snapshotFinanceiro_(ss,dadosFluxo_(ss),periodo);});
 }
 
 /**

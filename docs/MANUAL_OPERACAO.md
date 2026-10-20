@@ -1,4 +1,20 @@
-# Manual de operação — app 0.6.0
+# Manual de operação — app 0.7.0
+
+## Cadastrar internet/aluguel recorrente, mesmo sem boleto
+
+1. Em Boletos e contas, clique **Cadastrar boleto ou conta** e escolha **Outra conta**.
+2. Informe beneficiário, categoria, valor e primeiro vencimento. O arquivo é opcional.
+3. Marque **Repetir todo mês**, confira o dia mensal e, se desejar, preencha o último mês. Dias 29–31 usam o fim de meses menores e retornam ao dia original depois.
+4. Salve. Cada competência aparece em A pagar e entra uma vez nos totais e nos lembretes. Se o primeiro mês já existe como avulso, comece no próximo mês para evitar duplicidade.
+
+Arquivo e observações do cadastro pertencem somente ao primeiro mês. Nos demais, abra o lançamento correspondente para anotar código de barras e anexar comprovante. Sem boleto original, o comprovante fica na pasta configurada de boletos. Confirmar pagamento exige data/valor efetivos e não quita os outros meses.
+
+Em **Contas recorrentes**, **Alterar valor** aplica o novo valor a partir do próximo mês aos futuros abertos, mantendo mês atual e pagos. **Encerrar repetição** informa o último mês inclusivo; os abertos posteriores ficam cancelados no histórico com motivo, sem excluir documentos. Comprovante futuro sem baixa exige conferência; não se encerra antes de um mês já pago.
+
+A barra inferior soma abertos vencidos e os do mês atual, conforme filtros. Na Visão geral, **Compromissos com vencimento no período** inclui pagos e abertos pelo nominal; pagamentos continuam usando desembolso/data efetivos. **Contas a pagar — todos os meses preparados** inclui também o futuro. Escolha outro período para projetar seus compromissos.
+
+O app prepara mês atual+11 e atualiza a janela ao abrir/atualizar, consultar o financeiro e antes de enviar lembretes. Se o volume exigir mais de 24 novos títulos, atualize novamente conforme a mensagem; os totais parciais não são apresentados como completos. As seções antigas abaixo conservam orientações do histórico; [guia atual](CONTAS_RECORRENTES_0_7_0.md).
+
 
 ## Escolher quantos próximos boletos aparecem
 
@@ -8,7 +24,7 @@ A prévia usa a quantidade preenchida sem salvar nem enviar; depois salve para a
 
 ## Programar os lembretes de boletos
 
-Abra **Notificações**, marque os dias, escolha quantas vezes por dia e preencha os horários. Cadastre os destinatários, confira a prévia, marque Ativar e salve. Cada pessoa recebe um e-mail com vencidos, hoje e próximos cinco dias em cada horário, mesmo com a mesma lista. Ao pagar, marque o pagamento no app para sair dos próximos resumos. Comprovante sozinho não dá baixa.
+Abra **Notificações**, marque os dias, escolha quantas vezes por dia e preencha os horários. Cadastre os destinatários, confira a prévia, marque Ativar e salve. Cada pessoa recebe um e-mail com vencidos, hoje e próximos N boletos futuros em cada horário, mesmo com a mesma lista. Ao pagar, marque o pagamento no app para sair dos próximos resumos. Comprovante sozinho não dá baixa.
 
 Para pausar, desmarque Ativar e salve. Só a remetente pode alterar programação ativa. Confira problemas no histórico e resolva operações pendentes/dados inválidos; a prévia não envia. Horários de Brasília são aproximados e não recuperam execuções anteriores. A primeira instalação requer autorizações adicionais conforme [o guia 0.6.0](NOTIFICACOES_BOLETOS_0_6_0.md).
 
@@ -32,7 +48,7 @@ Cancelar ou fechar com texto alterado pede confirmação de descarte. Abrir a aj
 
 ## Cadastrar energia, internet, aluguel ou outra conta
 
-1. Abra **6. Boletos e contas** e **Cadastrar novo boleto**.
+1. Abra **6. Boletos e contas** e **Cadastrar boleto ou conta**.
 2. Em **Tipo de boleto**, escolha **Outra conta**.
 3. Informe **Quem recebe o pagamento** (por exemplo Enel, operadora ou proprietário) e a **Categoria**.
 4. Se desejar, preencha **Descrição**, como Energia da loja — outubro/2026.

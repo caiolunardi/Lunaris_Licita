@@ -11,8 +11,8 @@ function anexo(e,b,extra={}){return {operacaoID:crypto.randomUUID(),boletoID:b.i
 function falhar(e,fn){let fired=false;e.fail=(...a)=>{if(!fired&&fn(...a)){fired=true;throw Error('Falha sintética');}};return ()=>{e.fail=null;};}
 /** Cria fornecedor/conta geral na pasta de upload para os testes de anexos novos. */
 function novo(e,tipo='FORNECEDOR'){return e.api.cadastrarBoleto(e.input(undefined,{tipoBoleto:tipo,...(tipo==='DIVERSO'?{fornecedor:'',fornecedorID:'',beneficiario:'Enel',categoriaDespesa:'ENERGIA'}:{})})).resultado.boletoID;}
-test('link usa ComprovantePagamentoURL já existente: esquema 3, coluna L, sem nova tabela',()=>{
- const e=ambiente();e.prepare();assert.equal(e.run('ESQUEMA').length,19);assert.equal(e.table('Boletos').cols.ComprovantePagamentoURL,12);assert.equal(e.run('CONFIG.ESQUEMA_VERSAO'),'3');
+test('link usa ComprovantePagamentoURL já existente na coluna L, preservado no esquema 4',()=>{
+ const e=ambiente();e.prepare();assert.equal(e.run('ESQUEMA').length,20);assert.equal(e.table('Boletos').cols.ComprovantePagamentoURL,12);assert.equal(e.run('CONFIG.ESQUEMA_VERSAO'),'4');
 });
 test('anexo de fornecedor/outra conta fica junto do boleto e contém seu ID definitivo',()=>{
  for(const tipo of ['FORNECEDOR','DIVERSO']){

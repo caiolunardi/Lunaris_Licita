@@ -1,0 +1,22 @@
+<!-- Gestão mensal usa o mesmo modal, tema e ajuda do aplicativo. O corpo rola; ações ficam acessíveis. -->
+<style>
+#modalRecorrencias .modalPainel{display:flex;flex-direction:column;max-height:90dvh;}#recFormulario{display:flex;flex-direction:column;min-height:0;}#recFormulario .modalCorpo{overflow-y:auto;min-height:0;}#recLista{display:grid;gap:12px;}#recLista article{border:1px solid var(--gradip-border);border-radius:10px;padding:12px;overflow-wrap:anywhere;}#recEdicao{border:1px solid var(--gradip-border);border-radius:8px;padding:12px;}#recLista h3{margin:0 0 8px;}#recMensagem:empty{display:none;}#recLista .finAcoes{margin-top:8px;}#recDescartar{padding:12px;background:var(--gradip-surface);}
+</style>
+<div id="modalRecorrencias" class="modalOverlay" hidden>
+ <div class="modalPainel" role="dialog" aria-modal="true" aria-labelledby="recTitulo">
+  <div class="modalCabecalho"><h2 id="recTitulo">Contas recorrentes</h2><button type="button" id="recFechar" class="botaoFechar" aria-label="Fechar contas recorrentes">×</button></div>
+  <form id="recFormulario" novalidate>
+   <div class="modalCorpo">
+    <button type="button" class="lunarisAjudaContexto" data-gradip-help-open="ajuda-boletos">Como funcionam as contas mensais</button>
+    <p class="ajudaCampo">Cada mês aparece em A pagar, junto aos boletos. O cadastro da repetição não é somado novamente. Para criar uma conta, use “Cadastrar boleto ou conta”, escolha “Outra conta” e marque “Repetir todo mês”.</p>
+    <p id="recMensagem" role="alert"></p><div id="recLista"></div>
+    <fieldset id="recEdicao" hidden><legend id="recAcaoTitulo"></legend><p id="recExplicacao" class="ajudaCampo"></p>
+     <div id="recCampoValor" class="campo"><label for="recValor">Novo valor mensal (R$)</label><input id="recValor" type="text" inputmode="decimal" placeholder="129,90"></div>
+     <div id="recCampoUltimo" class="campo" hidden><label for="recUltimo">Último mês da recorrência</label><input id="recUltimo" type="month"></div>
+    </fieldset>
+    <div id="recDescartar" hidden role="alert">Descartar o preenchimento?<div class="finAcoes"><button type="button" id="recContinuar" class="botaoSecundario">Continuar preenchendo</button><button type="button" id="recConfirmarDescarte" class="botaoPerigo">Descartar e fechar</button></div></div>
+   </div>
+   <div class="modalRodape"><button type="button" id="recVoltar" class="botaoSecundario" hidden>Voltar à lista</button><button type="submit" id="recSalvar" class="botaoPrimario" hidden>Confirmar alteração</button></div>
+  </form>
+ </div>
+</div>

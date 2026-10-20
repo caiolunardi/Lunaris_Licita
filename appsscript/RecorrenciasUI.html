@@ -1,0 +1,64 @@
+<script>
+/** Gestão das regras mensais; não faz pagamentos nem grava rascunhos no navegador. */
+(function(){
+ 'use strict';
+ var L=window.Lunaris,selecionada=null,acao='',salvando=false,inicial='';
+ /** Auditoria: Resolve apenas IDs conhecidos da interface. */
+ function $(id){return document.getElementById(id);}
+ /** Auditoria: Valor é apresentado em reais, sem usar ponto flutuante para somar títulos. */
+ function moeda(c){return (c/100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+ /** Auditoria: Datas/mês são textos civis já validados pelo servidor. */
+ function data(s){return s ? s.split('-').reverse().join('/') : 'Sem término';}
+ /** Auditoria: Estado atual é lido do snapshot confirmado dos boletos. */
+ function regras(){return L.getEstado().recorrencias || [];}
+ /** Auditoria: O modal não reordena/grava a base; texto de beneficiário/descrição é escapado. */
+ function render(){
+  $('recLista').innerHTML=regras().map(function(r){return '<article><h3>'+L.esc(r.beneficiario)+'</h3><p>'+L.esc(r.categoria+(r.descricao ? ' · '+r.descricao : ''))+'</p><p>'+moeda(r.valorCentavos)+' por mês · dia '+r.dia+'</p><p>Primeiro vencimento: '+data(r.primeiro)+' · Último mês: '+data(r.ultimo)+'</p><p>'+(r.encerrada ? 'Repetição encerrada' : r.ultimo ? 'Término programado' : 'Repetição mensal ativa')+(r.proximo ? ' · próximo em '+data(r.proximo) : '')+'</p>'+(!r.encerrada ? '<div class="finAcoes"><button type="button" class="botaoSecundario" data-rec-valor="'+L.esc(r.id)+'">Alterar valor</button><button type="button" class="botaoSecundario" data-rec-encerrar="'+L.esc(r.id)+'">Encerrar repetição</button></div>' : '')+'</article>';}).join('') || '<p>Nenhuma conta recorrente cadastrada.</p>';
+ }
+ /** Auditoria: Fecha somente com X e descarte explícito de edição, preservando rascunho na ajuda/ESC. */
+ function fechar(){
+  if(salvando)return;
+  if(selecionada && ($('recValor').value+'|'+$('recUltimo').value)!==inicial){$('recDescartar').hidden=false;$('recContinuar').focus();return;}
+  L.fecharModal();
+ }
+ /** Auditoria: Volta à lista sem descartar silenciosamente o que foi digitado. */
+ function voltar(){
+  if(salvando)return;
+  if(selecionada && ($('recValor').value+'|'+$('recUltimo').value)!==inicial){$('recMensagem').textContent='Para abandonar a edição, feche pelo X e confirme o descarte.';return;}
+  selecionada=null;$('recEdicao').hidden=true;$('recSalvar').hidden=true;$('recVoltar').hidden=true;$('recLista').hidden=false;$('recMensagem').textContent='';
+ }
+ $('btnRecorrencias').addEventListener('click',function(){
+  if(!L.getEstado().carregado || L.getPedido())return;
+  selecionada=null;voltar();render();$('recDescartar').hidden=true;L.abrirModal($('modalRecorrencias'),{travado:true,focar:$('recFechar')});
+ });
+ $('recFechar').addEventListener('click',fechar);$('recVoltar').addEventListener('click',voltar);
+ $('recContinuar').addEventListener('click',function(){$('recDescartar').hidden=true;$(acao==='VALOR' ? 'recValor' : 'recUltimo').focus();});
+ $('recConfirmarDescarte').addEventListener('click',function(){L.fecharModal();selecionada=null;});
+ $('recLista').addEventListener('click',function(e){
+  var b=e.target.closest('[data-rec-valor],[data-rec-encerrar]');if(!b)return;
+  selecionada=regras().find(function(r){return r.id===(b.dataset.recValor || b.dataset.recEncerrar);});if(!selecionada)return;
+  acao=b.dataset.recValor ? 'VALOR' : 'ENCERRAR';$('recLista').hidden=true;$('recEdicao').hidden=false;$('recVoltar').hidden=false;$('recSalvar').hidden=false;
+  $('recCampoValor').hidden=acao!=='VALOR';$('recCampoUltimo').hidden=acao!=='ENCERRAR';
+  $('recAcaoTitulo').textContent=(acao==='VALOR' ? 'Alterar valor — ' : 'Encerrar — ')+selecionada.beneficiario;
+  $('recExplicacao').textContent=acao==='VALOR' ? 'O novo valor vale a partir do próximo mês, inclusive para os lançamentos futuros já preparados e ainda abertos. O mês atual e os títulos pagos serão mantidos. Competência futura com comprovante e sem baixa precisa ser conferida antes.' : 'O último mês ainda será cobrado. Os lançamentos abertos posteriores ficarão cancelados no histórico. Pagamentos ou comprovantes posteriores precisam ser conferidos antes. O último mês deve ser igual ou posterior ao atual.';
+  $('recValor').value=(selecionada.valorCentavos/100).toFixed(2).replace('.',',');$('recUltimo').value=selecionada.ultimo || L.getEstado().hoje.slice(0,7);
+  $('recUltimo').min=L.getEstado().hoje.slice(0,7);inicial=$('recValor').value+'|'+$('recUltimo').value;
+  $(acao==='VALOR' ? 'recValor' : 'recUltimo').focus();
+ });
+ /** Auditoria: Aceita reais com vírgula decimal e ponto de milhar; recusa precisão extra e valores fora do limite. */
+ function centavos(texto){
+  var t=texto.trim();if(!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/.test(t))return 0;
+  var p=t.replace(/\./g,'').split(','),n=Number(p[0])*100+Number(((p[1] || '')+'00').slice(0,2));return Number.isSafeInteger(n) && n<=99999999999 ? n : 0;
+ }
+ $('recFormulario').addEventListener('submit',function(e){
+  e.preventDefault();if(!selecionada || salvando || L.getPedido())return;
+  var valor=centavos($('recValor').value),ultimo=$('recUltimo').value;
+  if(acao==='VALOR' && !valor || acao==='ENCERRAR' && !ultimo){$('recMensagem').textContent='Confira o valor ou o último mês.';return;}
+  var pedido={operacaoID:L.novoID(),recorrenciaID:selecionada.id,revisao:selecionada.revisao,acao:acao,valorCentavos:acao==='VALOR' ? valor : null,ultimaCompetencia:acao==='ENCERRAR' ? ultimo : ''};
+  salvando=true;$('recFormulario').querySelectorAll('input,button').forEach(function(n){n.disabled=true;});$('recFechar').disabled=true;$('recMensagem').textContent='Salvando…';
+  /** Auditoria: Libera controles após resposta confirmada/incerta, sem criar outra intenção automaticamente. */
+  function liberar(){salvando=false;$('recFormulario').querySelectorAll('input,button').forEach(function(n){n.disabled=false;});$('recFechar').disabled=false;}
+  L.enviarPedido('alterarContaRecorrente',pedido,function(){liberar();L.fecharModal();},function(msg){liberar();$('recMensagem').textContent=msg;});
+ });
+})();
+</script>

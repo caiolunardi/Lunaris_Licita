@@ -1,5 +1,8 @@
 # Próximos boletos por quantidade — 0.6.1
 
+> Atualização vigente: [contas recorrentes 0.7.0](CONTAS_RECORRENTES_0_7_0.md). Os três grupos e a quantidade deste documento continuam válidos; recorrências agora geram títulos antes do resumo. A lista de cinco fontes abaixo corresponde apenas à atualização histórica 0.6.0 → 0.6.1.
+
+
 ## Resultado e regra
 
 Pedido de Caio em 16/10/2026: substituir os próximos cinco dias pelos próximos boletos a vencer, independentemente da data; quantidade ajustável nas configurações e mensagem curta quando não houver nenhum boleto em aberto. Autorização de implementar/documentar/publicar: “gostei, pode mandar bala”.
