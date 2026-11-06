@@ -1,6 +1,6 @@
 # Contratos de integridade e matriz de testes adversariais — V1
 
-> **Estado:** especificação de testes antes do DDL. Nenhum teste de SQLite/D1 foi executado por este documento; os casos abaixo são **critérios verificáveis para a próxima rodada**. Fontes: [modelo relacional candidato](MODELO_RELACIONAL_CANDIDATO_V1.md), legado de código/testes do Apps Script e [matriz 350/350](MATRIZ_COBERTURA_LEGADO_V1.md).
+> **Estado:** especificação de testes antes do DDL. **8 ensaios locais de primitivas SQLite passaram** na CI da PR #6 (run 42296433469), com [código reproduzível](../../tests/test_modelo_sqlite_v1.py). São um *spike parcial*, NÃO a execução dos 58 contratos completos nem teste remoto do D1. Os casos abaixo são **critérios para a próxima rodada**. Fontes: [modelo relacional candidato](MODELO_RELACIONAL_CANDIDATO_V1.md), legado de código/testes do Apps Script e [matriz 350/350](MATRIZ_COBERTURA_LEGADO_V1.md).
 
 ## Portões mínimos de rejeição (fail-closed)
 

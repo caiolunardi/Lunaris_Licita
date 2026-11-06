@@ -132,4 +132,6 @@ Enums exatos do legado: participação `EM_ANALISE|EM_PREPARACAO|AGUARDANDO_DISP
 5. **Só depois** aplicar DDL no D1 vazio de homologação; conectar somente Worker de homologação isolado. Criar R2 privado de homologação quando os contratos documentais estiverem testados.
 6. Desenvolver o aplicativo completo com **dados fictícios** e homologar. Migração real de **todos os Sheets e todos os anexos** é a última fase operacional, com backup, importação idempotente, reconciliação por registro/arquivo, corte controlado e manutenção da origem. Nenhum recadastro manual.
 
+**Prova parcial realizada:** 8 testes SQLite em memória de restrições essenciais, com `PRAGMA foreign_key_check` e `integrity_check`, aprovados no [GitHub Actions 42296433469](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42296433469). O protótipo contém somente um subconjunto das tabelas, e o teste de documento cobre **2 dos 11 donos tipados** — não substitui DDL integral nem os 58 testes previstos. [Código do ensaio](../../tests/test_modelo_sqlite_v1.py).
+
 **Veredito:** `CANDIDATO_V1_PARA_ACEITE`. Cobertura de nomes de campos no código **350/350** (não equivale à conferência da planilha real). Não se deve declarar banco “redondo” sem DDL local e testes de comportamento; este é o contrato que esses testes deverão provar.

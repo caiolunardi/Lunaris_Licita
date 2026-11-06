@@ -11,13 +11,13 @@
 - **Âncora Git:** `Licita-Round: LICITA-ROD-20261106-009`.
 - **Verificação independente:** `NAO_VERIFICADO`.
 - **Aceite do modelo:** `NAO_VERIFICADO`.
-- **Deploy/DDL/tabelas criadas nesta rodada:** `NENHUM`.
+- **Deploy/DDL/tabelas remotas criadas nesta rodada:** `NENHUM`. Ensaio SQL local restrito em memória executado pela CI da branch.
 
 ## Entregáveis
 
 - [Modelo relacional candidato V1](../../docs/architecture/MODELO_RELACIONAL_CANDIDATO_V1.md): identidade, 10 tabelas comerciais, 7 financeiras, 6 documentais e 11 técnicas, invariantes, FKs compostas, escalas, valores ausentes, temporalidade, migrations futuras.
 - [Matriz de campos](../../docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md): inventário gerado automaticamente de 20 tabelas/338 campos de `Esquema.gs` + 12 de `NotificacoesEnvios`; **350 nomes individualmente rastreados**, com rota lógica. Teste verificou 350 linhas de campos, 21 estruturas e 0 sem rota. **Não prova 350 campos reais presentes nas planilhas.**
-- [Contratos adversariais de teste](../../docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md): 43 casos de rejeição/segurança e 15 positivos especificados, **não executados**.
+- [Contratos adversariais de teste](../../docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md): 43 casos de rejeição/segurança e 15 positivos especificados; a matriz integral **não foi executada**. Um [ensaio SQLite mínimo de 8 testes](../../tests/test_modelo_sqlite_v1.py) cobriu primitivas de FK composta, competência recorrente, estorno e FK documental de **2 dos 11 tipos de dono**; CI de PR #6 [42296433469](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42296433469) concluiu **success**. Testes D1 remoto: nenhum.
 - Continuidade/STATUS/pendências e marca de substituição da proposta v0.1.
 
 ## Revisão crítica e limites
