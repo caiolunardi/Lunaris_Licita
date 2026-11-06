@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check web/src/index.js && node --test web/tests/*.test.mjs",
+    "check": "node --check web/src/index.js && node --test web/tests/*.test.mjs && node tools/verify-context.mjs . context.config.json",
     "test": "node --test web/tests/*.test.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"
