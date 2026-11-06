@@ -1061,7 +1061,22 @@ CREATE TRIGGER trg_recorrencia_revisoes_no_update BEFORE UPDATE ON recorrencia_r
 CREATE TRIGGER trg_recorrencia_revisoes_no_delete BEFORE DELETE ON recorrencia_revisoes BEGIN SELECT RAISE(ABORT,'recorrencia_revisoes: append-only'); END;
 CREATE TRIGGER trg_eventos_auditoria_no_update BEFORE UPDATE ON eventos_auditoria BEGIN SELECT RAISE(ABORT,'eventos_auditoria: append-only'); END;
 CREATE TRIGGER trg_eventos_auditoria_no_delete BEFORE DELETE ON eventos_auditoria BEGIN SELECT RAISE(ABORT,'eventos_auditoria: append-only'); END;
-CREATE TRIGGER trg_documento_versoes_no_update BEFORE UPDATE ON documento_versoes BEGIN SELECT RAISE(ABORT,'documento_versoes: append-only'); END;
+-- Identidade e bytes da versao sao imutaveis; somente estado de verificacao
+-- pode progredir, com revisao otimista e evento de auditoria.
+CREATE TRIGGER trg_documento_versoes_no_update BEFORE UPDATE ON documento_versoes
+WHEN NEW.id IS NOT OLD.id OR NEW.empresa_id IS NOT OLD.empresa_id
+ OR NEW.documento_id IS NOT OLD.documento_id OR NEW.numero_versao IS NOT OLD.numero_versao
+ OR NEW.nome_original IS NOT OLD.nome_original OR NEW.mime_type IS NOT OLD.mime_type
+ OR NEW.tamanho_bytes IS NOT OLD.tamanho_bytes OR NEW.sha256 IS NOT OLD.sha256
+ OR NEW.enviado_por IS NOT OLD.enviado_por OR NEW.criado_em IS NOT OLD.criado_em
+ OR NEW.origem_dado IS NOT OLD.origem_dado
+ OR NEW.estado_integridade IS OLD.estado_integridade
+ OR NOT (
+   (OLD.estado_integridade='PENDENTE' AND NEW.estado_integridade IN ('VERIFICADO','AUSENTE','INCONSISTENTE'))
+   OR (OLD.estado_integridade IN ('AUSENTE','INCONSISTENTE') AND NEW.estado_integridade IN ('PENDENTE','VERIFICADO'))
+ )
+ OR NEW.versao <> OLD.versao+1
+BEGIN SELECT RAISE(ABORT,'versao documental: conteudo imutavel e transicao de verificacao auditada'); END;
 CREATE TRIGGER trg_documento_versoes_no_delete BEFORE DELETE ON documento_versoes BEGIN SELECT RAISE(ABORT,'documento_versoes: append-only'); END;
 
 -- Views derivadas (nao armazenam saldos)
@@ -1174,4 +1189,123 @@ WHEN EXISTS (
   )
 BEGIN
   SELECT RAISE(ABORT,'parcela com eventos financeiros nao admite reescrita de base');
+END;
+
+
+-- A03: somente declarar versao VERIFICADA depois de localizacao comprovada.
+CREATE TRIGGER trg_versao_nova_exige_pendente
+BEFORE INSERT ON documento_versoes
+WHEN NEW.origem_dado='NATIVO' AND NEW.estado_integridade <> 'PENDENTE'
+BEGIN SELECT RAISE(ABORT,'nova versao deve iniciar pendente'); END;
+CREATE TRIGGER trg_versao_verificada_requer_localizacao
+BEFORE UPDATE OF estado_integridade ON documento_versoes
+WHEN NEW.estado_integridade='VERIFICADO'
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM documento_localizacoes l WHERE l.versao_id=NEW.id AND l.empresa_id=NEW.empresa_id
+       AND l.status='VERIFICADO'
+       AND NEW.sha256 IS NOT NULL AND NEW.tamanho_bytes IS NOT NULL
+       AND l.hash_verificado=NEW.sha256 AND l.tamanho_verificado=NEW.tamanho_bytes
+       AND l.provedor IN ('R2','DRIVE')
+  ) THEN RAISE(ABORT,'versao sem copia R2/Drive verificada por hash e tamanho') END;
+END;
+CREATE TRIGGER trg_versao_estado_evento
+AFTER UPDATE OF estado_integridade ON documento_versoes
+WHEN OLD.estado_integridade IS NOT NEW.estado_integridade
+BEGIN
+  INSERT INTO eventos_auditoria
+    (id,empresa_id,tipo_entidade,entidade_id_texto,acao,data_hora,operacao_id,resumo)
+  VALUES
+    ('verif_'||lower(hex(randomblob(16))),NEW.empresa_id,'DOCUMENTO_VERSAO',NEW.id,
+     'VERIFICAR_ESTADO',strftime('%Y-%m-%dT%H:%M:%fZ','now'),NEW.operacao_id,
+     OLD.estado_integridade||'->'||NEW.estado_integridade);
+END;
+
+-- A04/A05: quitação e cancelamento administrativos não podem se contradizer.
+CREATE TRIGGER trg_titulo_cancelamento_com_baixa
+BEFORE UPDATE OF cancelado ON titulos_pagar
+WHEN OLD.cancelado=0 AND NEW.cancelado=1 AND (
+      (OLD.pago_legado_status='SIM' AND NOT EXISTS
+         (SELECT 1 FROM titulo_baixas b WHERE b.titulo_id=OLD.id AND b.tipo='DESFAZIMENTO'))
+    OR EXISTS (
+      SELECT 1 FROM titulo_baixas b WHERE b.titulo_id=OLD.id AND b.tipo='QUITACAO'
+        AND NOT EXISTS (SELECT 1 FROM titulo_baixas d WHERE d.baixa_original_id=b.id AND d.tipo='DESFAZIMENTO')
+    ))
+BEGIN SELECT RAISE(ABORT,'titulo quitado nao pode ser cancelado'); END;
+CREATE TRIGGER trg_titulo_quitacao_cancelada
+BEFORE INSERT ON titulo_baixas
+WHEN NEW.tipo='QUITACAO' AND EXISTS (
+    SELECT 1 FROM titulos_pagar t WHERE t.id=NEW.titulo_id AND t.empresa_id=NEW.empresa_id AND t.cancelado=1
+)
+BEGIN SELECT RAISE(ABORT,'titulo cancelado nao admite quitacao'); END;
+
+-- A08: dinheiro real só em NF de venda EMITIDA/APRESENTADA,
+-- empenho CONFIRMADO e licitacao aberta; importação pendente vai à conferência.
+CREATE TRIGGER trg_credito_requer_origem_ativa
+BEFORE INSERT ON recebimentos
+WHEN NEW.tipo_movimento='RECEBIMENTO' AND (NEW.origem_dado='NATIVO' OR NEW.conferencia='VALIDADO')
+BEGIN
+ SELECT CASE WHEN NOT EXISTS (
+   SELECT 1 FROM contas_receber c
+   JOIN notas_fiscais nf ON nf.id=c.nota_fiscal_id AND nf.empresa_id=c.empresa_id
+   JOIN empenhos e ON e.id=nf.empenho_id AND e.empresa_id=nf.empresa_id
+   JOIN licitacoes l ON l.id=e.licitacao_id AND l.empresa_id=e.empresa_id
+   WHERE c.id=NEW.conta_receber_id AND c.empresa_id=NEW.empresa_id AND c.cancelada=0
+     AND nf.situacao IN ('EMITIDA','APRESENTADA') AND e.situacao='CONFIRMADO'
+     AND coalesce(l.situacao_participacao,'')<>'CANCELADA'
+     AND NOT EXISTS (SELECT 1 FROM licitacao_encerramentos ce
+       WHERE ce.licitacao_id=l.id AND ce.empresa_id=l.empresa_id AND ce.reaberta_em IS NULL)
+ ) THEN RAISE(ABORT,'parcela ou NF/empenho/licitacao nao habilitam recebimento') END;
+END;
+
+-- A10: idempotência não pode ser reescrita após o primeiro pedido.
+CREATE TRIGGER trg_operacoes_identidade_congelada
+BEFORE UPDATE ON operacoes
+WHEN NEW.id IS NOT OLD.id OR NEW.empresa_id IS NOT OLD.empresa_id
+ OR NEW.tipo IS NOT OLD.tipo OR NEW.hash_pedido IS NOT OLD.hash_pedido
+ OR NEW.ator_id IS NOT OLD.ator_id OR NEW.ator_original IS NOT OLD.ator_original
+ OR NEW.criado_em IS NOT OLD.criado_em OR NEW.origem_dado IS NOT OLD.origem_dado
+ OR (OLD.estado='CONCLUIDA' AND (
+      NEW.estado IS NOT OLD.estado OR NEW.plano_json IS NOT OLD.plano_json
+      OR NEW.resultado_json IS NOT OLD.resultado_json OR NEW.payload_privado_ref IS NOT OLD.payload_privado_ref))
+BEGIN SELECT RAISE(ABORT,'operacao tem identidade e resultado concluido imutaveis'); END;
+
+-- A12: encerramento histórico é a fonte de verdade; data na licitação é projeção.
+CREATE TRIGGER trg_licitacao_nao_inicia_encerrada
+BEFORE INSERT ON licitacoes
+WHEN NEW.encerrada_em IS NOT NULL
+BEGIN SELECT RAISE(ABORT,'registrar ciclo de encerramento em licitacao_encerramentos'); END;
+CREATE TRIGGER trg_licitacao_encerrada_so_por_ciclo
+BEFORE UPDATE OF encerrada_em ON licitacoes
+WHEN NEW.encerrada_em IS NOT (
+    SELECT ce.encerrada_em FROM licitacao_encerramentos ce
+    WHERE ce.licitacao_id=NEW.id AND ce.empresa_id=NEW.empresa_id AND ce.reaberta_em IS NULL
+    ORDER BY ce.encerrada_em DESC LIMIT 1
+)
+BEGIN SELECT RAISE(ABORT,'data de encerramento deve refletir ciclo vigente'); END;
+CREATE TRIGGER trg_encerramento_proteger_identidade
+BEFORE UPDATE ON licitacao_encerramentos
+WHEN NEW.id IS NOT OLD.id OR NEW.empresa_id IS NOT OLD.empresa_id
+ OR NEW.licitacao_id IS NOT OLD.licitacao_id OR NEW.encerrada_em IS NOT OLD.encerrada_em
+ OR NEW.motivo IS NOT OLD.motivo OR NEW.encerrada_por IS NOT OLD.encerrada_por
+ OR NEW.criado_em IS NOT OLD.criado_em OR (OLD.reaberta_em IS NOT NULL)
+ OR (NEW.reaberta_em IS NOT NULL AND (NEW.motivo_reabertura IS NULL OR length(trim(NEW.motivo_reabertura))=0))
+BEGIN SELECT RAISE(ABORT,'ciclo encerramento historico imutavel; reabertura unica exige motivo'); END;
+CREATE TRIGGER trg_encerramento_nao_apagar
+BEFORE DELETE ON licitacao_encerramentos
+BEGIN SELECT RAISE(ABORT,'ciclo historico nao pode ser apagado'); END;
+CREATE TRIGGER trg_encerramento_proj_inserir
+AFTER INSERT ON licitacao_encerramentos
+WHEN NEW.reaberta_em IS NULL
+BEGIN
+ UPDATE licitacoes SET encerrada_em=NEW.encerrada_em,
+ atualizado_em=coalesce(NEW.criado_em,atualizado_em), versao=versao+1
+ WHERE id=NEW.licitacao_id AND empresa_id=NEW.empresa_id;
+END;
+CREATE TRIGGER trg_encerramento_proj_reabrir
+AFTER UPDATE OF reaberta_em ON licitacao_encerramentos
+WHEN OLD.reaberta_em IS NULL AND NEW.reaberta_em IS NOT NULL
+BEGIN
+ UPDATE licitacoes SET encerrada_em=NULL,versao=versao+1
+ WHERE id=NEW.licitacao_id AND empresa_id=NEW.empresa_id;
 END;
