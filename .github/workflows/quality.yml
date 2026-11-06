@@ -14,3 +14,5 @@ jobs:
         with:
           node-version: '22'
       - run: npm run check
+      - name: Ensaios SQLite locais da modelagem (sem D1 remoto)
+        run: python3 -m unittest discover -s tests -p 'test_modelo_sqlite_v1.py' -v
