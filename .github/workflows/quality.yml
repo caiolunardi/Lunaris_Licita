@@ -18,3 +18,5 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_modelo_sqlite_v1.py' -v
       - name: DDL V1 integral - testes SQLite STRICT locais (sem D1 remoto)
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1.py' -v
+      - name: DDL V1 - guardas financeiras e cobertura de 350 campos
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_guardas.py' -v
