@@ -441,6 +441,9 @@ CREATE TABLE titulos_pagar (
   UNIQUE(id, compra_id, fornecedor_id, empresa_id),
   -- Compra opcional para boletos historicos e avulsos, MAS nunca referencia quebrada.
   CHECK(compra_id IS NULL OR (tipo='FORNECEDOR' AND fornecedor_id IS NOT NULL)),
+  -- Boleto avulso fornecedor: sem compra, mas com identificacao legivel.
+  CHECK(tipo<>'FORNECEDOR' OR origem_dado='LEGADO'
+        OR fornecedor_id IS NOT NULL OR length(trim(coalesce(fornecedor_nome_original,'')))>0),
   FOREIGN KEY (compra_id, empresa_id) REFERENCES compras (id, empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (compra_id, fornecedor_id, empresa_id) REFERENCES compras (id, fornecedor_id, empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (fornecedor_id, empresa_id) REFERENCES fornecedores (id, empresa_id) ON DELETE RESTRICT,
@@ -1392,4 +1395,25 @@ BEGIN
         ON b.documento_id=v.documento_id AND b.empresa_id=v.empresa_id
      WHERE v.id=OLD.versao_id AND v.empresa_id=OLD.empresa_id AND b.liberado_em IS NULL
   ) THEN RAISE(ABORT,'nao excluir localizacao R2 sem arquivo verificado e prazo') END;
+END;
+
+-- Boleto de fornecedor vinculado a compra precisa de compra confirmada.
+-- Boleto avulso de fornecedor continua plenamente permitido (compra_id NULL).
+CREATE TRIGGER trg_titulo_compra_confirmada_inserir
+BEFORE INSERT ON titulos_pagar
+WHEN NEW.compra_id IS NOT NULL
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM compras c WHERE c.id=NEW.compra_id AND c.empresa_id=NEW.empresa_id
+    AND c.fornecedor_id=NEW.fornecedor_id AND c.situacao='CONFIRMADA'
+  ) THEN RAISE(ABORT,'vinculo exige compra confirmada do mesmo fornecedor') END;
+END;
+CREATE TRIGGER trg_titulo_compra_confirmada_atualizar
+BEFORE UPDATE OF compra_id,fornecedor_id ON titulos_pagar
+WHEN NEW.compra_id IS NOT NULL
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM compras c WHERE c.id=NEW.compra_id AND c.empresa_id=NEW.empresa_id
+    AND c.fornecedor_id=NEW.fornecedor_id AND c.situacao='CONFIRMADA'
+  ) THEN RAISE(ABORT,'vinculo exige compra confirmada do mesmo fornecedor') END;
 END;
