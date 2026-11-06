@@ -6,7 +6,7 @@
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261106-006`
+- **Última rodada reconhecida:** `LICITA-ROD-20261106-007`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
@@ -25,7 +25,7 @@ A [PR #1](https://github.com/caiolunardi/Lunaris_Licita/pull/1) foi integrada no
 
 ## Proposta de arquitetura em revisão
 
-Existe [proposta não executável v0.1 de D1/R2](docs/architecture/PROPOSTA_MODELO_D1_R2_V0_1.md) derivada do legado; revisão e decisões de produto pendentes. **Nenhum D1/R2 foi criado ou migrado**, e o checkpoint do Worker em produção não foi modificado por essa proposta.
+Existe [proposta não executável v0.1 de D1/R2](docs/architecture/PROPOSTA_MODELO_D1_R2_V0_1.md) derivada do legado; revisão e decisões de produto pendentes. **Decisão de produto confirmada:** [migração integral de todos os registros e anexos do Apps Script/Sheets/Drive como última fase operacional](docs/migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md), somente depois de o app novo estar pronto e homologado; nenhum recadastro de usuário, nenhuma omissão silenciosa. A modelagem antecipa a compatibilidade, mas a execução é futura. **Nenhum D1/R2 foi criado ou migrado**, e o checkpoint do Worker em produção não foi modificado por essa proposta.
 
 ## Próxima ação possível
 Confirmar a revogação da credencial OAuth anterior, cuja substituição foi declarada pelo responsável; conferir status HTTP da resposta `/api/boletos`, identificar o SHA exato implantado e confirmar bloqueio de URLs alternativas. Com esses gates documentados, planejar a migração do modelo de dados e anexos em rodadas futuras.

@@ -9,6 +9,9 @@ A PR #1 foi integrada à `main` em `fe4af3e8885547dec63e7fdef1987e7d30cf259e`; C
 ## Proposta de banco em elaboração
 A [proposta de modelo D1/R2](../docs/architecture/PROPOSTA_MODELO_D1_R2_V0_1.md) está em revisão numa branch de desenho. Não há DDL executável nem bancos criados. A [rodada de desenho](rodadas/LICITA-ROD-20261106-006-proposta-modelo-d1-r2.md) separa dados observados do legado, propostas e decisões humanas em aberto.
 
+## Requisito irrevogável de continuidade dos dados
+O responsável determinou [migração integral como fase final](../docs/migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md), registrada na [rodada de decisão](rodadas/LICITA-ROD-20261106-007-requisito-migracao-integral.md): **todos** os registros e anexos reais do Apps Script/Sheets/Drive devem estar disponíveis no novo app, sem recadastro; execução **somente após o novo sistema estar pronto e homologado**. Preservar origem, IDs e anexos, evitar duplicidade e reconciliar antes do corte. Nesta fase, somente modelagem/planejamento.
+
 ## Trabalho
 Verificar `npm run check`, `node tools/verify-context.mjs . context.config.json`, diff e preservação de blob SHA para cada arquivo movido. Não confundir a evidência por capturas da página e do Access com auditoria de segurança. A política `All traffic` e o Google como IdP foram exibidos; substituição do Client Secret confirmada pelo responsável, revogação da versão antiga ainda não comprovada; em 06/11/2026, capturas dos endpoints `/health` e `/api/boletos` exibiram o JSON esperado, sem mostrar o status HTTP (ver [rodada 005](rodadas/LICITA-ROD-20261106-005-smoke-endpoints.md)); conferir 404 efetivo e caminhos alternativos.
 

@@ -14,6 +14,7 @@
 6. `version INTEGER` para controle de concorrência; chaves e constraints `UNIQUE`, `CHECK` e `FOREIGN KEY ... ON DELETE RESTRICT`; auditoria append-only. Não inferir vínculos por nome, valor ou data.
 7. Proteger operações com autenticação Cloudflare Access **e autorização no Worker**. O login externo não substitui validação de ator, tenant e ação.
 8. Endpoints públicos e jobs de arquivo **fail-closed**: inconsistência bloqueia escrita/arquivamento; registrar pendência recuperável, nunca apagar para obter sucesso falso.
+9. **Migração integral obrigatória, mas somente na fase final**: a versão nova precisa preservar todos os registros reais das planilhas e todos os anexos do sistema Apps Script/Drive, com continuidade de IDs, vínculos, históricos e acesso. Preparar compatibilidade e testes antes, porém não importar produção até app pronto e homologado. Ver [plano de migração integral](../migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md).
 
 ## 2. Inventário das capacidades efetivamente codificadas
 
@@ -104,6 +105,9 @@ O R2 será um **bucket privado**, acessado por Worker autorizado. Sem publicaç�
 | `operacoes` | `operation_id` + hash do pedido + ator + tipo/estado + resultado, idempotência, recusas e conflitos |
 | `eventos_auditoria` | Registro append-only de antes/depois relevantes, entidade, ator, ação, tempo e operação; sem PDFs ou segredos |
 | `tarefas_assincronas` | Outbox/jobs de upload, verificação, transferência e notificações; evita presumir transação distribuída entre D1, R2 e Drive |
+| `lotes_migracao` | Execução da importação final com snapshot de origem, estados, retomadas, critérios de reconciliação e resultado |
+| `migracao_referencias` | Mapeia entidade/tabela/ID de origem → ID de destino, sem colisões, dupla importação ou perda de proveniência |
+| `migracao_itens` | Diário por registro e anexo, com digest, status, tentativa, erro, verificação e confirmação; separa fato importado de falha pendente |
 | `configuracoes` | Preferências e parâmetros operacionais tipados, sem segredos OAuth/API |
 | `notificacoes_preferencias` | Dias, horários, limite dos próximos (1–50), ativação, destinatários explícitos; pode separar destinatários em tabela própria quando necessário |
 | `notificacoes_envios` | Diário por dia/horário/destinatário: status, hash, quantidade, total, resultado `ENVIADO`/`INCERTO`/`SEM_COTA`/`BLOQUEADO`; não reenviar incertos automaticamente |
@@ -154,7 +158,7 @@ Esta é uma visão de navegação, não substitui a futura matriz completa de `F
 4. Manter original no R2 por **30 dias adicionais** após verificação. Só depois, com nova conferência e **backup independente comprovado**, permitir exclusão da cópia R2. Em qualquer falha, conservar origem e estado recuperável.
 5. Reabertura suspende elegibilidade e reinicia contagem quando houver novo encerramento. Não apaga nem transfere novamente documento já arquivado sem necessidade.
 6. Contas DIVERSO e boletos **sem vínculo com licitação** não herdam automaticamente a regra de 24 meses: exigem política própria de retenção/arquivamento. A política não permite apagar seus arquivos por aproximação de data.
-7. Arquivos legados ainda no Drive devem ser classificados por origem: recentes/elegíveis à operação podem ser importados e verificados no R2 mediante plano; documentos históricos já arquiváveis podem permanecer no Drive, sem re-upload desnecessário.
+7. **Todos os anexos legados devem integrar o novo catálogo documental e estar acessíveis pelo novo aplicativo**, com vínculo, proveniência e verificação. O destino padrão de arquivos operacionais é R2. Os já elegíveis ao arquivo histórico podem continuar no Drive como localização gerenciada, sem retransmissão desnecessária, **desde que** o novo app controle a referência e consiga recuperar o arquivo sem depender do Apps Script. Nada pode ficar invisível ou ser omitido por estar no Drive antigo.
 
 **Não configurar lifecycle de exclusão por idade do objeto R2** para implementar esta política, pois idade do upload não equivale à data de encerramento da licitação e ignora pendências/bloqueios.
 
@@ -177,7 +181,7 @@ Esta é uma visão de navegação, não substitui a futura matriz completa de `F
 | D1-M02 | Pagamento parcial de boleto de fornecedor? | Preservar **quitação integral** do legado; tabela de movimentos preparada para evolução |
 | D1-M03 | Compra/nota/envio abrangendo **mais de um empenho**? | Preservar 1 empenho por documento no primeiro release; não criar lista de IDs em campo |
 | D1-M04 | Rateio de um boleto entre várias compras? | Preservar 1 compra opcional por título; adicionar tabela de rateio apenas com regra de conservação aprovada |
-| D1-M05 | Arquivos antigos do Drive entram todos no R2? | Importar seletivamente mediante inventário, hash e consentimento; preservar originais |
+| D1-M05 | Como alocar os **anexos legados** entre R2 ativo e Drive histórico, sem lacunas? | **Todos** os anexos ficam cadastrados e acessíveis no novo app. Importar para R2 os operacionais; acervo já arquivável pode permanecer no Drive com referência verificada e sob gestão do novo app. Nenhum arquivo é excluído/omitido. |
 | D1-M06 | Retenção de anexos de contas diversas **sem licitação**? | Sem exclusão/arquivamento automático até política própria |
 | D1-M07 | Edital/proposta/boletos podem ter várias versões? | Preservar versões sem sobrescrever conteúdo ou excluir anterior |
 | D1-M08 | Escopo de permissões internas além da allow-list Access? | Admin/Operador/Consulta, inicialmente pendente de aprovação |
@@ -191,6 +195,8 @@ Estas são **questões de produto**, não decisões tomadas pelo autor da propos
 3. **DDL local não produtivo:** criar `migrations/` SQL versionado e testes SQLite localmente, sem D1 no Cloudflare; conferir FKs, índices, CHECKs, migrations up/down ou restauração.
 4. **Fixtures e equivalência:** comparar rotinas do Apps Script com SQL/serviços para recorrências, fecho, quantidades, dinheiro, estornos, PDFs e notificações; validar dados ambíguos em fila de revisão, jamais fabricar números.
 5. **Revisão adversarial:** registrar achados, conflitos, gates e parecer independente; sem promoção automática por CI verde.
-6. **Somente após aceite:** criar D1 e R2 de homologação, aplicar migrations, testar bindings, fazer importação controlada e rollback; produção real e desativação do Apps Script exigem marcos posteriores.
+6. **Somente após aceite do modelo:** criar D1 e R2 de homologação, aplicar migrations, testar bindings e validar dados **sintéticos/sanitizados**, sem migrar a base operacional. Desenvolver e homologar integralmente a aplicação nova.
+7. **Fase final obrigatória — migração integral de produção:** executar o [plano dedicado](../migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md) com inventário real, backup, congelamento/sincronização final, importação idempotente D1 + anexos R2/Drive, reconciliação de 100% do universo de origem e aceite. Nenhum registro ou anexo pode ser perdido silenciosamente.
+8. **Corte controlado (cutover):** somente depois do aceite, mudar a operação para o novo app; manter cópia legada intacta para rollback, sem dupla escrita e sem descarte prematuro. O Apps Script só será desativado em marco posterior de autorização explícita.
 
-**Critério de término desta rodada:** existe proposta auditável no GitHub, sem DDL executável, recursos Cloudflare ou dados reais alterados. O próximo passo é revisão do modelo, não provisionamento.
+**Critério de término desta rodada:** existe proposta auditável no GitHub, com migração integral obrigatória registrada para a etapa final, sem DDL executável, recursos Cloudflare ou dados reais alterados. O próximo passo é revisão do modelo, não provisionamento.
