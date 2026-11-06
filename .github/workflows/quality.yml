@@ -20,3 +20,10 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1.py' -v
       - name: DDL V1 - guardas financeiras e cobertura de 350 campos
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_guardas.py' -v
+      - name: Wrangler D1 local descartavel - SEM --remote
+        run: |
+          npm install --no-save --no-package-lock
+          mkdir -p "$RUNNER_TEMP/licita-d1-local"
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0001_ddl_v1.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "PRAGMA foreign_key_check;"
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%';"
