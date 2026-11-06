@@ -2,7 +2,8 @@
 
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Corte:** 2026-11-06, America/Sao_Paulo
+- **Corte:** 2026-11-06
+- **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `bb494f88d55224b294c3eeacef1848be5a2f5664` (main, conferido antes da preparação).
 - **Estado editorial:** `PARCIAL`, bootstrap preparado em branch; CI e revisão pendentes neste corte.
 - **Última rodada reconhecida:** `LICITA-ROD-20261106-001`
