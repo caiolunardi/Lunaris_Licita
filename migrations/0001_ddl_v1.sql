@@ -103,14 +103,14 @@ CREATE TABLE licitacoes (
   encerrada_em TEXT,
   motivo_encerramento TEXT,
   observacoes TEXT,
-  UNIQUE(id, orgao_id, empresa_id),
-  FOREIGN KEY (orgao_id, empresa_id) REFERENCES orgaos (id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, orgao_id, empresa_id),
+  FOREIGN KEY (orgao_id, empresa_id) REFERENCES orgaos (id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -141,16 +141,16 @@ CREATE TABLE licitacao_itens (
   quantidade_ganha_mil INTEGER  CHECK (quantidade_ganha_mil IS NULL OR quantidade_ganha_mil BETWEEN 0 AND 9007199254740991),
   valor_final_unit_cent INTEGER  CHECK (valor_final_unit_cent IS NULL OR valor_final_unit_cent BETWEEN 0 AND 9007199254740991),
   observacoes TEXT,
-  UNIQUE(id, licitacao_id, empresa_id),
-  FOREIGN KEY (licitacao_id, empresa_id) REFERENCES licitacoes (id, empresa_id) ON DELETE RESTRICT,
-  CHECK(quantidade_ganha_mil IS NULL OR quantidade_prevista_mil IS NULL OR quantidade_ganha_mil <= quantidade_prevista_mil),
-  CHECK(resultado <> 'GANHO' OR conferencia <> 'VALIDADO' OR (quantidade_ganha_mil > 0 AND valor_final_unit_cent > 0)),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, licitacao_id, empresa_id),
+  FOREIGN KEY (licitacao_id, empresa_id) REFERENCES licitacoes (id, empresa_id) ON DELETE RESTRICT,
+  CHECK(quantidade_ganha_mil IS NULL OR quantidade_prevista_mil IS NULL OR quantidade_ganha_mil <= quantidade_prevista_mil),
+  CHECK(resultado <> 'GANHO' OR conferencia <> 'VALIDADO' OR (quantidade_ganha_mil > 0 AND valor_final_unit_cent > 0)),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -179,15 +179,15 @@ CREATE TABLE empenhos (
   motivo_alteracao_prazo TEXT,
   referencia_alteracao_prazo TEXT,
   observacoes TEXT,
-  UNIQUE(id, licitacao_id, empresa_id),
-  UNIQUE(id, orgao_id_escopo, empresa_id),
-  FOREIGN KEY (licitacao_id, orgao_id_escopo, empresa_id) REFERENCES licitacoes (id, orgao_id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, licitacao_id, empresa_id),
+  UNIQUE(id, orgao_id_escopo, empresa_id),
+  FOREIGN KEY (licitacao_id, orgao_id_escopo, empresa_id) REFERENCES licitacoes (id, orgao_id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -207,15 +207,15 @@ CREATE TABLE empenho_itens (
   modelo TEXT,
   especificacao TEXT,
   observacoes TEXT,
-  UNIQUE(id, empenho_id, empresa_id),
-  FOREIGN KEY (empenho_id, licitacao_id_escopo, empresa_id) REFERENCES empenhos (id, licitacao_id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (licitacao_item_id, licitacao_id_escopo, empresa_id) REFERENCES licitacao_itens (id, licitacao_id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, empenho_id, empresa_id),
+  FOREIGN KEY (empenho_id, licitacao_id_escopo, empresa_id) REFERENCES empenhos (id, licitacao_id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (licitacao_item_id, licitacao_id_escopo, empresa_id) REFERENCES licitacao_itens (id, licitacao_id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -234,16 +234,16 @@ CREATE TABLE compras (
   previsao_entrega TEXT  CHECK (previsao_entrega IS NULL OR (previsao_entrega GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')),
   situacao TEXT  CHECK (situacao IS NULL OR situacao IN ('RASCUNHO','CONFIRMADA','CANCELADA')),
   observacoes TEXT,
-  UNIQUE(id, empenho_id, empresa_id),
-  UNIQUE(id, fornecedor_id, empresa_id),
-  FOREIGN KEY (empenho_id, empresa_id) REFERENCES empenhos (id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (fornecedor_id, empresa_id) REFERENCES fornecedores (id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, empenho_id, empresa_id),
+  UNIQUE(id, fornecedor_id, empresa_id),
+  FOREIGN KEY (empenho_id, empresa_id) REFERENCES empenhos (id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (fornecedor_id, empresa_id) REFERENCES fornecedores (id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -262,15 +262,15 @@ CREATE TABLE compra_itens (
   quantidade_mil INTEGER  CHECK (quantidade_mil IS NULL OR quantidade_mil > 0 AND quantidade_mil <= 9007199254740991),
   valor_unit_cent INTEGER  CHECK (valor_unit_cent IS NULL OR valor_unit_cent BETWEEN 0 AND 9007199254740991),
   observacoes TEXT,
-  UNIQUE(id, empenho_id_escopo, empresa_id),
-  FOREIGN KEY (compra_id, empenho_id_escopo, empresa_id) REFERENCES compras (id, empenho_id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (empenho_item_id, empenho_id_escopo, empresa_id) REFERENCES empenho_itens (id, empenho_id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, empenho_id_escopo, empresa_id),
+  FOREIGN KEY (compra_id, empenho_id_escopo, empresa_id) REFERENCES compras (id, empenho_id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (empenho_item_id, empenho_id_escopo, empresa_id) REFERENCES empenho_itens (id, empenho_id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -292,15 +292,15 @@ CREATE TABLE envios (
   ocorrencia TEXT,
   ocorrencia_resolvida_em TEXT,
   observacoes TEXT,
-  UNIQUE(id, empenho_id, empresa_id),
-  FOREIGN KEY (empenho_id, empresa_id) REFERENCES empenhos (id, empresa_id) ON DELETE RESTRICT,
-  CHECK(situacao <> 'ENTREGUE' OR conferencia <> 'VALIDADO' OR data_entrega IS NOT NULL),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, empenho_id, empresa_id),
+  FOREIGN KEY (empenho_id, empresa_id) REFERENCES empenhos (id, empresa_id) ON DELETE RESTRICT,
+  CHECK(situacao <> 'ENTREGUE' OR conferencia <> 'VALIDADO' OR data_entrega IS NOT NULL),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -316,16 +316,16 @@ CREATE TABLE envio_itens (
   quantidade_recusada_mil INTEGER NOT NULL CHECK (quantidade_recusada_mil IS NULL OR quantidade_recusada_mil BETWEEN 0 AND 9007199254740991),
   motivo_recusa TEXT,
   observacoes TEXT,
-  FOREIGN KEY (envio_id, empenho_id_escopo, empresa_id) REFERENCES envios (id, empenho_id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (compra_item_id, empenho_id_escopo, empresa_id) REFERENCES compra_itens (id, empenho_id_escopo, empresa_id) ON DELETE RESTRICT,
-  CHECK(quantidade_mil IS NULL OR quantidade_aceita_mil + quantidade_recusada_mil <= quantidade_mil),
-  CHECK(quantidade_recusada_mil = 0 OR conferencia <> 'VALIDADO' OR length(trim(coalesce(motivo_recusa,''))) > 0),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (envio_id, empenho_id_escopo, empresa_id) REFERENCES envios (id, empenho_id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (compra_item_id, empenho_id_escopo, empresa_id) REFERENCES compra_itens (id, empenho_id_escopo, empresa_id) ON DELETE RESTRICT,
+  CHECK(quantidade_mil IS NULL OR quantidade_aceita_mil + quantidade_recusada_mil <= quantidade_mil),
+  CHECK(quantidade_recusada_mil = 0 OR conferencia <> 'VALIDADO' OR length(trim(coalesce(motivo_recusa,''))) > 0),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -349,14 +349,14 @@ CREATE TABLE notas_fiscais (
   tipo_dias_pagamento TEXT  CHECK (tipo_dias_pagamento IS NULL OR tipo_dias_pagamento IN ('CORRIDOS','UTEIS','DATA_FIXA')),
   situacao TEXT  CHECK (situacao IS NULL OR situacao IN ('RASCUNHO','EMITIDA','APRESENTADA','CANCELADA')),
   observacoes TEXT,
-  UNIQUE(id, empenho_id, empresa_id),
-  FOREIGN KEY (empenho_id, orgao_id_escopo, empresa_id) REFERENCES empenhos (id, orgao_id_escopo, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, empenho_id, empresa_id),
+  FOREIGN KEY (empenho_id, orgao_id_escopo, empresa_id) REFERENCES empenhos (id, orgao_id_escopo, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -373,14 +373,14 @@ CREATE TABLE nota_fiscal_itens (
   quantidade_mil INTEGER  CHECK (quantidade_mil IS NULL OR quantidade_mil > 0 AND quantidade_mil <= 9007199254740991),
   valor_unit_cent INTEGER  CHECK (valor_unit_cent IS NULL OR valor_unit_cent BETWEEN 0 AND 9007199254740991),
   observacoes TEXT,
-  FOREIGN KEY (nota_fiscal_id, empenho_id_escopo, empresa_id) REFERENCES notas_fiscais (id, empenho_id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (empenho_item_id, empenho_id_escopo, empresa_id) REFERENCES empenho_itens (id, empenho_id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (nota_fiscal_id, empenho_id_escopo, empresa_id) REFERENCES notas_fiscais (id, empenho_id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (empenho_item_id, empenho_id_escopo, empresa_id) REFERENCES empenho_itens (id, empenho_id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -428,6 +428,12 @@ CREATE TABLE titulos_pagar (
   data_pagamento_legado TEXT  CHECK (data_pagamento_legado IS NULL OR (data_pagamento_legado GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')),
   valor_pago_legado_cent INTEGER  CHECK (valor_pago_legado_cent IS NULL OR valor_pago_legado_cent BETWEEN 0 AND 9007199254740991),
   legado_migrado_em TEXT,
+  criado_em TEXT,
+  atualizado_em TEXT,
+  versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
+  operacao_id TEXT,
+  origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
+  conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
   CHECK((recorrencia_id IS NULL AND competencia IS NULL) OR (recorrencia_id IS NOT NULL AND competencia IS NOT NULL)),
   CHECK(recorrencia_id IS NULL OR tipo = 'DIVERSO'),
   CHECK(tipo <> 'DIVERSO' OR (compra_id IS NULL AND fornecedor_id IS NULL) OR (origem_dado='LEGADO' AND conferencia <> 'VALIDADO')),
@@ -436,12 +442,6 @@ CREATE TABLE titulos_pagar (
   FOREIGN KEY (compra_id, fornecedor_id, empresa_id) REFERENCES compras (id, fornecedor_id, empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (fornecedor_id, empresa_id) REFERENCES fornecedores (id, empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (recorrencia_id, empresa_id) REFERENCES recorrencias (id, empresa_id) ON DELETE RESTRICT,
-  criado_em TEXT,
-  atualizado_em TEXT,
-  versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
-  operacao_id TEXT,
-  origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
-  conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -457,18 +457,18 @@ CREATE TABLE titulo_baixas (
   comprovante_documento_id TEXT,
   motivo TEXT,
   ator_id TEXT,
-  UNIQUE(id, titulo_id, empresa_id),
-  FOREIGN KEY (titulo_id, empresa_id) REFERENCES titulos_pagar (id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (baixa_original_id, titulo_id, empresa_id) REFERENCES titulo_baixas (id, titulo_id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (comprovante_documento_id, empresa_id) REFERENCES documentos (id, empresa_id) ON DELETE RESTRICT,
-  CHECK((tipo='QUITACAO' AND baixa_original_id IS NULL) OR (tipo='DESFAZIMENTO' AND baixa_original_id IS NOT NULL)),
-  CHECK(tipo='DESFAZIMENTO' OR origem_dado='LEGADO' OR (data_pagamento IS NOT NULL AND valor_pago_cent > 0)),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, titulo_id, empresa_id),
+  FOREIGN KEY (titulo_id, empresa_id) REFERENCES titulos_pagar (id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (baixa_original_id, titulo_id, empresa_id) REFERENCES titulo_baixas (id, titulo_id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (comprovante_documento_id, empresa_id) REFERENCES documentos (id, empresa_id) ON DELETE RESTRICT,
+  CHECK((tipo='QUITACAO' AND baixa_original_id IS NULL) OR (tipo='DESFAZIMENTO' AND baixa_original_id IS NOT NULL)),
+  CHECK(tipo='DESFAZIMENTO' OR origem_dado='LEGADO' OR (data_pagamento IS NOT NULL AND valor_pago_cent > 0)),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -484,13 +484,13 @@ CREATE TABLE recorrencia_revisoes (
   fim_depois TEXT  CHECK (fim_depois IS NULL OR (length(fim_depois) = 7 AND fim_depois GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]' AND substr(fim_depois,6,2) BETWEEN '01' AND '12')),
   vigente_a_partir TEXT  CHECK (vigente_a_partir IS NULL OR (length(vigente_a_partir) = 7 AND vigente_a_partir GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]' AND substr(vigente_a_partir,6,2) BETWEEN '01' AND '12')),
   ator_id TEXT,
-  FOREIGN KEY (recorrencia_id, empresa_id) REFERENCES recorrencias (id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (recorrencia_id, empresa_id) REFERENCES recorrencias (id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -509,16 +509,16 @@ CREATE TABLE contas_receber (
   cancelada INTEGER NOT NULL DEFAULT 0 CHECK (cancelada IN (0,1)),
   motivo_cancelamento TEXT,
   observacoes TEXT,
-  UNIQUE(nota_fiscal_id, parcela),
-  UNIQUE(id,nota_fiscal_id,empresa_id),
-  FOREIGN KEY (nota_fiscal_id, empresa_id) REFERENCES notas_fiscais (id, empresa_id) ON DELETE RESTRICT,
-  CHECK(valor_bruto_cent IS NULL OR retencao_prevista_cent IS NULL OR retencao_prevista_cent <= valor_bruto_cent),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(nota_fiscal_id, parcela),
+  UNIQUE(id,nota_fiscal_id,empresa_id),
+  FOREIGN KEY (nota_fiscal_id, empresa_id) REFERENCES notas_fiscais (id, empresa_id) ON DELETE RESTRICT,
+  CHECK(valor_bruto_cent IS NULL OR retencao_prevista_cent IS NULL OR retencao_prevista_cent <= valor_bruto_cent),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -536,17 +536,17 @@ CREATE TABLE recebimentos (
   referencia_externa TEXT,
   motivo TEXT,
   observacoes TEXT,
-  UNIQUE(id, conta_receber_id, empresa_id),
-  FOREIGN KEY (conta_receber_id, empresa_id) REFERENCES contas_receber (id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (estorno_de_id, conta_receber_id, empresa_id) REFERENCES recebimentos (id, conta_receber_id, empresa_id) ON DELETE RESTRICT,
-  CHECK(valor_recebido_cent + retencao_confirmada_cent > 0),
-  CHECK((tipo_movimento='RECEBIMENTO' AND estorno_de_id IS NULL) OR (tipo_movimento='ESTORNO' AND estorno_de_id IS NOT NULL AND length(trim(coalesce(motivo,'')))>0)),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id, conta_receber_id, empresa_id),
+  FOREIGN KEY (conta_receber_id, empresa_id) REFERENCES contas_receber (id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (estorno_de_id, conta_receber_id, empresa_id) REFERENCES recebimentos (id, conta_receber_id, empresa_id) ON DELETE RESTRICT,
+  CHECK(valor_recebido_cent + retencao_confirmada_cent > 0),
+  CHECK((tipo_movimento='RECEBIMENTO' AND estorno_de_id IS NULL) OR (tipo_movimento='ESTORNO' AND estorno_de_id IS NOT NULL AND length(trim(coalesce(motivo,'')))>0)),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -576,15 +576,15 @@ CREATE TABLE cotacoes_precos (
   cotacao_origem_id TEXT,
   observacoes TEXT,
   criado_por_texto TEXT,
-  FOREIGN KEY (licitacao_id, empresa_id) REFERENCES licitacoes (id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (item_licitacao_id, empresa_id) REFERENCES licitacao_itens (id, empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (cotacao_origem_id, empresa_id) REFERENCES cotacoes_precos (id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (licitacao_id, empresa_id) REFERENCES licitacoes (id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (item_licitacao_id, empresa_id) REFERENCES licitacao_itens (id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (cotacao_origem_id, empresa_id) REFERENCES cotacoes_precos (id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -595,14 +595,14 @@ CREATE TABLE documentos (
   tipo TEXT NOT NULL,
   titulo TEXT,
   versao_corrente_id TEXT,
-  UNIQUE(id,empresa_id,versao_corrente_id),
-  FOREIGN KEY (versao_corrente_id, id, empresa_id) REFERENCES documento_versoes (id, documento_id, empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id,empresa_id,versao_corrente_id),
+  FOREIGN KEY (versao_corrente_id, id, empresa_id) REFERENCES documento_versoes (id, documento_id, empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -618,15 +618,15 @@ CREATE TABLE documento_versoes (
   sha256 TEXT CHECK(sha256 IS NULL OR (length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*')),
   enviado_por TEXT,
   estado_integridade TEXT NOT NULL CHECK (estado_integridade IS NULL OR estado_integridade IN ('PENDENTE','VERIFICADO','AUSENTE','INCONSISTENTE')),
-  UNIQUE(documento_id,numero_versao),
-  UNIQUE(id,documento_id,empresa_id),
-  FOREIGN KEY (documento_id,empresa_id) REFERENCES documentos (id,empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(documento_id,numero_versao),
+  UNIQUE(id,documento_id,empresa_id),
+  FOREIGN KEY (documento_id,empresa_id) REFERENCES documentos (id,empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -648,6 +648,12 @@ CREATE TABLE documento_vinculos (
   conta_receber_id TEXT,
   recebimento_id TEXT,
   cotacao_id TEXT,
+  criado_em TEXT,
+  atualizado_em TEXT,
+  versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
+  operacao_id TEXT,
+  origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
+  conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
   CHECK((licitacao_id IS NOT NULL) + (licitacao_item_id IS NOT NULL) + (empenho_id IS NOT NULL) + (compra_id IS NOT NULL) + (envio_id IS NOT NULL) + (nota_fiscal_id IS NOT NULL) + (titulo_pagar_id IS NOT NULL) + (titulo_baixa_id IS NOT NULL) + (conta_receber_id IS NOT NULL) + (recebimento_id IS NOT NULL) + (cotacao_id IS NOT NULL) = 1),
   FOREIGN KEY (documento_id,empresa_id) REFERENCES documentos (id,empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (licitacao_id,empresa_id) REFERENCES licitacoes (id,empresa_id) ON DELETE RESTRICT,
@@ -661,12 +667,6 @@ CREATE TABLE documento_vinculos (
   FOREIGN KEY (conta_receber_id,empresa_id) REFERENCES contas_receber (id,empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (recebimento_id,empresa_id) REFERENCES recebimentos (id,empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (cotacao_id,empresa_id) REFERENCES cotacoes_precos (id,empresa_id) ON DELETE RESTRICT,
-  criado_em TEXT,
-  atualizado_em TEXT,
-  versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
-  operacao_id TEXT,
-  origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
-  conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -683,16 +683,16 @@ CREATE TABLE documento_localizacoes (
   tamanho_verificado INTEGER  CHECK (tamanho_verificado IS NULL OR tamanho_verificado BETWEEN 0 AND 9007199254740991),
   hash_verificado TEXT CHECK(hash_verificado IS NULL OR length(hash_verificado)=64),
   verificado_em TEXT,
-  UNIQUE(id,versao_id,empresa_id),
-  FOREIGN KEY (versao_id,empresa_id) REFERENCES documento_versoes (id,empresa_id) ON DELETE RESTRICT,
-  CHECK((provedor='R2' AND chave_r2 IS NOT NULL AND drive_file_id IS NULL AND url_externa IS NULL) OR (provedor='DRIVE' AND chave_r2 IS NULL AND drive_file_id IS NOT NULL AND url_externa IS NULL) OR (provedor='URL_EXTERNA' AND chave_r2 IS NULL AND drive_file_id IS NULL AND url_externa IS NOT NULL)),
-  CHECK(status <> 'VERIFICADO' OR (verificado_em IS NOT NULL AND hash_verificado IS NOT NULL AND tamanho_verificado IS NOT NULL)),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(id,versao_id,empresa_id),
+  FOREIGN KEY (versao_id,empresa_id) REFERENCES documento_versoes (id,empresa_id) ON DELETE RESTRICT,
+  CHECK((provedor='R2' AND chave_r2 IS NOT NULL AND drive_file_id IS NULL AND url_externa IS NULL) OR (provedor='DRIVE' AND chave_r2 IS NULL AND drive_file_id IS NOT NULL AND url_externa IS NULL) OR (provedor='URL_EXTERNA' AND chave_r2 IS NULL AND drive_file_id IS NULL AND url_externa IS NOT NULL)),
+  CHECK(status <> 'VERIFICADO' OR (verificado_em IS NOT NULL AND hash_verificado IS NOT NULL AND tamanho_verificado IS NOT NULL)),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -710,16 +710,16 @@ CREATE TABLE documento_transferencias (
   verificado_em TEXT,
   prazo_sobreposicao_em TEXT  CHECK (prazo_sobreposicao_em IS NULL OR (prazo_sobreposicao_em GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')),
   idempotencia TEXT NOT NULL,
-  UNIQUE(empresa_id,idempotencia),
-  FOREIGN KEY (versao_id,empresa_id) REFERENCES documento_versoes (id,empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (origem_localizacao_id,versao_id,empresa_id) REFERENCES documento_localizacoes (id,versao_id,empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (destino_localizacao_id,versao_id,empresa_id) REFERENCES documento_localizacoes (id,versao_id,empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(empresa_id,idempotencia),
+  FOREIGN KEY (versao_id,empresa_id) REFERENCES documento_versoes (id,empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (origem_localizacao_id,versao_id,empresa_id) REFERENCES documento_localizacoes (id,versao_id,empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (destino_localizacao_id,versao_id,empresa_id) REFERENCES documento_localizacoes (id,versao_id,empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -732,13 +732,13 @@ CREATE TABLE documento_bloqueios (
   criado_por TEXT,
   liberado_por TEXT,
   liberado_em TEXT,
-  FOREIGN KEY (documento_id,empresa_id) REFERENCES documentos (id,empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (documento_id,empresa_id) REFERENCES documentos (id,empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -753,14 +753,14 @@ CREATE TABLE licitacao_encerramentos (
   reaberta_em TEXT,
   reaberta_por TEXT,
   motivo_reabertura TEXT,
-  FOREIGN KEY (licitacao_id,empresa_id) REFERENCES licitacoes (id,empresa_id) ON DELETE RESTRICT,
-  CHECK(reaberta_em IS NULL OR (motivo_reabertura IS NOT NULL AND reaberta_em >= encerrada_em)),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (licitacao_id,empresa_id) REFERENCES licitacoes (id,empresa_id) ON DELETE RESTRICT,
+  CHECK(reaberta_em IS NULL OR (motivo_reabertura IS NOT NULL AND reaberta_em >= encerrada_em)),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -778,13 +778,13 @@ CREATE TABLE operacoes (
   resultado_json TEXT CHECK(resultado_json IS NULL OR json_valid(resultado_json)),
   payload_privado_ref TEXT,
   erro TEXT,
-  FOREIGN KEY (ator_id) REFERENCES usuarios (id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (ator_id) REFERENCES usuarios (id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -802,14 +802,14 @@ CREATE TABLE eventos_auditoria (
   resumo TEXT,
   alteracoes_json TEXT CHECK(alteracoes_json IS NULL OR json_valid(alteracoes_json)),
   payload_privado_ref TEXT,
-  FOREIGN KEY (licitacao_id,empresa_id) REFERENCES licitacoes (id,empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (ator_id) REFERENCES usuarios (id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (licitacao_id,empresa_id) REFERENCES licitacoes (id,empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (ator_id) REFERENCES usuarios (id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -827,14 +827,14 @@ CREATE TABLE tarefas_assincronas (
   lease_ate TEXT,
   erro TEXT,
   concluida_em TEXT,
-  UNIQUE(empresa_id,chave_idempotencia),
-  FOREIGN KEY (operacao_id_ref,empresa_id) REFERENCES operacoes (id,empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(empresa_id,chave_idempotencia),
+  FOREIGN KEY (operacao_id_ref,empresa_id) REFERENCES operacoes (id,empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -860,13 +860,13 @@ CREATE TABLE notificacoes_preferencias (
   quantidade_proximos INTEGER NOT NULL DEFAULT 5 CHECK(quantidade_proximos BETWEEN 1 AND 50),
   remetente TEXT,
   vigente_desde TEXT,
-  UNIQUE(empresa_id),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(empresa_id),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -877,14 +877,14 @@ CREATE TABLE notificacoes_destinatarios (
   preferencia_id TEXT NOT NULL,
   email_normalizado TEXT NOT NULL,
   ativo INTEGER NOT NULL DEFAULT 1 CHECK (ativo IN (0,1)),
-  FOREIGN KEY (preferencia_id,empresa_id) REFERENCES notificacoes_preferencias (id,empresa_id) ON DELETE RESTRICT,
-  UNIQUE(preferencia_id,email_normalizado),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (preferencia_id,empresa_id) REFERENCES notificacoes_preferencias (id,empresa_id) ON DELETE RESTRICT,
+  UNIQUE(preferencia_id,email_normalizado),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -904,14 +904,14 @@ CREATE TABLE notificacoes_envios (
   remetente TEXT,
   erro TEXT,
   enviado_em TEXT,
-  FOREIGN KEY (preferencia_id,empresa_id) REFERENCES notificacoes_preferencias (id,empresa_id) ON DELETE RESTRICT,
-  UNIQUE(preferencia_id,data_referencia,horario,destinatario_hash),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (preferencia_id,empresa_id) REFERENCES notificacoes_preferencias (id,empresa_id) ON DELETE RESTRICT,
+  UNIQUE(preferencia_id,data_referencia,horario,destinatario_hash),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -926,13 +926,13 @@ CREATE TABLE lotes_migracao (
   iniciado_em TEXT,
   concluido_em TEXT,
   inventario_privado_ref TEXT,
-  UNIQUE(empresa_id,origem_snapshot,hash_origem),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  UNIQUE(empresa_id,origem_snapshot,hash_origem),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -946,14 +946,14 @@ CREATE TABLE migracao_referencias (
   id_destino TEXT NOT NULL,
   hash_linha TEXT NOT NULL,
   estado TEXT NOT NULL CHECK (estado IS NULL OR estado IN ('MIGRADO','PENDENTE','INCONSISTENTE')),
-  FOREIGN KEY (lote_id,empresa_id) REFERENCES lotes_migracao (id,empresa_id) ON DELETE RESTRICT,
-  UNIQUE(lote_id,tipo_origem,id_origem_estavel),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (lote_id,empresa_id) REFERENCES lotes_migracao (id,empresa_id) ON DELETE RESTRICT,
+  UNIQUE(lote_id,tipo_origem,id_origem_estavel),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -970,14 +970,14 @@ CREATE TABLE migracao_itens (
   tentativas INTEGER NOT NULL DEFAULT 0 CHECK(tentativas >= 0),
   erro TEXT,
   verificado_em TEXT,
-  FOREIGN KEY (lote_id,empresa_id) REFERENCES lotes_migracao (id,empresa_id) ON DELETE RESTRICT,
-  FOREIGN KEY (documento_versao_id,empresa_id) REFERENCES documento_versoes (id,empresa_id) ON DELETE RESTRICT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  FOREIGN KEY (lote_id,empresa_id) REFERENCES lotes_migracao (id,empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (documento_versao_id,empresa_id) REFERENCES documento_versoes (id,empresa_id) ON DELETE RESTRICT,
   UNIQUE(id, empresa_id)
 ) STRICT;
 
