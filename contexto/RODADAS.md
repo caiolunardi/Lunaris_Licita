@@ -22,4 +22,6 @@
 
 | [LICITA-ROD-20261106-010](rodadas/LICITA-ROD-20261106-010-ddl-v1-local.md) | DDL física V1 no SQLite/ D1 local, testes 84/84 e matriz 350/350 | PREPARADA | [evidências locais](../docs/architecture/DDL_V1_VALIDACAO_LOCAL.md) · [PR de implementação](https://github.com/caiolunardi/Lunaris_Licita/pull/7) |
 
+| [LICITA-ROD-20261106-011](rodadas/LICITA-ROD-20261106-011-remediacao-ddl.md) | Contrato histórico de boletos e remediação dos 12 achados de DDL | PREPARADA | [Contrato V1-R](../docs/architecture/CONTRATO_NEGOCIO_V1_R.md) · [Regressões](../docs/architecture/REMEDIACAO_AUDITORIA_DDL_V1_R.md) · [PR #9](https://github.com/caiolunardi/Lunaris_Licita/pull/9) |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.

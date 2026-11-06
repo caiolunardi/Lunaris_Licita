@@ -8,10 +8,11 @@
 - [Continuidade](contexto/CONTINUIDADE.md).
 - [Modelo relacional candidato v1](docs/architecture/MODELO_RELACIONAL_CANDIDATO_V1.md) — desenho ainda sob revisão de negócio.
 - [DDL V1 SQLite STRICT, testes locais e limites](docs/architecture/DDL_V1_VALIDACAO_LOCAL.md) — somente na PR #7, **não aplicada no D1 remoto**.
+- [Contrato de domínio V1-R](docs/architecture/CONTRATO_NEGOCIO_V1_R.md) e [remediação dos 12 achados](docs/architecture/REMEDIACAO_AUDITORIA_DDL_V1_R.md) — PR #9, sem deploy remoto.
 - [Matriz de 350 campos](docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md) e [58 contratos de teste](docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md).
 
 O aplicativo antigo Apps Script foi preservado em `historico/apps-script-v0.7.0/`, com os próprios blobs Git originais. Não é compilado, importado ou executado pelo novo Worker.
 
 A aplicação nova está em `web/`, com configuração `wrangler.jsonc` na **raiz do repositório** para que a tela do Cloudflare use `npx wrangler deploy` sem comando adicional.
 
-Testes locais: `npm run check` e três suítes Python SQLite descritas no [guia da DDL V1](docs/architecture/DDL_V1_VALIDACAO_LOCAL.md). A CI executa smoke Wrangler usando config fictícia de teste; nunca usar `--remote` nesta etapa. Deploy apenas após revisão, integração e política Cloudflare Access específica. O login Google é configurado no Cloudflare, não neste código. Não versionar credenciais ou dados financeiros.
+Testes locais: `npm run check`, três suítes Python SQLite descritas no [guia da DDL V1](docs/architecture/DDL_V1_VALIDACAO_LOCAL.md) e [regressões da PR #9](tests/test_ddl_v1_regressoes_auditoria.py). A CI executa smoke Wrangler usando config fictícia de teste; nunca usar `--remote` nesta etapa. Deploy apenas após revisão, integração e política Cloudflare Access específica. O login Google é configurado no Cloudflare, não neste código. Não versionar credenciais ou dados financeiros.
