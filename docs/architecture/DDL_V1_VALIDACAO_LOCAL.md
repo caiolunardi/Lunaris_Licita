@@ -2,7 +2,7 @@
 
 **Sistema:** Lunaris Licita · **Rodada:** `LICITA-ROD-20261106-010` · **Estado:** `DDL_LOCAL_TESTADA_COM_RESSALVAS`.
 
-> **Fronteira de segurança:** migration criada e testada **somente em SQLite local na CI do GitHub**. O D1 Cloudflare `lunaris-licita-hml` permanece **sem tabelas confirmadas** após esta etapa; nenhuma conexão à conta Cloudflare, binding, arquivo R2, Google Drive ou planilha real foi usada. Esta PR **não autoriza deploy** nem importação.
+> **Fronteira de segurança:** migration criada e testada **em SQLite local e no emulador D1 local do Wrangler na CI do GitHub**. O D1 Cloudflare `lunaris-licita-hml` permanece **sem tabelas confirmadas** após esta etapa; nenhuma conexão à conta Cloudflare, binding, arquivo R2, Google Drive ou planilha real foi usada. Esta PR **não autoriza deploy** nem importação.
 >
 > [Modelo V1](MODELO_RELACIONAL_CANDIDATO_V1.md) · [Matriz origem→físico (350 campos)](MATRIZ_COBERTURA_LEGADO_V1.md) · [Contratos adversariais ainda pendentes no backend](CONTRATOS_TESTES_RELACIONAIS_V1.md) · [Migração integral final](../migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md).
 
@@ -14,7 +14,8 @@
 | `tests/test_ddl_v1.py` | 61 testes de estrutura, relacionamentos, documentos, financeiro, governança e índices |
 | `tests/test_ddl_v1_guardas.py` | 15 verificações: 350 campos físicos, limites, guardas financeiras, unicidade, atomicidade local |
 | `tests/test_modelo_sqlite_v1.py` | 8 ensaios preliminares de FK e unicidade em subconjunto de tabelas |
-| `.github/workflows/quality.yml` | CI executa Node/contexto + as três suítes SQLite. Sem credenciais D1, sem `--remote` |
+| `.github/workflows/quality.yml` | CI executa Node/contexto, três suítes SQLite e smoke do Wrangler D1 local. Sem credenciais de Cloudflare, sem `--remote` |
+| `tests/wrangler-d1-local.jsonc` | Config de teste com ID D1 fictício, nunca usado no Worker de produção |
 
 A migration é deliberadamente **não idempotente** em nível DDL: `CREATE TABLE` sem `IF NOT EXISTS` detecta reaplicação inesperada. No futuro, o histórico de migrations do Wrangler controlará quais arquivos já foram aplicados. Nunca executar duas vezes o mesmo arquivo em um banco existente. Não versionar dados reais ou SQLite preenchido.
 
@@ -29,9 +30,9 @@ python3 -m unittest discover -s tests -p 'test_ddl_v1_guardas.py' -v
 npm run check
 ```
 
-Os testes usam `:memory:` — criam bancos descartáveis, sem banco de produção e sem chamadas de rede; `PRAGMA foreign_keys=ON`, `foreign_key_check` e `integrity_check`. A CI da PR executou as três suítes em 06/11/2026 com 8+61+15 = **84 casos aprovados**: <https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42301383945>.
+Os testes usam `:memory:` — criam bancos descartáveis, sem banco de produção e sem chamadas de rede; `PRAGMA foreign_keys=ON`, `foreign_key_check` e `integrity_check`. A CI da PR executou as três suítes em 06/11/2026 com 8+61+15 = **84 casos aprovados** e uma aplicação completa da migration no Wrangler D1 **local**, resultando em **39 tabelas do Licita** (o D1 cria também a tabela interna `_cf_KV`, não contada): <https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42302094733>.
 
-O uso do modo **STRICT** segue recomendação do [Cloudflare D1 Workers Binding API](https://developers.cloudflare.com/d1/worker-api/). Os [limites oficiais](https://developers.cloudflare.com/d1/platform/limits/) incluem no máximo 100 colunas por tabela e 100 KB por instrução; a suíte verifica número de colunas das 39 tabelas. A compatibilidade **no runtime Wrangler local** ainda deve ser validada antes do D1 homologação remoto. Python SQLite não substitui 100% o comportamento operacional do D1.
+O uso do modo **STRICT** segue recomendação do [Cloudflare D1 Workers Binding API](https://developers.cloudflare.com/d1/worker-api/). Os [limites oficiais](https://developers.cloudflare.com/d1/platform/limits/) incluem no máximo 100 colunas por tabela e 100 KB por instrução; a suíte verifica número de colunas das 39 tabelas. A compatibilidade **no runtime Wrangler local** foi comprovada no escopo de aplicação do esquema e contagem de tabelas. A integração com o Worker, os tempos de consulta e as regras transacionais ainda não foram demonstrados. Python SQLite não substitui 100% o comportamento operacional do D1.
 
 ## Garantias implementadas no SQLite
 
@@ -62,7 +63,7 @@ O uso do modo **STRICT** segue recomendação do [Cloudflare D1 Workers Binding 
 | --- | --- |
 | G1 — SQL local | **Aprovado no escopo da CI**: 39 tabelas, 84 casos automatizados, 350/350 nomes físicos, integridade SQLite |
 | G2 — Auditoria adversarial | **Pendente:** análise independente das 39 tabelas, triggers, FKs, modelos de dados reais esperados, concorrência e casos que dependem do Worker |
-| G3 — Wrangler D1 local | **Pendente:** aplicar migration num banco descartável no runtime Wrangler, sem `--remote` |
+| G3 — Wrangler D1 local | **Aprovado no escopo de smoke:** SQL aplicado em base descartável, `PRAGMA foreign_key_check` executado e 39 tabelas de usuário confirmadas; [CI 42302094733](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42302094733) |
 | G4 — Aplicação no D1 HML | **Não autorizada nesta etapa:** exige aceite de G2/G3, backups e plano de rollback |
 | G5 — App homologado | **Futuro:** interface e APIs completas, permissões/fluxos/documentos |
 | G6 — Migração integral | **Última fase obrigatória:** todos os registros, vínculos, saldos e anexos do legado, com reconciliação e cutover controlado |
