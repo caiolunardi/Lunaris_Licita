@@ -1,5 +1,7 @@
 # Primeiro deploy — Lunaris Licita
 
+**Atualização observacional em 06/11/2026:** o responsável concluiu o deploy pelo Cloudflare, vinculou o domínio `licita.lunaris.dev.br` e demonstrou login Google autorizado e bloqueio de conta não autorizada. As evidências são capturas exibidas na conversa, não logs independentes nem anexos versionados. Ver [rodada 003](../contexto/rodadas/LICITA-ROD-20261106-003-smoke-access.md). O procedimento abaixo permanece referência, não lista de tarefas ainda não executadas.
+
 ## Configuração na tela do Cloudflare
 
 - Repositório: `caiolunardi/Lunaris_Licita`.

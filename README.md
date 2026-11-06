@@ -1,6 +1,6 @@
 # Lunaris Licita
 
-**Estado:** bootstrap Cloudflare integrado na `main` pela PR #1; CI de `main` aprovada, **sem deploy nem migração operacional verificados**.
+**Estado:** bootstrap Cloudflare implantado e página acessível em `https://licita.lunaris.dev.br`; autenticação permitida e bloqueio de conta não autorizada observados por capturas do responsável em 06/11/2026. **Sem migração operacional**, banco D1 ou R2. O SHA exato do deploy e a rotação do segredo OAuth seguem pendentes de confirmação.
 
 - [START_HERE](START_HERE.md): mapa do aplicativo e histórico.
 - [STATUS](STATUS.md): checkpoint vigente.
