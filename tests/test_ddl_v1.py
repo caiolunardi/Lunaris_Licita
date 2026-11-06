@@ -64,9 +64,9 @@ class DdlBase(unittest.TestCase):
         self.insert("licitacao_itens", id="li2", empresa_id="e2", licitacao_id="l2",
                     numero_item="1")
         self.insert("empenhos", id="ep1", empresa_id="e1", licitacao_id="l1",
-                    orgao_id_escopo="o1", numero="E1")
+                    orgao_id_escopo="o1", numero="E1", situacao="CONFIRMADO")
         self.insert("empenhos", id="ep2", empresa_id="e2", licitacao_id="l2",
-                    orgao_id_escopo="o2", numero="E2")
+                    orgao_id_escopo="o2", numero="E2", situacao="CONFIRMADO")
         self.insert("empenho_itens", id="ei1", empresa_id="e1",
                     empenho_id="ep1", licitacao_item_id="li1",
                     licitacao_id_escopo="l1", quantidade_mil=3000)
@@ -85,9 +85,9 @@ class DdlBase(unittest.TestCase):
                     quantidade_mil=1000)
         self.insert("envios", id="en1", empresa_id="e1", empenho_id="ep1")
         self.insert("notas_fiscais", id="nf1", empresa_id="e1", empenho_id="ep1",
-                    orgao_id_escopo="o1")
+                    orgao_id_escopo="o1", situacao="EMITIDA")
         self.insert("notas_fiscais", id="nf2", empresa_id="e2", empenho_id="ep2",
-                    orgao_id_escopo="o2")
+                    orgao_id_escopo="o2", situacao="EMITIDA")
         self.insert("contas_receber", id="cr1", empresa_id="e1",
                     nota_fiscal_id="nf1", parcela=1, valor_bruto_cent=5000)
         self.insert("contas_receber", id="cr2", empresa_id="e2",
@@ -124,13 +124,13 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_47_indexes_and_17_integrity_triggers(self):
+    def test_47_indexes_and_34_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
         self.assertEqual(len(names), 47)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        self.assertEqual(triggers, 17)
+        self.assertEqual(triggers, 34)
 
     def test_three_derived_views(self):
         got = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='view'")}
