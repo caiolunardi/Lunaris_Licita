@@ -1,6 +1,6 @@
 # Matriz de cobertura do legado — esquema 4 e notificações (v1)
 
-> **Mapeamento lógico do código, não dos dados reais**. Contrato `appsscript/Esquema.gs`: 20 tabelas e 338 campos. Diário técnico `NotificacoesEnvios` em `appsscript/Notificacoes.gs`: 12 campos adicionais. **Total de 350 nomes rastreados**. Esta lista não é DDL e os nomes SQL serão conciliados ao gerar a migration. Nenhum registro, campo extra de planilha real ou anexo foi lido aqui.
+> **Mapa físico da DDL V1, não dos dados reais**. Revisado confrontando nomes de colunas da migration 0001; o campo aponta para a coluna física ou subsistema documental. Contrato `appsscript/Esquema.gs`: 20 tabelas e 338 campos. Diário técnico `NotificacoesEnvios` em `appsscript/Notificacoes.gs`: 12 campos adicionais. **Total de 350 nomes rastreados**. Os nomes SQL foram conciliados à migration em `migrations/0001_ddl_v1.sql` e são verificados por teste automatizado. Nenhuma base real foi lida. Nenhum registro, campo extra de planilha real ou anexo foi lido aqui.
 
 Todo campo deve preservar valor, ausência, precisão, referência e proveniência. O destino lógico indica transformação, não prova de importação. Arquivos não são armazenados como URL pública no D1.
 
@@ -24,7 +24,7 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | `SituacaoParticipacao` | `licitacoes.situacao_participacao` |
 | `ArquivoEditalURL` | `documento_vinculos(papel=EDITAL) + versoes/localizacoes (preservar URL original)` |
 | `ArquivoPropostaURL` | `documento_vinculos(papel=PROPOSTA) + versoes/localizacoes (preservar URL original)` |
-| `Responsavel` | `licitacoes.responsavel` |
+| `Responsavel` | `licitacoes.responsavel_texto` |
 | `EncerradaEm` | `licitacoes.encerrada_em + licitacao_encerramentos` |
 | `MotivoEncerramento` | `licitacoes.motivo_encerramento + licitacao_encerramentos` |
 | `Observacoes` | `licitacoes.observacoes` |
@@ -49,15 +49,15 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | `MarcaOfertada` | `licitacao_itens.marca_ofertada` |
 | `ModeloOfertado` | `licitacao_itens.modelo_ofertado` |
 | `EspecificacaoOfertada` | `licitacao_itens.especificacao_ofertada` |
-| `ValorReferenciaUnitario` | `licitacao_itens.valor_referencia_unitario_cent (INTEGER, escala 100)` |
-| `CustoEstimadoUnitario` | `licitacao_itens.custo_estimado_unitario_cent (INTEGER, escala 100)` |
+| `ValorReferenciaUnitario` | `licitacao_itens.valor_referencia_unit_cent (INTEGER, escala 100)` |
+| `CustoEstimadoUnitario` | `licitacao_itens.custo_estimado_unit_cent (INTEGER, escala 100)` |
 | `FreteEstimado` | `licitacao_itens.frete_estimado_cent (INTEGER, escala 100)` |
 | `OutrosCustosEstimados` | `licitacao_itens.outros_custos_estimados_cent (INTEGER, escala 100)` |
 | `TributosEstimados` | `licitacao_itens.tributos_estimados_cent (INTEGER, escala 100)` |
-| `ValorPropostaUnitario` | `licitacao_itens.valor_proposta_unitario_cent (INTEGER, escala 100)` |
+| `ValorPropostaUnitario` | `licitacao_itens.valor_proposta_unit_cent (INTEGER, escala 100)` |
 | `Resultado` | `licitacao_itens.resultado` |
 | `QuantidadeGanha` | `licitacao_itens.quantidade_ganha_mil (INTEGER, escala 1000)` |
-| `ValorFinalUnitario` | `licitacao_itens.valor_final_unitario_cent (INTEGER, escala 100)` |
+| `ValorFinalUnitario` | `licitacao_itens.valor_final_unit_cent (INTEGER, escala 100)` |
 | `Observacoes` | `licitacao_itens.observacoes` |
 | `CriadoEm` | `licitacao_itens.criado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
 | `AtualizadoEm` | `licitacao_itens.atualizado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
@@ -100,12 +100,12 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | --- | --- |
 | `ItemEmpenhoID` | `empenho_itens.id (PK, preservar ID original)` |
 | `EmpenhoID` | `empenho_itens.empenho_id (FK/identificador estável)` |
-| `ItemLicitacaoID` | `empenho_itens.item_licitacao_id (FK/identificador estável)` |
+| `ItemLicitacaoID` | `empenho_itens.licitacao_item_id (FK/identificador estável)` |
 | `NumeroItemDocumento` | `empenho_itens.numero_item_documento` |
 | `Descricao` | `empenho_itens.descricao` |
 | `Unidade` | `empenho_itens.unidade` |
 | `Quantidade` | `empenho_itens.quantidade_mil (INTEGER, escala 1000)` |
-| `ValorUnitario` | `empenho_itens.valor_unitario_cent (INTEGER, escala 100)` |
+| `ValorUnitario` | `empenho_itens.valor_unit_cent (INTEGER, escala 100)` |
 | `Marca` | `empenho_itens.marca` |
 | `Modelo` | `empenho_itens.modelo` |
 | `Especificacao` | `empenho_itens.especificacao` |
@@ -144,14 +144,14 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | --- | --- |
 | `ItemCompraID` | `compra_itens.id (PK, preservar ID original)` |
 | `CompraID` | `compra_itens.compra_id (FK/identificador estável)` |
-| `ItemEmpenhoID` | `compra_itens.item_empenho_id (FK/identificador estável)` |
+| `ItemEmpenhoID` | `compra_itens.empenho_item_id (FK/identificador estável)` |
 | `ProdutoComprado` | `compra_itens.produto_comprado` |
 | `Marca` | `compra_itens.marca` |
 | `Modelo` | `compra_itens.modelo` |
 | `Especificacao` | `compra_itens.especificacao` |
 | `Unidade` | `compra_itens.unidade` |
 | `Quantidade` | `compra_itens.quantidade_mil (INTEGER, escala 1000)` |
-| `ValorUnitario` | `compra_itens.valor_unitario_cent (INTEGER, escala 100)` |
+| `ValorUnitario` | `compra_itens.valor_unit_cent (INTEGER, escala 100)` |
 | `Observacoes` | `compra_itens.observacoes` |
 | `CriadoEm` | `compra_itens.criado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
 | `AtualizadoEm` | `compra_itens.atualizado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
@@ -190,7 +190,7 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | --- | --- |
 | `ItemEnvioID` | `envio_itens.id (PK, preservar ID original)` |
 | `EnvioID` | `envio_itens.envio_id (FK/identificador estável)` |
-| `ItemCompraID` | `envio_itens.item_compra_id (FK/identificador estável)` |
+| `ItemCompraID` | `envio_itens.compra_item_id (FK/identificador estável)` |
 | `Quantidade` | `envio_itens.quantidade_mil (INTEGER, escala 1000)` |
 | `QuantidadeAceita` | `envio_itens.quantidade_aceita_mil (INTEGER, escala 1000)` |
 | `QuantidadeRecusada` | `envio_itens.quantidade_recusada_mil (INTEGER, escala 1000)` |
@@ -233,12 +233,12 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | --- | --- |
 | `ItemNotaFiscalID` | `nota_fiscal_itens.id (PK, preservar ID original)` |
 | `NotaFiscalID` | `nota_fiscal_itens.nota_fiscal_id (FK/identificador estável)` |
-| `ItemEmpenhoID` | `nota_fiscal_itens.item_empenho_id (FK/identificador estável)` |
+| `ItemEmpenhoID` | `nota_fiscal_itens.empenho_item_id (FK/identificador estável)` |
 | `NumeroItemDocumento` | `nota_fiscal_itens.numero_item_documento` |
 | `Descricao` | `nota_fiscal_itens.descricao` |
 | `Unidade` | `nota_fiscal_itens.unidade` |
 | `Quantidade` | `nota_fiscal_itens.quantidade_mil (INTEGER, escala 1000)` |
-| `ValorUnitario` | `nota_fiscal_itens.valor_unitario_cent (INTEGER, escala 100)` |
+| `ValorUnitario` | `nota_fiscal_itens.valor_unit_cent (INTEGER, escala 100)` |
 | `Observacoes` | `nota_fiscal_itens.observacoes` |
 | `CriadoEm` | `nota_fiscal_itens.criado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
 | `AtualizadoEm` | `nota_fiscal_itens.atualizado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
@@ -268,7 +268,7 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | `AtualizadoEm` | `titulos_pagar.atualizado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
 | `Versao` | `titulos_pagar.versao (metadado/revisão; aceitar NULL histórico quando aplicável)` |
 | `OperacaoID` | `titulos_pagar.operacao_id (proveniência da operação)` |
-| `TipoBoleto` | `titulos_pagar.tipo_boleto` |
+| `TipoBoleto` | `titulos_pagar.tipo` |
 | `CategoriaDespesa` | `titulos_pagar.categoria_despesa` |
 | `Beneficiario` | `titulos_pagar.beneficiario` |
 | `DescricaoBoleto` | `titulos_pagar.descricao_boleto` |
@@ -391,7 +391,7 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | `LicitacaoID` | `eventos_auditoria.licitacao_id (FK/identificador estável)` |
 | `Acao` | `eventos_auditoria.acao` |
 | `DataHora` | `eventos_auditoria.data_hora` |
-| `Ator` | `eventos_auditoria.ator` |
+| `Ator` | `eventos_auditoria.ator_original` |
 | `OperacaoID` | `eventos_auditoria.operacao_id (proveniência da operação)` |
 | `Resumo` | `eventos_auditoria.resumo` |
 | `AlteracoesJSON` | `eventos_auditoria.alteracoes_json` |
@@ -406,10 +406,10 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | `Estado` | `operacoes.estado` |
 | `CriadoEm` | `operacoes.criado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
 | `AtualizadoEm` | `operacoes.atualizado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
-| `Ator` | `operacoes.ator` |
+| `Ator` | `operacoes.ator_original` |
 | `EtapaAtual` | `operacoes.etapa_atual` |
-| `PlanoJSON` | `operacoes.payload_json/referência protegida (segundo tamanho e conteúdo)` |
-| `ResultadoJSON` | `operacoes.payload_json/referência protegida (segundo tamanho e conteúdo)` |
+| `PlanoJSON` | `operacoes.plano_json / operacoes.resultado_json / operacoes.payload_privado_ref (segundo tamanho e conteúdo)` |
+| `ResultadoJSON` | `operacoes.plano_json / operacoes.resultado_json / operacoes.payload_privado_ref (segundo tamanho e conteúdo)` |
 | `Erro` | `operacoes.erro` |
 
 ## 20. CotacoesPrecos → cotacoes_precos (26)
@@ -418,20 +418,20 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | --- | --- |
 | `CotacaoPrecoID` | `cotacoes_precos.id (PK, preservar ID original)` |
 | `Descricao` | `cotacoes_precos.descricao` |
-| `Fornecedor` | `cotacoes_precos.fornecedor` |
-| `Referencia` | `cotacoes_precos.referencia` |
+| `Fornecedor` | `cotacoes_precos.fornecedor_texto` |
+| `Referencia` | `cotacoes_precos.referencia_texto` |
 | `LicitacaoID` | `cotacoes_precos.licitacao_id (FK/identificador estável)` |
 | `ItemLicitacaoID` | `cotacoes_precos.item_licitacao_id (FK/identificador estável)` |
 | `Quantidade` | `cotacoes_precos.quantidade_mil (INTEGER, escala 1000)` |
-| `CustoUnitario` | `cotacoes_precos.custo_unitario_cent (INTEGER, escala 100)` |
+| `CustoUnitario` | `cotacoes_precos.custo_unit_cent (INTEGER, escala 100)` |
 | `CustoEfetivoTotal` | `cotacoes_precos.custo_efetivo_total_cent (INTEGER, escala 100)` |
-| `PrecoMinimoUnitario` | `cotacoes_precos.preco_minimo_unitario_cent (INTEGER, escala 100)` |
-| `PrecoVendaUnitario` | `cotacoes_precos.preco_venda_unitario_cent (INTEGER, escala 100)` |
+| `PrecoMinimoUnitario` | `cotacoes_precos.preco_minimo_unit_cent (INTEGER, escala 100)` |
+| `PrecoVendaUnitario` | `cotacoes_precos.preco_venda_unit_cent (INTEGER, escala 100)` |
 | `ReceitaTotal` | `cotacoes_precos.receita_total_cent (INTEGER, escala 100)` |
 | `CustosVendaTotal` | `cotacoes_precos.custos_venda_total_cent (INTEGER, escala 100)` |
 | `LucroTotal` | `cotacoes_precos.lucro_total_cent (INTEGER, escala 100)` |
 | `MargemPercentual` | `cotacoes_precos.margem_percentual_escala (escala definida após conferir motor)` |
-| `LucroSobreCustoPercentual` | `cotacoes_precos.lucro_sobre_custo_percentual_escala (escala definida após conferir motor)` |
+| `LucroSobreCustoPercentual` | `cotacoes_precos.lucro_sobre_custo_escala (escala definida após conferir motor)` |
 | `Objetivo` | `cotacoes_precos.objetivo` |
 | `EntradaJSON` | `cotacoes_precos.entrada_json` |
 | `ResultadoJSON` | `cotacoes_precos.resultado_json` |
@@ -439,7 +439,7 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | `CotacaoOrigemID` | `cotacoes_precos.cotacao_origem_id (FK/identificador estável)` |
 | `Observacoes` | `cotacoes_precos.observacoes` |
 | `CriadoEm` | `cotacoes_precos.criado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
-| `CriadoPor` | `cotacoes_precos.criado_por` |
+| `CriadoPor` | `cotacoes_precos.criado_por_texto` |
 | `Versao` | `cotacoes_precos.versao (metadado/revisão; aceitar NULL histórico quando aplicável)` |
 | `OperacaoID` | `cotacoes_precos.operacao_id (proveniência da operação)` |
 
@@ -450,7 +450,7 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | `EnvioID` | `notificacoes_envios.id` |
 | `DataReferencia` | `notificacoes_envios.data_referencia` |
 | `Horario` | `notificacoes_envios.horario` |
-| `Destinatario` | `notificacoes_envios.destinatario_email_privado + destinatario_hash` |
+| `Destinatario` | `notificacoes_envios.email_protegido + destinatario_hash` |
 | `Estado` | `notificacoes_envios.estado` |
 | `CriadoEm` | `notificacoes_envios.criado_em` |
 | `EnviadoEm` | `notificacoes_envios.enviado_em` |
