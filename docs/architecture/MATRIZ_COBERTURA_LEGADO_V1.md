@@ -252,7 +252,7 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | `Fornecedor` | `titulos_pagar.fornecedor_nome_original` |
 | `Valor` | `titulos_pagar.valor_nominal_cent` |
 | `Vencimento` | `titulos_pagar.vencimento` |
-| `Pago` | `titulo_baixas + titulos_pagar.projecao_pagamento_legado` |
+| `Pago` | `titulos_pagar.pago_legado_status + titulo_baixas (eventos de baixa, sem duplicar)` |
 | `Arquivo` | `documento_vinculos(papel=BOLETO) + versoes/localizacoes (preservar URL original)` |
 | `Pago em` | `titulo_baixas.data_pagamento (NULL possível no legado)` |
 | `BoletoID` | `titulos_pagar.id (PK, preservar ID original)` |
@@ -376,7 +376,7 @@ Todo campo deve preservar valor, ausência, precisão, referência e proveniênc
 | Campo de origem | Destino proposto |
 | --- | --- |
 | `Chave` | `configuracoes.chave (PK escopada por empresa)` |
-| `Valor` | `configuracoes.valor_texto; segredos segregados no vault` |
+| `Valor` | `configuracoes.valor_texto (segredos segregados no vault)` |
 | `Tipo` | `configuracoes.tipo` |
 | `Descricao` | `configuracoes.descricao` |
 | `AtualizadoEm` | `configuracoes.atualizado_em (metadado/revisão; aceitar NULL histórico quando aplicável)` |
