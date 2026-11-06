@@ -16,4 +16,6 @@
 
 | [LICITA-ROD-20261106-007](rodadas/LICITA-ROD-20261106-007-requisito-migracao-integral.md) | Decisão: migrar integralmente dados/anexos do legado somente na fase final | RELATORIO_RECEBIDO | [Plano de migração integral](../docs/migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md) — execução futura |
 
+| [LICITA-ROD-20261106-008](rodadas/LICITA-ROD-20261106-008-d1-hml-vazio.md) | Banco D1 de homologação criado vazio pelo responsável | RELATORIO_RECEBIDO | Captura com 0 tabelas/consultas e nenhum registro de produção |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.

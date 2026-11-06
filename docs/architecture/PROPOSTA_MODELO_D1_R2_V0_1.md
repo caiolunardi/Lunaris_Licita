@@ -1,6 +1,6 @@
 # Proposta v0.1 — Modelo relacional D1 + armazenamento R2/Drive
 
-> **Estado: PROPOSTA PARA DISCUSSÃO.** Nenhuma tabela, banco, bucket, binding, migração ou arquivo real foi criado/alterado. Este documento NÃO é SQL executável nem autorização para provisionamento.
+> **Estado: PROPOSTA PARA DISCUSSÃO.** O responsável criou **apenas um D1 vazio de homologação** (`lunaris-licita-hml`), conforme captura de 06/11/2026: 0 tabelas, 0 consultas e 0 linhas lidas/gravadas. **Nenhuma tabela, bucket R2, binding, importação ou alteração de dados reais foi executada neste escopo.** Este documento NÃO é SQL executável nem autoriza provisionamento adicional.
 >
 > Fonte de leitura: código legado preservado em `historico/apps-script-v0.7.0/`, com referência à base `bb494f88d55224b294c3eeacef1848be5a2f5664`; modelagem iniciada em 06/11/2026. Não foi feita leitura dos valores reais de Google Sheets/Drive em produção.
 
@@ -199,4 +199,4 @@ Estas são **questões de produto**, não decisões tomadas pelo autor da propos
 7. **Fase final obrigatória — migração integral de produção:** executar o [plano dedicado](../migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md) com inventário real, backup, congelamento/sincronização final, importação idempotente D1 + anexos R2/Drive, reconciliação de 100% do universo de origem e aceite. Nenhum registro ou anexo pode ser perdido silenciosamente.
 8. **Corte controlado (cutover):** somente depois do aceite, mudar a operação para o novo app; manter cópia legada intacta para rollback, sem dupla escrita e sem descarte prematuro. O Apps Script só será desativado em marco posterior de autorização explícita.
 
-**Critério de término desta rodada:** existe proposta auditável no GitHub, com migração integral obrigatória registrada para a etapa final, sem DDL executável, recursos Cloudflare ou dados reais alterados. O próximo passo é revisão do modelo, não provisionamento.
+**Critério de término desta rodada:** existe proposta auditável no GitHub, com migração integral obrigatória registrada para a etapa final, **sem DDL executável ou dados reais alterados**. Um banco **D1 de homologação vazio** foi criado pelo responsável separadamente, mas a modelagem permanece em revisão e nenhuma tabela foi criada. O próximo passo é revisão do modelo e testes locais, não provisionamento adicional.
