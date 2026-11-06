@@ -1,0 +1,30 @@
+# Primeiro deploy — Lunaris Licita
+
+## Configuração na tela do Cloudflare
+
+- Repositório: `caiolunardi/Lunaris_Licita`.
+- Project name: `lunaris-licita`.
+- Build command: **vazio**.
+- Deploy command: `npx wrangler deploy`.
+- Preview command: manter padrão, embora URLs de preview estejam desabilitadas.
+- Config `wrangler.jsonc` na **raiz** e fonte em `web/`. A pasta de histórico não entra nos assets publicados.
+- Usar main somente depois de revisão/merge. Não clicar em Deploy com a estrutura antiga ou branch ainda não integrada.
+
+## Gate obrigatório de segurança
+
+O Google OAuth foi testado como Identity Provider no Cloudflare Zero Trust. **Isso não protege o site até criar e associar uma aplicação Access.** Antes de vincular `licita.lunaris.dev.br`, criar aplicação **Self-hosted** no Access para o domínio e todas as rotas, selecionar somente login Google e regra Allow por e-mails específicos. Não permitir Everyone, domínios amplos, bypass ou PIN alternativo involuntário.
+
+`workers_dev=false` e `preview_urls=false` são definidos no Wrangler para reduzir URLs alternativas. Confirmar no painel, depois do deploy. Confirmar certificado HTTPS e testar uma conta autorizada e outra não autorizada (negada) em sessão anônima.
+
+## Smoke
+
+1. `/health` devolve `status=ok`, `phase=bootstrap`, `data=not_connected`.
+2. `/api/boletos` devolve 404, não informações comerciais.
+3. Página inicial informa preparação, não disponibiliza formulário financeiro.
+4. Testar `npm run check` e `node tools/verify-context.mjs . context.config.json`.
+5. Em máquina com Wrangler instalado, validar `npx wrangler deploy --dry-run` antes de release.
+6. Registrar commit implantado, hora, captura/smoke, bloqueios e rollback. O deploy automático e GitHub Actions são mecanismos distintos.
+
+## Segurança e rollout
+
+O Worker não contém client secret, token nem ID do Sheets. Mesmo com Access, futuras APIs deverão validar identidade/autorização no backend. Não criar D1, R2, mover planilhas nem apagar legado nesta entrega. Se falhar, não associar domínio ou reverter a implantação; o Apps Script antigo permanece independente.

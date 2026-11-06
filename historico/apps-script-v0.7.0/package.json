@@ -1,0 +1,25 @@
+{
+  "name": "lunaris-appsscript",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Lunaris com boletos de fornecedores e outras contas, calculadora e fluxo de licitações",
+  "scripts": {
+    "test": "node --test tests/etapa1.test.cjs tests/cliente.test.cjs tests/etapa2.test.cjs tests/fluxo-cliente.test.cjs tests/etapa3.test.cjs tests/financeiro-cliente.test.cjs tests/ajuda.test.cjs tests/precificacao.test.cjs tests/boletos-diversos.test.cjs tests/boletos-diversos-cliente.test.cjs tests/observacoes-boletos.test.cjs tests/comprovantes-boletos.test.cjs tests/notificacoes.test.cjs tests/recorrencias.test.cjs",
+    "test:browser": "node tests/interface.cjs",
+    "test:calculator": "node tests/calculadora-interface.cjs",
+    "generate:calculator": "node tools/gerar-motor-precos.cjs",
+    "check": "node tools/gerar-motor-precos.cjs --check && node tests/validar-arquivos.cjs",
+    "test:expenses": "node tests/boletos-diversos-interface.cjs",
+    "test:receipts": "node tests/comprovantes-boletos-interface.cjs",
+    "test:recurring": "node tests/recorrencias-interface.cjs",
+    "test:notifications": "node tests/notificacoes-interface.cjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "devDependencies": {
+    "acorn": "8.15.0",
+    "linkedom": "0.18.12",
+    "playwright": "1.62.1"
+  }
+}

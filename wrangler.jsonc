@@ -1,0 +1,12 @@
+{
+  "name": "lunaris-licita",
+  "main": "./web/src/index.js",
+  "compatibility_date": "2026-11-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./web/public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  }
+}
