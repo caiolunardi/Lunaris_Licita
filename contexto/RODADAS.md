@@ -8,4 +8,6 @@
 
 | [LICITA-ROD-20261106-003](rodadas/LICITA-ROD-20261106-003-smoke-access.md) | Cloudflare, domínio e autenticação positiva/negativa | RELATORIO_RECEBIDO | Capturas fornecidas pelo responsável em 06/11/2026, não versionadas |
 
+| [LICITA-ROD-20261106-004](rodadas/LICITA-ROD-20261106-004-confirmacao-oauth.md) | Confirmação humana de substituição do segredo OAuth | RELATORIO_RECEBIDO | Declaração expressa do responsável em conversa, sem prova de revogação |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.

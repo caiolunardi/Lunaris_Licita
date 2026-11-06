@@ -7,5 +7,5 @@
 - **LICITA-P005 (parcial):** domínio HTTPS `licita.lunaris.dev.br` associado e página inicial exibida, com pipeline Cloudflare verde por captura do responsável; faltam conferir SHA de implantação, `/health`, API fechada e URLs `workers.dev`/preview (desativadas no painel mostrado).
 - **LICITA-P006:** migrar dados Sheets para D1 e anexos Drive para R2 em projeto separado e com backups.
 - **LICITA-P007:** detalhar implementação futura da política de arquivamento após 24 meses; não eliminar documentação por prazo operacional.
-- **LICITA-P008 (bloqueante de homologação de segurança):** confirmar rotação e revogação da Client Secret OAuth exposta anteriormente. Não registrar o segredo, nem presumir rotação pela conexão bem-sucedida.
+- **LICITA-P008 (parcial):** responsável confirmou em conversa a **substituição** da Client Secret OAuth anteriormente exposta (registro: [rodada 004](rodadas/LICITA-ROD-20261106-004-confirmacao-oauth.md)). **Revogação/exclusão da chave antiga permanece não confirmada**; nenhuma credencial deve ser registrada. A confirmação humana não é verificação técnica independente.
 - **LICITA-P009:** adicionar lockfile e validar `wrangler deploy --dry-run` em ambiente com pacotes disponíveis antes de release.
