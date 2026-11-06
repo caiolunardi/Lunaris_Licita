@@ -1240,8 +1240,7 @@ END;
 CREATE TRIGGER trg_titulo_cancelamento_com_baixa
 BEFORE UPDATE OF cancelado ON titulos_pagar
 WHEN OLD.cancelado=0 AND NEW.cancelado=1 AND (
-      (OLD.pago_legado_status='SIM' AND NOT EXISTS
-         (SELECT 1 FROM titulo_baixas b WHERE b.titulo_id=OLD.id AND b.tipo='DESFAZIMENTO'))
+      (OLD.pago_legado_status='SIM')
     OR EXISTS (
       SELECT 1 FROM titulo_baixas b WHERE b.titulo_id=OLD.id AND b.tipo='QUITACAO'
         AND NOT EXISTS (SELECT 1 FROM titulo_baixas d WHERE d.baixa_original_id=b.id AND d.tipo='DESFAZIMENTO')
