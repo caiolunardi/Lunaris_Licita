@@ -1081,7 +1081,8 @@ CREATE TRIGGER trg_documento_versoes_no_delete BEFORE DELETE ON documento_versoe
 
 -- Views derivadas (nao armazenam saldos)
 CREATE VIEW v_recebimentos_ativos AS
- SELECT r.id, r.empresa_id, r.conta_receber_id, r.data_credito, r.valor_recebido_cent, r.retencao_confirmada_cent
+ SELECT r.id, r.empresa_id, r.conta_receber_id, r.data_credito, r.valor_recebido_cent, r.retencao_confirmada_cent,
+        r.origem_dado, r.conferencia
  FROM recebimentos r
  WHERE r.tipo_movimento='RECEBIMENTO'
    AND NOT EXISTS (SELECT 1 FROM recebimentos e WHERE e.estorno_de_id=r.id AND e.tipo_movimento='ESTORNO');
@@ -1089,9 +1090,20 @@ CREATE VIEW v_contas_receber_saldos AS
  SELECT c.id, c.empresa_id, c.nota_fiscal_id, c.parcela, c.valor_bruto_cent,
         coalesce(sum(a.valor_recebido_cent),0) AS creditado_cent,
         coalesce(sum(a.retencao_confirmada_cent),0) AS retido_cent,
-        CASE WHEN c.valor_bruto_cent IS NULL THEN NULL
-             ELSE c.valor_bruto_cent - coalesce(sum(a.valor_recebido_cent),0) -
-                  coalesce(sum(a.retencao_confirmada_cent),0) END AS saldo_cent
+        CASE
+          WHEN c.valor_bruto_cent IS NULL THEN 'DESCONHECIDO'
+          WHEN coalesce(sum(CASE WHEN a.origem_dado='LEGADO' AND a.conferencia<>'VALIDADO' THEN 1 ELSE 0 END),0)>0 THEN 'PENDENTE_CONFERENCIA'
+          WHEN coalesce(sum(a.valor_recebido_cent),0)+coalesce(sum(a.retencao_confirmada_cent),0)>c.valor_bruto_cent THEN 'INCONSISTENTE'
+          ELSE 'CONFERIDO'
+        END AS estado_saldo,
+        CASE
+          WHEN c.valor_bruto_cent IS NULL
+            OR coalesce(sum(CASE WHEN a.origem_dado='LEGADO' AND a.conferencia<>'VALIDADO' THEN 1 ELSE 0 END),0)>0
+            OR coalesce(sum(a.valor_recebido_cent),0)+coalesce(sum(a.retencao_confirmada_cent),0)>c.valor_bruto_cent
+          THEN NULL
+          ELSE c.valor_bruto_cent - coalesce(sum(a.valor_recebido_cent),0)
+               - coalesce(sum(a.retencao_confirmada_cent),0)
+        END AS saldo_cent
  FROM contas_receber c LEFT JOIN v_recebimentos_ativos a ON a.conta_receber_id=c.id AND a.empresa_id=c.empresa_id
  GROUP BY c.id;
 CREATE VIEW v_titulos_situacao AS
@@ -1308,4 +1320,76 @@ WHEN OLD.reaberta_em IS NULL AND NEW.reaberta_em IS NOT NULL
 BEGIN
  UPDATE licitacoes SET encerrada_em=NULL,versao=versao+1
  WHERE id=NEW.licitacao_id AND empresa_id=NEW.empresa_id;
+END;
+
+
+-- A06: o estado da transferencia jamais e comprovante de bytes sozinho.
+-- Job autorizado deve verificar remotamente a copia ANTES destes comandos.
+CREATE TRIGGER trg_transferencia_inicia_pendente
+BEFORE INSERT ON documento_transferencias
+WHEN NEW.origem_dado='NATIVO' AND NEW.estado NOT IN ('PENDENTE','BLOQUEADO','FALHA')
+BEGIN SELECT RAISE(ABORT,'transferencia nativa deve iniciar pendente'); END;
+CREATE TRIGGER trg_transferencia_transicao
+BEFORE UPDATE OF estado ON documento_transferencias
+WHEN NOT (
+  (OLD.estado='PENDENTE' AND NEW.estado IN ('COPIANDO','BLOQUEADO','FALHA'))
+  OR (OLD.estado='COPIANDO' AND NEW.estado IN ('VALIDANDO','BLOQUEADO','FALHA'))
+  OR (OLD.estado='VALIDANDO' AND NEW.estado IN ('SOBREPOSICAO_30_DIAS','BLOQUEADO','FALHA'))
+  OR (OLD.estado='SOBREPOSICAO_30_DIAS' AND NEW.estado IN ('ARQUIVADO','BLOQUEADO','FALHA'))
+  OR (OLD.estado IN ('FALHA','BLOQUEADO') AND NEW.estado='PENDENTE')
+)
+BEGIN SELECT RAISE(ABORT,'transicao de transferencia fora do fluxo'); END;
+CREATE TRIGGER trg_transferencia_destino_verificado
+BEFORE UPDATE ON documento_transferencias
+WHEN NEW.estado IN ('SOBREPOSICAO_30_DIAS','ARQUIVADO')
+BEGIN
+  SELECT CASE WHEN NEW.destino_provedor<>'DRIVE' OR NEW.origem_localizacao_id IS NULL
+    OR NEW.destino_localizacao_id IS NULL OR NEW.verificado_em IS NULL
+    OR NEW.prazo_sobreposicao_em IS NULL
+    OR date(NEW.verificado_em) IS NULL
+    OR date(NEW.prazo_sobreposicao_em) IS NULL
+    OR date(NEW.prazo_sobreposicao_em)<date(NEW.verificado_em,'+30 days')
+    OR NOT EXISTS (
+      SELECT 1 FROM documento_localizacoes d
+      JOIN documento_localizacoes o ON o.id=NEW.origem_localizacao_id
+         AND o.versao_id=d.versao_id AND o.empresa_id=d.empresa_id
+      JOIN documento_versoes v ON v.id=d.versao_id AND v.empresa_id=d.empresa_id
+      WHERE d.id=NEW.destino_localizacao_id AND d.versao_id=NEW.versao_id
+        AND d.empresa_id=NEW.empresa_id AND d.provedor='DRIVE' AND d.status='VERIFICADO'
+        AND o.provedor='R2' AND o.status='VERIFICADO'
+        AND d.hash_verificado IS NOT NULL AND d.hash_verificado=o.hash_verificado
+        AND d.tamanho_verificado=o.tamanho_verificado
+        AND v.estado_integridade='VERIFICADO' AND v.sha256=d.hash_verificado
+        AND v.tamanho_bytes=d.tamanho_verificado
+    ) OR EXISTS (
+      SELECT 1 FROM documento_versoes v
+      JOIN documento_bloqueios b ON b.documento_id=v.documento_id AND b.empresa_id=v.empresa_id
+      WHERE v.id=NEW.versao_id AND v.empresa_id=NEW.empresa_id AND b.liberado_em IS NULL
+    )
+  THEN RAISE(ABORT,'destino Drive nao verificado, origem invalida, prazo ou bloqueio') END;
+  SELECT CASE WHEN NEW.estado='ARQUIVADO' AND
+     (OLD.estado<>'SOBREPOSICAO_30_DIAS' OR date('now')<date(NEW.prazo_sobreposicao_em))
+  THEN RAISE(ABORT,'arquivamento exige sobreposicao valida de 30 dias') END;
+END;
+
+-- Nao permitir que o sistema marque a unica copia R2 como excluida antes da guarda.
+CREATE TRIGGER trg_exclusao_r2_exige_arquivo
+BEFORE UPDATE OF status ON documento_localizacoes
+WHEN OLD.provedor='R2' AND NEW.status='EXCLUIDO' AND OLD.status<>'EXCLUIDO'
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM documento_transferencias t
+    JOIN documento_localizacoes d ON d.id=t.destino_localizacao_id
+      AND d.versao_id=t.versao_id AND d.empresa_id=t.empresa_id
+    WHERE t.origem_localizacao_id=OLD.id AND t.versao_id=OLD.versao_id
+      AND t.empresa_id=OLD.empresa_id AND t.estado='ARQUIVADO'
+      AND date(t.prazo_sobreposicao_em)<=date('now')
+      AND d.provedor='DRIVE' AND d.status='VERIFICADO'
+      AND OLD.hash_verificado=d.hash_verificado
+      AND OLD.tamanho_verificado=d.tamanho_verificado
+  ) OR EXISTS (
+     SELECT 1 FROM documento_versoes v JOIN documento_bloqueios b
+        ON b.documento_id=v.documento_id AND b.empresa_id=v.empresa_id
+     WHERE v.id=OLD.versao_id AND v.empresa_id=OLD.empresa_id AND b.liberado_em IS NULL
+  ) THEN RAISE(ABORT,'nao excluir localizacao R2 sem arquivo verificado e prazo') END;
 END;
