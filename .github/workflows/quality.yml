@@ -20,6 +20,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1.py' -v
       - name: DDL V1 - guardas financeiras e cobertura de 350 campos
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_guardas.py' -v
+      - name: Regressões de auditoria - 12 achados + boletos avulsos
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_regressoes_auditoria.py' -v
       - name: Wrangler D1 local descartavel - SEM --remote
         run: |
           npm install --no-save --no-package-lock
