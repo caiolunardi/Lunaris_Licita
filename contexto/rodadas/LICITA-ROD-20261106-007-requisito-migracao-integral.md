@@ -4,7 +4,7 @@
 - **Protocolo:** `context/v1`
 - **ID:** `LICITA-ROD-20261106-007`
 - **Corte/fuso:** 2026-11-06, America/Sao_Paulo
-- **Estado da rodada:** `REGISTRO_DE_DECISAO` — requisito aprovado pelo responsável, execução não autorizada.
+- **Estado da rodada:** `RELATORIO_RECEBIDO` — decisão de requisito expressa pelo responsável e registrada; execução não autorizada.
 - **Origem/mandato:** responsável determinou expressamente que **todos os dados e anexos já cadastrados no sistema Google Apps Script/Sheets/Drive sejam migrados integralmente**, sem recadastro e sem perda de funcionalidade para o usuário; a **migração é a fase final após o app pronto**.
 - **Base documental:** proposta D1/R2 na PR de desenho #6, sem merge ou deploy.
 - **Executor:** assistente documentou no GitHub; não acessou o Sheets/Drive de produção.

@@ -14,6 +14,6 @@
 
 | [LICITA-ROD-20261106-006](rodadas/LICITA-ROD-20261106-006-proposta-modelo-d1-r2.md) | Proposta lógica D1/R2 com temporalidade 24 meses | PREPARADA | [Modelo v0.1](../docs/architecture/PROPOSTA_MODELO_D1_R2_V0_1.md) — aguardando revisão |
 
-| [LICITA-ROD-20261106-007](rodadas/LICITA-ROD-20261106-007-requisito-migracao-integral.md) | Decisão: migrar integralmente dados/anexos do legado somente na fase final | REGISTRO_DE_DECISAO | [Plano de migração integral](../docs/migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md) — execução futura |
+| [LICITA-ROD-20261106-007](rodadas/LICITA-ROD-20261106-007-requisito-migracao-integral.md) | Decisão: migrar integralmente dados/anexos do legado somente na fase final | RELATORIO_RECEBIDO | [Plano de migração integral](../docs/migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md) — execução futura |
 
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
