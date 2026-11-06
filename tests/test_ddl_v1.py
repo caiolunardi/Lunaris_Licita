@@ -124,11 +124,11 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_46_indexes_and_12_immutable_triggers(self):
+    def test_47_indexes_and_17_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
-        self.assertGreaterEqual(len(names), 46)
+        self.assertEqual(len(names), 47)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
         self.assertEqual(triggers, 17)
 
