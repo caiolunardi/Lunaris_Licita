@@ -1,5 +1,9 @@
 node_modules/
-test-results/
-playwright-report/
-.clasp.json
-*.log
+.wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*
+*.sqlite
+*.sqlite3
+*.db
