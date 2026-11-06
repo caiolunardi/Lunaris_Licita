@@ -29,3 +29,5 @@ jobs:
           COUNT_OUTPUT=$(npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';" --json)
           echo "$COUNT_OUTPUT"
           printf '%s' "$COUNT_OUTPUT" | grep -Eq '"tabelas"[[:space:]]*:[[:space:]]*39([,}]|$)'
+      - name: Auditoria adversarial segregada - 12 provas de risco
+        run: python3 -m unittest discover -s tests -p 'test_auditoria_transversal_v1.py' -v
