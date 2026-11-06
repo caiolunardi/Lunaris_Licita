@@ -1070,3 +1070,87 @@ CREATE VIEW v_titulos_situacao AS
       AND NOT EXISTS (SELECT 1 FROM titulo_baixas b WHERE b.titulo_id=t.id) THEN 'PAGO_LEGADO_SEM_BAIXA'
  ELSE 'ABERTO' END AS situacao
  FROM titulos_pagar t;
+
+-- Guardas transacionais de eventos financeiros: evitam estados impossiveis no proprio SQLite.
+-- O Worker ainda deve fazer autorizacao, revisao CAS e validacao do processo.
+CREATE TRIGGER trg_baixa_original_qualificada
+BEFORE INSERT ON titulo_baixas
+WHEN NEW.tipo='DESFAZIMENTO'
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM titulo_baixas original
+    WHERE original.id=NEW.baixa_original_id AND original.titulo_id=NEW.titulo_id
+      AND original.empresa_id=NEW.empresa_id AND original.tipo='QUITACAO'
+  ) THEN RAISE(ABORT,'desfazimento exige quitacao original do mesmo titulo') END;
+END;
+
+CREATE TRIGGER trg_baixa_uma_ativa
+BEFORE INSERT ON titulo_baixas
+WHEN NEW.tipo='QUITACAO' AND NEW.origem_dado='NATIVO'
+BEGIN
+  SELECT CASE WHEN EXISTS (
+    SELECT 1 FROM titulo_baixas b
+    WHERE b.titulo_id=NEW.titulo_id AND b.empresa_id=NEW.empresa_id
+      AND b.tipo='QUITACAO'
+      AND NOT EXISTS (
+        SELECT 1 FROM titulo_baixas d
+        WHERE d.baixa_original_id=b.id AND d.tipo='DESFAZIMENTO'
+      )
+  ) THEN RAISE(ABORT,'titulo ja possui quitacao administrativa ativa') END;
+END;
+
+CREATE TRIGGER trg_estorno_espelho
+BEFORE INSERT ON recebimentos
+WHEN NEW.tipo_movimento='ESTORNO'
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM recebimentos original
+    WHERE original.id=NEW.estorno_de_id
+      AND original.empresa_id=NEW.empresa_id
+      AND original.conta_receber_id=NEW.conta_receber_id
+      AND original.tipo_movimento='RECEBIMENTO'
+      AND original.valor_recebido_cent=NEW.valor_recebido_cent
+      AND original.retencao_confirmada_cent=NEW.retencao_confirmada_cent
+      AND original.data_credito=NEW.data_credito
+  ) THEN RAISE(ABORT,'estorno deve espelhar data valores retencao e parcela originais') END;
+END;
+
+CREATE TRIGGER trg_recebimento_sem_excesso
+BEFORE INSERT ON recebimentos
+WHEN NEW.tipo_movimento='RECEBIMENTO'
+  AND (NEW.origem_dado='NATIVO' OR NEW.conferencia='VALIDADO')
+BEGIN
+  SELECT CASE WHEN NOT EXISTS (
+    SELECT 1 FROM contas_receber c
+    WHERE c.id=NEW.conta_receber_id AND c.empresa_id=NEW.empresa_id
+      AND c.valor_bruto_cent IS NOT NULL AND c.cancelada=0
+      AND NEW.valor_recebido_cent + NEW.retencao_confirmada_cent
+         + coalesce((
+             SELECT SUM(r.valor_recebido_cent + r.retencao_confirmada_cent)
+             FROM recebimentos r
+             WHERE r.conta_receber_id=c.id AND r.empresa_id=c.empresa_id
+               AND r.tipo_movimento='RECEBIMENTO'
+               AND NOT EXISTS (
+                 SELECT 1 FROM recebimentos e
+                 WHERE e.estorno_de_id=r.id AND e.tipo_movimento='ESTORNO'
+               )
+           ),0) <= c.valor_bruto_cent
+  ) THEN RAISE(ABORT,'recebimento somado a retencoes excede saldo bruto') END;
+END;
+
+CREATE TRIGGER trg_conta_com_credito_protegida
+BEFORE UPDATE ON contas_receber
+WHEN EXISTS (
+    SELECT 1 FROM recebimentos r
+    WHERE r.conta_receber_id=OLD.id AND r.empresa_id=OLD.empresa_id
+  )
+  AND (
+       NEW.valor_bruto_cent IS NOT OLD.valor_bruto_cent
+    OR NEW.retencao_prevista_cent IS NOT OLD.retencao_prevista_cent
+    OR NEW.parcela IS NOT OLD.parcela
+    OR NEW.nota_fiscal_id IS NOT OLD.nota_fiscal_id
+    OR NEW.cancelada IS NOT OLD.cancelada
+  )
+BEGIN
+  SELECT RAISE(ABORT,'parcela com eventos financeiros nao admite reescrita de base');
+END;
