@@ -6,4 +6,6 @@
 
 | [LICITA-ROD-20261106-002](rodadas/LICITA-ROD-20261106-002-merge-ci.md) | Integração PR #1 e CI da main | ENCERRADA (registro de evento) | Commit `fe4af3e8885547dec63e7fdef1987e7d30cf259e`; CI `42284586322` |
 
+| [LICITA-ROD-20261106-003](rodadas/LICITA-ROD-20261106-003-smoke-access.md) | Cloudflare, domínio e autenticação positiva/negativa | RELATORIO_RECEBIDO | Capturas fornecidas pelo responsável em 06/11/2026, não versionadas |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
