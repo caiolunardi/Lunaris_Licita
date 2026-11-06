@@ -6,6 +6,9 @@ Abrir AGENTS, START_HERE e STATUS; conferir HEAD/PR e CI. Revisar o [guia de dep
 ## Estado observado
 A PR #1 foi integrada à `main` em `fe4af3e8885547dec63e7fdef1987e7d30cf259e`; CI de `main` aprovada em [run 42284586322](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42284586322). Worker `lunaris-licita`, config na raiz, interface em `web/`, histórico Apps Script sob `historico/apps-script-v0.7.0/`. Nenhum D1/R2. Não importar código legado para o bundle. Em 06/11/2026 o responsável apresentou capturas: build/deploy Cloudflare em verde, domínio `licita.lunaris.dev.br` vinculado, página exibida após login autorizado e `That account does not have access` para conta não autorizada. Detalhes e limites na [rodada 003](rodadas/LICITA-ROD-20261106-003-smoke-access.md). A revisão exata implantada não foi capturada.
 
+## Proposta de banco em elaboração
+A [proposta de modelo D1/R2](../docs/architecture/PROPOSTA_MODELO_D1_R2_V0_1.md) está em revisão numa branch de desenho. Não há DDL executável nem bancos criados. A rodada [006](rodadas/LICITA-ROD-20261106-006-proposta-modelo-d1-r2.md) separa dados observados do legado, propostas e decisões humanas em aberto.
+
 ## Trabalho
 Verificar `npm run check`, `node tools/verify-context.mjs . context.config.json`, diff e preservação de blob SHA para cada arquivo movido. Não confundir a evidência por capturas da página e do Access com auditoria de segurança. A política `All traffic` e o Google como IdP foram exibidos; substituição do Client Secret confirmada pelo responsável, revogação da versão antiga ainda não comprovada; em 06/11/2026, capturas dos endpoints `/health` e `/api/boletos` exibiram o JSON esperado, sem mostrar o status HTTP (ver [rodada 005](rodadas/LICITA-ROD-20261106-005-smoke-endpoints.md)); conferir 404 efetivo e caminhos alternativos.
 

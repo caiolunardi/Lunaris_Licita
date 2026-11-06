@@ -6,7 +6,7 @@
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261106-005`
+- **Última rodada reconhecida:** `LICITA-ROD-20261106-006`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
@@ -22,6 +22,10 @@ Migrar gradualmente gestão de licitações do Apps Script para Cloudflare, sem 
 
 ## Gates e bloqueios
 A [PR #1](https://github.com/caiolunardi/Lunaris_Licita/pull/1) foi integrada no commit `fe4af3e8885547dec63e7fdef1987e7d30cf259e`. A CI da `main` [run 42284586322](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42284586322) concluiu com sucesso; revisão independente e `wrangler deploy --dry-run` não foram executados nesta rodada. Deploy e autorização continuam etapas separadas. A [rodada 003](contexto/rodadas/LICITA-ROD-20261106-003-smoke-access.md) registra deployment pelo GitHub, custom domain e duas capturas de login: acesso permitido e negado. A política de Access está aplicada no escopo `All traffic`, segundo captura do responsável, com Google e Allow de e-mails específicos. Não houve validação independente do vínculo da versão implantada, dos códigos HTTP da API nem da revogação da credencial antiga (substituição confirmada pelo responsável na rodada 004). O responsável demonstrou as respostas JSON de `/health` e `/api/boletos` na [rodada 005](contexto/rodadas/LICITA-ROD-20261106-005-smoke-endpoints.md). A nova aplicação não possui D1/R2 nem regras financeiras.
+
+## Proposta de arquitetura em revisão
+
+Existe [proposta não executável v0.1 de D1/R2](docs/architecture/PROPOSTA_MODELO_D1_R2_V0_1.md) derivada do legado; revisão e decisões de produto pendentes. **Nenhum D1/R2 foi criado ou migrado**, e o checkpoint do Worker em produção não foi modificado por essa proposta.
 
 ## Próxima ação possível
 Confirmar a revogação da credencial OAuth anterior, cuja substituição foi declarada pelo responsável; conferir status HTTP da resposta `/api/boletos`, identificar o SHA exato implantado e confirmar bloqueio de URLs alternativas. Com esses gates documentados, planejar a migração do modelo de dados e anexos em rodadas futuras.

@@ -9,3 +9,5 @@
 - **LICITA-P007:** detalhar implementação futura da política de arquivamento após 24 meses; não eliminar documentação por prazo operacional.
 - **LICITA-P008 (parcial):** responsável confirmou em conversa a **substituição** da Client Secret OAuth anteriormente exposta (registro: [rodada 004](rodadas/LICITA-ROD-20261106-004-confirmacao-oauth.md)). **Revogação/exclusão da chave antiga permanece não confirmada**; nenhuma credencial deve ser registrada. A confirmação humana não é verificação técnica independente.
 - **LICITA-P009:** adicionar lockfile e validar `wrangler deploy --dry-run` em ambiente com pacotes disponíveis antes de release.
+
+- **LICITA-P010 (planejamento):** revisar modelo D1/R2 v0.1 (decisões D1-M01 a D1-M08) e inspecionar dados efetivos em fonte autorizada antes de escrever migrations executáveis. Nenhum D1/R2 criado.

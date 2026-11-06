@@ -12,4 +12,6 @@
 
 | [LICITA-ROD-20261106-005](rodadas/LICITA-ROD-20261106-005-smoke-endpoints.md) | Smoke de respostas de endpoints na aplicação publicada | RELATORIO_RECEBIDO | Duas capturas do responsável com JSON; códigos HTTP não exibidos |
 
+| [LICITA-ROD-20261106-006](rodadas/LICITA-ROD-20261106-006-proposta-modelo-d1-r2.md) | Proposta lógica D1/R2 com temporalidade 24 meses | PREPARADA | [Modelo v0.1](../docs/architecture/PROPOSTA_MODELO_D1_R2_V0_1.md) — aguardando revisão |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
