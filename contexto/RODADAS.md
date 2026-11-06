@@ -20,4 +20,6 @@
 
 | [LICITA-ROD-20261106-009](rodadas/LICITA-ROD-20261106-009-modelo-relacional-v1.md) | Modelo relacional candidato V1, cobertura de 350 campos e contratos de integridade | PREPARADA | [Modelo](../docs/architecture/MODELO_RELACIONAL_CANDIDATO_V1.md), [Matriz](../docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md), [Testes](../docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md) |
 
+| [LICITA-ROD-20261106-010](rodadas/LICITA-ROD-20261106-010-ddl-v1-local.md) | DDL física V1 no SQLite/ D1 local, testes 84/84 e matriz 350/350 | PREPARADA | [evidências locais](../docs/architecture/DDL_V1_VALIDACAO_LOCAL.md) · [PR de implementação](https://github.com/caiolunardi/Lunaris_Licita/pull/7) |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
