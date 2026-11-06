@@ -91,6 +91,12 @@ class TestRemediacaoRelacional(DdlBase):
                     tipo="DESFAZIMENTO", baixa_original_id="b1")
         self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='t1'")
 
+    def test_A04_boleto_legado_pago_sem_baixa_nao_pode_ser_cancelado(self):
+        self.insert("titulos_pagar", id="pago_legado", empresa_id="e1",
+                    tipo="FORNECEDOR", origem_dado="LEGADO", pago_legado_status="SIM")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='pago_legado'")
+
     def test_A05_titulo_cancelado_nao_pode_ser_quitado(self):
         self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='t1'")
         self.rejects("titulo_baixas", id="bad", empresa_id="e1",
@@ -130,6 +136,17 @@ class TestRemediacaoRelacional(DdlBase):
             "destino_localizacao_id='drive',verificado_em='2024-01-02T00:00:00Z', "
             "prazo_sobreposicao_em='2024-02-01' WHERE id='trans'"
         )
+        # Prazo de sobreposicao futuro impede o arquivamento.
+        self.db.execute("UPDATE documento_transferencias SET prazo_sobreposicao_em='2099-01-01' WHERE id='trans'")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans'")
+        self.db.execute("UPDATE documento_transferencias SET prazo_sobreposicao_em='2024-02-01' WHERE id='trans'")
+        # Bloqueio documental impede transicao mesmo apos transcorrerem 30 dias.
+        self.insert("documento_bloqueios", id="bloqueio_d3", empresa_id="e1",
+                    documento_id="d3", motivo="fiscalizacao")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans'")
+        self.db.execute("UPDATE documento_bloqueios SET liberado_em='2026-11-06T21:00:00Z' WHERE id='bloqueio_d3'")
         self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans'")
         self.db.execute("UPDATE documento_localizacoes SET status='EXCLUIDO' WHERE id='r2'")
         self.assertEqual(self.db.execute(
