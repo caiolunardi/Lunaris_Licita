@@ -4,4 +4,6 @@
 | --- | --- | --- | --- |
 | [LICITA-ROD-20261106-001](rodadas/LICITA-ROD-20261106-001-bootstrap.md) | Bootstrap Worker e preservação de legado | EM_EXECUCAO | SHA-base `bb494f88d55224b294c3eeacef1848be5a2f5664` |
 
+| [LICITA-ROD-20261106-002](rodadas/LICITA-ROD-20261106-002-merge-ci.md) | Integração PR #1 e CI da main | ENCERRADA (registro de evento) | Commit `fe4af3e8885547dec63e7fdef1987e7d30cf259e`; CI `42284586322` |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.

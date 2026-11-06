@@ -1,6 +1,6 @@
 # Lunaris Licita
 
-**Estado:** bootstrap Cloudflare em branch, sem dados e sem migração operacional.
+**Estado:** bootstrap Cloudflare integrado na `main` pela PR #1; CI de `main` aprovada, **sem deploy nem migração operacional verificados**.
 
 - [START_HERE](START_HERE.md): mapa do aplicativo e histórico.
 - [STATUS](STATUS.md): checkpoint vigente.
