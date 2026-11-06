@@ -114,8 +114,8 @@ class DdlBase(unittest.TestCase):
 class TestSchema(DdlBase):
     def test_39_tables_and_strict(self):
         rows = self.db.execute("PRAGMA table_list").fetchall()
-        real = {row[1] for row in rows if row[2] == "table" and row[1] not in
-                ("sqlite_schema", "sqlite_sequence")}
+        real = {row[1] for row in rows if row[0] == "main" and row[2] == "table"
+                and not row[1].startswith("sqlite_")}
         self.assertEqual(real, TABLES)
         self.assertTrue(all(row[5] == 1 for row in rows if row[1] in TABLES))
 
