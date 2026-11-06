@@ -10,4 +10,6 @@
 
 | [LICITA-ROD-20261106-004](rodadas/LICITA-ROD-20261106-004-confirmacao-oauth.md) | Confirmação humana de substituição do segredo OAuth | RELATORIO_RECEBIDO | Declaração expressa do responsável em conversa, sem prova de revogação |
 
+| [LICITA-ROD-20261106-005](rodadas/LICITA-ROD-20261106-005-smoke-endpoints.md) | Smoke de respostas de endpoints na aplicação publicada | RELATORIO_RECEBIDO | Duas capturas do responsável com JSON; códigos HTTP não exibidos |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
