@@ -681,7 +681,7 @@ CREATE TABLE documento_localizacoes (
   url_externa TEXT,
   status TEXT NOT NULL CHECK (status IS NULL OR status IN ('PENDENTE','VERIFICADO','AUSENTE','INCONSISTENTE','EXCLUIDO')),
   tamanho_verificado INTEGER  CHECK (tamanho_verificado IS NULL OR tamanho_verificado BETWEEN 0 AND 9007199254740991),
-  hash_verificado TEXT CHECK(hash_verificado IS NULL OR length(hash_verificado)=64),
+  hash_verificado TEXT CHECK(hash_verificado IS NULL OR (length(hash_verificado)=64 AND hash_verificado NOT GLOB '*[^0-9a-f]*')),
   verificado_em TEXT,
   criado_em TEXT,
   atualizado_em TEXT,
@@ -717,6 +717,8 @@ CREATE TABLE documento_transferencias (
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
   UNIQUE(empresa_id,idempotencia),
+  CHECK(estado <> 'ARQUIVADO' OR (destino_localizacao_id IS NOT NULL AND verificado_em IS NOT NULL)),
+  CHECK(estado <> 'SOBREPOSICAO_30_DIAS' OR (destino_localizacao_id IS NOT NULL AND verificado_em IS NOT NULL AND prazo_sobreposicao_em IS NOT NULL)),
   FOREIGN KEY (versao_id,empresa_id) REFERENCES documento_versoes (id,empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (origem_localizacao_id,versao_id,empresa_id) REFERENCES documento_localizacoes (id,versao_id,empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (destino_localizacao_id,versao_id,empresa_id) REFERENCES documento_localizacoes (id,versao_id,empresa_id) ON DELETE RESTRICT,
@@ -1023,6 +1025,7 @@ CREATE UNIQUE INDEX uq_doc_conta_receber_id_papel ON documento_vinculos(conta_re
 CREATE UNIQUE INDEX uq_doc_recebimento_id_papel ON documento_vinculos(recebimento_id,papel) WHERE ativo=1 AND recebimento_id IS NOT NULL;
 CREATE UNIQUE INDEX uq_doc_cotacao_id_papel ON documento_vinculos(cotacao_id,papel) WHERE ativo=1 AND cotacao_id IS NOT NULL;
 CREATE INDEX idx_doc_localizacoes ON documento_localizacoes(versao_id,provedor,status);
+CREATE UNIQUE INDEX uq_chave_r2_privada ON documento_localizacoes(empresa_id,chave_r2) WHERE provedor='R2' AND chave_r2 IS NOT NULL;
 CREATE INDEX idx_doc_transferencias ON documento_transferencias(empresa_id,estado,prazo_sobreposicao_em);
 CREATE INDEX idx_tarefas_pendentes ON tarefas_assincronas(empresa_id,estado,executar_em);
 CREATE INDEX idx_eventos_lic ON eventos_auditoria(empresa_id,licitacao_id,data_hora);
