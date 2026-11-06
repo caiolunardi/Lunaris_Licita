@@ -14,17 +14,17 @@ Código legado fixado na main `bb494f88d55224b294c3eeacef1848be5a2f5664`. Não r
 ## Como foi concebida
 O responsável solicitou arquivamento do Apps Script, preparação do Worker, login Google externo e adoção de contexto aplicado ao Licita, sem executar deploy de produção.
 
-## Fontes de verdade
+## Onde ficam as fontes de verdade
 | Assunto | Fonte | Conferência |
 | --- | --- | --- |
 | Código | Git/PR | Hash/diff |
 | Estado atual | [STATUS](../STATUS.md) | Git e Cloudflare |
 | Eventos | [RODADAS](RODADAS.md) | Registro/prova |
-| Pendências | [PENDENCIAS](PENDENCIAS.md) | Revisão |
+| Pendências | [Pendências](PENDENCIAS.md) | Revisão |
 | Deploy | [Guia](../docs/DEPLOY_CLOUDFLARE.md) | Config e ambiente |
 | Legado | `historico/apps-script-v0.7.0/` | Blobs do Git original |
 
-## Alimentação
+## Como é alimentada
 Registrar prova e evento material, alterações realmente afetadas, índice e STATUS por último quando houve mudança de checkpoint. Teste local não é CI; CI não é deploy. Falta de escrita implica REGISTRO_PENDENTE.
 
 ## Retomada a frio
