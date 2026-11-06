@@ -1,9 +1,10 @@
 # LICITA-ROD-20261106-010 — DDL física V1 e validação exclusivamente local
 
 - **Sistema:** `licita`
+- **ID:** `LICITA-ROD-20261106-010`
 - **Protocolo:** `context/v1`
 - **Corte/fuso:** 2026-11-06, America/Sao_Paulo
-- **Estado:** `PREPARADA` — artefato SQL e testes entregues; **sem auditoria adversarial independente nem aceite de D1 remoto**.
+- **Estado da rodada:** `PREPARADA` — artefato SQL e testes entregues; **sem auditoria adversarial independente nem aceite de D1 remoto**.
 - **Mandato humano:** responsável aprovou prosseguir com "DDL V1 — Estrutura física e validação local" após a revisão do modelo relacional.
 - **Branch:** `feat/ddl-v1-validacao-local-20261106` (parte da PR #7, baseada na branch de desenho da PR #6).
 - **Âncora de commit:** `Licita-Round: LICITA-ROD-20261106-010`.
