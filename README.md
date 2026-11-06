@@ -1,11 +1,13 @@
 # Lunaris Licita
 
-**Estado:** bootstrap Cloudflare implantado e página acessível em `https://licita.lunaris.dev.br`; autenticação permitida e bloqueio de conta não autorizada observados por capturas do responsável em 06/11/2026. **Sem migração operacional**, banco D1 ou R2. O SHA exato do deploy e a rotação do segredo OAuth seguem pendentes de confirmação.
+**Estado:** bootstrap Cloudflare implantado e página acessível em `https://licita.lunaris.dev.br`; autenticação permitida e bloqueio de conta não autorizada observados por capturas do responsável em 06/11/2026. **Sem migração operacional**. Existe apenas o banco **D1 de homologação vazio** `lunaris-licita-hml`, criado pelo responsável, ainda sem tabelas ou vinculação ao Worker; R2 ainda não foi comprovado. O SHA exato do deploy e a rotação do segredo OAuth seguem pendentes de confirmação.
 
 - [START_HERE](START_HERE.md): mapa do aplicativo e histórico.
 - [STATUS](STATUS.md): checkpoint vigente.
 - [Instruções de deploy](docs/DEPLOY_CLOUDFLARE.md).
 - [Continuidade](contexto/CONTINUIDADE.md).
+- [Modelo relacional candidato v1](docs/architecture/MODELO_RELACIONAL_CANDIDATO_V1.md) — desenho ainda sem aceite/DDL.
+- [Matriz de 350 campos](docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md) e [58 contratos de teste](docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md).
 
 O aplicativo antigo Apps Script foi preservado em `historico/apps-script-v0.7.0/`, com os próprios blobs Git originais. Não é compilado, importado ou executado pelo novo Worker.
 

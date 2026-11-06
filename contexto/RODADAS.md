@@ -18,4 +18,6 @@
 
 | [LICITA-ROD-20261106-008](rodadas/LICITA-ROD-20261106-008-d1-hml-vazio.md) | Banco D1 de homologação criado vazio pelo responsável | RELATORIO_RECEBIDO | Captura com 0 tabelas/consultas e nenhum registro de produção |
 
+| [LICITA-ROD-20261106-009](rodadas/LICITA-ROD-20261106-009-modelo-relacional-v1.md) | Modelo relacional candidato V1, cobertura de 350 campos e contratos de integridade | PREPARADA | [Modelo](../docs/architecture/MODELO_RELACIONAL_CANDIDATO_V1.md), [Matriz](../docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md), [Testes](../docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md) |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.

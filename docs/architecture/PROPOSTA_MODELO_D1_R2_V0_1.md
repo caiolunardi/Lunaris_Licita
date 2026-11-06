@@ -1,5 +1,7 @@
 # Proposta v0.1 — Modelo relacional D1 + armazenamento R2/Drive
 
+> **DOCUMENTO PRELIMINAR SUPERADO:** a referência atual para revisão é [Modelo Relacional Candidato v1](MODELO_RELACIONAL_CANDIDATO_V1.md), acompanhado da [Matriz 350/350](MATRIZ_COBERTURA_LEGADO_V1.md) e [Contratos de Teste](CONTRATOS_TESTES_RELACIONAIS_V1.md). Preservado como histórico de decisões; quando houver diferença, prevalece o modelo v1 candidato, ainda sujeito a aceite.
+
 > **Estado: PROPOSTA PARA DISCUSSÃO.** O responsável criou **apenas um D1 vazio de homologação** (`lunaris-licita-hml`), conforme captura de 06/11/2026: 0 tabelas, 0 consultas e 0 linhas lidas/gravadas. **Nenhuma tabela, bucket R2, binding, importação ou alteração de dados reais foi executada neste escopo.** Este documento NÃO é SQL executável nem autoriza provisionamento adicional.
 >
 > Fonte de leitura: código legado preservado em `historico/apps-script-v0.7.0/`, com referência à base `bb494f88d55224b294c3eeacef1848be5a2f5664`; modelagem iniciada em 06/11/2026. Não foi feita leitura dos valores reais de Google Sheets/Drive em produção.
