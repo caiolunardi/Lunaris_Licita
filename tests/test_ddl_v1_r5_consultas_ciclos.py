@@ -221,7 +221,7 @@ class TestR5ConsultasCiclosHigiene(DdlBase):
         self.operacao()
         self.documento("perde",operacao_id="op_r5")
         self.db.execute("UPDATE documento_versoes SET "
-                        "estado_integridade='VERIFICADO' WHERE id='perde_v'")
+                        "estado_integridade='VERIFICADO', versao=versao+1 WHERE id='perde_v'")
         self.db.execute("UPDATE documento_localizacoes SET status='AUSENTE' WHERE id='perde_loc'")
         self.assertEqual(self.db.execute("SELECT estado_integridade FROM documento_versoes "
                              "WHERE id='perde_v'").fetchone(),("INCONSISTENTE",))
