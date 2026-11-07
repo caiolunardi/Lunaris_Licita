@@ -30,4 +30,6 @@
 
 | [LICITA-ROD-20261107-015](rodadas/LICITA-ROD-20261107-015-remediacao-r2-fidelidade-legado.md) | R2: N01/N02/N14, parcelas substituídas, títulos cancelados e conciliação aditiva | PREPARADA | [relatório R2](../docs/architecture/REMEDIACAO_R2_FIDELIDADE_LEGADO_V1R.md) · [PR #13](https://github.com/caiolunardi/Lunaris_Licita/pull/13) |
 
+| [LICITA-ROD-20261107-016](rodadas/LICITA-ROD-20261107-016-remediacao-r3-integridade-nativa.md) | R3: N03, N15 e A08 parcial, guardas de NATIVO e regressão parental | PREPARADA | [relatório R3](../docs/architecture/REMEDIACAO_R3_INTEGRIDADE_NATIVA_V1R.md) · [PR #15](https://github.com/caiolunardi/Lunaris_Licita/pull/15) |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
