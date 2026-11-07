@@ -8,9 +8,9 @@ class TestR7Etapa1(DdlBase):
         super().setUp()
         self.seed()
         self.insert("usuarios", id="u_e1", access_issuer="https://r7.cloudflareaccess.com",
-                    access_subject="e1-sub", ativo=1)
+                    access_subject="e1-sub", email_normalizado="e1@local.invalid", ativo=1)
         self.insert("usuarios", id="u_e2", access_issuer="https://r7.cloudflareaccess.com",
-                    access_subject="e2-sub", ativo=1)
+                    access_subject="e2-sub", email_normalizado="e2@local.invalid", ativo=1)
         self.insert("operacoes", id="op_q08", empresa_id="e1", tipo="CONCILIAR_NF",
                     hash_pedido="q08", ator_id="u_e1", estado="CONCLUIDA")
         self.insert("operacoes", id="op_ret", empresa_id="e1", tipo="ATESTAR_RETENCAO",
