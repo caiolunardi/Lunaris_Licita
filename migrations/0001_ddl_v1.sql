@@ -150,7 +150,7 @@ CREATE TABLE licitacao_itens (
   UNIQUE(id, licitacao_id, empresa_id),
   FOREIGN KEY (licitacao_id, empresa_id) REFERENCES licitacoes (id, empresa_id) ON DELETE RESTRICT,
   CHECK(quantidade_ganha_mil IS NULL OR quantidade_prevista_mil IS NULL OR quantidade_ganha_mil <= quantidade_prevista_mil),
-  CHECK(resultado <> 'GANHO' OR conferencia <> 'VALIDADO' OR (quantidade_ganha_mil > 0 AND valor_final_unit_cent > 0)),
+  CHECK(resultado <> 'GANHO' OR (origem_dado='LEGADO' AND conferencia<>'VALIDADO') OR (coalesce(quantidade_ganha_mil,0)>0 AND coalesce(valor_final_unit_cent,0)>0)),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -300,7 +300,7 @@ CREATE TABLE envios (
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
   UNIQUE(id, empenho_id, empresa_id),
   FOREIGN KEY (empenho_id, empresa_id) REFERENCES empenhos (id, empresa_id) ON DELETE RESTRICT,
-  CHECK(situacao <> 'ENTREGUE' OR conferencia <> 'VALIDADO' OR data_entrega IS NOT NULL),
+  CHECK(situacao <> 'ENTREGUE' OR (origem_dado='LEGADO' AND conferencia<>'VALIDADO') OR data_entrega IS NOT NULL),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -325,7 +325,7 @@ CREATE TABLE envio_itens (
   FOREIGN KEY (envio_id, empenho_id_escopo, empresa_id) REFERENCES envios (id, empenho_id, empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (compra_item_id, empenho_id_escopo, empresa_id) REFERENCES compra_itens (id, empenho_id_escopo, empresa_id) ON DELETE RESTRICT,
   CHECK(quantidade_mil IS NULL OR quantidade_aceita_mil + quantidade_recusada_mil <= quantidade_mil),
-  CHECK(quantidade_recusada_mil = 0 OR conferencia <> 'VALIDADO' OR length(trim(coalesce(motivo_recusa,''))) > 0),
+  CHECK(quantidade_recusada_mil = 0 OR (origem_dado='LEGADO' AND conferencia<>'VALIDADO') OR length(trim(coalesce(motivo_recusa,''))) > 0),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
@@ -437,7 +437,7 @@ CREATE TABLE titulos_pagar (
   CHECK((recorrencia_id IS NULL AND competencia IS NULL) OR (recorrencia_id IS NOT NULL AND competencia IS NOT NULL)),
   CHECK(recorrencia_id IS NULL OR tipo = 'DIVERSO'),
   CHECK(tipo <> 'DIVERSO' OR (compra_id IS NULL AND fornecedor_id IS NULL) OR (origem_dado='LEGADO' AND conferencia <> 'VALIDADO')),
-  CHECK(tipo <> 'DIVERSO' OR conferencia <> 'VALIDADO' OR (beneficiario IS NOT NULL AND categoria_despesa IS NOT NULL)),
+  CHECK(tipo <> 'DIVERSO' OR (origem_dado='LEGADO' AND conferencia<>'VALIDADO') OR (length(trim(coalesce(beneficiario,'')))>0 AND length(trim(coalesce(categoria_despesa,'')))>0)),
   UNIQUE(id, compra_id, fornecedor_id, empresa_id),
   -- Compra opcional para boletos historicos e avulsos, MAS nunca referencia quebrada.
   CHECK(compra_id IS NULL OR (tipo='FORNECEDOR' AND fornecedor_id IS NOT NULL)),
@@ -1042,13 +1042,13 @@ CREATE TABLE migracao_itens (
 ) STRICT;
 
 -- Indices
-CREATE UNIQUE INDEX uq_orgao_nome_ativo ON orgaos(empresa_id,nome_normalizado) WHERE conferencia='VALIDADO' AND nome_normalizado IS NOT NULL;
-CREATE UNIQUE INDEX uq_fornecedor_nome_ativo ON fornecedores(empresa_id,nome_normalizado) WHERE conferencia='VALIDADO' AND nome_normalizado IS NOT NULL;
-CREATE UNIQUE INDEX uq_licitacao_natural ON licitacoes(empresa_id,orgao_id,numero_normalizado,ano) WHERE conferencia='VALIDADO' AND numero_normalizado IS NOT NULL AND ano IS NOT NULL;
-CREATE UNIQUE INDEX uq_item_licitacao_numero ON licitacao_itens(licitacao_id,coalesce(lote_normalizado,''),numero_item_normalizado) WHERE conferencia='VALIDADO' AND numero_item_normalizado IS NOT NULL;
-CREATE UNIQUE INDEX uq_empenho_natural ON empenhos(empresa_id,orgao_id_escopo,numero_normalizado,ano) WHERE conferencia='VALIDADO' AND numero_normalizado IS NOT NULL AND ano IS NOT NULL;
-CREATE UNIQUE INDEX uq_nf_chave ON notas_fiscais(empresa_id,chave_acesso) WHERE conferencia='VALIDADO' AND chave_acesso IS NOT NULL AND trim(chave_acesso) <> '';
-CREATE UNIQUE INDEX uq_nf_natural ON notas_fiscais(empresa_id,orgao_id_escopo,numero_normalizado,coalesce(serie,'')) WHERE conferencia='VALIDADO' AND numero_normalizado IS NOT NULL;
+CREATE UNIQUE INDEX uq_orgao_nome_ativo ON orgaos(empresa_id,nome_normalizado) WHERE (origem_dado='NATIVO' OR conferencia='VALIDADO') AND nome_normalizado IS NOT NULL;
+CREATE UNIQUE INDEX uq_fornecedor_nome_ativo ON fornecedores(empresa_id,nome_normalizado) WHERE (origem_dado='NATIVO' OR conferencia='VALIDADO') AND nome_normalizado IS NOT NULL;
+CREATE UNIQUE INDEX uq_licitacao_natural ON licitacoes(empresa_id,orgao_id,numero_normalizado,ano) WHERE (origem_dado='NATIVO' OR conferencia='VALIDADO') AND numero_normalizado IS NOT NULL AND ano IS NOT NULL;
+CREATE UNIQUE INDEX uq_item_licitacao_numero ON licitacao_itens(licitacao_id,coalesce(lote_normalizado,''),numero_item_normalizado) WHERE (origem_dado='NATIVO' OR conferencia='VALIDADO') AND numero_item_normalizado IS NOT NULL;
+CREATE UNIQUE INDEX uq_empenho_natural ON empenhos(empresa_id,orgao_id_escopo,numero_normalizado,ano) WHERE (origem_dado='NATIVO' OR conferencia='VALIDADO') AND numero_normalizado IS NOT NULL AND ano IS NOT NULL;
+CREATE UNIQUE INDEX uq_nf_chave ON notas_fiscais(empresa_id,chave_acesso) WHERE (origem_dado='NATIVO' OR conferencia='VALIDADO') AND chave_acesso IS NOT NULL AND trim(chave_acesso) <> '';
+CREATE UNIQUE INDEX uq_nf_natural ON notas_fiscais(empresa_id,orgao_id_escopo,numero_normalizado,coalesce(serie,'')) WHERE (origem_dado='NATIVO' OR conferencia='VALIDADO') AND numero_normalizado IS NOT NULL;
 CREATE UNIQUE INDEX uq_titulo_competencia ON titulos_pagar(recorrencia_id,competencia) WHERE recorrencia_id IS NOT NULL;
 CREATE UNIQUE INDEX uq_baixa_desfeita ON titulo_baixas(baixa_original_id) WHERE baixa_original_id IS NOT NULL;
 CREATE UNIQUE INDEX uq_recebimento_estornado ON recebimentos(estorno_de_id) WHERE estorno_de_id IS NOT NULL;
@@ -1712,6 +1712,65 @@ CREATE TRIGGER trg_titulo_origem_fixa
 BEFORE UPDATE OF origem_dado ON titulos_pagar
 WHEN NEW.origem_dado IS NOT OLD.origem_dado
 BEGIN SELECT RAISE(ABORT,'origem de titulo e imutavel'); END;
+
+-- R3 / N15: retroceder/cancelar compra com boleto NATIVO ativo referenciado
+-- reproduz bypass de guarda unilateral em titulos_pagar.
+-- A excecao de boleto LEGADO cancelado em compra CANCELADA (R2) permanece.
+CREATE TRIGGER trg_compra_com_titulo_nativo_ativo_mantem_confirmada
+BEFORE UPDATE OF situacao ON compras
+WHEN NEW.situacao IS NOT 'CONFIRMADA' AND EXISTS (
+  SELECT 1 FROM titulos_pagar t
+  WHERE t.compra_id=OLD.id AND t.empresa_id=OLD.empresa_id
+    AND t.tipo='FORNECEDOR' AND t.origem_dado='NATIVO' AND t.cancelado=0
+)
+BEGIN SELECT RAISE(ABORT,'compra com boleto nativo ativo deve permanecer confirmada'); END;
+
+-- R3 / A08: inserir credito nativo ja exigia NF/Empenho/Licitacao habilitados;
+-- agora a operacao inversa tambem nao pode invalidar fato bancario existente.
+-- Consulta-se qualquer RECEBIMENTO NATIVO (mesmo ja estornado) como no legado:
+-- corrigir fato financeiro exige procedimento proprio, nunca rebaixar pais.
+CREATE TRIGGER trg_nf_com_credito_nativo_nao_rebaixar
+BEFORE UPDATE OF situacao,empenho_id,orgao_id_escopo ON notas_fiscais
+WHEN (NEW.situacao NOT IN ('EMITIDA','APRESENTADA')
+      OR NEW.situacao IS NULL
+      OR NEW.empenho_id IS NOT OLD.empenho_id
+      OR NEW.orgao_id_escopo IS NOT OLD.orgao_id_escopo)
+ AND EXISTS (
+  SELECT 1 FROM contas_receber c
+  JOIN recebimentos r ON r.conta_receber_id=c.id AND r.empresa_id=c.empresa_id
+  WHERE c.nota_fiscal_id=OLD.id AND c.empresa_id=OLD.empresa_id
+    AND r.origem_dado='NATIVO' AND r.tipo_movimento='RECEBIMENTO'
+ )
+BEGIN SELECT RAISE(ABORT,'NF com credito nativo nao pode retroceder/cancelar ou trocar empenho'); END;
+
+CREATE TRIGGER trg_empenho_com_credito_nativo_nao_rebaixar
+BEFORE UPDATE OF situacao,licitacao_id,orgao_id_escopo ON empenhos
+WHEN (NEW.situacao IS NOT 'CONFIRMADO'
+      OR NEW.licitacao_id IS NOT OLD.licitacao_id
+      OR NEW.orgao_id_escopo IS NOT OLD.orgao_id_escopo)
+ AND EXISTS (
+  SELECT 1 FROM notas_fiscais nf
+  JOIN contas_receber c ON c.nota_fiscal_id=nf.id AND c.empresa_id=nf.empresa_id
+  JOIN recebimentos r ON r.conta_receber_id=c.id AND r.empresa_id=c.empresa_id
+  WHERE nf.empenho_id=OLD.id AND nf.empresa_id=OLD.empresa_id
+    AND r.origem_dado='NATIVO' AND r.tipo_movimento='RECEBIMENTO'
+ )
+BEGIN SELECT RAISE(ABORT,'empenho com credito nativo nao pode retroceder/cancelar ou trocar licitacao'); END;
+
+CREATE TRIGGER trg_licitacao_com_credito_nativo_nao_cancelar
+BEFORE UPDATE OF situacao_participacao,orgao_id ON licitacoes
+WHEN (NEW.situacao_participacao='CANCELADA'
+      OR NEW.orgao_id IS NOT OLD.orgao_id)
+ AND EXISTS (
+  SELECT 1 FROM empenhos e
+  JOIN notas_fiscais nf ON nf.empenho_id=e.id AND nf.empresa_id=e.empresa_id
+  JOIN contas_receber c ON c.nota_fiscal_id=nf.id AND c.empresa_id=nf.empresa_id
+  JOIN recebimentos r ON r.conta_receber_id=c.id AND r.empresa_id=c.empresa_id
+  WHERE e.licitacao_id=OLD.id AND e.empresa_id=OLD.empresa_id
+    AND r.origem_dado='NATIVO' AND r.tipo_movimento='RECEBIMENTO'
+ )
+BEGIN SELECT RAISE(ABORT,'licitacao com credito nativo nao pode ser cancelada ou trocar orgao'); END;
+
 -- Boleto de fornecedor vinculado a compra precisa de compra confirmada.
 -- Boleto avulso de fornecedor continua plenamente permitido (compra_id NULL).
 CREATE TRIGGER trg_titulo_compra_confirmada_inserir
