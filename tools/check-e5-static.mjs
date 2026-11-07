@@ -12,7 +12,7 @@ export function inspectE5StaticFiles({productionConfig,productionCode,
     pub?.workers_dev!==false||pub?.preview_urls!==false||
     pub?.d1_databases?.length||pub?.r2_buckets?.length||pub?.vars?.R7_RUNTIME_ENABLED)
   issues.push("production_entrypoint_or_bindings_changed");
- if(/from\s*["'][^"']*r7|import\s*\([^)]*r7/.test(productionCode)||
+ if(/\b(?:import|export)\b[^\n;]*["'][^"']*r7(?:\/|["'])|import\s*\([^)]*r7/.test(productionCode)||
     productionCode.includes("R7_RUNTIME_ENABLED")||
     !productionCode.includes('phase: "bootstrap"'))
   issues.push("public_bootstrap_must_remain_isolated");
