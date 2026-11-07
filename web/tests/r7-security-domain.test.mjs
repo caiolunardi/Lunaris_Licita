@@ -43,7 +43,7 @@ function dbMock({member={usuario_id:"user1",papel:"OPERADOR"},existing=null,
   return db;
 }
 const credit=(over={})=>({intentId:"intent123",contaReceberId:"receber123",
-  valorRecebidoCent:2000,retencaoConfirmadaCent:100,
+  valorRecebidoCent:2000,retencaoConfirmadaCent:100,retencaoAtestadoId:"atest1",
   dataCredito:"2026-11-07",contaDestino:"CONTA1",referenciaExterna:"PIX-1",...over});
 const note=(over={})=>({intentId:"nota123",tituloId:"titulo123",expectedVersion:2,
   observacoes:"Revisar",...over});
