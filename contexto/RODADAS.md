@@ -28,4 +28,6 @@
 | [LICITA-ROD-20261107-013](https://github.com/caiolunardi/Lunaris_Licita/pull/11) | Parecer externo da PR #9 reprovada (branch de auditoria paralela) | BLOQUEADA | [PR #11](https://github.com/caiolunardi/Lunaris_Licita/pull/11) |
 | [LICITA-ROD-20261107-014](rodadas/LICITA-ROD-20261107-014-remediacao-r1-documentos.md) | R1: documentos e retenção; 122 testes SQLite + D1 local | PREPARADA | [relatório R1](../docs/architecture/REMEDIACAO_R1_DOCUMENTOS_V1R.md) · [PR #12](https://github.com/caiolunardi/Lunaris_Licita/pull/12) |
 
+| [LICITA-ROD-20261107-015](rodadas/LICITA-ROD-20261107-015-remediacao-r2-fidelidade-legado.md) | R2: N01/N02/N14, parcelas substituídas, títulos cancelados e conciliação aditiva | PREPARADA | [relatório R2](../docs/architecture/REMEDIACAO_R2_FIDELIDADE_LEGADO_V1R.md) · [PR #13](https://github.com/caiolunardi/Lunaris_Licita/pull/13) |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
