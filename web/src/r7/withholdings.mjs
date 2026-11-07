@@ -27,19 +27,8 @@ export async function attestRetention(db,principal,companyId,body){
   const insertAttest=db.prepare(
     "INSERT INTO retencao_atestados (id,empresa_id,conta_receber_id,documento_versao_id,"+
     "valor_confirmado_cent,atestado_por_id,operacao_id) "+
-    "SELECT ?,cr.empresa_id,cr.id,v.id,?,?,? "+
-    "FROM contas_receber cr "+
-    "JOIN documento_versoes v ON v.id=? AND v.empresa_id=cr.empresa_id "+
-    "JOIN documentos d ON d.id=v.documento_id AND d.empresa_id=v.empresa_id "+
-    "WHERE cr.id=? AND cr.empresa_id=? AND cr.cancelada=0 "+
-    "AND d.tipo='COMPROVANTE_RETENCAO' AND v.estado_integridade='VERIFICADO' "+
-    "AND v.sha256 IS NOT NULL AND v.tamanho_bytes IS NOT NULL "+
-    "AND EXISTS(SELECT 1 FROM documento_localizacoes l "+
-    "WHERE l.empresa_id=v.empresa_id AND l.versao_id=v.id "+
-    "AND l.status='VERIFICADO' AND l.provedor IN ('R2','DRIVE') "+
-    "AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes)"
-  ).bind(attestId,value,actor.userId,intentId,
-         versionId,accountId,companyId);
+    "VALUES (?,?,?,?,?,?,?)"
+  ).bind(attestId,companyId,accountId,versionId,value,actor.userId,intentId);
   let r;
   try{r=await db.batch([insertJournal,insertAttest]);}
   catch{throw new DomainError("retention_attestation_conflict",409);}
