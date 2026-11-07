@@ -136,3 +136,21 @@ test("MIG04 mesmo número 350 não basta se nome de campo foi trocado",()=>{
  const r=reconcileLegacySnapshot(fixture({fieldKeys:list}));
  assert.ok(r.reasons.includes("field_inventory_incomplete"));
 });
+
+
+test("DOC05 OK15 24 meses contam milissegundos e o último encerramento",()=>{
+ const old="2024-11-06T10:00:00.000Z";
+ const newClose="2024-11-06T10:00:00.001Z";
+ const cutoffOld=new Date("2026-11-06T10:00:00.000Z");
+ const early=assessArchiveEvidence({...valid(),lastCommercialClosureAt:old},
+  {now:new Date(cutoffOld.getTime()-1)});
+ assert.ok(early.reasons.includes("retention_24_months_not_elapsed"));
+ const exact=assessArchiveEvidence({...valid(),lastCommercialClosureAt:old},
+  {now:cutoffOld});
+ assert.equal(exact.eligibleForHumanReview,true);
+ assert.equal(exact.deleteR2Authorized,false);
+ const reopened=assessArchiveEvidence({...valid(),
+  lastCommercialClosureAt:newClose,lastReopeningAt:"2024-11-06T10:00:00.000Z"},
+  {now:cutoffOld});
+ assert.ok(reopened.reasons.includes("retention_24_months_not_elapsed"));
+});
