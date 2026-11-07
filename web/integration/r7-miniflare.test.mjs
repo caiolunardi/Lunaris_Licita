@@ -1110,3 +1110,85 @@ test("DOC04 tentativas de reescrever versão histórica são bloqueadas",async()
   "SET sha256=? WHERE id=?").bind("f".repeat(64),old.id).run());
  await assert.rejects(db.prepare("DELETE FROM documento_versoes WHERE id=?").bind(old.id).run());
 });
+
+
+test("Q08 retificação fiscal de NF selada usa ADMIN e um único D1 batch",async()=>{
+ const original=await db.prepare("SELECT id,empenho_id,versao FROM notas_fiscais "+
+  "WHERE operacao_id='invoiceGen1'").first();
+ const item=await db.prepare("SELECT id FROM empenho_itens WHERE empenho_id=?")
+  .bind(original.empenho_id).first();
+ const payload={intentId:"rectifyGen1",notaFiscalOriginalId:original.id,
+  expectedVersion:original.versao,
+  motivo:"Retificacao autorizada de valor da nota",
+  items:[{empenhoItemId:item.id,quantidadeMil:3000,valorUnitCent:110}],
+  parcelasCent:[200,130]};
+ const rejected=await http("/r7/companies/e1/invoices/rectify","POST",payload);
+ assert.equal(rejected.status,403);
+ const r=await http("/r7/companies/e1/invoices/rectify","POST",payload,{
+  "cf-access-jwt-assertion":jwt({sub:"admin-sub"})
+ });
+ assert.equal(r.status,201,await r.clone().text());
+ const data=await r.json();
+ assert.ok(data.notaFiscalSubstitutaId&&data.retificacaoId);
+ assert.equal(data.valorDocumentoCent,330);
+ const row=await db.prepare("SELECT situacao,versao FROM notas_fiscais "+
+  "WHERE id=?").bind(original.id).first();
+ assert.equal(row.situacao,"CANCELADA");
+ assert.equal(row.versao,original.versao+1);
+ const originalParts=await db.prepare("SELECT count(*) AS n,"+
+  "sum(cancelada) AS canceladas FROM contas_receber "+
+  "WHERE nota_fiscal_id=?").bind(original.id).first();
+ assert.equal(originalParts.canceladas,originalParts.n);
+ assert.equal(originalParts.n,2);
+ const replacement=await db.prepare("SELECT valor_documento_cent,situacao "+
+  "FROM notas_fiscais WHERE id=?").bind(data.notaFiscalSubstitutaId).first();
+ assert.deepEqual(replacement,{valor_documento_cent:330,situacao:"EMITIDA"});
+ const seal=await db.prepare("SELECT valor_documento_cent,valor_itens_cent,"+
+  "valor_parcelas_cent FROM nf_conciliacoes "+
+  "WHERE nota_fiscal_id=?").bind(data.notaFiscalSubstitutaId).first();
+ assert.deepEqual(seal,{valor_documento_cent:330,
+  valor_itens_cent:330,valor_parcelas_cent:330});
+ const originalSeal=await db.prepare("SELECT count(*) AS n FROM nf_conciliacoes "+
+  "WHERE nota_fiscal_id=?").bind(original.id).first();
+ assert.equal(originalSeal.n,1);
+ const ev=await db.prepare("SELECT nota_original_id,nota_substituta_id FROM "+
+  "nf_retificacoes WHERE operacao_id='rectifyGen1'").first();
+ assert.equal(ev.nota_original_id,original.id);
+ assert.equal(ev.nota_substituta_id,data.notaFiscalSubstitutaId);
+ const replay=await http("/r7/companies/e1/invoices/rectify","POST",payload,{
+  "cf-access-jwt-assertion":jwt({sub:"admin-sub"})
+ });
+ assert.equal(replay.status,200);
+ assert.equal((await replay.json()).replayed,true);
+});
+test("Q08 retificação não permite reabrir NF antiga nem duplicar correção",async()=>{
+ const original=await db.prepare("SELECT id,empenho_id FROM notas_fiscais "+
+  "WHERE operacao_id='invoiceGen1'").first();
+ const row=await db.prepare("SELECT id FROM empenho_itens WHERE empenho_id=?")
+  .bind(original.empenho_id).first();
+ await assert.rejects(db.prepare("UPDATE notas_fiscais SET situacao='EMITIDA' "+
+  "WHERE id=?").bind(original.id).run());
+ const r=await http("/r7/companies/e1/invoices/rectify","POST",{
+  intentId:"rectifyTwice",notaFiscalOriginalId:original.id,expectedVersion:2,
+  motivo:"Duplicata de retificacao indevida",
+  items:[{empenhoItemId:row.id,quantidadeMil:3000,valorUnitCent:100}],
+  parcelasCent:[300]
+ },{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(r.status,409);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM nf_retificacoes "+
+  "WHERE nota_original_id=?").bind(original.id).first()).n,1);
+});
+test("FIN02 parcela da NF cancelada por retificação não recebe novos créditos",async()=>{
+ const orig=await db.prepare("SELECT id FROM notas_fiscais "+
+  "WHERE operacao_id='invoiceGen1'").first();
+ const part=await db.prepare("SELECT id FROM contas_receber "+
+  "WHERE nota_fiscal_id=? LIMIT 1").bind(orig.id).first();
+ const r=await http("/r7/companies/e1/credits","POST",{
+  intentId:"creditAfterRectification",contaReceberId:part.id,
+  valorRecebidoCent:100,retencaoConfirmadaCent:0,
+  dataCredito:"2026-11-07",contaDestino:"BB",referenciaExterna:"no-credit"
+ });
+ assert.equal(r.status,409);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM recebimentos "+
+  "WHERE operacao_id='creditAfterRectification'").first()).n,0);
+});
