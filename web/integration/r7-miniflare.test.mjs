@@ -1385,7 +1385,7 @@ test("REC05 projeção do mês soma regra apenas quando não há titulo gerado",
   "primeiro_vencimento,valor_atual_cent,estado,conferencia) "+
   "VALUES('recProj','e1','Projecao','SERVICO',31,?,9999,'ATIVA','VALIDADO')"
  ).bind(first).run();
- const request={competencia};
+ const request={competencia:competence};
  let r=await http("/r7/companies/e1/finance/monthly-preview","POST",request);
  assert.equal(r.status,201,await r.clone().text());
  const before=await r.json();
@@ -1395,7 +1395,7 @@ test("REC05 projeção do mês soma regra apenas quando não há titulo gerado",
  assert.equal(line[0].valorCent,9999);
  const created=await http("/r7/companies/e1/recurrences/materialize","POST",{
   intentId:"recProjMaterialize",recorrenciaId:"recProj",
-  competencia,expectedVersion:1
+  competencia:competence,expectedVersion:1
  });
  assert.equal(created.status,201,await created.clone().text());
  r=await http("/r7/companies/e1/finance/monthly-preview","POST",request);
@@ -1416,10 +1416,10 @@ test("REC05 titulo de recorrencia cancelado nao revive regra na previsão",async
  ).bind(competence+"-07").run();
  await db.prepare("INSERT INTO titulos_pagar "+
   "(id,empresa_id,tipo,beneficiario,categoria_despesa,recorrencia_id,"+
-  "competencia,valor_nominal_cent,vencimento,cancelado) "+
+  "competencia,valor_nominal_cent,vencimento,cancelado,motivo_cancelamento) "+
   "VALUES('titCanceled','e1','DIVERSO','Cancelada','SERVICO',"+
-  "'recCanceled',?,4000,?,1)").bind(competence,competence+"-07").run();
- const r=await http("/r7/companies/e1/finance/monthly-preview","POST",{competencia});
+  "'recCanceled',?,4000,?,1,'Cancelamento da competência')").bind(competence,competence+"-07").run();
+ const r=await http("/r7/companies/e1/finance/monthly-preview","POST",{competencia:competence});
  assert.equal(r.status,201,await r.clone().text());
  const data=await r.json();
  assert.equal(data.linhas.filter(x=>x.recorrenciaId==="recCanceled").length,0);
@@ -1430,7 +1430,7 @@ test("OK11 valor LEGADO não conferido fica pendente e nunca vira zero fabricado
   "VALUES('legacyUnknownMoney','e1','DIVERSO',?,"+
   "'Historico','SERVICO','LEGADO','PENDENTE')"
  ).bind(competence+"-15").run();
- const r=await http("/r7/companies/e1/finance/monthly-preview","POST",{competencia});
+ const r=await http("/r7/companies/e1/finance/monthly-preview","POST",{competencia:competence});
  assert.equal(r.status,201,await r.clone().text());
  const data=await r.json();
  assert.equal(data.completo,false);
