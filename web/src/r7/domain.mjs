@@ -10,7 +10,7 @@ export class DomainError extends Error {
 }
 const ALLOWED_CREDIT = new Set([
   "intentId","contaReceberId","valorRecebidoCent","retencaoConfirmadaCent",
-  "dataCredito","contaDestino","referenciaExterna"
+  "dataCredito","contaDestino","referenciaExterna","retencaoAtestadoId"
 ]);
 const ALLOWED_NOTE = new Set(["intentId","tituloId","expectedVersion","observacoes"]);
 export function strictlyObject(o, allowed) {
@@ -72,7 +72,12 @@ export async function registerCredit(db, principal, companyId, body) {
                          !referencia.trim() || referencia!==referencia.trim()))) {
     throw new DomainError("invalid_reference");
   }
-  const payload=[contaReceberId,val,ret,body.dataCredito,conta,referencia];
+  const attestation=body.retencaoAtestadoId == null ? null :
+    identifier(body.retencaoAtestadoId);
+  if((ret>0 && attestation===null)||(ret===0&&attestation!==null)){
+    throw new DomainError("retention_attestation_required",409);
+  }
+  const payload=[contaReceberId,val,ret,body.dataCredito,conta,referencia,attestation];
   const hash=await hashIntent("RECEBIMENTO",payload);
   const previous=await replayOrConflict(db,companyId,intentId,hash,"RECEBIMENTO");
   if(previous) return previous;
@@ -80,8 +85,8 @@ export async function registerCredit(db, principal, companyId, body) {
   const insertCredit=db.prepare(
     "INSERT INTO recebimentos (id,empresa_id,conta_receber_id,tipo_movimento,"+
     "data_credito,valor_recebido_cent,retencao_confirmada_cent,conta_destino,"+
-    "referencia_externa,operacao_id,conferencia,origem_dado) "+
-    "SELECT ?,c.empresa_id,c.id,'RECEBIMENTO',?,?,?,?,?,?,'VALIDADO','NATIVO' "+
+    "referencia_externa,retencao_atestado_id,operacao_id,conferencia,origem_dado) "+
+    "SELECT ?,c.empresa_id,c.id,'RECEBIMENTO',?,?,?,?,?,?,?,'VALIDADO','NATIVO' "+
     "FROM contas_receber c "+
     "JOIN notas_fiscais n ON n.id=c.nota_fiscal_id AND n.empresa_id=c.empresa_id "+
     "JOIN empenhos e ON e.id=n.empenho_id AND e.empresa_id=n.empresa_id "+
@@ -98,9 +103,12 @@ export async function registerCredit(db, principal, companyId, body) {
     "AND est.tipo_movimento='ESTORNO' AND est.estorno_de_id=r.id)),0) "+
     "AND NOT EXISTS(SELECT 1 FROM v_recebimentos_ativos v WHERE v.empresa_id=c.empresa_id "+
     "AND v.conta_receber_id=c.id AND v.origem_dado='LEGADO' AND v.conferencia<>'VALIDADO') "+
+    "AND (?=0 OR EXISTS (SELECT 1 FROM retencao_atestados a "+
+    "WHERE a.id=? AND a.empresa_id=c.empresa_id AND a.conta_receber_id=c.id "+
+    "AND a.valor_confirmado_cent=?)) "+
     "AND NOT EXISTS(SELECT 1 FROM operacoes op WHERE op.id=?)"
-  ).bind(creditId,body.dataCredito,val,ret,conta,referencia,intentId,
-         companyId,contaReceberId,val+ret,intentId);
+  ).bind(creditId,body.dataCredito,val,ret,conta,referencia,attestation,intentId,
+         companyId,contaReceberId,val+ret,ret,attestation,ret,intentId);
   const insertJournal=db.prepare(
     "INSERT INTO operacoes (id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) "+
     "SELECT ?,?,'RECEBIMENTO',?,?,'CONCLUIDA','NATIVO','VALIDADO' "+
