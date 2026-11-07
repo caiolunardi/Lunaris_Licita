@@ -26,6 +26,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r1_documentos.py' -v
       - name: R2 - parcelas substituidas e fatos bancarios historicos
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r2_legado.py' -v
+      - name: R3 - invariantes NATIVO e alteracoes de pais
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r3_integridade.py' -v
       - name: Wrangler D1 local descartavel - SEM --remote
         run: |
           npm install --no-save --no-package-lock
