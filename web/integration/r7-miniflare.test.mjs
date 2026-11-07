@@ -2079,7 +2079,9 @@ test("ACC01 usuário inativo e membro desativado não lê nem escreve",async()=>
   "WHERE id='inactiveWrite'").first()).n,0);
 });
 test("OPR01 mesma intenção com hash diferente e concorrência não duplica baixa",async()=>{
- const payload={intentId:"e2IntentReplayed",tituloId:"tparallel",
+ await db.prepare("INSERT INTO titulos_pagar (id,empresa_id,tipo,beneficiario,categoria_despesa,valor_nominal_cent) "+
+  "VALUES('tE2OpsUnique','e1','DIVERSO','Operação idempotente','SERVICO',3000)").run();
+ const payload={intentId:"e2IntentReplayed",tituloId:"tE2OpsUnique",
   expectedVersion:1,dataPagamento:"2026-11-07",valorPagoCent:2900};
  const first=await http("/r7/companies/e1/payments","POST",payload);
  assert.equal(first.status,201,await first.clone().text());
@@ -2089,25 +2091,26 @@ test("OPR01 mesma intenção com hash diferente e concorrência não duplica bai
   {...payload,valorPagoCent:3000});
  assert.equal(mismatch.status,409);
  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM titulo_baixas "+
-  "WHERE titulo_id='tparallel' AND tipo='QUITACAO'").first()).n,1);
+  "WHERE titulo_id='tE2OpsUnique' AND tipo='QUITACAO'").first()).n,1);
 });
 test("FIN06 desfazimento inexistente, cruzado e duplo nunca gera evento",async()=>{
  const payment=await db.prepare("SELECT b.id,t.versao FROM titulo_baixas b "+
   "JOIN titulos_pagar t ON t.id=b.titulo_id "+
-  "WHERE b.titulo_id='tparallel' AND b.tipo='QUITACAO'").first();
+  "WHERE b.titulo_id='tE2OpsUnique' AND b.tipo='QUITACAO'").first();
  assert.ok(payment);
+ const other=await db.prepare("SELECT versao FROM titulos_pagar WHERE id='tpay'").first();
  const wrong=await http("/r7/companies/e1/payments/undo","POST",{
-  intentId:"e2UndoWrong",tituloId:"tpay",expectedVersion:2,
+  intentId:"e2UndoWrong",tituloId:"tpay",expectedVersion:other.versao,
   baixaOriginalId:payment.id,motivo:"Desfazimento da parcela errada"
  });
  assert.equal(wrong.status,409);
  const first=await http("/r7/companies/e1/payments/undo","POST",{
-  intentId:"e2UndoRight",tituloId:"tparallel",expectedVersion:payment.versao,
+  intentId:"e2UndoRight",tituloId:"tE2OpsUnique",expectedVersion:payment.versao,
   baixaOriginalId:payment.id,motivo:"Cancelamento autorizado da baixa"
  });
  assert.equal(first.status,201,await first.clone().text());
  const again=await http("/r7/companies/e1/payments/undo","POST",{
-  intentId:"e2UndoTwice",tituloId:"tparallel",
+  intentId:"e2UndoTwice",tituloId:"tE2OpsUnique",
   expectedVersion:payment.versao+1,baixaOriginalId:payment.id,
   motivo:"Impossível desfazer a mesma baixa duas vezes"
  });
