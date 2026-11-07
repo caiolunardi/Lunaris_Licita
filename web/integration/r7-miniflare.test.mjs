@@ -1162,8 +1162,9 @@ test("Q08 retificação fiscal de NF selada usa ADMIN e um único D1 batch",asyn
  assert.equal((await replay.json()).replayed,true);
 });
 test("Q08 retificação não permite reabrir NF antiga nem duplicar correção",async()=>{
- const original=await db.prepare("SELECT id,empenho_id FROM notas_fiscais "+
-  "WHERE operacao_id='invoiceGen1'").first();
+ const original=await db.prepare("SELECT n.id,n.empenho_id FROM notas_fiscais n "+
+  "JOIN nf_retificacoes x ON x.nota_original_id=n.id AND x.empresa_id=n.empresa_id "+
+  "WHERE x.operacao_id='rectifyGen1'").first();
  const row=await db.prepare("SELECT id FROM empenho_itens WHERE empenho_id=?")
   .bind(original.empenho_id).first();
  await assert.rejects(db.prepare("UPDATE notas_fiscais SET situacao='EMITIDA' "+
@@ -1179,8 +1180,8 @@ test("Q08 retificação não permite reabrir NF antiga nem duplicar correção",
   "WHERE nota_original_id=?").bind(original.id).first()).n,1);
 });
 test("FIN02 parcela da NF cancelada por retificação não recebe novos créditos",async()=>{
- const orig=await db.prepare("SELECT id FROM notas_fiscais "+
-  "WHERE operacao_id='invoiceGen1'").first();
+ const orig=await db.prepare("SELECT nota_original_id AS id FROM nf_retificacoes "+
+  "WHERE operacao_id='rectifyGen1'").first();
  const part=await db.prepare("SELECT id FROM contas_receber "+
   "WHERE nota_fiscal_id=? LIMIT 1").bind(orig.id).first();
  const r=await http("/r7/companies/e1/credits","POST",{
