@@ -1738,10 +1738,6 @@ test("Q03 duas compras confirmadas simultâneas disputam mesma quantidade empenh
  const journal=await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
   "WHERE id IN ('buyConcurA','buyConcurB')").first();
  assert.equal(journal.n,1);
- const audit=await db.prepare("SELECT count(*) AS n FROM eventos_auditoria "+
-  "WHERE tipo_entidade='USUARIO_EMPRESA' AND entidade_id_texto='e3_race_user' "+
-  "AND acao='REVOGAR_MEMBRO'").first();
- assert.equal(audit.n,1);
 });
 test("Q06 duas notas fiscais simultâneas não faturam mais que o empenhado",async()=>{
  const make=(id)=>({intentId:id,parentId:"epConcur",expectedParentVersion:1,
@@ -2459,6 +2455,10 @@ test("E3 duas revogacoes simultaneas por version CAS geram um unico efeito",asyn
  const journal=await db.prepare("SELECT count(*) AS n FROM operacoes "+
    "WHERE tipo='R7_REVOGAR_MEMBRO' AND id IN ('e3-race-one','e3-race-two')").first();
  assert.equal(journal.n,1);
+ const audit=await db.prepare("SELECT count(*) AS n FROM eventos_auditoria "+
+  "WHERE tipo_entidade='USUARIO_EMPRESA' AND entidade_id_texto='e3_race_user' "+
+  "AND acao='REVOGAR_MEMBRO'").first();
+ assert.equal(audit.n,1);
 });
 
 test("E3 bloqueio de versao documental afeta leitura atual e historica",async()=>{
