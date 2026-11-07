@@ -13,6 +13,7 @@ const ENTITY_TABLES = Object.freeze({
   TITULO_BAIXA:"titulo_baixas", CONTA_RECEBER:"contas_receber",
   RECEBIMENTO:"recebimentos", RECORRENCIA:"recorrencias",
   DOCUMENTO:"documentos", DOCUMENTO_VERSAO:"documento_versoes",
+  COTACAO:"cotacoes",
   PREFERENCIA_NOTIFICACAO:"notificacoes_preferencias",
   DESTINATARIO_NOTIFICACAO:"notificacoes_destinatarios"
 });
@@ -27,7 +28,7 @@ const OWNER_COLUMNS = Object.freeze({
   conta_receber:["CONTA_RECEBER","conta_receber_id"],
   recebimento:["RECEBIMENTO","recebimento_id"],
   licitacao_item:["LICITACAO_ITEM","licitacao_item_id"],
-  cotacao:["LICITACAO","licitacao_id"]
+  cotacao:["COTACAO","cotacao_id"]
 });
 const HASH=/^[0-9a-f]{64}$/;
 
@@ -76,6 +77,24 @@ export async function requireDocumentPermission(db,principal,companyId,documento
     if(pairs.length!==1)throw new SecurityError("document_owner_unavailable",404);
     await requireEntityPermission(db,principal,companyId,pairs[0][0],link[pairs[0][1]],action);
   }
+  return member;
+}
+
+// Portas de servico ja validam existencia/FK de destino. Esta guarda
+// exige empresa e papel antes de usar ACL, sem transformar um ID ausente
+// em acesso permitido: a operacao do dominio continua a rejeita-lo.
+export async function assertEntityNotBlocked(db,principal,companyId,type,entityId,action) {
+  if(!Object.hasOwn(ENTITY_TABLES,type)||!["READ","WRITE"].includes(action))
+    throw new SecurityError("entity_type_forbidden");
+  const id=identifier(entityId);
+  const member=await requireCompanyRole(db,principal,companyId,
+    action==="READ"?"read":"write");
+  const denied=await db.prepare(
+    "SELECT 1 AS blocked FROM r7_acl_bloqueios "+
+    "WHERE empresa_id=? AND usuario_id=? AND tipo_entidade=? "+
+    "AND entidade_id=? AND acao IN (?,'ALL') LIMIT 1"
+  ).bind(companyId,member.userId,type,id,action).first();
+  if(denied)throw new SecurityError("entity_unavailable",404);
   return member;
 }
 

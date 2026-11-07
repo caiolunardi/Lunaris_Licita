@@ -97,11 +97,15 @@ export async function verifyAccessToken(token, { issuer, audience, keys, nowMs =
       typeof payload.sub !== "string" || !payload.sub.trim() || payload.sub.length > 512 ||
       !Number.isInteger(payload.exp) || payload.exp <= now ||
       (payload.nbf !== undefined && (!Number.isInteger(payload.nbf) || payload.nbf > now)) ||
-      (payload.iat !== undefined && (!Number.isInteger(payload.iat) || payload.iat > now + 60))) {
+      !Number.isInteger(payload.iat) || payload.iat>now+60 || payload.iat>payload.exp) {
     throw new SecurityError("invalid_token", 401);
   }
+  const raw=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(token));
+  const tokenSha256=Array.from(new Uint8Array(raw)).map(v=>
+    v.toString(16).padStart(2,"0")).join("");
   return Object.freeze({ issuer: payload.iss, subject: payload.sub,
-    email: typeof payload.email === "string" ? payload.email : null });
+    email: typeof payload.email === "string" ? payload.email : null,
+    issuedAt:payload.iat,expiresAt:payload.exp,tokenSha256 });
 }
 export async function authenticateAccess(request, env, fetchFn = fetch, nowMs = Date.now()) {
   const { issuer, audience } = validConfiguration(env);
@@ -125,6 +129,7 @@ export async function requireCompanyRole(db, principal, companyId, capability) {
   const member = await db.prepare(
     "SELECT u.id AS usuario_id, ue.papel AS papel FROM usuarios u " +
     "JOIN usuarios_empresas ue ON ue.usuario_id=u.id " +
+    "JOIN empresas e ON e.id=ue.empresa_id AND e.ativo=1 " +
     "WHERE u.access_issuer=? AND u.access_subject=? AND u.ativo=1 " +
     "AND ue.empresa_id=? AND ue.ativo=1"
   ).bind(principal.issuer, principal.subject, companyId).first();

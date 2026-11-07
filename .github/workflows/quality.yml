@@ -68,7 +68,8 @@ jobs:
           npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0009_ddl_v1r_r7_etapa2_retificacoes.sql
           npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0010_ddl_v1r_r7_etapa2_retencao_strict.sql
           npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0011_ddl_v1r_r7_etapa2_ciclos_workerd.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0012_ddl_v1r_r7_etapa3_iam.sql
           npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "PRAGMA foreign_key_check;"
           COUNT_OUTPUT=$(npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';" --json)
           echo "$COUNT_OUTPUT"
-          printf '%s' "$COUNT_OUTPUT" | grep -Eq '"tabelas"[[:space:]]*:[[:space:]]*46([,}]|$)'
+          printf '%s' "$COUNT_OUTPUT" | grep -Eq '"tabelas"[[:space:]]*:[[:space:]]*48([,}]|$)'

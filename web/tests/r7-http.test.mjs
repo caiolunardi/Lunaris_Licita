@@ -82,8 +82,8 @@ test("HTTP consulta de empresa autorizada retorna so titulos escopados",async()=
   assert.equal(response.status,200);
   const data=await response.json();
   assert.equal(data.titulos[0].id,"t1");
-  assert.match(db.queries[1].sql,/WHERE empresa_id=\?/);
-  assert.deepEqual(db.queries[1].args,["e1"]);
+  assert.match(db.queries[2].sql,/WHERE empresa_id=\?/);
+  assert.deepEqual(db.queries[2].args,["e1","uid1"]);
   assert.equal(response.headers.get("cache-control"),"no-store, private");
   assert.equal(response.headers.get("x-frame-options"),"DENY");
 });
@@ -91,7 +91,7 @@ test("HTTP nao retorna titulos de empresa sem membership",async()=>{
   const db=mockDB(null);
   const response=await handler(req("/r7/companies/e2/titles"),env(db));
   assert.equal(response.status,403);
-  assert.equal(db.queries.length,1);
+  assert.equal(db.queries.length,2);
 });
 test("HTTP CONSULTA nao registra credito",async()=>{
   const db=mockDB({usuario_id:"uid1",papel:"CONSULTA"});

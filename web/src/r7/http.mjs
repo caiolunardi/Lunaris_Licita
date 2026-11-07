@@ -18,6 +18,9 @@ import { reviseTitle, cancelTitle } from "./title-commands.mjs";
 import { prepareSyntheticLegacyDryRun } from "./migration-dry-run.mjs";
 import { closeCommercialCycle, reopenCommercialCycle } from "./commercial-cycles.mjs";
 import { reviewArchiveEligibility } from "./archive-eligibility.mjs";
+import { assertSessionActive, requireDocumentPermission, assertEntityNotBlocked,
+  assertAggregateAccess, revokeCurrentSession, revokeCompanyMembership,
+  blockEntityForUser } from "./iam.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -28,6 +31,58 @@ const SECURITY_HEADERS={
   "vary":"cf-access-jwt-assertion"
 };
 const LIMIT_BYTES=16384;
+// Ligacao negativa de ACL a cada rota com ID do cliente, antes de efeito.
+// Registro no mesmo tenant continua validado pelo dominio e pelas FKs.
+const SCOPES=Object.freeze({
+ credit:[["CONTA_RECEBER","contaReceberId"]],
+ note:[["TITULO_PAGAR","tituloId"]],
+ payment:[["TITULO_PAGAR","tituloId"],["DOCUMENTO","comprovanteDocumentoId"]],
+ undo_payment:[["TITULO_PAGAR","tituloId"],["TITULO_BAIXA","baixaOriginalId"]],
+ reverse_credit:[["RECEBIMENTO","recebimentoOriginalId"]],
+ recurrence:[["RECORRENCIA","recorrenciaId"]],
+ invoice_confirm:[["NOTA_FISCAL","notaFiscalId"]],
+ retention_attest:[["CONTA_RECEBER","contaReceberId"],["DOCUMENTO_VERSAO","documentoVersaoId"]],
+ partial_award:[["LICITACAO","licitacaoId"],["LICITACAO_ITEM","licitacaoItemId"]],
+ award_item:[["LICITACAO","licitacaoId"],["LICITACAO_ITEM","licitacaoItemId"]],
+ accept_delivery:[["ENVIO","envioId"],["ENVIO_ITEM","envioItemId"]],
+ revise_recurrence:[["RECORRENCIA","recorrenciaId"]],
+ end_recurrence:[["RECORRENCIA","recorrenciaId"]],
+ commitment:[["LICITACAO","parentId"]],
+ purchase:[["EMPENHO","parentId"]],
+ shipment:[["COMPRA","parentId"]],
+ invoice:[["EMPENHO","parentId"]],
+ new_document_version:[["DOCUMENTO","documentoId"]],
+ rectify_invoice:[["NOTA_FISCAL","notaFiscalOriginalId"]],
+ reserve_notification:[["PREFERENCIA_NOTIFICACAO","preferenciaId"],
+   ["DESTINATARIO_NOTIFICACAO","destinatarioId"]],
+ revise_title:[["TITULO_PAGAR","tituloId"]],
+ cancel_title:[["TITULO_PAGAR","tituloId"]],
+ commercial_close:[["LICITACAO","licitacaoId"]],
+ commercial_reopen:[["LICITACAO","licitacaoId"]],
+ archive_preview:[["DOCUMENTO","documentoId"],["DOCUMENTO_VERSAO","versaoId"]]
+});
+const DOCUMENT_OWNER_TYPES=Object.freeze({
+ licitacao:"LICITACAO",empenho:"EMPENHO",compra:"COMPRA",
+ envio:"ENVIO",nota_fiscal:"NOTA_FISCAL",titulo_pagar:"TITULO_PAGAR",
+ titulo_baixa:"TITULO_BAIXA",conta_receber:"CONTA_RECEBER",
+ recebimento:"RECEBIMENTO"
+});
+async function enforceRouteAcl(db,principal,companyId,route,body) {
+  if(route==="monthly_preview"||route==="reserve_notification"){
+    await assertAggregateAccess(db,principal,companyId);
+  }
+  for(const [type,field] of SCOPES[route]||[]){
+    if(body?.[field]!=null){
+      await assertEntityNotBlocked(db,principal,companyId,type,body[field],"WRITE");
+    }
+  }
+  if(route==="attach_document"){
+    const type=DOCUMENT_OWNER_TYPES[body?.ownerType];
+    if(type&&body?.ownerId!=null){
+      await assertEntityNotBlocked(db,principal,companyId,type,body.ownerId,"WRITE");
+    }
+  }
+}
 function json(data,status=200) {
   return new Response(JSON.stringify(data),{status,headers:{
     ...SECURITY_HEADERS,"content-type":"application/json; charset=utf-8"
@@ -104,21 +159,29 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="migration/synthetic-prepare" && request.method==="POST" ? "migration_dry_run" :
         suffix==="commercial/close" && request.method==="POST" ? "commercial_close" :
         suffix==="commercial/reopen" && request.method==="POST" ? "commercial_reopen" :
-        suffix==="documents/archive-preview" && request.method==="POST" ? "archive_preview" : null
+        suffix==="documents/archive-preview" && request.method==="POST" ? "archive_preview" :
+        suffix==="access/logout" && request.method==="POST" ? "self_logout" :
+        suffix==="access/revoke-member" && request.method==="POST" ? "revoke_member" :
+        suffix==="access/block-entity" && request.method==="POST" ? "block_entity" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(!["read_titles","read_document","read_history"].includes(route))sameSiteOrigin(request,env);
       const principal=await authenticateAccess(request,env,
         fetchKeys||fetch);
+      await assertSessionActive(env.DB,principal);
       if(route==="read_titles"){
-        await requireCompanyRole(env.DB,principal,companyId,"read");
+        const actor=await requireCompanyRole(env.DB,principal,companyId,"read");
         const res=await env.DB.prepare(
-          "SELECT id,situacao,valor_nominal_cent,vencimento FROM v_titulos_situacao "+
-          "WHERE empresa_id=? ORDER BY vencimento,id LIMIT 100"
-        ).bind(companyId).all();
+          "SELECT id,situacao,valor_nominal_cent,vencimento FROM v_titulos_situacao v "+
+          "WHERE empresa_id=? AND NOT EXISTS (SELECT 1 FROM r7_acl_bloqueios b "+
+          "WHERE b.empresa_id=v.empresa_id AND b.usuario_id=? "+
+          "AND b.tipo_entidade=\'TITULO_PAGAR\' AND b.entidade_id=v.id "+
+          "AND b.acao IN (\'READ\',\'ALL\')) ORDER BY vencimento,id LIMIT 100"
+        ).bind(companyId,actor.userId).all();
         return json({titulos:res?.results||[]});
       }
       if(route==="read_document"){
+        await requireDocumentPermission(env.DB,principal,companyId,suffix.split("/")[1],"READ");
         const data=await readDocumentAttachment(env.DB,env.R2,principal,
           companyId,suffix.split("/")[1]);
         return new Response(data.bytes,{status:200,headers:{
@@ -128,6 +191,7 @@ export function createR7Handler({ fetchKeys }={}) {
       }
       if(route==="read_history"){
         const [,docId,,versionId]=suffix.split("/");
+        await requireDocumentPermission(env.DB,principal,companyId,docId,"READ");
         const data=await readDocumentHistoricVersion(env.DB,env.R2,principal,
           companyId,docId,versionId);
         return new Response(data.bytes,{status:200,headers:{
@@ -136,6 +200,10 @@ export function createR7Handler({ fetchKeys }={}) {
         }});
       }
       const body=await parsePost(request);
+      if(route==="self_logout")return json(await revokeCurrentSession(env.DB,principal,companyId,body),201);
+      if(route==="revoke_member")return json(await revokeCompanyMembership(env.DB,principal,companyId,body),201);
+      if(route==="block_entity")return json(await blockEntityForUser(env.DB,principal,companyId,body),201);
+      await enforceRouteAcl(env.DB,principal,companyId,route,body);
       const result=route==="credit"
         ? await registerCredit(env.DB,principal,companyId,body)
         : route==="note"
