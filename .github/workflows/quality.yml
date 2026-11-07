@@ -34,6 +34,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r5_consultas_ciclos.py' -v
       - name: R6 - portas externas PNCP, snapshots e documentos tipados
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r6_extensibilidade.py' -v
+      - name: R7 - unicidade bancaria NATIVO e fidelidade LEGADO no SQLite
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_worker.py' -v
       - name: Wrangler D1 local descartavel - SEM --remote
         run: |
           npm install --no-save --no-package-lock
@@ -42,6 +44,7 @@ jobs:
           npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0002_ddl_v1r_r4.sql
           npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0003_ddl_v1r_r5.sql
           npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0004_ddl_v1r_r6.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0005_ddl_v1r_r7_w1.sql
           npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "PRAGMA foreign_key_check;"
           COUNT_OUTPUT=$(npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';" --json)
           echo "$COUNT_OUTPUT"
