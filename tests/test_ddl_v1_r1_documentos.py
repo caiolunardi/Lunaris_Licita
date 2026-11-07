@@ -15,11 +15,14 @@ class TestR1Anexos(DdlBase):
     def bundle(self, tag="x", origem="NATIVO", verified=True, with_drive=True):
         doc, version, r2, drive = (tag+"_doc",tag+"_v",tag+"_r2",tag+"_drive")
         digest = "a"*64
+        self.insert("operacoes", id="r5verif_"+tag, empresa_id="e1",
+                    tipo="CONFERENCIA_DOCUMENTO", hash_pedido="verificar-"+tag,
+                    estado="REGISTRADA", ator_original="revisor sintético R1")
         self.insert("documentos", id=doc, empresa_id="e1", tipo="BOLETO")
         self.insert("documento_versoes", id=version, empresa_id="e1",
                     documento_id=doc, numero_versao=1, sha256=digest,
                     tamanho_bytes=10, estado_integridade="PENDENTE",
-                    origem_dado=origem)
+                    operacao_id="r5verif_"+tag, origem_dado=origem)
         if verified:
             self.insert("documento_localizacoes", id=r2, empresa_id="e1",
                         versao_id=version, provedor="R2", chave_r2="e1/"+tag+"_object",
