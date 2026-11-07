@@ -15,7 +15,7 @@
 | FK05 | Associar órgão/fornecedor/documento de outra empresa ao registro atual | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
 | FK06 | Excluir órgão ou fornecedor que já possui registros comerciais | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
 | Q01 | Ganhar mais unidades do que as previstas | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
-| Q02 | Empenhar quantidade total acima da ganha em documentos confirmados | PARCIAL_LOCAL | W5: quantidade nao possui comando operacional concorrente |
+| Q02 | Empenhar quantidade total acima da ganha em documentos confirmados | PENDENTE | Não há ainda serviço de empenho com disputa transacional de quantidades |
 | Q03 | Comprar quantidade confirmada maior que a empenhada | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
 | Q04 | Enviar mais unidades do que foram compradas ou remeter item de compra rascunho | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
 | Q05 | Registrar aceite + recusa acima da quantidade enviada ou recusa sem motivo | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
@@ -69,7 +69,7 @@
 
 ## Contagem e gate
 
-- **58 contratos distintos** presentes na fonte: **16 parciais locais** e **42 pendentes**; **zero aceites E2E**. A contagem é de contratos, não de testes unitários. 
+- **58 contratos distintos** presentes na fonte: **15 parciais locais** e **43 pendentes**; **zero aceites E2E**. A contagem é de contratos, não de testes unitários. 
 - **W1–W7:** W1 tem trigger para referência ativa e SQL para crédito; W4 tem CAS e journaling de observação; W6 valida JWT e vínculo; W3 tem somente calendário; W5 tem somente um comando financeiro; W7 tem verificação R2 sintética e expurgo desligado; W2 está parcialmente guardado na DDL prévia. Nenhuma obrigação W1–W7 está inteiramente encerrada.
 - O bootstrap `web/src/index.js` não importa módulos R7 e nenhuma nova rota operacional foi publicada. D1 HML permanece vazio e sem migrations aplicadas.
 - Para aprovação: completar as 58 linhas com **teste negativo e positivo do fluxo real**, incluindo testes de cliente HTTP no runtime workerd/D1/R2, testes de concorrência, auditoria dos permissivos e plano de rollback/backup. O momento de migrar dados reais permanece a última fase do app homologado.
