@@ -2542,7 +2542,7 @@ async function e4Fixture(intent,owner="licArqE2"){
  const up=await http("/r7/companies/e1/documents","POST",{
   intentId:intent+"-source",ownerType:"licitacao",ownerId:owner,
   papel:owner==="licArqE2"?"PROPOSTA":"EDITAL",
-  documentType:"ARQUIVO_E4",nomeOriginal:"fixture-e4.pdf",
+  documentType:"ARQUIVO_DOCUMENTO",nomeOriginal:"fixture-e4.pdf",
   mimeType:"application/pdf",
   conteudoBase64:Buffer.from("PDF SINTETICO E4 "+intent).toString("base64")
  });
