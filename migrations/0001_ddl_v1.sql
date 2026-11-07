@@ -1700,7 +1700,7 @@ BEGIN
     AND c.fornecedor_id=NEW.fornecedor_id
     AND (c.situacao='CONFIRMADA'
          OR (c.situacao='CANCELADA' AND NEW.origem_dado='LEGADO'
-             AND NEW.cancelado=1 AND NEW.conferencia='PENDENTE'))
+             AND NEW.cancelado=1 AND NEW.conferencia IN ('PENDENTE','INCONSISTENTE')))
   ) THEN RAISE(ABORT,'vinculo exige compra confirmada do mesmo fornecedor') END;
 END;
 CREATE TRIGGER trg_titulo_compra_confirmada_atualizar
@@ -1712,6 +1712,6 @@ BEGIN
     AND c.fornecedor_id=NEW.fornecedor_id
     AND (c.situacao='CONFIRMADA'
          OR (c.situacao='CANCELADA' AND NEW.origem_dado='LEGADO'
-             AND NEW.cancelado=1 AND NEW.conferencia='PENDENTE'))
+             AND NEW.cancelado=1 AND NEW.conferencia IN ('PENDENTE','INCONSISTENTE')))
   ) THEN RAISE(ABORT,'vinculo exige compra confirmada do mesmo fornecedor') END;
 END;
