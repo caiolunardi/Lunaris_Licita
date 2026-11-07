@@ -63,7 +63,7 @@ async function markVerified(db,companyId,intent,transferId){
   "confirmado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now'),motivo=NULL "+
   "WHERE id=? AND empresa_id=? AND estado IN ('RESERVADA','INCERTA')"
  ).bind(transferId, intent,companyId).run();
- if(result?.meta?.changes!==1)throw new DomainError("archive_ledger_uncertain",409);
+ if(!Number.isInteger(result?.meta?.changes)||result.meta.changes<1)throw new DomainError("archive_ledger_uncertain",409);
 }
 export async function beginArchiveCopy(db,principal,companyId,body,
  adapters,{now=new Date()}={}){
@@ -83,7 +83,7 @@ export async function beginArchiveCopy(db,principal,companyId,body,
    "(id,empresa_id,documento_id,versao_id,ator_id,estado) "+
    "VALUES (?,?,?,?,?,'RESERVADA')"
   ).bind(intent,companyId,doc,version,actor.userId).run();
-  if(start?.meta?.changes!==1)throw Error("not_reserved");
+  if(!Number.isInteger(start?.meta?.changes)||start.meta.changes<1)throw Error("not_reserved");
  }catch{throw new DomainError("archive_attempt_already_reserved",409);}
  try{
   const result=await copyDocumentVersionToDrive(db,principal,companyId,
