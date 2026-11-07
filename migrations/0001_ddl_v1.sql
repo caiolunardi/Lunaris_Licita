@@ -820,7 +820,7 @@ CREATE TABLE licitacao_encerramentos (
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
   FOREIGN KEY (licitacao_id,empresa_id) REFERENCES licitacoes (id,empresa_id) ON DELETE RESTRICT,
-  CHECK(reaberta_em IS NULL OR (motivo_reabertura IS NOT NULL AND reaberta_em >= encerrada_em)),
+  CHECK(reaberta_em IS NULL OR (motivo_reabertura IS NOT NULL AND julianday(reaberta_em) > julianday(encerrada_em))),
   UNIQUE(id, empresa_id)
 ) STRICT;
 
