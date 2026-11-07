@@ -24,6 +24,6 @@
 
 | [LICITA-ROD-20261106-011](rodadas/LICITA-ROD-20261106-011-remediacao-ddl.md) | Contrato histórico de boletos e remediação dos 12 achados de DDL | PREPARADA | [Contrato V1-R](../docs/architecture/CONTRATO_NEGOCIO_V1_R.md) · [Regressões](../docs/architecture/REMEDIACAO_AUDITORIA_DDL_V1_R.md) · [PR #9](https://github.com/caiolunardi/Lunaris_Licita/pull/9) |
 
-| [LICITA-ROD-20261107-013](rodadas/LICITA-ROD-20261107-013-reauditoria-externa.md) | Recepção de parecer externo reprovando PR #9 e planejamento de remediação | RELATORIO_RECEBIDO_COM_BLOQUEIO | [parecer integral](../docs/auditorias/PARECER_REAUDITORIA_EXTERNA_DDL_V1R_PR9_1554b5e.md) · [evidências](../docs/auditorias/MANIFESTO_PROVAS_DDL_V1R_1554b5e.md) · [plano de correção](../docs/auditorias/PLANO_CORRECAO_REAUDITORIA_DDL_V1R_20261107.md) |
+| [LICITA-ROD-20261107-013](rodadas/LICITA-ROD-20261107-013-reauditoria-externa.md) | Recepção de parecer externo reprovando PR #9 e planejamento de remediação | BLOQUEADA | [parecer integral](../docs/auditorias/PARECER_REAUDITORIA_EXTERNA_DDL_V1R_PR9_1554b5e.md) · [evidências](../docs/auditorias/MANIFESTO_PROVAS_DDL_V1R_1554b5e.md) · [plano de correção](../docs/auditorias/PLANO_CORRECAO_REAUDITORIA_DDL_V1R_20261107.md) |
 
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
