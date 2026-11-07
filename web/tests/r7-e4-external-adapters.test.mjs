@@ -99,3 +99,50 @@ test("E4 Drive chave duplicada e backup diferente falham fechados",async()=>{
  x.backup.set(key,new TextEncoder().encode("invalido"));
  await assert.rejects(()=>backup.put(key,bytes),e=>e.code==="backup_existing_copy_diverged");
 });
+
+
+test("E4 Google Drive usa sessao resumable para arquivo maior que 5 MiB",async()=>{
+ const data=new Uint8Array(6*1024*1024+1).fill(73);
+ const k="e1/large-document/"+sha(data);
+ const calls=[];
+ const fetchFn=async(input,opts={})=>{
+  const url=new URL(input),method=opts.method||"GET";
+  calls.push({url:url.toString(),method});
+  if(url.pathname==="/drive/v3/files"&&method==="GET")
+   return Response.json({files:[]});
+  if(url.pathname==="/upload/drive/v3/files"&&method==="POST"){
+   assert.equal(url.searchParams.get("uploadType"),"resumable");
+   const meta=JSON.parse(opts.body);
+   assert.equal(meta.appProperties.lunarisArchiveKey,k);
+   return new Response(null,{status:200,headers:{
+    location:"https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=local-e4"
+   }});
+  }
+  if(url.pathname==="/upload/drive/v3/files"&&method==="PUT"){
+   assert.equal(url.searchParams.get("upload_id"),"local-e4");
+   assert.deepEqual(opts.body,data);
+   return Response.json({id:"large-file-id"});
+  }
+  throw Error("unexpected request");
+ };
+ const adapter=createGoogleDriveAdapter({folderId:"folderE4",
+  accessToken:"drive-local-token-00000001",fetchFn});
+ const id=await adapter.put(k,data);
+ assert.equal(id,"large-file-id");
+ assert.deepEqual(calls.map(x=>x.method),["GET","POST","PUT"]);
+});
+test("E4 rejeita Location externo em sessao resumable mesmo com status 200",async()=>{
+ const data=new Uint8Array(6*1024*1024).fill(73);
+ const k="e1/large-document/"+sha(data);
+ let puts=0;
+ const fetchFn=async(url,opts={})=>{
+  if((opts.method||"GET")==="GET")return Response.json({files:[]});
+  if(opts.method==="POST")return new Response(null,{status:200,
+   headers:{location:"https://evil.example/upload/drive/v3/files?uploadType=resumable&upload_id=1"}});
+  puts++;return Response.json({id:"bad"});
+ };
+ const adapter=createGoogleDriveAdapter({folderId:"folderE4",
+  accessToken:"drive-local-token-00000001",fetchFn});
+ await assert.rejects(()=>adapter.put(k,data),e=>e.code==="drive_resumable_location_invalid");
+ assert.equal(puts,0);
+});

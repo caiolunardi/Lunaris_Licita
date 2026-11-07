@@ -2648,3 +2648,78 @@ test("E4 falha externa parcial nao e reexecutada automaticamente",async()=>{
  assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_transferencias "+
    "WHERE idempotencia='e4-partial'").first()).n,0);
 });
+
+
+test("E4 HTTP upload binario R2 via stream preserva SHA, tamanho e acesso",async()=>{
+ const lic="licStreamE4";
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+  "VALUES (?,'e1','o1','STREAM-E4')").bind(lic).run();
+ const bytes=new Uint8Array(300000);
+ for(let i=0;i<bytes.length;i++)bytes[i]=(i*37)%256;
+ const sha=createHash("sha256").update(bytes).digest("hex");
+ const res=await mf.dispatchFetch(origin+"/r7/companies/e1/documents/stream",{
+  method:"POST",
+  headers:{"cf-access-jwt-assertion":jwt(),
+   "origin":origin,"content-type":"application/pdf",
+   "content-length":String(bytes.length),
+   "x-content-sha256":sha,
+   "x-doc-intent":"e4-stream-okay",
+   "x-doc-owner-type":"licitacao",
+   "x-doc-owner-id":lic,
+   "x-doc-role":"EDITAL",
+   "x-doc-type":"ARQUIVO_STREAM",
+   "x-doc-name":"edital-grande.pdf"
+  },
+  body:bytes
+ });
+ assert.equal(res.status,201,await res.clone().text());
+ const created=await res.json();
+ assert.equal(created.sha256,sha);
+ assert.equal(created.tamanhoBytes,bytes.length);
+ const read=await http("/r7/companies/e1/documents/"+created.documentoId);
+ assert.equal(read.status,200,await read.clone().text());
+ const got=new Uint8Array(await read.arrayBuffer());
+ assert.deepEqual(got,bytes);
+ assert.equal(read.headers.get("x-content-sha256"),sha);
+ const r2=await mf.getR2Bucket("R2");
+ assert.equal((await r2.get("e1/"+created.documentoId+"/"+created.versaoId)).size,bytes.length);
+ const journal=await db.prepare("SELECT estado FROM operacoes "+
+  "WHERE id='e4-stream-okay'").first();
+ assert.equal(journal.estado,"CONCLUIDA");
+});
+test("E4 upload streaming rejeita tamanho ausente, hash incorreto e tenant forjado",async()=>{
+ const lic="licStreamE4";
+ const bytes=new TextEncoder().encode("arquivo sintetico");
+ const base={"cf-access-jwt-assertion":jwt(),"origin":origin,
+  "content-type":"application/pdf","x-doc-owner-type":"licitacao",
+  "x-doc-owner-id":lic,"x-doc-role":"PROPOSTA",
+  "x-doc-type":"ARQUIVO_STREAM","x-doc-name":"proposta.pdf"};
+ const request=(intent,headers)=>mf.dispatchFetch(origin+"/r7/companies/e1/documents/stream",{
+  method:"POST",headers:{...base,"x-doc-intent":intent,...headers},body:bytes
+ });
+ const invalidHash=await request("e4-stream-hash",{
+  "content-length":String(bytes.length),"x-content-sha256":"0".repeat(64)
+ });
+ assert.equal(invalidHash.status,409);
+ const noSize=await request("e4-stream-missing-size",{
+  "x-content-sha256":createHash("sha256").update(bytes).digest("hex")
+ });
+ assert.equal(noSize.status,413);
+ const other=await request("e4-stream-fake-company",{
+  "content-length":String(bytes.length),
+  "x-content-sha256":createHash("sha256").update(bytes).digest("hex"),
+  "x-doc-owner-id":"l2"
+ });
+ assert.ok([403,404,409].includes(other.status));
+ for(const id of ["e4-stream-hash","e4-stream-missing-size","e4-stream-fake-company"]){
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes WHERE id=?").bind(id).first()).n,0);
+ }
+});
+test("E4 rotas archive nao acessam rede sem adaptadores injetados",async()=>{
+ const r=await http("/r7/companies/e1/documents/archive-copy","POST",{
+   intentId:"e4-no-provider",documentoId:"dHist",documentoVersaoId:"vHist1"
+ },{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(r.status,503);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM r7_e4_tentativas_copia "+
+  "WHERE id='e4-no-provider'").first()).n,0);
+});
