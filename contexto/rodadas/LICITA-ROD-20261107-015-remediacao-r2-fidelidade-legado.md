@@ -4,7 +4,7 @@
 - **Protocolo:** `context/v1`
 - **ID:** `LICITA-ROD-20261107-015`
 - **Data/fuso:** 2026-11-07, America/Sao_Paulo
-- **Estado:** `PREPARADA` — remediação SQL e testes locais; próxima reauditoria independente pendente.
+- **Estado da rodada:** `PREPARADA` — remediação SQL e testes locais; próxima reauditoria independente pendente.
 - **Mandato humano:** autorização explícita para executar a R2 após a R1.
 - **Origem:** parecer externo da PR #11 (N01/N02/N14); **base R1:** PR #12 @ `2c2548401c67574c539ee42164392fc3cc17e717`.
 - **Branch/PR:** `fix/ddl-v1r-r2-fidelidade-legado-20261107` / [PR #13](https://github.com/caiolunardi/Lunaris_Licita/pull/13), draft, empilhada sobre PR #12.
