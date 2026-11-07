@@ -36,6 +36,10 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r6_extensibilidade.py' -v
       - name: R7 - unicidade bancaria NATIVO e fidelidade LEGADO no SQLite
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_worker.py' -v
+      - name: R7 - executar SQL gerado pelos servicos Worker no SQLite local
+        run: |
+          node tools/emit-r7-sql-fixtures.mjs "$RUNNER_TEMP/r7_statements.json"
+          R7_SQL_FIXTURE="$RUNNER_TEMP/r7_statements.json" python3 -m unittest discover -s tests -p 'test_r7_worker_statements.py' -v
       - name: Wrangler D1 local descartavel - SEM --remote
         run: |
           npm install --no-save --no-package-lock
