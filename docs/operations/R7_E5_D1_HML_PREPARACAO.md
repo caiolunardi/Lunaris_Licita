@@ -68,3 +68,16 @@ O responsável forneceu captura do Console D1 com a consulta read-only de `sqlit
 Captura fornecida pelo responsável comprova que o Console D1 respondeu a `/bookmark` após a consulta `sqlite_master` sem objetos. O identificador começa em `00000006-` e termina em `bb526`; o valor integral foi deixado apenas na captura do chat, não no repositório. **Não houve execução de `/restore` nem de DDL remoto.**
 
 **Atenção à temporalidade:** Cloudflare D1 Time Travel é janela limitada, de até **7 dias no plano Workers Free** e **30 dias no Workers Paid**; não equivale a backup exportado e duradouro. Antes de migrações, conferir o nome real `lunaris-licita-hml` no Overview, registrar versão/identidade, exportar em ambiente seguro com `wrangler d1 export lunaris-licita-hml --remote --output=<caminho-local-protegido>` (somente leitura, mas pode bloquear outras requisições durante exportação), verificar integridade do arquivo e obter autorização humana específica. Não executar DDL nem publicar bindings. Referências oficiais: https://developers.cloudflare.com/d1/reference/time-travel/ e https://developers.cloudflare.com/d1/best-practices/import-export-data/.
+
+## Evidência de identidade D1 HML — Overview (07/11/2026)
+
+Nova captura do responsável confirmou **o banco exato `lunaris-licita-hml` no Cloudflare D1 Overview**, com **Number of Tables = 0**, **Rows written = 0 (painel no intervalo visível)** e armazenamento 12,29 KB (metadados SQLite/D1 não equivalem a dados de aplicação). Essa prova, combinada ao SELECT sobre `sqlite_master` sem resultados e ao `/bookmark` obtido no mesmo Console, fecha os gates de identificação, ausência de esquema de negócio e referência Time Travel **na data da captura**. Não comprova export SQL independente, recuperação do arquivo ou elegibilidade para escrita. **Nenhuma migration remota executada, `READY_PARA_D1_REMOTO=NO`.** Próximo gate: export SQL remoto **somente leitura** para diretório protegido fora do repositório (Wrangler CLI do responsável), validar arquivo e seu hash, depois receber autorização específica para aplicar 0001–0013 no HML.
+
+Exemplo no terminal Windows PowerShell, a partir de ambiente autorizado e com Wrangler autenticado (sem enviar o arquivo ao Git):
+
+```powershell
+npx wrangler d1 export lunaris-licita-hml --remote --output="$env:USERPROFILE\Downloads\lunaris-licita-hml-pre-migration.sql"
+Get-FileHash "$env:USERPROFILE\Downloads\lunaris-licita-hml-pre-migration.sql" -Algorithm SHA256
+```
+
+O `--remote` identifica **a origem de leitura** do export; **não** implanta migrations. Não executar comandos `d1 execute --file`, `migrations apply` nem `time-travel restore` ainda. A exportação pode bloquear temporariamente consultas em bancos maiores; neste banco sem tabelas de aplicação, o risco operacional é baixo mas não nulo.

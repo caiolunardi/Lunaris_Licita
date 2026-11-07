@@ -1,3 +1,7 @@
+## Evidência de identidade D1 HML — Overview (07/11/2026)
+
+Nova captura do responsável confirmou **o banco exato `lunaris-licita-hml` no Cloudflare D1 Overview**, com **Number of Tables = 0**, **Rows written = 0 (painel no intervalo visível)** e armazenamento 12,29 KB (metadados SQLite/D1 não equivalem a dados de aplicação). Essa prova, combinada ao SELECT sobre `sqlite_master` sem resultados e ao `/bookmark` obtido no mesmo Console, fecha os gates de identificação, ausência de esquema de negócio e referência Time Travel **na data da captura**. Não comprova export SQL independente, recuperação do arquivo ou elegibilidade para escrita. **Nenhuma migration remota executada, `READY_PARA_D1_REMOTO=NO`.** Próximo gate: export SQL remoto **somente leitura** para diretório protegido fora do repositório (Wrangler CLI do responsável), validar arquivo e seu hash, depois receber autorização específica para aplicar 0001–0013 no HML.
+
 # Continuidade — Licita
 
 ## Checkpoint vigente: D1 HML inventário vazio + bookmark observado, export pendente (07/11/2026)
