@@ -30,3 +30,7 @@ O Google OAuth foi testado como Identity Provider no Cloudflare Zero Trust. **Is
 ## Segurança e rollout
 
 O Worker não contém client secret, token nem ID do Sheets. Mesmo com Access, futuras APIs deverão validar identidade/autorização no backend. Não criar D1, R2, mover planilhas nem apagar legado nesta entrega. Se falhar, não associar domínio ou reverter a implantação; o Apps Script antigo permanece independente.
+
+## E5 — aviso sobre Workers Builds (07/11/2026)
+
+GitHub Actions e a compilação Wrangler --dry-run local ficaram verdes na [CI E5 42415890124](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42415890124), mas o check separado do Cloudflare Workers Builds observado permanece em FAILURE. **Não atribuir causa sem o log do painel, nem alterar o build/deploy command às cegas.** Ver [runbook E5](operations/R7_E5_HML_GATES.md) antes de quaisquer ajustes. O arquivo wrangler.jsonc de produção segue apontando para web/src/index.js sem D1/R2; o arquivo sintético de teste nunca deve ser publicado. READY_PARA_D1_REMOTO=NO.
