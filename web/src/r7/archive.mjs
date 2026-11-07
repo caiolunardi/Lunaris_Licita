@@ -134,7 +134,7 @@ export async function copyDocumentVersionToDrive(
    location,verified,transfer,toCopy,toValidate,toOverlap,attest,journal
  ]);}
  catch {throw new DomainError("drive_copy_db_conflict_requires_reconciliation",409);}
- if(!Array.isArray(res)||res.length!==8||res.some(r=>r?.meta?.changes!==1)){
+ if(!Array.isArray(res)||res.length!==8||res.some(r=>!Number.isInteger(r?.meta?.changes)||r.meta.changes<1)){
    throw new DomainError("drive_copy_db_incomplete_requires_reconciliation",409);
  }
  return {replayed:false,intentId,documentoId:record.documento_id,
