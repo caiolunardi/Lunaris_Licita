@@ -8,6 +8,7 @@ import { generateKeyPairSync, sign, createHash, webcrypto } from "node:crypto";
 import { Miniflare } from "miniflare";
 import { verifyR2Evidence } from "../src/r7/documents.mjs";
 import { copyDocumentVersionToDrive } from "../src/r7/archive.mjs";
+import { dispatchNotification } from "../src/r7/notification-outbox.mjs";
 
 if (!globalThis.crypto) globalThis.crypto=webcrypto;
 const issuer="https://r7-workerd-test.cloudflareaccess.com";
@@ -22,6 +23,7 @@ const localDate=new Intl.DateTimeFormat("en-CA",{
 const year=localDate.find(x=>x.type==="year").value;
 const month=localDate.find(x=>x.type==="month").value;
 const competence=year+"-"+month;
+const today=competence+"-"+localDate.find(x=>x.type==="day").value;
 const file=[
   "migrations/0001_ddl_v1.sql","migrations/0002_ddl_v1r_r4.sql",
   "migrations/0003_ddl_v1r_r5.sql","migrations/0004_ddl_v1r_r6.sql",
@@ -1276,4 +1278,100 @@ test("OK09 documento NF fornecedor liga compra e NF venda liga nota do orgao",as
   "WHERE documento_id=?").bind((await sale.json()).documentoId).first();
  assert.equal(link2.nota_fiscal_id,ref.nota_substituta_id);
  assert.equal(link2.compra_id,null);
+});
+
+
+test("OPR02 outbox HTTP reserva uma mensagem por destinatario e horario, nunca e-mail vazio",async()=>{
+  await db.prepare("INSERT INTO notificacoes_preferencias(id,empresa_id,ativo,"+
+    "dias_semana_json,horarios_json,quantidade_proximos,remetente) "+
+    "VALUES ('prefR7','e1',1,'[0,1,2,3,4,5,6]',"+
+    "'[\"08:00\",\"12:00\",\"17:00\"]',3,'financeiro@local.invalid')").run();
+  await db.prepare("INSERT INTO notificacoes_destinatarios(id,empresa_id,"+
+    "preferencia_id,email_normalizado,ativo) "+
+    "VALUES ('destR7','e1','prefR7','financeiro@local.invalid',1)").run();
+  await db.prepare("INSERT INTO titulos_pagar (id,empresa_id,tipo,beneficiario,"+
+    "categoria_despesa,valor_nominal_cent,vencimento) "+
+    "VALUES('notifFuture','e1','DIVERSO','Serviço futuro','SERVICO',8000,'2027-12-31')").run();
+  const body={intentId:"outboxReserve1",preferenciaId:"prefR7",
+    destinatarioId:"destR7",dataReferencia:today,horario:"08:00"};
+  const reader=await http("/r7/companies/e1/notifications/reserve","POST",body);
+  assert.equal(reader.status,403);
+  const r=await http("/r7/companies/e1/notifications/reserve","POST",body,{
+   "cf-access-jwt-assertion":jwt({sub:"admin-sub"})
+  });
+  assert.equal(r.status,201,await r.clone().text());
+  const data=await r.json();
+  assert.equal(data.estado,"RESERVADO");
+  assert.ok(data.quantidadeBoletos>=1);
+  assert.ok(data.totalCent>=8000);
+  const saved=await db.prepare("SELECT estado,quantidade_boletos,total_centavos "+
+   "FROM notificacoes_envios WHERE id=?").bind(data.envioId).first();
+  assert.equal(saved.estado,"RESERVADO");
+  assert.equal(saved.quantidade_boletos,data.quantidadeBoletos);
+  const replay=await http("/r7/companies/e1/notifications/reserve","POST",body,{
+   "cf-access-jwt-assertion":jwt({sub:"admin-sub"})
+  });
+  assert.equal(replay.status,200);
+  const duplicate=await http("/r7/companies/e1/notifications/reserve","POST",
+   {...body,intentId:"outboxReserve2"},{
+    "cf-access-jwt-assertion":jwt({sub:"admin-sub"})
+   });
+  assert.equal(duplicate.status,409);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM notificacoes_envios "+
+    "WHERE preferencia_id='prefR7' AND horario='08:00'").first()).n,1);
+});
+test("OPR02 TIMEOUT apos aceite deixa INCERTO e nunca permite segundo send",async()=>{
+ const envio=await db.prepare("SELECT id FROM notificacoes_envios "+
+  "WHERE preferencia_id='prefR7' AND horario='08:00'").first();
+ let sends=0;
+ const sender={send:async()=>{sends++;throw Error("timeout apos API de entrega");}};
+ const principal={issuer,subject:"admin-sub"};
+ await assert.rejects(()=>dispatchNotification(db,principal,"e1",{
+  intentId:"dispatchUncertain",envioId:envio.id
+ },{sender}),e=>e.code==="notification_uncertain_no_auto_retry");
+ assert.equal(sends,1);
+ assert.equal((await db.prepare("SELECT estado FROM notificacoes_envios "+
+  "WHERE id=?").bind(envio.id).first()).estado,"INCERTO");
+ await assert.rejects(()=>dispatchNotification(db,principal,"e1",{
+  intentId:"dispatchOther",envioId:envio.id
+ },{sender}),e=>e.code==="notification_not_dispatchable");
+ assert.equal(sends,1);
+});
+test("OPR02 aceite explicito ENVIADO + replay nao gera segundo envio",async()=>{
+ const body={intentId:"outboxNoon",preferenciaId:"prefR7",
+    destinatarioId:"destR7",dataReferencia:today,horario:"12:00"};
+ const r=await http("/r7/companies/e1/notifications/reserve","POST",body,{
+   "cf-access-jwt-assertion":jwt({sub:"admin-sub"})
+ });
+ assert.equal(r.status,201,await r.clone().text());
+ const out=await r.json();
+ let sends=0;
+ const sender={send:async p=>{sends++;
+   assert.equal(p.deliveryKey,out.envioId);
+   assert.equal(p.to,"financeiro@local.invalid");
+   assert.ok(p.snapshot.length);
+   return {accepted:true,receiptId:"local-provider-accepted"};
+ }};
+ const principal={issuer,subject:"admin-sub"};
+ const sent=await dispatchNotification(db,principal,"e1",{
+  intentId:"dispatchNoon",envioId:out.envioId
+ },{sender});
+ assert.equal(sent.estado,"ENVIADO");
+ assert.equal(sends,1);
+ const replay=await dispatchNotification(db,principal,"e1",{
+  intentId:"dispatchNoon",envioId:out.envioId
+ },{sender});
+ assert.equal(replay.replayed,true);
+ assert.equal(replay.sendAuthorized,false);
+ assert.equal(sends,1);
+});
+test("OPR02 consulta e empresa cruzada nao controlam notificacao",async()=>{
+ const out=await db.prepare("SELECT id FROM notificacoes_envios "+
+  "WHERE preferencia_id='prefR7' AND horario='12:00'").first();
+ let sends=0;const sender={send:async()=>{sends++;return {accepted:true};}};
+ await assert.rejects(()=>dispatchNotification(db,{issuer,subject:"consult-sub"},
+  "e1",{intentId:"readerSends",envioId:out.id},{sender}),e=>e.status===403);
+ await assert.rejects(()=>dispatchNotification(db,{issuer,subject:"admin-sub"},
+  "e2",{intentId:"crossSends",envioId:out.id},{sender}),e=>e.status===403);
+ assert.equal(sends,0);
 });
