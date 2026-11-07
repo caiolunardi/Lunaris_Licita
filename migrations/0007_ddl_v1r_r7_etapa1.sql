@@ -20,7 +20,7 @@ CREATE TABLE nf_conciliacoes (
  UNIQUE(nota_fiscal_id,empresa_id),
  UNIQUE(id,empresa_id),
  FOREIGN KEY(nota_fiscal_id,empresa_id) REFERENCES notas_fiscais(id,empresa_id) ON DELETE RESTRICT,
- FOREIGN KEY(operacao_id,empresa_id) REFERENCES operacoes(id,empresa_id) ON DELETE RESTRICT,
+ FOREIGN KEY(operacao_id,empresa_id) REFERENCES operacoes(id,empresa_id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED,
  CHECK(valor_documento_cent=valor_itens_cent AND valor_documento_cent=valor_parcelas_cent)
 ) STRICT;
 
@@ -97,7 +97,7 @@ CREATE TABLE retencao_atestados (
  UNIQUE(empresa_id,conta_receber_id,documento_versao_id),
  FOREIGN KEY(conta_receber_id,empresa_id) REFERENCES contas_receber(id,empresa_id) ON DELETE RESTRICT,
  FOREIGN KEY(documento_versao_id,empresa_id) REFERENCES documento_versoes(id,empresa_id) ON DELETE RESTRICT,
- FOREIGN KEY(operacao_id,empresa_id) REFERENCES operacoes(id,empresa_id) ON DELETE RESTRICT
+ FOREIGN KEY(operacao_id,empresa_id) REFERENCES operacoes(id,empresa_id) ON DELETE RESTRICT DEFERRABLE INITIALLY DEFERRED
 ) STRICT;
 CREATE TRIGGER trg_r7_retencao_atestado_gate
 BEFORE INSERT ON retencao_atestados
