@@ -95,3 +95,15 @@ Get-FileHash $dump -Algorithm SHA256
 ```
 
 O responsável deve preservar segunda cópia protegida em armazenamento independente do computador, comparar hash e **não** enviar dump nem URLs assinadas ao chat/GitHub. Se disponível, testar importação do dump apenas em SQLite local descartável e `PRAGMA integrity_check;` (**não** no D1 remoto). Um arquivo com SHA conhecido ainda não comprova restore testado. O banco HML segue inalterado, as 13 migrations seguem bloqueadas até validação e permissão expressa.
+
+## D1 HML — tamanho do dump observado em 07/11/2026
+
+Captura do PowerShell confirmou `Get-Item ... | Select Name,Length` com **32 bytes**, arquivo `lunaris-licita-hml-pre-migration.sql` e `Get-FileHash` repetindo SHA-256 `309D1516F5D4F4F792B17106F7B761312F848C634E3028D70E6EB8ED39DF7398`. Compatível com dump do banco sem tabelas, **não comprova por si só SQL válido nem restore**. Próxima ação permitida: apenas `Get-Content -Raw` local para conferir o texto exato do arquivo de 32 bytes; uma cópia separada do PC é recomendada. **Não executar SQL, /restore, DDL ou deploy remoto ainda. `READY_PARA_D1_REMOTO=NO`.**
+
+Para verificar somente o conteúdo, sem executar a instrução SQL:
+
+```powershell
+Get-Content "$env:USERPROFILE\Downloads\lunaris-licita-hml-pre-migration.sql" -Raw
+```
+
+O arquivo de 32 bytes pode conter apenas cabeçalho/configuração SQL. Caso apareça conteúdo inesperado, bloquear e investigar. Não executar esse SQL no D1 remoto.

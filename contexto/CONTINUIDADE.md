@@ -4,6 +4,10 @@ Nova captura do responsável confirmou **o banco exato `lunaris-licita-hml` no C
 
 # Continuidade — Licita
 
+## D1 HML — tamanho do dump observado em 07/11/2026
+
+Captura do PowerShell confirmou `Get-Item ... | Select Name,Length` com **32 bytes**, arquivo `lunaris-licita-hml-pre-migration.sql` e `Get-FileHash` repetindo SHA-256 `309D1516F5D4F4F792B17106F7B761312F848C634E3028D70E6EB8ED39DF7398`. Compatível com dump do banco sem tabelas, **não comprova por si só SQL válido nem restore**. Próxima ação permitida: apenas `Get-Content -Raw` local para conferir o texto exato do arquivo de 32 bytes; uma cópia separada do PC é recomendada. **Não executar SQL, /restore, DDL ou deploy remoto ainda. `READY_PARA_D1_REMOTO=NO`.**
+
 ## Evidência: export D1 HML remoto concluído pelo responsável (07/11/2026)
 
 Captura do PowerShell do responsável comprova que o Wrangler **4.158.0** executou `wrangler d1 export lunaris-licita-hml --remote` e informou `Downloaded ... successfully!` para `lunaris-licita-hml-pre-migration.sql` na pasta Downloads da máquina Windows. O usuário executou `Get-FileHash` com **SHA-256: `309D1516F5D4F4F792B17106F7B761312F848C634E3028D70E6EB8ED39DF7398`**. O screenshot inclui URL temporária assinada do mecanismo de exportação: **NÃO registrar essa URL no repositório**, não considerá-la secreta permanente e evitar nova divulgação.
