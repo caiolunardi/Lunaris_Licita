@@ -6,10 +6,11 @@
 import { requireCompanyRole } from "./security.mjs";
 import { DomainError,strictlyObject,identifier,positiveInt,hashIntent,
          replayOrConflict,requireBatch } from "./domain.mjs";
+import { LEGACY_FIELD_KEYS } from "./legacy-field-keys.mjs";
 
 const FIELDS=new Set(["intentId","snapshotId","snapshotHash","mappingVersion",
   "fieldsExpected","fieldsMapped","sourceCountExpected","documentCountExpected",
-  "sourceRows","sourceDocuments"]);
+  "sourceRows","sourceDocuments","fieldKeys"]);
 const ROW_FIELDS=new Set(["sourceId","entityType","sha256",
  "sourceAccessible","validCivilDate","hasFormula"]);
 const DOC_FIELDS=new Set(["sourceStableId","versionNumber","sha256",
@@ -65,6 +66,14 @@ export async function prepareSyntheticLegacyDryRun(db,principal,companyId,body){
     !Number.isSafeInteger(body.documentCountExpected)){
   throw new DomainError("synthetic_migration_only_or_mapping_incomplete",409);
  }
+ if(!Array.isArray(body.fieldKeys)||body.fieldKeys.length!==350||
+    !body.fieldKeys.every(k=>typeof k==="string")){
+  throw new DomainError("legacy_field_inventory_incomplete",409);
+ }
+ const observed=[...body.fieldKeys].sort();
+ if(observed.some((key,i)=>key!==LEGACY_FIELD_KEYS[i])){
+  throw new DomainError("legacy_field_inventory_incomplete",409);
+ }
  verifyRows(body.sourceRows);
  verifyDocuments(body.sourceDocuments);
  if(body.sourceRows.length!==body.sourceCountExpected||
@@ -78,13 +87,14 @@ export async function prepareSyntheticLegacyDryRun(db,principal,companyId,body){
   d.sourceStableId,d.versionNumber,d.sha256,d.sourceReadable,
   d.bytesMatch,d.versionsPreserved
  ]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ const fieldMapHash=await hashIntent("CAMPOS_LEGADO_V1",observed);
  const calculated=await hashIntent("SNAPSHOT_SINTETICO",
-  [snapshot,normalizedRows,normalizedDocs]);
+  [snapshot,normalizedRows,normalizedDocs,fieldMapHash]);
  if(calculated!==body.snapshotHash){
   throw new DomainError("snapshot_hash_mismatch",409);
  }
  const hash=await hashIntent("PREPARAR_LEGADO_SINTETICO",[
-  snapshot,calculated,body.mappingVersion,body.fieldsExpected,body.fieldsMapped
+  snapshot,calculated,body.mappingVersion,body.fieldsExpected,body.fieldsMapped,fieldMapHash
  ]);
  const previous=await replayOrConflict(db,companyId,intent,hash,"PREPARAR_LEGADO_SINTETICO");
  if(previous)return {...previous,migrationExecuted:false,approveCutover:false};
@@ -115,6 +125,7 @@ export async function prepareSyntheticLegacyDryRun(db,principal,companyId,body){
   [intent,companyId,hash,actor.userId,
    JSON.stringify({snapshotId:snapshot,sourceCount:normalizedRows.length,
     documentCount:normalizedDocs.length,mappingVersion:body.mappingVersion,
+    fieldMapHash,fieldsVerified:observed.length,
     resultado:"DRY_RUN_APENAS",approveCutover:false})]);
  let result;
  try{result=await db.batch(steps);}
