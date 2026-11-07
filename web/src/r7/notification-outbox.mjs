@@ -123,7 +123,8 @@ export async function dispatchNotification(db,principal,companyId,body,{sender}=
  if(previous)return {...previous,sendAuthorized:false};
  const row=await db.prepare(
   "SELECT n.id,n.estado,n.versao,n.hash_resumo,n.quantidade_boletos,"+
-  "n.data_referencia,n.horario,op.plano_json,d.email_normalizado "+
+  "n.data_referencia,n.horario,n.destinatario_hash,op.plano_json,"+
+  "d.id AS destinatario_id,d.email_normalizado "+
   "FROM notificacoes_envios n "+
   "JOIN operacoes op ON op.id=n.operacao_id AND op.empresa_id=n.empresa_id "+
   "JOIN notificacoes_preferencias p ON p.id=n.preferencia_id AND p.empresa_id=n.empresa_id "+
@@ -141,7 +142,7 @@ export async function dispatchNotification(db,principal,companyId,body,{sender}=
   const saved=await db.prepare("SELECT destinatario_hash FROM notificacoes_envios "+
     "WHERE id=? AND empresa_id=?").bind(envioId,companyId).first();
   if(recipientHash!==saved?.destinatario_hash)continue;
-  if(p?.destinatarioId && Array.isArray(p.resumo)) {notification=c;plan=p;break;}
+  if(p?.destinatarioId===c.destinatario_id && Array.isArray(p.resumo)) {notification=c;plan=p;break;}
  }
  if(!notification||!Array.isArray(plan?.resumo)||plan.resumo.length<1||
     !EMAIL.test(notification.email_normalizado||"")) {
