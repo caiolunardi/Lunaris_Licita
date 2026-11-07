@@ -340,7 +340,8 @@ class TestFinance(DdlBase):
         self.insert("recebimentos", id="r1", empresa_id="e1",
                     conta_receber_id="cr1", tipo_movimento="RECEBIMENTO",
                     data_credito="2026-11-06", valor_recebido_cent=0,
-                    retencao_confirmada_cent=200)
+                    retencao_confirmada_cent=200,
+                    retencao_atestado_id=self.verified_retention(200))
         saldo = self.db.execute(
             "SELECT saldo_cent,creditado_cent,retido_cent FROM v_contas_receber_saldos WHERE id='cr1'"
         ).fetchone()
@@ -356,7 +357,8 @@ class TestFinance(DdlBase):
         self.insert("recebimentos", id="r1", empresa_id="e1",
                     conta_receber_id="cr1", tipo_movimento="RECEBIMENTO",
                     data_credito="2026-11-06", valor_recebido_cent=800,
-                    retencao_confirmada_cent=200)
+                    retencao_confirmada_cent=200,
+                    retencao_atestado_id=self.verified_retention(200))
         self.insert("recebimentos", id="z1", empresa_id="e1",
                     conta_receber_id="cr1", tipo_movimento="ESTORNO",
                     estorno_de_id="r1", data_credito="2026-11-06",
