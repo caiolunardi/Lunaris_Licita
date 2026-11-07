@@ -111,3 +111,17 @@ npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_
 ```
 
 **PARAR e investigar** se houver erro ou timeout; não reenviar 0002 cegamente. Se todos os resultados forem conformes, planejar a 0003 em comando individual.
+
+## Gate pós-0002 aprovado; etapa seguinte 0003 (07/11/2026)
+
+## Checkpoint D1 HML — migration 0002 verificada; 0003 próxima (07/11/2026)
+
+Captura enviada pelo responsável comprova no D1 remoto `lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd` após a aplicação da migration 0002: consulta `sqlite_master` com **40 tabelas**, `PRAGMA foreign_key_check;` executado **sem linhas de violação visíveis**, e `PRAGMA quick_check;` com resultado literal **`ok`**. **0001 e 0002 concluídas e verificadas; não reexecutar.** Próxima migration `0003_ddl_v1r_r5.sql` (R5; altera views, cria 15 triggers; não cria tabelas), com próxima contagem esperada **40 tabelas**. Antes de 0003, confirmar checkout da mesma branch atualizada e `git status --short` limpo. Após 0003, reexecutar os três checks (40 tabelas; FK sem linhas; quick_check ok) antes de 0004. Se erro, parar sem repetir automaticamente. CI [42424757559](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42424757559) **SUCCESS** no checkpoint anterior. PR #19 draft, main/Worker publicado intocados, `READY_PARA_D1_REMOTO=NO` para release.
+
+Comando exclusivo para a próxima etapa, depois de atualizar checkout e verificar que o SQL não foi alterado:
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --file ".\migrations\0003_ddl_v1r_r5.sql"
+```
+
+A 0003 faz `DROP VIEW`/`CREATE VIEW` e instala triggers; é alteração do esquema remoto **somente do banco HML**. Pós-migration: 40 tabelas, `PRAGMA foreign_key_check;` vazio e `PRAGMA quick_check;` igual a `ok`. **Não executar 0004 antes das provas**.
