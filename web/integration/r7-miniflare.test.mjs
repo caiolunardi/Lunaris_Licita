@@ -66,7 +66,9 @@ before(async()=>{
   });
   db=await mf.getD1Database("DB");
   for(const path of file){
-    await db.exec(readFileSync(path,"utf8"));
+    const sql=readFileSync(path,"utf8").split("\n")
+      .filter(line=>!line.trimStart().startsWith("--")).join("\n");
+    await db.exec(sql);
   }
   // Somente dados sintéticos; compatibilidade com as seis migrations já
   // verificada no Wrangler local, agora também no workerd conectado por D1.
