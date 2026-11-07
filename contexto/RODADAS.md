@@ -33,3 +33,5 @@
 | [LICITA-ROD-20261107-016](rodadas/LICITA-ROD-20261107-016-remediacao-r3-integridade-nativa.md) | R3: N03, N15 e A08 parcial, guardas de NATIVO e regressão parental | PREPARADA | [relatório R3](../docs/architecture/REMEDIACAO_R3_INTEGRIDADE_NATIVA_V1R.md) · [PR #15](https://github.com/caiolunardi/Lunaris_Licita/pull/15) |
 
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
+
+| [LICITA-ROD-20261107-017](rodadas/LICITA-ROD-20261107-017-remediacao-r4-propriedade-proveniencia.md) | R4: N07–N11, isolamento, origem e histórico financeiro | PREPARADA_COM_RESSALVAS | [relatório R4](../docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) · [PR #16](https://github.com/caiolunardi/Lunaris_Licita/pull/16) · [CI 42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707) |
