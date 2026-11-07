@@ -763,6 +763,8 @@ CREATE TABLE documento_bloqueios (
   criado_por TEXT,
   liberado_por TEXT,
   liberado_em TEXT,
+  liberado_legado_original_em TEXT CHECK(liberado_legado_original_em IS NULL OR origem_dado='LEGADO'),
+  liberado_por_original_legado TEXT CHECK(liberado_por_original_legado IS NULL OR origem_dado='LEGADO'),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
@@ -1560,6 +1562,11 @@ BEGIN
    AND estado_integridade='VERIFICADO';
 END;
 
+CREATE TRIGGER trg_bloqueio_inicia_ativo
+BEFORE INSERT ON documento_bloqueios
+WHEN NEW.liberado_em IS NOT NULL OR NEW.liberado_por IS NOT NULL
+BEGIN SELECT RAISE(ABORT,'bloqueio de qualquer origem nasce ativo; liberacao exige verificacao'); END;
+
 CREATE TRIGGER trg_bloqueio_no_delete
 BEFORE DELETE ON documento_bloqueios
 BEGIN SELECT RAISE(ABORT,'bloqueio documental deve permanecer no historico'); END;
@@ -1570,6 +1577,8 @@ WHEN NEW.id IS NOT OLD.id OR NEW.empresa_id IS NOT OLD.empresa_id
  OR NEW.documento_id IS NOT OLD.documento_id OR NEW.motivo IS NOT OLD.motivo
  OR NEW.criado_por IS NOT OLD.criado_por OR NEW.criado_em IS NOT OLD.criado_em
  OR NEW.origem_dado IS NOT OLD.origem_dado
+ OR NEW.liberado_legado_original_em IS NOT OLD.liberado_legado_original_em
+ OR NEW.liberado_por_original_legado IS NOT OLD.liberado_por_original_legado
  OR (OLD.liberado_em IS NOT NULL AND (
     NEW.liberado_em IS NOT OLD.liberado_em
     OR NEW.liberado_por IS NOT OLD.liberado_por))
