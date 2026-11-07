@@ -10,6 +10,10 @@
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
+## Atualização do gate de recuperação D1 — bookmark obtido
+
+Em 07/11/2026 o responsável executou `/bookmark` no Console do mesmo D1 e forneceu captura do identificador atual (`00000006-…-…bb526`, valor completo mantido na captura, **não transcrito ao Git**). O comando foi somente leitura; `/restore` NÃO foi executado. Evidência de bookmark **não é export independente** e expira no prazo de Time Travel (Free: até 7 dias; Paid: até 30 dias, conforme documentação oficial). Nome do banco segue não visível no recorte; confirmar `lunaris-licita-hml` no Overview antes de qualquer escrita. Próximas verificações: identidade/nome, export SQL remoto de somente leitura em máquina autorizada, inventário e autorização explícita para aplicar 0001–0013. `READY_PARA_D1_REMOTO=NO`.
+
 ## Observação adicional D1 HML — consulta de schema SEM objetos (07/11/2026)
 
 O usuário forneceu captura do Console D1 após executar o SELECT read-only sobre `sqlite_master` (table/index/trigger/view, excluídas internas) com resposta **"This query returned no data"**. Isso confirma **zero objetos de aplicação listados no banco consultado naquele instante**, mas a captura **não inclui o nome do banco na área visível**; a associação exata ao alvo `lunaris-licita-hml` depende da navegação informada pelo usuário e deve ser confirmada no Overview antes de gravar. Nenhuma mudança de schema ocorreu. **Próximo gate:** obter `/bookmark` no mesmo Console e documentar recuperação; depois export/isolamento e autorização específica para migrations. READY_PARA_D1_REMOTO=NO.

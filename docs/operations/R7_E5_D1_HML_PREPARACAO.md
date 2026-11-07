@@ -62,3 +62,9 @@ Fonte oficial de comandos: https://developers.cloudflare.com/d1/wrangler-command
 ## Evidência de leitura visual recebida em 07/11/2026
 
 O responsável forneceu captura do Console D1 com a consulta read-only de `sqlite_master` acima e resultado `This query returned no data`. **Não havia objetos de aplicação retornados no banco consultado naquele momento.** O nome do banco não está presente no recorte: confirmar por Overview que é `lunaris-licita-hml` antes de gravar. A consulta read-only **não** demonstra por si só existência de backup independente ou janela de recuperação. O próximo comando autorizado para verificação é **`/bookmark`**, que apenas obtém o ponto atual de Time Travel. **Não usar `/restore`**. Após o bookmark ainda falta export/recuperação e autorização explícita antes de migrar o D1 HML remoto.
+
+## Evidência adicional — bookmark capturado em 07/11/2026
+
+Captura fornecida pelo responsável comprova que o Console D1 respondeu a `/bookmark` após a consulta `sqlite_master` sem objetos. O identificador começa em `00000006-` e termina em `bb526`; o valor integral foi deixado apenas na captura do chat, não no repositório. **Não houve execução de `/restore` nem de DDL remoto.**
+
+**Atenção à temporalidade:** Cloudflare D1 Time Travel é janela limitada, de até **7 dias no plano Workers Free** e **30 dias no Workers Paid**; não equivale a backup exportado e duradouro. Antes de migrações, conferir o nome real `lunaris-licita-hml` no Overview, registrar versão/identidade, exportar em ambiente seguro com `wrangler d1 export lunaris-licita-hml --remote --output=<caminho-local-protegido>` (somente leitura, mas pode bloquear outras requisições durante exportação), verificar integridade do arquivo e obter autorização humana específica. Não executar DDL nem publicar bindings. Referências oficiais: https://developers.cloudflare.com/d1/reference/time-travel/ e https://developers.cloudflare.com/d1/best-practices/import-export-data/.

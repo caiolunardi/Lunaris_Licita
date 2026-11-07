@@ -1,5 +1,9 @@
 # Continuidade — Licita
 
+## Checkpoint vigente: D1 HML inventário vazio + bookmark observado, export pendente (07/11/2026)
+
+Em 07/11/2026 o responsável executou `/bookmark` no Console do mesmo D1 e forneceu captura do identificador atual (`00000006-…-…bb526`, valor completo mantido na captura, **não transcrito ao Git**). O comando foi somente leitura; `/restore` NÃO foi executado. Evidência de bookmark **não é export independente** e expira no prazo de Time Travel (Free: até 7 dias; Paid: até 30 dias, conforme documentação oficial). Nome do banco segue não visível no recorte; confirmar `lunaris-licita-hml` no Overview antes de qualquer escrita. Próximas verificações: identidade/nome, export SQL remoto de somente leitura em máquina autorizada, inventário e autorização explícita para aplicar 0001–0013. `READY_PARA_D1_REMOTO=NO`.
+
 ## Checkpoint ativo: R7 E5/D1 — inventário visual sem objetos, bookmark pendente (07/11/2026)
 
 Captura fornecida pelo usuário no Console D1 mostra consulta `SELECT type,name FROM sqlite_master ...` retornando **"This query returned no data"**. Evidência visual de **esquema de aplicação vazio no banco consultado, naquele momento**; o nome do banco não aparece no recorte, portanto confirmar no Overview que é `lunaris-licita-hml` antes de qualquer operação com escrita. **Pedir `/bookmark` (somente leitura) e registrar identificador do ponto atual**; NÃO usar `/restore`, nem SQL DDL ainda. Faltam bookmark, export/backup e validação de isolamento, e autorização específica para migrations. PR #19 draft, 0 APROVADO_E2E, READY_PARA_D1_REMOTO=NO. Nenhum SQL remoto foi enviado pelo assistente.

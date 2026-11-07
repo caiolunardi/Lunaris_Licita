@@ -82,3 +82,7 @@ O estado `PREPARADA` desta **rodada da R7 completa** permanece porque etapas 3�
 ## Atualização observacional D1 HML: consulta sem dados (07/11)
 
 Captura fornecida pelo usuário demonstra `SELECT ... FROM sqlite_master` apenas leitura no Console D1, com resultado `This query returned no data`. Não foi encontrado objeto de aplicação no banco consultado; nome alvo não aparece no recorte. Não implica que as migrations estejam executadas ou que o banco já tenha backup. Próximo gate `/bookmark` e validação de Overview, depois backup/export e autorização específica para escrita remota. Nenhuma mudança no D1 remoto efetuada por este agente, PR #19 draft e READY_PARA_D1_REMOTO=NO.
+
+## Evidência observacional adicional — /bookmark D1 (07/11/2026)
+
+O responsável executou `/bookmark` no Console do D1 previamente consultado e apresentou identificador de recuperação (valor integral permanece no chat, não no Git); **não executou `/restore`**. O schema segue sem objetos listados na consulta anterior. Nome `lunaris-licita-hml` não consta no recorte; identidade no Overview, export SQL e autorização para DDL remota são gates obrigatórios. Time Travel Free/Paid tem janela limitada; bookmark não substitui backup durável. `READY_PARA_D1_REMOTO=NO`; nenhuma migration remota aplicada.
