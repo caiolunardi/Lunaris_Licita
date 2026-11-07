@@ -44,3 +44,18 @@ Migrar **uma migration de cada vez** na ordem `0002` ... `0013`, com logs, hash,
 Este runbook **não cria deploy, não publica Worker, não altera `main` e não migra informações históricas**. O laboratório só é homologável após R7 E5 externa e E6 auditoria independente. A própria ferramenta retorna `readyForRemoteD1=false` até provas remotas explícitas.
 
 Documentação oficial: https://developers.cloudflare.com/d1/wrangler-commands/ .
+
+## Marco de execução comprovado — 0001 no D1 HML (07/11/2026)
+
+## R7 E5/D1 remoto — migration 0001 EXECUTADA pelo operador, 40 tabelas (07/11/2026)
+
+Captura do PowerShell do responsável mostra execução remota **bem-sucedida** no banco identificado `lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`: Wrangler 4.158.0 confirmou **Processed/Executed 149 queries**, sem erro, e `SELECT COUNT(*) FROM sqlite_master` no D1 remoto retornou **40 tabelas de aplicação**. O novo bookmark pós-importação foi exibido, mas seu valor integral não foi versionado. O painel reporta `Rows written: 295` para a importação de DDL; **não interpretar como 295 registros comerciais legados**. O banco deixou de estar vazio: **NÃO reexecutar a migration 0001**. **Próximo gate imediato, somente leitura:** `PRAGMA foreign_key_check;` sem linhas e `PRAGMA integrity_check;` com `ok`, além da confirmação de hash/documentação; **não aplicar 0002 até esses dois resultados**. Nenhum Worker publicado, `main` ou base de produção foi tocado; a R7 E5 HML continua em homologação e o gate geral `READY_PARA_D1_REMOTO=NO` permanece para outras operações.
+
+Comandos somente leitura para validar o marco:
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA integrity_check;"
+```
+
+Não repetir 0001. A execução das migrations 0002–0013 continua suspensa até esses resultados e conferência de cada avanço. Bookmark de Time Travel não é backup completo e nenhum `/restore` deve ser executado por conta própria.
