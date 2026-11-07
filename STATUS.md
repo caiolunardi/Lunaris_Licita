@@ -6,7 +6,7 @@
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261107-017`
+- **Última rodada reconhecida:** `LICITA-ROD-20261107-018`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
@@ -48,6 +48,16 @@ A [PR #16](https://github.com/caiolunardi/Lunaris_Licita/pull/16), **draft** sob
 O esquema R4 é aplicado **em ordem por duas migrations locais, `0001_ddl_v1.sql` + `0002_ddl_v1r_r4.sql`**: 40 tabelas, **49 índices, 173 triggers e 3 views**. `tests/test_ddl_v1_r4_propriedade.py` acrescenta 33 cenários; agora são **209 testes SQLite**, mais testes Node/contexto e smoke Wrangler D1 **--local**, aprovados na [execução 42373660712](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42373660712). A [execução 42372431240](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372431240) havia falhado somente no Wrangler (`SQLITE_TOOBIG`) com arquivo monolítico; a separação das migrations corrigiu esse bloqueio local. [Relatório R4](docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) · [rodada 017](contexto/rodadas/LICITA-ROD-20261107-017-remediacao-r4-propriedade-proveniencia.md).
 
 **Ainda bloqueado para D1 remoto (HML inclusive):** não houve merge, deploy ou gravação remota, acesso R2/Drive real ou migração de Sheets. R5–R7 e reauditoria independente do SHA consolidado pendentes. O Worker deverá autenticar o importador LEGADO, negar falsificação de empresa/papel/proveniência, testar concorrência, CAS e somatórios, e completar 58 contratos funcionais. Migração integral real só após app pronto/homologado.
+
+## Estado vigente: R5 — consultas, ciclos e higiene (rodada 018, 07/11)
+
+A [PR #17](https://github.com/caiolunardi/Lunaris_Licita/pull/17) está em **draft sobre a R4**, sem merge ou D1 remoto. [Relatório R5](docs/architecture/REMEDIACAO_R5_CONSULTAS_CICLOS_HIGIENE_V1R.md) · [rodada 018](contexto/rodadas/LICITA-ROD-20261107-018-remediacao-r5-consultas-ciclos.md).
+
+**N12/N13:** `v_titulos_situacao` preserva PENDENTE/INCONSISTENTE e alegação de pago LEGADO sem baixa; `v_contas_receber_saldos` expõe CANCELADA com `saldo_cent=NULL`, impedindo falso valor a cobrar. **N16/A12:** novos ciclos não podem ser anteriores à reabertura, instantes ISO UTC verificáveis (segundos ou milissegundos) e motivo/autor da reabertura exigidos. **N17:** somente uma QUITACAO administrativa ativa independentemente de origem; duplicata LEGADO fica a cargo da quarentena futura. **N18:** fornecedor não mistura classificação DIVERSO em dados nativos, cancelamentos exigem justificativa, reativação sem trilha bloqueada. **N19/A03:** verificação documental exige operação com ator e gera evento; perda automática da última cópia não é atribuída indevidamente ao verificador.
+
+DDL local sequencial **`0001` + `0002` + `0003`**, com ajuste explícito do CHECK temporal da `0001` antes de qualquer aplicação remota: **40 tabelas, 49 índices, 186 triggers e 3 views**. `tests/test_ddl_v1_r5_consultas_ciclos.py` acrescentou **30** provas: **239 testes SQLite** totais, Node/contexto e Wrangler D1 **--local** aprovados na [execução 42376047723](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42376047723). Verificar separadamente CI do SHA documental final.
+
+**Veredito:** `R5_LOCAL_TESTADA_COM_RESSALVAS`; não libera Cloudflare D1 remoto ou dados reais. W1–W7, 58 contratos, integração Worker, concorrência, R2/Drive, R6–R7 e reauditoria independente do SHA consolidado ainda pendentes. Migração integral real exclusivamente no fim do app homologado.
 
 ## Próximos gates da DDL
 A DDL remediada foi **validada localmente**. O próximo gate é a **reauditoria independente por outro revisor**, com análise de FK composta, guardas de recebimentos/estornos, compatibilidade com dados históricos e execução dos 58 **contratos funcionais** conforme o backend for desenvolvido. Os 101 testes SQL físicos e de regressão aprovados **não equivalem** à execução integral desses 58 casos. Em seguida, implementar regras de domínio do Worker com transações e autorização, fazer testes de concorrência, R2/Drive e só então deliberar sobre aplicação autorizada no D1 de homologação. **Migração integral real permanece última fase após o aplicativo completo.**
