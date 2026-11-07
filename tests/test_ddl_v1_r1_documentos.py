@@ -242,6 +242,17 @@ class TestR1Anexos(DdlBase):
 
     def test_r1_bloqueio_requer_responsavel_na_liberacao(self):
         doc,v,r2,drive=self.bundle("release")
+        self.rejects("documento_bloqueios",id="ja_liberado",empresa_id="e1",
+                     documento_id=doc,motivo="judicial",
+                     liberado_em="2020-01-01T00:00:00Z",liberado_por="falso")
+        self.insert("documento_bloqueios",id="legado_liberado_original",
+                    empresa_id="e1",documento_id=doc,motivo="judicial",
+                    origem_dado="LEGADO",
+                    liberado_legado_original_em="2020-01-01T00:00:00Z",
+                    liberado_por_original_legado="analista-antigo")
+        self.assertIsNone(self.db.execute(
+            "SELECT liberado_em FROM documento_bloqueios WHERE id='legado_liberado_original'"
+        ).fetchone()[0])
         self.insert("documento_bloqueios",id="block",empresa_id="e1",
                     documento_id=doc,motivo="judicial")
         with self.assertRaises(sqlite3.IntegrityError):
