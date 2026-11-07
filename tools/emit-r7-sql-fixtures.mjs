@@ -1,5 +1,7 @@
 // Gera fixtures SQL do codigo real para prova SQLite LOCAL, sem rede/banco remoto.
 import { writeFileSync } from "node:fs";
+import { webcrypto } from "node:crypto";
+if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import { registerCredit, updateTitleObservation } from "../web/src/r7/domain.mjs";
 
 const principal={issuer:"https://licita-test.cloudflareaccess.com",subject:"sub-test"};
