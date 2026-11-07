@@ -24,6 +24,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_regressoes_auditoria.py' -v
       - name: R1 - guardas documentais e provas LEGADO/retencao
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r1_documentos.py' -v
+      - name: R2 - fidelidade historica N01 N02 N14
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r2_historico.py' -v
       - name: Wrangler D1 local descartavel - SEM --remote
         run: |
           npm install --no-save --no-package-lock
