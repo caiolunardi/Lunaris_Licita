@@ -58,3 +58,7 @@ Somente após nova autorização expressa para preparar o D1 HML remoto:
 Fonte oficial de comandos: https://developers.cloudflare.com/d1/wrangler-commands/ . Recuperação: https://developers.cloudflare.com/d1/reference/time-travel/ .
 
 **Escopo desta rodada:** scripts de plano, testes e documentação, sem acesso ao console Cloudflare nem alteração do banco remoto. A migração de planilhas e anexos antigos continua como última etapa depois da homologação integral.
+
+## Evidência de leitura visual recebida em 07/11/2026
+
+O responsável forneceu captura do Console D1 com a consulta read-only de `sqlite_master` acima e resultado `This query returned no data`. **Não havia objetos de aplicação retornados no banco consultado naquele momento.** O nome do banco não está presente no recorte: confirmar por Overview que é `lunaris-licita-hml` antes de gravar. A consulta read-only **não** demonstra por si só existência de backup independente ou janela de recuperação. O próximo comando autorizado para verificação é **`/bookmark`**, que apenas obtém o ponto atual de Time Travel. **Não usar `/restore`**. Após o bookmark ainda falta export/recuperação e autorização explícita antes de migrar o D1 HML remoto.

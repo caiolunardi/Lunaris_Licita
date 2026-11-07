@@ -78,3 +78,7 @@ O estado `PREPARADA` desta **rodada da R7 completa** permanece porque etapas 3�
 ## Continuação E5 — preparação de D1 HML sem tocar remoto (07/11/2026)
 
 [Runbook D1 HML](../../docs/operations/R7_E5_D1_HML_PREPARACAO.md) · [verificador offline](../../tools/d1-hml-preflight.mjs). 13 migrations 0001–0013 com fingerprint SHA-256, rejeição de sequência alterada e análise offline de metadados SQLite `sqlite_master`; nenhum `--remote` executado no repositório. O estado atual de `lunaris-licita-hml` não foi consultado. Capturas da tela Cloudflare fornecidas pelo responsável confirmaram preview builds desativados, branch de produção main e comando `npx wrangler deploy`; log do preview anterior comprovou `previews` ausente. E5 HML externa e E6 permanecem bloqueadas até inventário remoto atual, backup/time-travel, autorização expressa, D1 HML e testes reais. READY_PARA_D1_REMOTO=NO, PR #19 draft, nenhum merge/deploy/histórico/dado real.
+
+## Atualização observacional D1 HML: consulta sem dados (07/11)
+
+Captura fornecida pelo usuário demonstra `SELECT ... FROM sqlite_master` apenas leitura no Console D1, com resultado `This query returned no data`. Não foi encontrado objeto de aplicação no banco consultado; nome alvo não aparece no recorte. Não implica que as migrations estejam executadas ou que o banco já tenha backup. Próximo gate `/bookmark` e validação de Overview, depois backup/export e autorização específica para escrita remota. Nenhuma mudança no D1 remoto efetuada por este agente, PR #19 draft e READY_PARA_D1_REMOTO=NO.
