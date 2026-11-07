@@ -23,6 +23,6 @@
 
 ## Bloqueios não negociáveis
 
-**R7 não concluída.** Matriz: 16 casos parcialmente provados, 42 pendentes, nenhum E2E aprovado. Falta Worker real local com HTTP/D1/R2, concorrência real, W2/W3/W4/W5 completos, idempotência global e transações em todos os comandos, verificação de bytes R2+Drive e backup restaurável, calendário 24 meses + 30 dias, autorização por dono, Windows/Workers Builds, revisão independente R1–R7, plano de retorno e aceite humano. **D1 HML permanece intocado.**
+**R7 não concluída.** Matriz: 15 casos parcialmente provados, 43 pendentes, nenhum E2E aprovado. Falta Worker real local com HTTP/D1/R2, concorrência real, W2/W3/W4/W5 completos, idempotência global e transações em todos os comandos, verificação de bytes R2+Drive e backup restaurável, calendário 24 meses + 30 dias, autorização por dono, Windows/Workers Builds, revisão independente R1–R7, plano de retorno e aceite humano. **D1 HML permanece intocado.**
 
 **Próximo passo ao retomar:** continuar a PR #19 na própria rodada 020, primeiro Worker HTTP local com token verificável e autorização por empresa para consultas, depois completar serviços/casos do domínio e provas adversariais. Não iniciar uma nova R8 como substituição informal da R7 nem declarar R7 concluída com base em 304 testes físicos. Dados reais somente no cutover final do app completo/homologado.
