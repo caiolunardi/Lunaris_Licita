@@ -26,7 +26,8 @@ const file=[
   "migrations/0001_ddl_v1.sql","migrations/0002_ddl_v1r_r4.sql",
   "migrations/0003_ddl_v1r_r5.sql","migrations/0004_ddl_v1r_r6.sql",
   "migrations/0005_ddl_v1r_r7_w1.sql","migrations/0006_ddl_v1r_r7_quantidades.sql",
-  "migrations/0007_ddl_v1r_r7_etapa1.sql"
+  "migrations/0007_ddl_v1r_r7_etapa1.sql",
+  "migrations/0008_ddl_v1r_r7_etapa2_guardas.sql"
 ];
 let mf,db;
 function jwt(override={}){
@@ -435,6 +436,9 @@ test("FIN05 Workerd exige ADMIN e verifica bytes de comprovante antes do atestad
   await db.prepare("INSERT INTO documento_versoes "+
     "(id,empresa_id,documento_id,numero_versao,estado_integridade,tamanho_bytes,sha256) "+
     "VALUES ('vRet','e1','dRet',1,'PENDENTE',?,?)").bind(bytes.length,hash).run();
+  await db.prepare("INSERT INTO documento_vinculos "+
+    "(id,empresa_id,documento_id,papel,conta_receber_id,ativo) "+
+    "VALUES('linkRet','e1','dRet','COMPROVANTE_CREDITO','crRet',1)").run();
   await db.prepare("INSERT INTO documento_localizacoes "+
     "(id,empresa_id,versao_id,provedor,chave_r2,status) "+
     "VALUES ('lRet','e1','vRet','R2','e1/retencao-verificada','PENDENTE')").run();
