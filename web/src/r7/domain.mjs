@@ -37,12 +37,12 @@ export function dateCivil(s) {
   const feb = m === 2 ? ((y%400 === 0 || (y%4===0 && y%100!==0))?29:28):last;
   return d <= feb;
 }
-async export function hashIntent(type, payload) {
+export async function hashIntent(type, payload) {
   const canonical = JSON.stringify([type, payload]);
   const raw = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonical));
   return Array.from(new Uint8Array(raw)).map(v=>v.toString(16).padStart(2,"0")).join("");
 }
-async export function replayOrConflict(db, companyId, intentId, hash, type) {
+export async function replayOrConflict(db, companyId, intentId, hash, type) {
   const existing = await db.prepare(
     "SELECT tipo,hash_pedido,estado FROM operacoes WHERE empresa_id=? AND id=?"
   ).bind(companyId,intentId).first();
