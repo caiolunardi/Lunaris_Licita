@@ -189,7 +189,7 @@ class TestRemediacaoRelacional(DdlBase):
         self.assertEqual(diagnostico[0], "SOBREPOSICAO_30_DIAS", diagnostico)
         self.assertGreaterEqual(diagnostico[2], 2592000, diagnostico)
         self.assertEqual(diagnostico[4], "a"*64, diagnostico)
-        self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans'")
+        self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans' -- reprepare apos relogio simulado")
         self.db.execute("UPDATE documento_localizacoes SET status='EXCLUIDO' WHERE id='r2'")
         self.assertEqual(self.db.execute(
             "SELECT estado FROM documento_transferencias WHERE id='trans'"
