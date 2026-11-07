@@ -18,8 +18,8 @@
 1. [Relatório R4](../../docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) cobre N07–N11 e A04/A10 parcialmente: chave de R2 global e namespace, ID Drive global, empresa imutável em 38 tabelas, origem imutável em 35, título pago imutável e DELETE físico vedado em 21 outras tabelas.
 2. Duas migrations sequenciais locais: [migration 0001](../../migrations/0001_ddl_v1.sql) e [migration 0002](../../migrations/0002_ddl_v1r_r4.sql). Resultado combinado: **40 tabelas, 49 índices, 173 triggers e 3 views**. Nenhuma aplicada remotamente.
 3. [Testes R4](../../tests/test_ddl_v1_r4_propriedade.py) — **33** cenários novos positivos/negativos. Total **209 testes SQLite**.
-4. [execução 42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707) passou com `npm run check`, SQLite e `wrangler d1 execute --local` das duas migrations.
-5. Foram adicionados **53 triggers anti-REPLACE** (32 INSERT, 21 UPDATE) e **oito cenários adversariais** para impedir que `INSERT OR REPLACE` apague linhas quando `recursive_triggers=OFF`; os totais finais são **173 triggers e 209 testes SQLite**. A CI de implementação das novas provas deve ser validada no HEAD final.
+4. [execução 42373660712](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42373660712) passou com `npm run check`, SQLite e `wrangler d1 execute --local` das duas migrations.
+5. Foram adicionados **53 triggers anti-REPLACE** (32 INSERT, 21 UPDATE) e **oito cenários adversariais** para impedir que `INSERT OR REPLACE` apague linhas quando `recursive_triggers=OFF`; os totais finais são **173 triggers e 209 testes SQLite**. A execução [42373660712](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42373660712) confirmou essas 33 provas e o D1 local no SHA de checkpoint técnico.
 6. [CI anterior 42372431240](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372431240) falhou **somente no smoke Wrangler** com `SQLITE_TOOBIG` ao executar a DDL monolítica, motivando a divisão em 0001+0002. Falha foi tratada, não omitida.
 
 ## Riscos explicitamente fora da R4
