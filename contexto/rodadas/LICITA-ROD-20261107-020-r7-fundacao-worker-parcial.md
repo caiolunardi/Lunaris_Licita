@@ -91,3 +91,10 @@ O responsável executou `/bookmark` no Console do D1 previamente consultado e ap
 
 Nova captura do responsável confirmou **o banco exato `lunaris-licita-hml` no Cloudflare D1 Overview**, com **Number of Tables = 0**, **Rows written = 0 (painel no intervalo visível)** e armazenamento 12,29 KB (metadados SQLite/D1 não equivalem a dados de aplicação). Essa prova, combinada ao SELECT sobre `sqlite_master` sem resultados e ao `/bookmark` obtido no mesmo Console, fecha os gates de identificação, ausência de esquema de negócio e referência Time Travel **na data da captura**. Não comprova export SQL independente, recuperação do arquivo ou elegibilidade para escrita. **Nenhuma migration remota executada, `READY_PARA_D1_REMOTO=NO`.** Próximo gate: export SQL remoto **somente leitura** para diretório protegido fora do repositório (Wrangler CLI do responsável), validar arquivo e seu hash, depois receber autorização específica para aplicar 0001–0013 no HML.
 
+
+## Evidência: export D1 HML remoto concluído pelo responsável (07/11/2026)
+
+Captura do PowerShell do responsável comprova que o Wrangler **4.158.0** executou `wrangler d1 export lunaris-licita-hml --remote` e informou `Downloaded ... successfully!` para `lunaris-licita-hml-pre-migration.sql` na pasta Downloads da máquina Windows. O usuário executou `Get-FileHash` com **SHA-256: `309D1516F5D4F4F792B17106F7B761312F848C634E3028D70E6EB8ED39DF7398`**. O screenshot inclui URL temporária assinada do mecanismo de exportação: **NÃO registrar essa URL no repositório**, não considerá-la secreta permanente e evitar nova divulgação.
+
+**Limites da evidência:** não se demonstrou tamanho do arquivo, leitura válida do dump, restauração independente nem segunda cópia fora do PC. A exportação é extração de dados e não DDL. Em conjunto com screenshot do banco `lunaris-licita-hml`, 0 tabelas, `sqlite_master` vazio e `/bookmark`, os gates de inventário e export inicial foram satisfeitos; ainda falta validação de arquivo/segunda cópia e autorização para **migrations `0001`–`0013`**. Nenhuma migration remota foi aplicada. **READY_PARA_D1_REMOTO=NO**, PR #19 permanece draft.
+

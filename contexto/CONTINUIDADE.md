@@ -4,6 +4,13 @@ Nova captura do responsável confirmou **o banco exato `lunaris-licita-hml` no C
 
 # Continuidade — Licita
 
+## Evidência: export D1 HML remoto concluído pelo responsável (07/11/2026)
+
+Captura do PowerShell do responsável comprova que o Wrangler **4.158.0** executou `wrangler d1 export lunaris-licita-hml --remote` e informou `Downloaded ... successfully!` para `lunaris-licita-hml-pre-migration.sql` na pasta Downloads da máquina Windows. O usuário executou `Get-FileHash` com **SHA-256: `309D1516F5D4F4F792B17106F7B761312F848C634E3028D70E6EB8ED39DF7398`**. O screenshot inclui URL temporária assinada do mecanismo de exportação: **NÃO registrar essa URL no repositório**, não considerá-la secreta permanente e evitar nova divulgação.
+
+**Limites da evidência:** não se demonstrou tamanho do arquivo, leitura válida do dump, restauração independente nem segunda cópia fora do PC. A exportação é extração de dados e não DDL. Em conjunto com screenshot do banco `lunaris-licita-hml`, 0 tabelas, `sqlite_master` vazio e `/bookmark`, os gates de inventário e export inicial foram satisfeitos; ainda falta validação de arquivo/segunda cópia e autorização para **migrations `0001`–`0013`**. Nenhuma migration remota foi aplicada. **READY_PARA_D1_REMOTO=NO**, PR #19 permanece draft.
+
+
 ## Checkpoint vigente: D1 HML inventário vazio + bookmark observado, export pendente (07/11/2026)
 
 Em 07/11/2026 o responsável executou `/bookmark` no Console do mesmo D1 e forneceu captura do identificador atual (`00000006-…-…bb526`, valor completo mantido na captura, **não transcrito ao Git**). O comando foi somente leitura; `/restore` NÃO foi executado. Evidência de bookmark **não é export independente** e expira no prazo de Time Travel (Free: até 7 dias; Paid: até 30 dias, conforme documentação oficial). Nome do banco segue não visível no recorte; confirmar `lunaris-licita-hml` no Overview antes de qualquer escrita. Próximas verificações: identidade/nome, export SQL remoto de somente leitura em máquina autorizada, inventário e autorização explícita para aplicar 0001–0013. `READY_PARA_D1_REMOTO=NO`.

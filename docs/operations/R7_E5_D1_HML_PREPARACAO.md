@@ -81,3 +81,17 @@ Get-FileHash "$env:USERPROFILE\Downloads\lunaris-licita-hml-pre-migration.sql" -
 ```
 
 O `--remote` identifica **a origem de leitura** do export; **não** implanta migrations. Não executar comandos `d1 execute --file`, `migrations apply` nem `time-travel restore` ainda. A exportação pode bloquear temporariamente consultas em bancos maiores; neste banco sem tabelas de aplicação, o risco operacional é baixo mas não nulo.
+
+## Export remoto realizado pelo responsável em 07/11/2026
+
+Captura de terminal confirma `Downloaded ... successfully!` no arquivo local `lunaris-licita-hml-pre-migration.sql` após `npx.cmd wrangler d1 export lunaris-licita-hml --remote`. SHA-256: `309D1516F5D4F4F792B17106F7B761312F848C634E3028D70E6EB8ED39DF7398`. **A URL presigned temporária da exportação não foi copiada para o repositório.**
+
+Antes de aplicar migrations, no mesmo PowerShell:
+
+```powershell
+$dump = Join-Path $env:USERPROFILE 'Downloads\lunaris-licita-hml-pre-migration.sql'
+Get-Item $dump | Select-Object Name, Length
+Get-FileHash $dump -Algorithm SHA256
+```
+
+O responsável deve preservar segunda cópia protegida em armazenamento independente do computador, comparar hash e **não** enviar dump nem URLs assinadas ao chat/GitHub. Se disponível, testar importação do dump apenas em SQLite local descartável e `PRAGMA integrity_check;` (**não** no D1 remoto). Um arquivo com SHA conhecido ainda não comprova restore testado. O banco HML segue inalterado, as 13 migrations seguem bloqueadas até validação e permissão expressa.
