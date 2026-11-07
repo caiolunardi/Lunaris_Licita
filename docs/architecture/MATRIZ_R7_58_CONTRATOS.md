@@ -21,12 +21,12 @@
 | Q05 | Registrar aceite + recusa acima da quantidade enviada ou recusa sem motivo | PARCIAL_LOCAL | CHECK recebido/recusado e motivo em SQLite; falta serviço de aceite |
 | Q06 | Faturar mais unidades que a demanda empenhada, inclusive em duas NFs concorrentes | PARCIAL_LOCAL | 0006 NF emitida vs empenho e NF antes de entrega; falta Worker completo |
 | Q07 | Alterar características/preço de item já comprometido sem cumprir regra de proteção | PARCIAL_LOCAL | 0006 bloqueia redução de empenho comprometido; revisão/snapshot Worker pendente |
-| Q08 | Confirmar NF de valor diferente da soma dos itens ou parcelas | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| Q08 | Confirmar NF de valor diferente da soma dos itens ou parcelas | PARCIAL_LOCAL | R7 E1 0007 e HTTP Workerd selam NF com BigInt meio-para-cima por linha, itens e parcelas; revisões corretivas e produção pendentes |
 | FIN01 | Duplicar número de parcela dentro da mesma NF | PARCIAL_LOCAL | UNIQUE de parcela no banco; falta endpoint NF |
 | FIN02 | Creditar mais que o saldo bruto disponível somando dinheiro + retenções | PARCIAL_LOCAL | W1/W5: predicado de saldo no INSERT real; falta concorrencia HTTP D1 |
 | FIN03 | Estornar recebimento de outra parcela, do tipo ESTORNO, ou repetir estorno | PARCIAL_LOCAL | Workerd local de estorno e duplicata; Drive/banco real ausentes |
 | FIN04 | Estorno com data civil ou valor diferente do original | PARCIAL_LOCAL | Workerd copia data e valores originais; integrações externas pendentes |
-| FIN05 | Lançar retenção **prevista** como crédito recebido | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| FIN05 | Lançar retenção **prevista** como crédito recebido | PARCIAL_LOCAL | R7 E1 atestado ADMIN por versão documental verificada, retenção separada da prevista; hardening SQL direto e evidência externa pendentes |
 | FIN06 | Dar baixa em título cancelado, dar baixa duas vezes ou desfazer baixa inexistente | PARCIAL_LOCAL | R1–R5: CHECK/guardas; falta API de baixa e desfazimento |
 | FIN07 | Tratar desfazer boleto como transferência bancária negativa | PARCIAL_LOCAL | Workerd desfazimento não grava ESTORNO bancário; projeções finais pendentes |
 | FIN08 | Trocar status/valor de boleto no frontend sem revisão vigente | PARCIAL_LOCAL | W4: CAS provado somente em observacao de titulo, nao em todas operacoes |
@@ -51,7 +51,7 @@
 | MIG02 | Importação repetida duplica recorrência, baixa, estorno ou versão de anexo | PARCIAL_LOCAL | Reconciliador rejeita duplicação fonte/destino; importer e hash de todas entidades pendentes |
 | MIG03 | Documento em Drive histórico não é acessível no novo aplicativo e é contado como migrado | PARCIAL_LOCAL | Reconciliador rejeita arquivos inacessíveis e versões ausentes; Drive real pendente |
 | MIG04 | Perda de 1 registro/anexo de 350 campos gera relatório de 100% migrado | PARCIAL_LOCAL | Reconciliador exige 350 campos e linhas iguais; inventário real pendente |
-| OK01 | Licitação parcialmente ganha com 2 empenhos, compras e entregas parciais, NF antes da entrega | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| OK01 | Licitação parcialmente ganha com 2 empenhos, compras e entregas parciais, NF antes da entrega | PARCIAL_LOCAL | R7 E1 Workerd ciclo de 2 empenhos/compras, 4 remessas e 2 NFs emitidas antes da entrega; demais comandos comerciais pendentes |
 | OK02 | NF com duas parcelas e crédito parcial + retenção confirmada que liquidam o saldo corretamente | PARCIAL_LOCAL | W5: credito+retencao condicional em SQL local; nao homologado de ponta a ponta |
 | OK03 | Estorno integral corrige o **período civil original**, preservando o original no diário | PARCIAL_LOCAL | Workerd valida estorno no período civil original sem reescrever crédito; teste externo pendente |
 | OK04 | Título fornecedor com valor efetivo de pagamento diferente do nominal | PARCIAL_LOCAL | Workerd paga valor efetivo diferente de nominal; comprovante real pendente |
@@ -62,15 +62,14 @@
 | OK09 | Nota fiscal de compra do fornecedor é vinculada à **compra**; NF de venda fica com a **NF** do órgão | PARCIAL_LOCAL | FK papel/dono do documento e papel de NF fornecedor vinculado a compra no SQLite; API documental pendente |
 | OK10 | Usuário só de consulta acessa documentos permitidos sem escrever | PARCIAL_LOCAL | W6: papel CONSULTA negado para escrita em teste isolado; sem rotas |
 | OK11 | Legado pago sem data/valor efetivo conhecido é preservado sem atribuição de 0 nem pagamento fabricado | PARCIAL_LOCAL | Regressões R2 preservam alegação LEGADO sem inventar zero; cutover real pendente |
-| OK12 | Anexo histórico com várias versões preservadas e transição R2 → Drive sem alterar documento_id | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| OK12 | Anexo histórico com várias versões preservadas e transição R2 → Drive sem alterar documento_id | PARCIAL_LOCAL | R7 E1 Workerd R2 local com Drive/backup em memória, 2 versões e sobreposição sem excluir origem; Drive/backup reais pendentes |
 | OK13 | Reimportação do mesmo snapshot não gera segunda operação nem arquivo duplicado | PARCIAL_LOCAL | W1/W4: operacao idempotente unitario; sem replay real simultaneo |
 | OK14 | Redefinição de período não altera datas civis nem vencimentos por fuso | PARCIAL_LOCAL | Datas civis e calendário recorrente em Node, sem conversão de fuso na competência; teste de períodos UI pendente |
 | OK15 | Processo reaberto com motivo e encerrado novamente recebe **novo** marco de 24 meses | PARCIAL_LOCAL | R5 ciclos de reabertura em SQLite; timer retenção/Drive real pendente |
 
 ## Contagem e gate
 
-- **58 contratos distintos:** **54 com evidências parciais locais**, **4 sem fluxo integrado específico** (Q08, FIN05, OK01 e OK12), **zero contratos plenamente homologados**. Uma linha `PARCIAL_LOCAL` **não é fechada**: DDL/Node/Workerd sintético comprova apenas cenários circunscritos; ainda faltam contratos operacionais completos e evidência independente.
-- **Workerd local**: HTTP JWT assinado, RBAC por empresa, crédito com D1 batch/idempotência, CAS concorrente, quitação/desfazimento/estorno, recorrência mensal e R2 sintético passaram no ensaio local; nenhuma rota entrou em `web/src/index.js`.
-- **W1–W7 em aberto como obrigações integrais:** existem guardas e ensaios parciais W1, W2, W3, W4, W5, W6 e W7; ainda faltam integração operacional completa, cobertura de todos os tipos de entidade, concorrência em todas as operações, prova Drive/backup/retencao, IAM de documentos, compatibilidade do runtime de produção e reauditoria independente.
-- **Migração real:** o D1 HML remoto continua vazio; o importador LEGADO e o expurgo R2 permanecem desabilitados. O gate de 350 campos exige reconciliação do inventário real linha a linha e bytes de documentos, não aprovação com dados sintéticos.
-- **Gate de aprovação:** concluir os 58 fluxos com testes positivos/negativos aplicáveis, demonstrar recuperação de falhas/retries, auditoria independente de SHA congelado, rollback/restore e **autorização humana explícita** antes de tocar D1 remoto.
+- **58 contratos catalogados:** **58 com evidência PARCIAL_LOCAL**, **0 sem fluxo local específico**, **0 plenamente homologados**. A etapa 1/6 implementou Q08, FIN05, OK01 e OK12, mas evidência local **não** é aprovação funcional completa nem operação com os dados do usuário.
+- **Evidência técnica:** [execução 42387772911](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42387772911) aprovou 334 testes SQLite, 36 testes Workerd HTTP locais e Wrangler D1 --local com 0001–0007. [Relatório da etapa 1](REMEDIACAO_R7_ETAPA1_QUATRO_CONTRATOS.md) explica resultados, riscos e limites por contrato.
+- **Obrigações ainda abertas:** completar operação ponta a ponta dos 58 contratos na etapa 2, endurecer acesso e concorrência na etapa 3, validar Drive/R2/backup/restore/24m+30d com provedores autorizados na etapa 4, runtime/Workers Builds na etapa 5 e auditoria adversarial independente do conjunto na etapa 6.
+- **Proibições mantidas:** nenhum merge, deploy ou D1 remoto; o Worker público ainda é bootstrap e não importa `web/src/r7/*`. A migração integral histórica fica para o encerramento do aplicativo homologado, com aprovação do responsável.
