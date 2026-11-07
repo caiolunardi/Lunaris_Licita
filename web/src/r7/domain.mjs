@@ -18,7 +18,7 @@ function strictlyObject(o, allowed) {
     Object.keys(o).some(k => !allowed.has(k))) throw new DomainError("invalid_fields");
 }
 function identifier(x) {
-  if (typeof x !== "string" || !/^[a-zA-Z0-9_-]{3,128}$/.test(x)) {
+  if (typeof x !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(x)) {
     throw new DomainError("invalid_id");
   }
   return x;
