@@ -2,6 +2,7 @@
 import { authenticateAccess, requireCompanyRole, SecurityError } from "./security.mjs";
 import { registerCredit, updateTitleObservation, DomainError } from "./domain.mjs";
 import { recordPayment, undoPayment, reverseCredit } from "./payments.mjs";
+import { materializeRecurrence } from "./recurrence.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -63,7 +64,8 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="titles/observations" && request.method==="POST" ? "note" :
         suffix==="payments" && request.method==="POST" ? "payment" :
         suffix==="payments/undo" && request.method==="POST" ? "undo_payment" :
-        suffix==="credits/reversal" && request.method==="POST" ? "reverse_credit" : null
+        suffix==="credits/reversal" && request.method==="POST" ? "reverse_credit" :
+        suffix==="recurrences/materialize" && request.method==="POST" ? "recurrence" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(route!=="read_titles")sameSiteOrigin(request,env);
@@ -86,7 +88,9 @@ export function createR7Handler({ fetchKeys }={}) {
         ? await recordPayment(env.DB,principal,companyId,body)
         : route==="undo_payment"
         ? await undoPayment(env.DB,principal,companyId,body)
-        : await reverseCredit(env.DB,principal,companyId,body);
+        : route==="reverse_credit"
+        ? await reverseCredit(env.DB,principal,companyId,body)
+        : await materializeRecurrence(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
