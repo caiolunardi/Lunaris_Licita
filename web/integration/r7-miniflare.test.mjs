@@ -83,7 +83,7 @@ before(async()=>{
   }
   // Somente dados sintéticos; compatibilidade com as seis migrations já
   // verificada no Wrangler local, agora também no workerd conectado por D1.
-  await db.exec(`
+  const seedSql=`
     INSERT INTO empresas(id,nome) VALUES('e1','PJ local'),('e2','PJ isolada');
     INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado)
     VALUES('user1','${issuer}','operator-sub','operador@local.invalid'),
@@ -121,7 +121,15 @@ before(async()=>{
     VALUES('t1','e1','DIVERSO','Serviço','SERVICO',3000),
           ('tpay','e1','DIVERSO','Pagamento livre','SERVICO',3000),
           ('tparallel','e1','DIVERSO','Pagamento simultaneo','SERVICO',3000);
-  `);
+  `;
+  const statements=[];let current="";
+  for(const row of seedSql.split("\n")){
+    if(!row.trim())continue;
+    current+=(current?" ":"")+row.trim();
+    if(row.trim().endsWith(";")){statements.push(current);current="";}
+  }
+  if(current)throw Error("Fixture seed incompleta");
+  await db.exec(statements.join("\n"));
 });
 after(async()=>{await mf?.dispose();});
 
