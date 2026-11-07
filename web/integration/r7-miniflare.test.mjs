@@ -834,7 +834,7 @@ test("DOC01 DOC03 Workerd anexa edital, verifica R2 e faz journal da versão",as
   papel:"EDITAL",documentType:"EDITAL_DOCUMENTO",nomeOriginal:"edital.txt",
   mimeType:"text/plain",conteudoBase64:bytes.toString("base64")};
  const r=await http("/r7/companies/e1/documents","POST",payload);
- assert.equal(r.status,201,await r.text());
+ assert.equal(r.status,201,await r.clone().text());
  const data=await r.json();
  assert.ok(data.documentoId);
  const doc=await db.prepare("SELECT v.numero_versao,v.estado_integridade,v.sha256,"+
@@ -856,7 +856,7 @@ test("OK10 DOC03 consulta autenticada pode baixar versão somente da empresa",as
  const r=await http("/r7/companies/e1/documents/"+id.documento_id,"GET",null,{
   "cf-access-jwt-assertion":jwt({sub:"consult-sub"})
  });
- assert.equal(r.status,200,await r.text());
+ assert.equal(r.status,200,await r.clone().text());
  assert.equal(r.headers.get("cache-control"),"no-store, private");
  assert.equal(await r.text(),"Edital sintetico para licitacao e1");
  const other=await http("/r7/companies/e2/documents/"+id.documento_id);
