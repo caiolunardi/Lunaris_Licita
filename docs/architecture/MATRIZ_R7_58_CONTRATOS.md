@@ -14,7 +14,7 @@
 | FK04 | Inserir item de NF de outro empenho | PARCIAL_LOCAL | SQLite FK composta no modelo; falta confirmação completa NF via Worker |
 | FK05 | Associar órgão/fornecedor/documento de outra empresa ao registro atual | PARCIAL_LOCAL | FK composta empresa + consulta JWT de empresa em Workerd local; faltam rotas de todos donos |
 | FK06 | Excluir órgão ou fornecedor que já possui registros comerciais | PARCIAL_LOCAL | FK RESTRICT validada no SQLite; falta serviço de exclusão |
-| Q01 | Ganhar mais unidades do que as previstas | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| Q01 | Ganhar mais unidades do que as previstas | PARCIAL_LOCAL | CHECK de quantidade ganha versus prevista, exercitado nas regressões locais; API de resultado pendente |
 | Q02 | Empenhar quantidade total acima da ganha em documentos confirmados | PARCIAL_LOCAL | 0006 triggers e 18 ensaios de quantidades; falta comando Worker para empenhos |
 | Q03 | Comprar quantidade confirmada maior que a empenhada | PARCIAL_LOCAL | 0006 compra confirmada vs empenho, positivo e negativo; falta Worker completo |
 | Q04 | Enviar mais unidades do que foram compradas ou remeter item de compra rascunho | PARCIAL_LOCAL | 0006 despacho vs compra confirmada, entregas parciais; falta Worker completo |
@@ -39,14 +39,14 @@
 | DOC01 | Vínculo documental sem dono, com 2 donos ou ID de entidade inexistente | PARCIAL_LOCAL | CHECK um dono com FKs no núcleo e extensão; Worker documento completo pendente |
 | DOC02 | Vincular documento de outra empresa ao título; tornar 2 documentos ativos no mesmo papel | PARCIAL_LOCAL | FK de documento/empresa e unicidade ativa na R6; API documental pendente |
 | DOC03 | Marcar upload como válido após falha R2 ou sem confirmar bytes/hash | PARCIAL_LOCAL | W7: hash real em bytes sinteticos; falta upload R2/atestado D1 |
-| DOC04 | Substituir comprovante apagando versão anterior | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| DOC04 | Substituir comprovante apagando versão anterior | PARCIAL_LOCAL | R1 versões imutáveis e exclusão protegida no SQLite; cópia real/ACL Drive e Worker pendentes |
 | DOC05 | Arquivar com 23 meses, boleto fornecedor aberto, saldo a receber ou bloqueio legal | PARCIAL_LOCAL | Gate local de 24 meses, títulos/saldo/bloqueio; backup e Drive reais pendentes |
 | DOC06 | Apagar R2 antes de confirmar leitura/hash no Drive, backup e sobreposição de 30 dias | PARCIAL_LOCAL | W7: expurgo bloqueado; falta backup/Drive e 24m+30d testados |
 | DOC07 | Arquivar conta DIVERSO sem licitação por política de encerramento da licitação | PARCIAL_LOCAL | Gate local nega tratamento DIVERSO como licitação; integrações pendentes |
 | ACC01 | Usuário autenticado por Google, mas sem permissão para a empresa/entidade/ação | PARCIAL_LOCAL | W6: JWT assinado e matriz de papeis local; sem testes HTTP Worker real |
 | ACC02 | Cliente muda empresa_id/ator_id no corpo para acessar outro registro | PARCIAL_LOCAL | W6: autor/empresa derivados do servidor em dois comandos; endpoints restantes pendentes |
 | OPR01 | Mesmo operacao_id e hash diferentes ou mesmo pedido duplicado | PARCIAL_LOCAL | W1/W4: idempotencia com journal em dois comandos; restam operacoes |
-| OPR02 | Confirmação de e-mail incerta provoca reenvio automático no mesmo horário | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| OPR02 | Confirmação de e-mail incerta provoca reenvio automático no mesmo horário | PARCIAL_LOCAL | Gate local de outbox INCERTO nega reenvio; journal e serviço de e-mail real pendentes |
 | MIG01 | Planilha tem ID duplicado/ausente, fórmula, data inválida ou URL sem acesso e importador descarta linha | PARCIAL_LOCAL | Reconciliador sintético rejeita ID duplicado, fórmula, data ruim e origem inacessível; importador real pendente |
 | MIG02 | Importação repetida duplica recorrência, baixa, estorno ou versão de anexo | PARCIAL_LOCAL | Reconciliador rejeita duplicação fonte/destino; importer e hash de todas entidades pendentes |
 | MIG03 | Documento em Drive histórico não é acessível no novo aplicativo e é contado como migrado | PARCIAL_LOCAL | Reconciliador rejeita arquivos inacessíveis e versões ausentes; Drive real pendente |
@@ -58,18 +58,18 @@
 | OK05 | Título DIVERSO avulso **sem boleto/anexo**, pago depois com comprovante | PARCIAL_LOCAL | Workerd quita DIVERSO sem boleto obrigatório; comprovante posterior real pendente |
 | OK06 | Recorrência com primeiro mês de arquivo opcional e outros meses sem anexos copiados | PARCIAL_LOCAL | Workerd gera recorrência sem anexar PDF; histórico real pendente |
 | OK07 | Recorrência dia 29/30/31, fevereiro bissexto, virada dezembro/janeiro e reexecução do agendador | PARCIAL_LOCAL | W3: calendario 29–31/leap; geracao completa e retentativa pendentes |
-| OK08 | Boleto fornecedor permanece aberto após encerramento **comercial**, mas bloqueia arquivo histórico | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
-| OK09 | Nota fiscal de compra do fornecedor é vinculada à **compra**; NF de venda fica com a **NF** do órgão | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| OK08 | Boleto fornecedor permanece aberto após encerramento **comercial**, mas bloqueia arquivo histórico | PARCIAL_LOCAL | SQL separa encerramento comercial de títulos e gate local recusa arquivo com boleto aberto; Drive real pendente |
+| OK09 | Nota fiscal de compra do fornecedor é vinculada à **compra**; NF de venda fica com a **NF** do órgão | PARCIAL_LOCAL | FK papel/dono do documento e papel de NF fornecedor vinculado a compra no SQLite; API documental pendente |
 | OK10 | Usuário só de consulta acessa documentos permitidos sem escrever | PARCIAL_LOCAL | W6: papel CONSULTA negado para escrita em teste isolado; sem rotas |
 | OK11 | Legado pago sem data/valor efetivo conhecido é preservado sem atribuição de 0 nem pagamento fabricado | PARCIAL_LOCAL | Regressões R2 preservam alegação LEGADO sem inventar zero; cutover real pendente |
 | OK12 | Anexo histórico com várias versões preservadas e transição R2 → Drive sem alterar documento_id | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
 | OK13 | Reimportação do mesmo snapshot não gera segunda operação nem arquivo duplicado | PARCIAL_LOCAL | W1/W4: operacao idempotente unitario; sem replay real simultaneo |
-| OK14 | Redefinição de período não altera datas civis nem vencimentos por fuso | PENDENTE | Sem teste integrado do Worker especifico para este contrato |
+| OK14 | Redefinição de período não altera datas civis nem vencimentos por fuso | PARCIAL_LOCAL | Datas civis e calendário recorrente em Node, sem conversão de fuso na competência; teste de períodos UI pendente |
 | OK15 | Processo reaberto com motivo e encerrado novamente recebe **novo** marco de 24 meses | PARCIAL_LOCAL | R5 ciclos de reabertura em SQLite; timer retenção/Drive real pendente |
 
 ## Contagem e gate
 
-- **58 contratos distintos** presentes na fonte: **48 parciais locais** e **10 pendentes**; **zero aceites E2E remotos**. A contagem é de contratos, não de testes unitários. O Workerd/Miniflare local passou a executar operações reais de crédito, CAS, quitação, desfazimento, estorno e recorrência, mas isso não demonstra os sistemas externos nem a homologação. 
+- **58 contratos distintos:** **54 parciais locais**, **4 pendentes**, **zero aprovação E2E completa/externa**. "PARCIAL_LOCAL" não é contrato fechado: um caso com prova de DDL, HTTP Workerd local ou gate sintético ainda exige testes de serviço, concorrência, sistemas externos e aceite humano. O Workerd local integrou JWT, D1, R2 sintético e os comandos financeiros; dados reais ainda não foram tocados.ntes na fonte: **54 parciais locais** e **4 pendentes**; **zero aceites E2E remotos**. A contagem é de contratos, não de testes unitários. O Workerd/Miniflare local passou a executar operações reais de crédito, CAS, quitação, desfazimento, estorno e recorrência, mas isso não demonstra os sistemas externos nem a homologação. 
 - **W1–W7:** W1 tem trigger para referência ativa e SQL para crédito; W4 tem CAS e journaling de observação; W6 valida JWT e vínculo; W3 tem somente calendário; W5 tem somente um comando financeiro; W7 tem verificação R2 sintética e expurgo desligado; W2 está parcialmente guardado na DDL prévia. Nenhuma obrigação W1–W7 está inteiramente encerrada.
 - O bootstrap `web/src/index.js` não importa módulos R7 e nenhuma nova rota operacional foi publicada. D1 HML permanece vazio e sem migrations aplicadas.
 - Para aprovação: completar as 58 linhas com **teste negativo e positivo do fluxo real**, incluindo testes de cliente HTTP no runtime workerd/D1/R2, testes de concorrência, auditoria dos permissivos e plano de rollback/backup. O momento de migrar dados reais permanece a última fase do app homologado.
