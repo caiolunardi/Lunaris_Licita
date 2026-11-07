@@ -27,7 +27,13 @@ export async function closeCommercialCycle(db,principal,companyId,body){
    id,body.expectedVersion,body.motivo]);
  const previous=await replayOrConflict(db,companyId,intent,hash,"ENCERRAR_COMERCIAL");
  if(previous)return previous;
- const cycleId=crypto.randomUUID(),at=new Date().toISOString();
+ const recent=await db.prepare(
+  "SELECT MAX(reaberta_em) AS last_reopen FROM licitacao_encerramentos "+
+  "WHERE licitacao_id=? AND empresa_id=?"
+ ).bind(id,companyId).first();
+ const lastMs=Date.parse(recent?.last_reopen||"");
+ const clock=Number.isFinite(lastMs)?Math.max(Date.now(),lastMs+1):Date.now();
+ const cycleId=crypto.randomUUID(),at=new Date(clock).toISOString();
  const close=db.prepare(
   "INSERT INTO licitacao_encerramentos "+
   "(id,empresa_id,licitacao_id,encerrada_em,encerrada_por,motivo,"+
@@ -69,7 +75,14 @@ export async function reopenCommercialCycle(db,principal,companyId,body){
    id,cycleId,body.expectedVersion,body.motivo]);
  const previous=await replayOrConflict(db,companyId,intent,hash,"REABRIR_COMERCIAL");
  if(previous)return previous;
- const at=new Date().toISOString();
+ const cycle=await db.prepare(
+  "SELECT encerrada_em FROM licitacao_encerramentos "+
+  "WHERE id=? AND licitacao_id=? AND empresa_id=? AND reaberta_em IS NULL"
+ ).bind(cycleId,id,companyId).first();
+ if(!cycle)throw new DomainError("commercial_reopen_conflict",409);
+ const closedMs=Date.parse(cycle.encerrada_em);
+ if(!Number.isFinite(closedMs))throw new DomainError("invalid_licitation_cycle",409);
+ const at=new Date(Math.max(Date.now(),closedMs+1)).toISOString();
  const change=db.prepare(
   "UPDATE licitacao_encerramentos SET reaberta_em=?,"+
   "reaberta_por=?,motivo_reabertura=?,versao=versao+1,operacao_id=? "+
