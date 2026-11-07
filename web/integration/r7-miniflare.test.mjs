@@ -2136,3 +2136,87 @@ test("FIN06 desfazimento inexistente, cruzado e duplo nunca gera evento",async()
  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM titulo_baixas "+
   "WHERE baixa_original_id=? AND tipo='DESFAZIMENTO'").bind(payment.id).first()).n,1);
 });
+
+
+test("DOC05 OK08 bloqueio de archive consulta boleto, recebível e impedimento legal na licitação",async()=>{
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+  "VALUES('licDebtE2','e1','o1','RETENCAO-DIVIDAS')").run();
+ await db.prepare("INSERT INTO empenhos(id,empresa_id,licitacao_id,"+
+  "orgao_id_escopo,numero,situacao) "+
+  "VALUES('epDebtE2','e1','licDebtE2','o1','EMP-DEBT','CONFIRMADO')").run();
+ await db.prepare("INSERT INTO compras(id,empresa_id,empenho_id,"+
+  "fornecedor_id,situacao) "+
+  "VALUES('coDebtE2','e1','epDebtE2','f1','CONFIRMADA')").run();
+ await db.prepare("INSERT INTO titulos_pagar(id,empresa_id,tipo,"+
+  "compra_id,fornecedor_id,valor_nominal_cent,vencimento) "+
+  "VALUES('titleDebtE2','e1','FORNECEDOR','coDebtE2','f1',3000,'2027-03-01')").run();
+ await db.prepare("INSERT INTO notas_fiscais(id,empresa_id,empenho_id,"+
+  "orgao_id_escopo,situacao) "+
+  "VALUES('nfDebtE2','e1','epDebtE2','o1','EMITIDA')").run();
+ await db.prepare("INSERT INTO contas_receber(id,empresa_id,nota_fiscal_id,"+
+  "parcela,valor_bruto_cent) "+
+  "VALUES('crDebtE2','e1','nfDebtE2',1,4000)").run();
+ const attach=await http("/r7/companies/e1/documents","POST",{
+  intentId:"attachDebtE2",ownerType:"licitacao",ownerId:"licDebtE2",
+  papel:"EDITAL",documentType:"EDITAL_DOCUMENTO",nomeOriginal:"debt-e2.txt",
+  mimeType:"text/plain",conteudoBase64:Buffer.from("Edital com contas abertas").toString("base64")
+ });
+ assert.equal(attach.status,201,await attach.clone().text());
+ const document=await attach.json();
+ const closed=await http("/r7/companies/e1/commercial/close","POST",{
+  intentId:"closeDebtE2",licitacaoId:"licDebtE2",expectedVersion:1,
+  motivo:"Encerrado comercialmente apesar de finanças pendentes"
+ });
+ assert.equal(closed.status,201,await closed.clone().text());
+ await db.prepare("INSERT INTO documento_bloqueios "+
+  "(id,empresa_id,documento_id,motivo,criado_por) "+
+  "VALUES('blockDebtE2','e1',?,'Bloqueio judicial documental','userA')"
+ ).bind(document.documentoId).run();
+ const gate=await reviewArchiveEligibility(db,{issuer,subject:"admin-sub"},"e1",{
+  documentoId:document.documentoId,versaoId:document.versaoId
+ },{now:new Date("2031-01-01T12:00:00Z")});
+ assert.equal(gate.eligibleForHumanReview,false);
+ for(const reason of ["openSupplierTitles_active","openReceivables_active","legalBlocks_active"]){
+  assert.ok(gate.reasons.includes(reason),gate.reasons.join(","));
+ }
+ assert.equal(gate.deleteR2Authorized,false);
+ assert.equal((await db.prepare("SELECT situacao FROM v_titulos_situacao "+
+  "WHERE id='titleDebtE2'").first()).situacao,"ABERTO");
+});
+test("DOC07 DIVERSO com comprovante real não tem direito a archive de licitação",async()=>{
+ const file=await http("/r7/companies/e1/documents","POST",{
+  intentId:"attachDiversoE2",ownerType:"titulo_pagar",ownerId:"t1",
+  papel:"COMPROVANTE_PAGAMENTO",documentType:"COMPROVANTE_DESPESA",
+  nomeOriginal:"diverso.txt",mimeType:"text/plain",
+  conteudoBase64:Buffer.from("Comprovante avulso sem licitacao").toString("base64")
+ });
+ assert.equal(file.status,201,await file.clone().text());
+ const doc=await file.json();
+ const gate=await http("/r7/companies/e1/documents/archive-preview","POST",{
+  documentoId:doc.documentoId,versaoId:doc.versaoId
+ },{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(gate.status,409);
+});
+test("OK15 prazo de 24 meses reinicia no último fechamento após reabertura",async()=>{
+ const records=await db.prepare("SELECT encerrada_em,reaberta_em "+
+  "FROM licitacao_encerramentos WHERE licitacao_id='lCycleR7' "+
+  "ORDER BY encerrada_em").all();
+ assert.equal(records.results.length,2);
+ const first=records.results[0],last=records.results[1];
+ assert.ok(Date.parse(last.encerrada_em)>Date.parse(first.reaberta_em));
+ const file=await http("/r7/companies/e1/documents","POST",{
+  intentId:"attachNewCycleE2",ownerType:"licitacao",ownerId:"lCycleR7",
+  papel:"EDITAL",documentType:"EDITAL_DOCUMENTO",nomeOriginal:"novo-ciclo.txt",
+  mimeType:"text/plain",conteudoBase64:Buffer.from("Dois ciclos").toString("base64")
+ });
+ assert.equal(file.status,201,await file.clone().text());
+ const doc=await file.json();
+ const mid=new Date(first.encerrada_em);
+ mid.setUTCFullYear(mid.getUTCFullYear()+2);
+ const gate=await reviewArchiveEligibility(db,{issuer,subject:"admin-sub"},"e1",{
+  documentoId:doc.documentoId,versaoId:doc.versaoId
+ },{now:mid});
+ assert.ok(gate.reasons.includes("retention_24_months_not_elapsed"),
+   gate.reasons.join(","));
+ assert.equal(gate.deleteR2Authorized,false);
+});
