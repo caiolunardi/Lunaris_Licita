@@ -15,6 +15,7 @@ import { rectifySealedInvoice } from "./invoice-rectifications.mjs";
 import { reserveNotification } from "./notification-outbox.mjs";
 import { monthlyCommitmentPreview } from "./monthly-preview.mjs";
 import { reviseTitle, cancelTitle } from "./title-commands.mjs";
+import { prepareSyntheticLegacyDryRun } from "./migration-dry-run.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -97,7 +98,8 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="notifications/reserve" && request.method==="POST" ? "reserve_notification" :
         suffix==="finance/monthly-preview" && request.method==="POST" ? "monthly_preview" :
         suffix==="titles/revise" && request.method==="POST" ? "revise_title" :
-        suffix==="titles/cancel" && request.method==="POST" ? "cancel_title" : null
+        suffix==="titles/cancel" && request.method==="POST" ? "cancel_title" :
+        suffix==="migration/synthetic-prepare" && request.method==="POST" ? "migration_dry_run" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(!["read_titles","read_document","read_history"].includes(route))sameSiteOrigin(request,env);
@@ -172,7 +174,9 @@ export function createR7Handler({ fetchKeys }={}) {
         ? await monthlyCommitmentPreview(env.DB,principal,companyId,body)
         : route==="revise_title"
         ? await reviseTitle(env.DB,principal,companyId,body)
-        : await cancelTitle(env.DB,principal,companyId,body);
+        : route==="cancel_title"
+        ? await cancelTitle(env.DB,principal,companyId,body)
+        : await prepareSyntheticLegacyDryRun(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
