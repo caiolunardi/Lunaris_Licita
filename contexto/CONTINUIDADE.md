@@ -1,6 +1,10 @@
 # Continuidade — Licita
 
-## Checkpoint ativo: R7 etapa 2/6 CONCLUÍDA no escopo funcional LOCAL — CI final verde (07/11/2026)
+## Checkpoint ativo: R7 etapa 3/6 IAM LOCAL encerrada — E4 é a próxima fase (07/11/2026)
+
+**[PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19)** ainda draft, base R6 #18. [Relatório E3](../docs/architecture/REMEDIACAO_R7_ETAPA3_IAM_LOCAL.md) · [CI técnica 42412122405](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42412122405) **SUCCESS** no commit `e2bbea9e7303e3f9a2fe1881691224f9e1ad5257` (o checkpoint documental posterior exige CI própria). E3 traz migration `0012`, **48 tabelas**, sessão JWT por hash, revogação de membership CAS, ACL negativa por entidade/documento/versão, proteção de itens aninhados, auditoria atômica e **123 HTTP Workerd + 113 Node + 342 SQLite anteriores/5 IAM**, tudo em ambiente LOCAL. **E3 não significa Access real validado, nem aprovação remota.** Prosseguir em **R7 E4/6** com integração Drive, backup/restauração e política de arquivo; E5 runtime/Workers Builds, E6 reauditoria externa. R7 **ABERTA**, `READY_PARA_D1_REMOTO=NO`, zero `APROVADO_E2E`; manter `main`, Worker publicado, D1 HML/PROD, R2/Drive/Sheets/Apps Script reais e migração histórica intocados. Não refazer E2 e não iniciar R8.
+
+## Checkpoint anterior: R7 etapa 2/6 CONCLUÍDA no escopo funcional LOCAL — CI final verde (07/11/2026)
 
 **PR [#19](https://github.com/caiolunardi/Lunaris_Licita/pull/19), draft, sem merge** · HEAD técnico/documental validado `0830bcbecf52e886bcfcd352763ddd755e29b8dc` · [execução final 42400417980](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42400417980), **SUCCESS**: **342 testes SQLite**, **113 Node**, **115 HTTP Workerd com D1/R2 locais**, e migrations `0001`–`0011` no Wrangler D1 `--local`. **58/58 contratos `WORKERD_LOCAL`, 0 `APROVADO_E2E`**. [Parecer de encerramento local](../docs/architecture/ENCERRAMENTO_R7_ETAPA2_LOCAL_58_CONTRATOS.md) e [matriz por contrato](../docs/architecture/MATRIZ_R7_58_CONTRATOS.md). **Não refazer a etapa 2:** próximo trabalho é **R7 etapa 3/6 (autorização por entidade, segurança/IAM e concorrência adversarial)**, ainda sujeita à implementação e à auditoria posterior. R7 global **ABERTA**; `READY_PARA_D1_REMOTO=NO`. Sem merge, deploy, D1 remoto, R2/Drive/Sheets reais, Apps Script ou migração histórica.
 

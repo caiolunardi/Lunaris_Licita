@@ -10,7 +10,11 @@
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
-## Gate mais recente: etapa 2/6 funcional local CONCLUÍDA (07/11/2026)
+## Checkpoint vigente: R7 etapa 3/6 IAM LOCAL concluída com ressalvas externas (07/11/2026)
+
+**E3 local encerrada**, sem homologação E2E e **sem autorização para D1 remoto**. [Relatório E3](docs/architecture/REMEDIACAO_R7_ETAPA3_IAM_LOCAL.md) · [PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) draft · [CI técnica 42412122405](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42412122405) **SUCCESS** no SHA `e2bbea9e7303e3f9a2fe1881691224f9e1ad5257`. E3 introduziu `0012` e controle de sessão JWT hash, autorização granular por entidade/versão, CAS de revogação de membro, auditoria sem evento órfão e negativas para IDs aninhados de itens comerciais. **123 testes HTTP Workerd**, **113 Node**, **342 SQLite anteriores + 5 testes E3**, migrations `0001`–`0012` locais. Próximo escopo: **R7 E4/6**, Drive/backup/restauração reais e temporalidade em infraestrutura independente; depois E5 Workers Builds e E6 auditoria adversarial. `READY_PARA_D1_REMOTO=NO`. Nenhum merge, deploy, dado real, R2/Drive real ou `main` alterados. O check separado de Workers Builds segue uma ressalva e a CI do SHA documental final precisa ser conferida.
+
+## Gate anterior: etapa 2/6 funcional local CONCLUÍDA (07/11/2026)
 
 **R7 etapa 2/6 concluída no escopo funcional LOCAL em 07/11/2026.** [Relatório de encerramento](docs/architecture/ENCERRAMENTO_R7_ETAPA2_LOCAL_58_CONTRATOS.md) · [matriz dos 58](docs/architecture/MATRIZ_R7_58_CONTRATOS.md) · [execução 42399815450](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42399815450). **58/58 `WORKERD_LOCAL` (43 negativos + 15 positivos), 0 `APROVADO_E2E`**, com **115 HTTP Workerd, 113 Node, 342 SQLite** e migrations `0001`–`0011` no D1 `--local`. A CI do commit documental final deve ser verde antes de avançar. **R7 global continua aberta**; próximas etapas 3–6 abrangem IAM, Drive/backup reais, infraestrutura e auditoria independente. **Nenhum merge/deploy/D1 remoto/R2 ou Drive real/importação histórica; READY_PARA_D1_REMOTO=NO.**
 
