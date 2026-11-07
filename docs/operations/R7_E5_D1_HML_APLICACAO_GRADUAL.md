@@ -125,3 +125,10 @@ npx.cmd wrangler d1 execute lunaris-licita-hml --remote --file ".\migrations\000
 ```
 
 A 0003 faz `DROP VIEW`/`CREATE VIEW` e instala triggers; é alteração do esquema remoto **somente do banco HML**. Pós-migration: 40 tabelas, `PRAGMA foreign_key_check;` vazio e `PRAGMA quick_check;` igual a `ok`. **Não executar 0004 antes das provas**.
+
+## D1 HML 0003 — falha de autenticação antes do upload (07/11/2026)
+
+O operador tentou `0003_ddl_v1r_r5.sql` no D1 HML. Captura do Wrangler mostra **Authentication error [code: 10000]** no endpoint `/d1/database/lunaris-licita-hml` **antes de `Uploading`/`Starting import`**. O `wrangler whoami` feito na sequência identifica conta com perfil Super Administrator e escopo `d1 (write)`; **isso não demonstra que o token da requisição de D1 estava válido**. A causa pode ser sessão OAuth/API/IAM, não está estabelecida. Cloudflare documenta código 10000 como falha de autenticação/escopo, e existem incidentes públicos com `whoami` e `d1(write)` presentes. **A aplicação da 0003 NÃO está comprovada; não repetir sem verificar estado.**
+
+Próximos passos **somente leitura**: `npx.cmd wrangler d1 info lunaris-licita-hml`; se houver 10000, executar `npx.cmd wrangler login` para renovar OAuth e repetir a consulta read-only; se continuar falhando, suspender e investigar Cloudflare. Após recuperar leitura, conferir `SELECT COUNT(*) AS r5_triggers FROM sqlite_master WHERE type='trigger' AND name='trg_r5_encerramento_insercao_temporal';` (esperado 0 se 0003 não começou), contagem 40 tabelas, e estado do objeto `v_titulos_situacao` se necessário. Não fazer nova escrita até provar que 0003 não foi aplicada, e sem esclarecer erros. **0001/0002 permanecem confirmadas.** PR #19 draft, PROD/main intocados, `READY_PARA_D1_REMOTO=NO`.
+
