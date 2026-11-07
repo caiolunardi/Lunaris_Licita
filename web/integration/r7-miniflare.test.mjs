@@ -14,6 +14,7 @@ import { hashIntent } from "../src/r7/domain.mjs";
 import { reviewArchiveEligibility } from "../src/r7/archive-eligibility.mjs";
 import { assessArchiveEvidence } from "../src/r7/retention.mjs";
 import { createDocumentAttachment } from "../src/r7/document-service.mjs";
+import { LEGACY_FIELD_KEYS } from "../src/r7/legacy-field-keys.mjs";
 
 if (!globalThis.crypto) globalThis.crypto=webcrypto;
 const issuer="https://r7-workerd-test.cloudflareaccess.com";
@@ -1601,12 +1602,13 @@ async function manifestForSyntheticMigration(){
   x.sourceStableId,x.versionNumber,x.sha256,
   x.sourceReadable,x.bytesMatch,x.versionsPreserved
  ]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ const fieldMapHash=await hashIntent("CAMPOS_LEGADO_V1",LEGACY_FIELD_KEYS);
  const snapshotHash=await hashIntent("SNAPSHOT_SINTETICO",
-   [snapshotId,normalizedRows,normalizedDocs]);
+   [snapshotId,normalizedRows,normalizedDocs,fieldMapHash]);
  return {intentId:"migrationDryRun1",snapshotId,snapshotHash,
   mappingVersion:"local-v1",fieldsExpected:350,fieldsMapped:350,
   sourceCountExpected:2,documentCountExpected:2,
-  sourceRows,sourceDocuments};
+  sourceRows,sourceDocuments,fieldKeys:[...LEGACY_FIELD_KEYS]};
 }
 test("MIG01 MIG02 MIG03 MIG04 manifesto sintético cria ledger pendente sem migrar histórico",async()=>{
  const body=await manifestForSyntheticMigration();
@@ -1674,6 +1676,22 @@ test("MIG03 perda de versão ou arquivo ilegível bloqueia preparo",async()=>{
    {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
   assert.equal(r.status,409,await r.clone().text());
  }
+});
+test("MIG04 nomes exatos dos 350 campos impedem ausência, duplicação e troca",async()=>{
+ const body=await manifestForSyntheticMigration();
+ for(const [label,change] of [
+  ["missing",x=>{x.fieldKeys.pop();}],
+  ["duplicate",x=>{x.fieldKeys[0]=x.fieldKeys[1];}],
+  ["unknown",x=>{x.fieldKeys[0]="CampoFantasma.Inexistente";}]
+ ]){
+  const bad=structuredClone(body);change(bad);
+  const r=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
+   {...bad,intentId:"migrationMap"+label},
+   {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+  assert.equal(r.status,409,await r.clone().text());
+ }
+ assert.equal(LEGACY_FIELD_KEYS.length,350);
+ assert.equal(new Set(LEGACY_FIELD_KEYS).size,350);
 });
 test("MIG04 349 de 350 campos ou hash falso jamais declara 100%",async()=>{
  const body=await manifestForSyntheticMigration();
