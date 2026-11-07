@@ -4,7 +4,7 @@
 - **Protocolo:** `context/v1`
 - **ID:** `LICITA-ROD-20261107-013`
 - **Corte/fuso:** 2026-11-07, America/Sao_Paulo
-- **Estado da rodada:** `RELATORIO_RECEBIDO_COM_BLOQUEIO`.
+- **Estado da rodada:** `BLOQUEADA`.
 - **Mandato humano:** conferir relatório e pacote de provas da reauditoria independente; preservar achados em `docs/auditorias` e preparar estratégia de remediação, **sem editar a DDL**.
 - **SHA auditado:** `1554b5e4ed9f4d0952123225618db40dd2ab769f`, HEAD da PR #9 confirmado no GitHub.
 - **Origem da prova:** parecer atribuído a Claude Opus 5.5 e ZIP fornecidos em 2026-11-07; autoria/independência externa reportadas pelo revisor, não verificadas tecnicamente por sessão compartilhada.
