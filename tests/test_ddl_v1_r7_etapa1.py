@@ -42,6 +42,9 @@ class TestR7Etapa1(DdlBase):
                     documento_id="d_ret", numero_versao=1,
                     estado_integridade="PENDENTE",
                     tamanho_bytes=3, sha256="a"*64)
+        self.insert("documento_vinculos", id="vinc_ret", empresa_id="e1",
+                    documento_id="d_ret",papel="COMPROVANTE_CREDITO",
+                    conta_receber_id="cr1")
         self.insert("documento_localizacoes", id="loc_ret", empresa_id="e1",
                     versao_id="v_ret", provedor="R2", chave_r2="e1/prova-retencao",
                     status="PENDENTE")
