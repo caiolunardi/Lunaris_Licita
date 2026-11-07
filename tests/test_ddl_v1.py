@@ -16,6 +16,7 @@ MIGRATION_R7_Q = Path(__file__).resolve().parents[1] / "migrations" / "0006_ddl_
 MIGRATION_R7_E1 = Path(__file__).resolve().parents[1] / "migrations" / "0007_ddl_v1r_r7_etapa1.sql"
 MIGRATION_R7_E2 = Path(__file__).resolve().parents[1] / "migrations" / "0008_ddl_v1r_r7_etapa2_guardas.sql"
 MIGRATION_R7_E2_NF = Path(__file__).resolve().parents[1] / "migrations" / "0009_ddl_v1r_r7_etapa2_retificacoes.sql"
+MIGRATION_R7_E2_FIN05 = Path(__file__).resolve().parents[1] / "migrations" / "0010_ddl_v1r_r7_etapa2_retencao_strict.sql"
 TABLES = {
     "empresas", "usuarios", "usuarios_empresas", "orgaos", "fornecedores",
     "licitacoes", "licitacao_itens", "empenhos", "empenho_itens",
@@ -51,6 +52,7 @@ class DdlBase(unittest.TestCase):
         self.db.executescript(MIGRATION_R7_E1.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R7_E2.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R7_E2_NF.read_text(encoding="utf-8"))
+        self.db.executescript(MIGRATION_R7_E2_FIN05.read_text(encoding="utf-8"))
 
     def tearDown(self):
         self.db.close()
@@ -129,6 +131,48 @@ class DdlBase(unittest.TestCase):
                     empresa_id="e2", numero_versao=1, estado_integridade="PENDENTE")
 
 
+    def verified_retention(self, amount, account_id="cr1", tag="fixture"):
+        """Prova sintética legítima: conta + documento + versão + bytes atestados.
+        Permite manter as regressões financeiras anteriores sem criar retenção
+        NATIVO sem comprovação ou falsear a origem LEGADO.
+        """
+        uid="ret_actor_"+tag
+        oid="ret_op_"+tag
+        doc="ret_doc_"+tag
+        ver="ret_ver_"+tag
+        loc="ret_loc_"+tag
+        proof="ret_proof_"+tag
+        self.insert("usuarios", id=uid, ativo=1,
+                    access_issuer="https://fixture.cloudflareaccess.com",
+                    access_subject=uid, email_normalizado=uid+"@local.invalid")
+        self.insert("operacoes", id=oid, empresa_id="e1", tipo="VERIFICAR_VERSAO",
+                    hash_pedido="fixture-"+tag, ator_id=uid, estado="CONCLUIDA")
+        self.insert("documentos", id=doc, empresa_id="e1",
+                    tipo="COMPROVANTE_RETENCAO")
+        self.insert("documento_versoes", id=ver, empresa_id="e1",
+                    documento_id=doc, numero_versao=1,
+                    estado_integridade="PENDENTE",
+                    tamanho_bytes=3, sha256="a"*64)
+        self.insert("documento_vinculos", id="ret_link_"+tag,
+                    empresa_id="e1", documento_id=doc,
+                    conta_receber_id=account_id, papel="COMPROVANTE_CREDITO")
+        self.insert("documento_localizacoes", id=loc, empresa_id="e1",
+                    versao_id=ver, provedor="R2",
+                    chave_r2="e1/"+ver, status="PENDENTE")
+        self.db.execute("UPDATE documento_localizacoes SET status='VERIFICADO',"
+                        "hash_verificado=?,tamanho_verificado=3,"
+                        "verificado_em='2026-11-07T10:00:00.000Z' "
+                        "WHERE id=?", ("a"*64,loc))
+        self.db.execute("UPDATE documento_versoes SET "
+                        "estado_integridade='VERIFICADO',versao=versao+1,"
+                        "operacao_id=? WHERE id=?", (oid,ver))
+        self.insert("retencao_atestados", id=proof, empresa_id="e1",
+                    conta_receber_id=account_id, documento_versao_id=ver,
+                    valor_confirmado_cent=amount, atestado_por_id=uid,
+                    operacao_id=oid)
+        return proof
+
+
 class TestSchema(DdlBase):
     def test_46_tables_and_strict(self):
         rows = self.db.execute("PRAGMA table_list").fetchall()
@@ -142,13 +186,13 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_55_indexes_and_243_integrity_triggers(self):
+    def test_55_indexes_and_244_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
         self.assertEqual(len(names), 55)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        self.assertEqual(triggers, 243)
+        self.assertEqual(triggers, 244)
 
     def test_four_derived_views(self):
         got = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='view'")}
