@@ -566,14 +566,21 @@ CREATE TABLE recebimento_conferencias (
   id TEXT NOT NULL PRIMARY KEY,
   empresa_id TEXT NOT NULL REFERENCES empresas(id) ON DELETE RESTRICT,
   recebimento_id TEXT NOT NULL,
+  revisao INTEGER NOT NULL DEFAULT 1 CHECK(revisao>=1),
+  substitui_conferencia_id TEXT,
   resultado TEXT NOT NULL CHECK(resultado IN ('VALIDADO','INCONSISTENTE')),
   justificativa TEXT NOT NULL CHECK(length(trim(justificativa))>0),
   evidencia_ref TEXT NOT NULL CHECK(length(trim(evidencia_ref))>0),
   conferido_por TEXT NOT NULL CHECK(length(trim(conferido_por))>0),
   conferido_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   operacao_id TEXT,
-  UNIQUE(recebimento_id,empresa_id),
-  FOREIGN KEY(recebimento_id,empresa_id) REFERENCES recebimentos(id,empresa_id) ON DELETE RESTRICT
+  UNIQUE(id,recebimento_id,empresa_id),
+  UNIQUE(recebimento_id,empresa_id,revisao),
+  CHECK((revisao=1 AND substitui_conferencia_id IS NULL)
+     OR (revisao>1 AND substitui_conferencia_id IS NOT NULL)),
+  FOREIGN KEY(recebimento_id,empresa_id) REFERENCES recebimentos(id,empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY(substitui_conferencia_id,recebimento_id,empresa_id)
+    REFERENCES recebimento_conferencias(id,recebimento_id,empresa_id) ON DELETE RESTRICT
 ) STRICT;
 
 -- cotacoes_precos
@@ -1129,6 +1136,12 @@ CREATE VIEW v_recebimentos_ativos AS
  FROM recebimentos r
  LEFT JOIN recebimento_conferencias rc
    ON rc.recebimento_id=r.id AND rc.empresa_id=r.empresa_id
+  AND NOT EXISTS (
+    SELECT 1 FROM recebimento_conferencias mais_nova
+    WHERE mais_nova.recebimento_id=rc.recebimento_id
+      AND mais_nova.empresa_id=rc.empresa_id
+      AND mais_nova.revisao>rc.revisao
+  )
  WHERE r.tipo_movimento='RECEBIMENTO'
    AND NOT EXISTS (SELECT 1 FROM recebimentos e WHERE e.estorno_de_id=r.id AND e.tipo_movimento='ESTORNO');
 CREATE VIEW v_contas_receber_saldos AS
@@ -1321,6 +1334,16 @@ BEFORE INSERT ON recebimento_conferencias
 BEGIN
  SELECT CASE WHEN NEW.conferido_em<>strftime('%Y-%m-%dT%H:%M:%fZ','now')
     THEN RAISE(ABORT,'conferencia deve usar horario do banco') END;
+ SELECT CASE WHEN NEW.revisao<>coalesce((
+   SELECT max(x.revisao) FROM recebimento_conferencias x
+   WHERE x.recebimento_id=NEW.recebimento_id AND x.empresa_id=NEW.empresa_id
+ ),0)+1 OR (NEW.revisao>1 AND NOT EXISTS (
+   SELECT 1 FROM recebimento_conferencias anterior
+   WHERE anterior.id=NEW.substitui_conferencia_id
+     AND anterior.empresa_id=NEW.empresa_id
+     AND anterior.recebimento_id=NEW.recebimento_id
+     AND anterior.revisao=NEW.revisao-1
+ )) THEN RAISE(ABORT,'conferencia deve seguir ultima revisao imutavel') END;
  SELECT CASE WHEN NOT EXISTS(
     SELECT 1 FROM recebimentos r
     WHERE r.id=NEW.recebimento_id AND r.empresa_id=NEW.empresa_id
@@ -1374,7 +1397,7 @@ BEGIN
  VALUES (
   'conf_'||lower(hex(randomblob(16))),NEW.empresa_id,'RECEBIMENTO',
   NEW.recebimento_id,'CONFERIR_LEGADO',NEW.conferido_em,NEW.conferido_por,
-  NEW.resultado||': '||NEW.justificativa,NEW.operacao_id
+  'R'||NEW.revisao||' '||NEW.resultado||': '||NEW.justificativa,NEW.operacao_id
  );
 END;
 
