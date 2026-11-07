@@ -79,7 +79,12 @@ before(async()=>{
     }
     if(acc)throw Error("Migration incompleta: "+path);
     if(statements.length===0)throw Error("Migration vazia: "+path);
-    for (const statement of statements) await db.prepare(statement).run();
+    for (let i=0;i<statements.length;i++) {
+      const stmt=statements[i];
+      try { await db.prepare(stmt).run(); }
+      catch(error){throw Error("migration "+path+" statement "+i+" ["+
+        stmt.slice(0,250)+"]: "+String(error),{cause:error});}
+    }
   }
   // Somente dados sintéticos; compatibilidade com as seis migrations já
   // verificada no Wrangler local, agora também no workerd conectado por D1.
