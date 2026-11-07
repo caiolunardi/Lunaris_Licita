@@ -10,6 +10,12 @@
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
+## Gate mais recente: etapa 2/6 funcional local CONCLUÍDA (07/11/2026)
+
+**R7 etapa 2/6 concluída no escopo funcional LOCAL em 07/11/2026.** [Relatório de encerramento](docs/architecture/ENCERRAMENTO_R7_ETAPA2_LOCAL_58_CONTRATOS.md) · [matriz dos 58](docs/architecture/MATRIZ_R7_58_CONTRATOS.md) · [execução 42399815450](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42399815450). **58/58 `WORKERD_LOCAL` (43 negativos + 15 positivos), 0 `APROVADO_E2E`**, com **115 HTTP Workerd, 113 Node, 342 SQLite** e migrations `0001`–`0011` no D1 `--local`. A CI do commit documental final deve ser verde antes de avançar. **R7 global continua aberta**; próximas etapas 3–6 abrangem IAM, Drive/backup reais, infraestrutura e auditoria independente. **Nenhum merge/deploy/D1 remoto/R2 ou Drive real/importação histórica; READY_PARA_D1_REMOTO=NO.**
+
+A matriz está rastreada com 58 IDs normativos e testes Workerd nomeados; MIG01–04 correspondem apenas a *dry-run* sintético e DOC05–07 **não autorizam expurgo do R2**. Próxima fase E3 precisa de autorização/autonomia própria; R7 como um todo não está concluída.
+
 ## Atualização mais recente: R7 E2 retomada e CI técnica verde (07/11)
 
 A [PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) continua draft e empilhada sobre R6. A interface do chat interrompeu a resposta, mas o GitHub preservou os commits; [checkpoint da recuperação](docs/architecture/REMEDIACAO_R7_ETAPA2_RETOMADA_20261107.md) registra as provas. O gatilho temporal R5 excedia o limite de padrão GLOB no Workerd e já havia correção na migration 0011, porém **não estava aplicada na lista dos runners**. Integrada em SQLite/Workerd/Wrangler locais e corrigida a variável `cycleId` da reabertura. [execução 42396967817](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42396967817) **SUCCESS**: 95 testes HTTP Workerd/D1/R2 locais, SQLite/Node/contexto e D1 `--local` migrations `0001`–`0011`. A matriz dos 58 ainda exige reclassificação dos novos testes; **R7 etapa 2 NÃO ENCERRADA; 0 aceitos E2E; READY_PARA_D1_REMOTO=NO**. Nenhum merge, deploy, importação histórica ou escrita em D1/R2/Drive/Sheets reais.
