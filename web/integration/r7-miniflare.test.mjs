@@ -897,3 +897,153 @@ test("DOC03 R2 bytes corrompidos são bloqueados no download",async()=>{
  assert.equal(r.status,409);
  assert.equal((await r.json()).error,"document_bytes_unavailable");
 });
+
+
+test("FK01 Q02 cria empenho genérico sob item GANHO, com replay e diário",async()=>{
+  await db.prepare("INSERT INTO licitacoes (id,empresa_id,orgao_id,numero) "+
+    "VALUES('lGeneric','e1','o1','GENERAL-2026')").run();
+  await db.prepare("INSERT INTO licitacao_itens (id,empresa_id,licitacao_id,"+
+    "numero_item,resultado,quantidade_prevista_mil,quantidade_ganha_mil,"+
+    "valor_final_unit_cent) VALUES ('liGeneric','e1','lGeneric','1',"+
+    "'GANHO',10000,6000,100)").run();
+  const body={intentId:"commitmentGen1",parentId:"lGeneric",
+    expectedParentVersion:1,numero:"EMP-G1",items:[{
+      parentItemId:"liGeneric",quantidadeMil:3000,valorUnitCent:100
+    }]};
+  const r=await http("/r7/companies/e1/commercial/commitment","POST",body);
+  assert.equal(r.status,201,await r.clone().text());
+  const data=await r.json();
+  assert.ok(data.empenhoId);
+  const item=await db.prepare("SELECT empenho_id,quantidade_mil FROM empenho_itens "+
+    "WHERE empenho_id=?").bind(data.empenhoId).first();
+  assert.equal(item.quantidade_mil,3000);
+  const retry=await http("/r7/companies/e1/commercial/commitment","POST",body);
+  assert.equal(retry.status,200);
+  assert.equal((await retry.json()).replayed,true);
+});
+test("FK01 item de outra licitação não entra no novo empenho",async()=>{
+ const r=await http("/r7/companies/e1/commercial/commitment","POST",{
+  intentId:"commitmentWrongItem",parentId:"lGeneric",
+  expectedParentVersion:1,numero:"EMP-WRONG",items:[{
+   parentItemId:"li1",quantidadeMil:1000,valorUnitCent:100
+  }]
+ });
+ assert.equal(r.status,409,await r.clone().text());
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM empenhos "+
+  "WHERE operacao_id='commitmentWrongItem'").first()).n,0);
+});
+test("Q02 duas disputas pelos últimos 3000 milésimos geram um empenho",async()=>{
+ const payload=intent=>({intentId:intent,parentId:"lGeneric",
+  expectedParentVersion:1,numero:"EMP-"+intent,items:[{
+   parentItemId:"liGeneric",quantidadeMil:3000,valorUnitCent:100
+  }]});
+ const [a,b]=await Promise.all([
+  http("/r7/companies/e1/commercial/commitment","POST",payload("commitmentRaceA")),
+  http("/r7/companies/e1/commercial/commitment","POST",payload("commitmentRaceB"))
+ ]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ assert.equal((await db.prepare("SELECT SUM(ei.quantidade_mil) AS n "+
+  "FROM empenho_itens ei JOIN empenhos e ON e.id=ei.empenho_id "+
+  "WHERE e.licitacao_id='lGeneric'").first()).n,6000);
+});
+test("FK02 Q03 compra confirmada com item do empenho certo",async()=>{
+ const ep=await db.prepare("SELECT id FROM empenhos "+
+  "WHERE operacao_id='commitmentGen1'").first();
+ const item=await db.prepare("SELECT id FROM empenho_itens WHERE empenho_id=?")
+  .bind(ep.id).first();
+ const body={intentId:"purchaseGen1",parentId:ep.id,expectedParentVersion:1,
+  fornecedorId:"f1",numero:"COMPRA-G1",items:[{
+   parentItemId:item.id,quantidadeMil:3000,valorUnitCent:100
+  }]};
+ const r=await http("/r7/companies/e1/commercial/purchase","POST",body);
+ assert.equal(r.status,201,await r.clone().text());
+ assert.ok((await r.json()).compraId);
+});
+test("FK02 compra com item de outro empenho não persiste",async()=>{
+ const ep=await db.prepare("SELECT id FROM empenhos "+
+  "WHERE operacao_id='commitmentGen1'").first();
+ const r=await http("/r7/companies/e1/commercial/purchase","POST",{
+  intentId:"purchaseWrongItem",parentId:ep.id,expectedParentVersion:1,
+  fornecedorId:"f1",numero:"COMPRA-WRONG",
+  items:[{parentItemId:"ei1",quantidadeMil:1000,valorUnitCent:100}]
+ });
+ assert.equal(r.status,409);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM compras "+
+  "WHERE operacao_id='purchaseWrongItem'").first()).n,0);
+});
+test("FK04 Q06 NF genérica é emitida antes do despacho, com duas parcelas",async()=>{
+ const ep=await db.prepare("SELECT id FROM empenhos "+
+  "WHERE operacao_id='commitmentGen1'").first();
+ const item=await db.prepare("SELECT id FROM empenho_itens WHERE empenho_id=?")
+  .bind(ep.id).first();
+ const r=await http("/r7/companies/e1/commercial/invoice","POST",{
+  intentId:"invoiceGen1",parentId:ep.id,expectedParentVersion:1,
+  items:[{parentItemId:item.id,quantidadeMil:3000,valorUnitCent:100}],
+  parcelasCent:[150,150]
+ });
+ assert.equal(r.status,201,await r.clone().text());
+ const data=await r.json();
+ assert.equal(data.parcelas.length,2);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM envios "+
+  "WHERE empenho_id=?").bind(ep.id).first()).n,0);
+ const c=await http("/r7/companies/e1/invoices/confirm","POST",{
+  intentId:"sealGen1",notaFiscalId:data.notaFiscalId,expectedVersion:1
+ });
+ assert.equal(c.status,201,await c.clone().text());
+ const seal=await db.prepare("SELECT valor_documento_cent,valor_itens_cent,"+
+  "valor_parcelas_cent FROM nf_conciliacoes WHERE nota_fiscal_id=?"
+ ).bind(data.notaFiscalId).first();
+ assert.deepEqual(seal,{valor_documento_cent:300,
+  valor_itens_cent:300,valor_parcelas_cent:300});
+});
+test("Q06 NF posterior não fatura unidades além das empenhadas",async()=>{
+ const ep=await db.prepare("SELECT id FROM empenhos "+
+  "WHERE operacao_id='commitmentGen1'").first();
+ const item=await db.prepare("SELECT id FROM empenho_itens WHERE empenho_id=?")
+  .bind(ep.id).first();
+ const r=await http("/r7/companies/e1/commercial/invoice","POST",{
+  intentId:"invoiceTooMuch",parentId:ep.id,expectedParentVersion:1,
+  items:[{parentItemId:item.id,quantidadeMil:1000,valorUnitCent:100}],
+  parcelasCent:[100]
+ });
+ assert.equal(r.status,409);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM notas_fiscais "+
+  "WHERE operacao_id='invoiceTooMuch'").first()).n,0);
+});
+test("FK03 Q04 remessas separadas depois da NF não excedem compra",async()=>{
+ const ep=await db.prepare("SELECT id FROM empenhos "+
+  "WHERE operacao_id='commitmentGen1'").first();
+ const ci=await db.prepare("SELECT ci.id FROM compra_itens ci "+
+  "JOIN compras c ON c.id=ci.compra_id WHERE c.operacao_id='purchaseGen1'").first();
+ for(const [i,q] of [[1,1000],[2,2000]]){
+  const r=await http("/r7/companies/e1/commercial/shipment","POST",{
+   intentId:"shipmentG"+i,parentId:ep.id,expectedParentVersion:1,
+   items:[{parentItemId:ci.id,quantidadeMil:q}]
+  });
+  assert.equal(r.status,201,await r.clone().text());
+ }
+ const invalid=await http("/r7/companies/e1/commercial/shipment","POST",{
+  intentId:"shipmentExcess",parentId:ep.id,expectedParentVersion:1,
+  items:[{parentItemId:ci.id,quantidadeMil:1}]
+ });
+ assert.equal(invalid.status,409);
+ const n=await db.prepare("SELECT sum(ei.quantidade_mil) AS n FROM envio_itens ei "+
+  "JOIN envios e ON e.id=ei.envio_id WHERE e.empenho_id=?").bind(ep.id).first();
+ assert.equal(n.n,3000);
+});
+test("FK03 item de compra ligada a outro empenho é negado",async()=>{
+ const ep=await db.prepare("SELECT id FROM empenhos "+
+  "WHERE operacao_id='commitmentGen1'").first();
+ const r=await http("/r7/companies/e1/commercial/shipment","POST",{
+  intentId:"shipmentWrongItem",parentId:ep.id,expectedParentVersion:1,
+  items:[{parentItemId:"ci1",quantidadeMil:1}]
+ });
+ assert.equal(r.status,409);
+});
+test("ACC01 operador sem vínculo na empresa e2 não consegue criar empenho",async()=>{
+ const r=await http("/r7/companies/e2/commercial/commitment","POST",{
+  intentId:"crossCompanyCommit",parentId:"lGeneric",expectedParentVersion:1,
+  numero:"NAO",items:[{parentItemId:"liGeneric",quantidadeMil:1000,valorUnitCent:100}]
+ });
+ assert.equal(r.status,403);
+});
