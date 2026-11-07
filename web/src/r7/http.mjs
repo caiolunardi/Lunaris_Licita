@@ -8,7 +8,8 @@ import { attestRetention } from "./withholdings.mjs";
 import { recordPartialAwardCycle } from "./commercial.mjs";
 import { decideAwardItem, registerDeliveryAcceptance } from "./business-commands.mjs";
 import { reviseRecurringAmount, setRecurringLastMonth } from "./recurrence-revisions.mjs";
-import { createDocumentAttachment, readDocumentAttachment } from "./document-service.mjs";
+import { createDocumentAttachment, readDocumentAttachment,
+  appendDocumentVersion, readDocumentHistoricVersion } from "./document-service.mjs";
 import { createCommitment, createPurchase, createShipment, createSalesInvoice } from "./commercial-steps.mjs";
 
 const SECURITY_HEADERS={
@@ -59,7 +60,7 @@ export function createR7Handler({ fetchKeys }={}) {
       const parsed=new URL(request.url);
       const parts=parsed.pathname.split("/").filter(Boolean);
       if(parsed.search||parts[0]!=="r7"||parts[1]!=="companies"||
-          parts.length<4||parts.length>5) {
+          parts.length<4||parts.length>7) {
         return json({error:"not_found"},404);
       }
       const companyId=parts[2];
@@ -85,10 +86,12 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="commercial/commitment" && request.method==="POST" ? "commitment" :
         suffix==="commercial/purchase" && request.method==="POST" ? "purchase" :
         suffix==="commercial/shipment" && request.method==="POST" ? "shipment" :
-        suffix==="commercial/invoice" && request.method==="POST" ? "invoice" : null
+        suffix==="commercial/invoice" && request.method==="POST" ? "invoice" :
+        /^documents\/[a-zA-Z0-9_-]{1,128}\/versions\/[a-zA-Z0-9_-]{1,128}$/.test(suffix) && request.method==="GET" ? "read_history" :
+        suffix==="documents/versions" && request.method==="POST" ? "new_document_version" : null
       );
       if(!route)return json({error:"not_found"},404);
-      if(route!=="read_titles" && route!=="read_document")sameSiteOrigin(request,env);
+      if(!["read_titles","read_document","read_history"].includes(route))sameSiteOrigin(request,env);
       const principal=await authenticateAccess(request,env,
         fetchKeys||fetch);
       if(route==="read_titles"){
@@ -102,6 +105,15 @@ export function createR7Handler({ fetchKeys }={}) {
       if(route==="read_document"){
         const data=await readDocumentAttachment(env.DB,env.R2,principal,
           companyId,suffix.split("/")[1]);
+        return new Response(data.bytes,{status:200,headers:{
+          ...SECURITY_HEADERS,"content-type":data.mime,
+          "x-content-sha256":data.sha256
+        }});
+      }
+      if(route==="read_history"){
+        const [,,docId,,versionId]=suffix.split("/");
+        const data=await readDocumentHistoricVersion(env.DB,env.R2,principal,
+          companyId,docId,versionId);
         return new Response(data.bytes,{status:200,headers:{
           ...SECURITY_HEADERS,"content-type":data.mime,
           "x-content-sha256":data.sha256
@@ -139,7 +151,9 @@ export function createR7Handler({ fetchKeys }={}) {
         : route==="commitment" ? await createCommitment(env.DB,principal,companyId,body)
         : route==="purchase" ? await createPurchase(env.DB,principal,companyId,body)
         : route==="shipment" ? await createShipment(env.DB,principal,companyId,body)
-        : await createSalesInvoice(env.DB,principal,companyId,body);
+        : route==="invoice"
+        ? await createSalesInvoice(env.DB,principal,companyId,body)
+        : await appendDocumentVersion(env.DB,env.R2,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
