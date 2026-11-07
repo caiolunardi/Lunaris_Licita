@@ -15,6 +15,7 @@ import { reviewArchiveEligibility } from "../src/r7/archive-eligibility.mjs";
 import { assessArchiveEvidence } from "../src/r7/retention.mjs";
 import { createDocumentAttachment } from "../src/r7/document-service.mjs";
 import { LEGACY_FIELD_KEYS } from "../src/r7/legacy-field-keys.mjs";
+import {beginArchiveCopy,inspectArchiveAttempt,reconcileArchiveAttempt} from "../src/r7/archive-e4.mjs";
 
 if (!globalThis.crypto) globalThis.crypto=webcrypto;
 const issuer="https://r7-workerd-test.cloudflareaccess.com";
@@ -39,7 +40,8 @@ const file=[
   "migrations/0009_ddl_v1r_r7_etapa2_retificacoes.sql",
   "migrations/0010_ddl_v1r_r7_etapa2_retencao_strict.sql",
   "migrations/0011_ddl_v1r_r7_etapa2_ciclos_workerd.sql",
-  "migrations/0012_ddl_v1r_r7_etapa3_iam.sql"
+  "migrations/0012_ddl_v1r_r7_etapa3_iam.sql",
+  "migrations/0013_ddl_v1r_r7_etapa4_backup_ledger.sql"
 ];
 let mf,db;
 function jwt(override={}){
@@ -2506,4 +2508,143 @@ test("E3 escopo cobre IDs de itens comerciais aninhados antes de gravar efeitos"
  assert.equal(res.status,404);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes "+
   "WHERE id='e3-nested-denied'").first()).n,0);
+});
+
+
+// E4. Provas em Workerd/D1/R2 local: nenhuma conta Drive ou backup real.
+function e4MockAdapters({failRestoreOnce=false,missingBackup=false}={}){
+ const driveMap=new Map(),backupMap=new Map();
+ let restoreFails=failRestoreOnce,puts={drive:0,backup:0};
+ const drive={providerId:"google-drive",failureDomain:"google-drive",isIdempotent:true,
+  async findByKey(key){return driveMap.has(key)?"e4drive_"+key:null;},
+  async put(key,data){
+   if(!driveMap.has(key)){driveMap.set(key,Uint8Array.from(data));puts.drive++;}
+   return "e4drive_"+key;
+  },
+  async get(id){return driveMap.get(id.slice(8))?.slice();}
+ };
+ const backup={providerId:"independent-https",failureDomain:"separate-account",isIdempotent:true,
+  async findByKey(key){return backupMap.has(key)?key:null;},
+  async put(key,data){
+   if(!missingBackup&&!backupMap.has(key)){
+    backupMap.set(key,Uint8Array.from(data));puts.backup++;
+   }
+   return key;
+  },
+  async restore(key){
+   if(restoreFails){restoreFails=false;throw Error("timeout depois do put externo");}
+   return backupMap.get(key)?.slice();
+  }
+ };
+ return {drive,backup,r2:null,driveMap,backupMap,puts};
+}
+async function e4Fixture(intent,owner="licArqE2"){
+ const up=await http("/r7/companies/e1/documents","POST",{
+  intentId:intent+"-source",ownerType:"licitacao",ownerId:owner,
+  papel:owner==="licArqE2"?"PROPOSTA":"EDITAL",
+  documentType:"ARQUIVO_E4",nomeOriginal:"fixture-e4.pdf",
+  mimeType:"application/pdf",
+  conteudoBase64:Buffer.from("PDF SINTETICO E4 "+intent).toString("base64")
+ });
+ assert.equal(up.status,201,await up.clone().text());
+ return up.json();
+}
+test("E4 copia administrativa antes dos 24 meses falha sem criar ledger",async()=>{
+ const doc=await e4Fixture("e4-gate");
+ const adapters=e4MockAdapters();adapters.r2=await mf.getR2Bucket("R2");
+ const principal={issuer,subject:"admin-sub"};
+ await assert.rejects(()=>beginArchiveCopy(db,principal,"e1",{
+  intentId:"e4-too-early",documentoId:doc.documentoId,
+  documentoVersaoId:doc.versaoId
+ },adapters),e=>e.code==="archive_not_due_or_financial_hold");
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM r7_e4_tentativas_copia "+
+  "WHERE id='e4-too-early'").first()).n,0);
+ assert.equal(adapters.puts.drive,0);assert.equal(adapters.puts.backup,0);
+});
+test("E4 integra copia idempotente Drive/backup verificados, trilha e nenhum delete R2",async()=>{
+ const doc=await db.prepare("SELECT d.id,v.id AS versao_id FROM documentos d "+
+  "JOIN documento_versoes v ON v.documento_id=d.id "+
+  "WHERE d.titulo='fixture-e4.pdf' ORDER BY v.id LIMIT 1").first();
+ assert.ok(doc);
+ const adapters=e4MockAdapters();adapters.r2=await mf.getR2Bucket("R2");
+ const principal={issuer,subject:"admin-sub"};
+ const out=await beginArchiveCopy(db,principal,"e1",{
+   intentId:"e4-transfer-ok",documentoId:doc.id,documentoVersaoId:doc.versao_id
+ },adapters,{now:new Date("2031-01-01T12:00:00Z")});
+ assert.equal(out.estado,"VERIFICADA");
+ assert.equal(out.r2DeletionAuthorized,false);
+ assert.equal(adapters.puts.drive,1);
+ assert.equal(adapters.puts.backup,1);
+ const status=await inspectArchiveAttempt(db,principal,"e1","e4-transfer-ok");
+ assert.equal(status.estado,"VERIFICADA");
+ await assert.rejects(()=>beginArchiveCopy(db,principal,"e1",{
+   intentId:"e4-transfer-duplicate",documentoId:doc.id,documentoVersaoId:doc.versao_id
+ },adapters,{now:new Date("2031-01-01T12:00:00Z")}),
+ e=>e.code==="archive_attempt_already_reserved");
+ assert.equal(adapters.puts.drive,1);
+ const key=(await db.prepare("SELECT chave_r2 FROM documento_localizacoes "+
+  "WHERE versao_id=? AND provedor='R2'").bind(doc.versao_id).first()).chave_r2;
+ assert.ok(await adapters.r2.get(key));
+ assert.equal((await db.prepare("SELECT status FROM documento_localizacoes "+
+  "WHERE chave_r2=?").bind(key).first()).status,"VERIFICADO");
+});
+test("E4 falha de restore deixa INCERTA e retomada exige ADMIN e prova de ambos",async()=>{
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+  "VALUES ('e4NewLic','e1','o1','E4-RECON')").run();
+ // Criar anexo e fechar o processo pelo comando comercial com versao 1.
+ const doc=await e4Fixture("e4-uncertain","e4NewLic");
+ const closed=await http("/r7/companies/e1/commercial/close","POST",{
+  intentId:"e4-close-lic",licitacaoId:"e4NewLic",expectedVersion:1,
+  motivo:"Encerramento de fixture para teste de retencao E4"
+ });
+ assert.equal(closed.status,201,await closed.clone().text());
+ const adapters=e4MockAdapters({failRestoreOnce:true});
+ adapters.r2=await mf.getR2Bucket("R2");
+ const principal={issuer,subject:"admin-sub"};
+ await assert.rejects(()=>beginArchiveCopy(db,principal,"e1",{
+  intentId:"e4-uncertain",documentoId:doc.documentoId,documentoVersaoId:doc.versaoId
+ },adapters,{now:new Date("2031-01-01T12:00:00Z")}),
+ e=>e.code==="archive_copy_uncertain_manual_reconciliation_required");
+ const attempt=await inspectArchiveAttempt(db,principal,"e1","e4-uncertain");
+ assert.equal(attempt.estado,"INCERTA");
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_transferencias "+
+  "WHERE idempotencia='e4-uncertain'").first()).n,0);
+ await assert.rejects(()=>reconcileArchiveAttempt(db,
+  {issuer,subject:"operator-sub"},"e1",{intentId:"e4-uncertain",
+   motivo:"Verificacao manual de copia incerta"},adapters,
+   {now:new Date("2031-01-01T12:00:00Z")}),e=>e.status===403);
+ const after=await reconcileArchiveAttempt(db,principal,"e1",{
+  intentId:"e4-uncertain",motivo:"Prova de restore duplo em conta isolada"
+ },adapters,{now:new Date("2031-01-01T12:00:00Z")});
+ assert.equal(after.estado,"VERIFICADA");
+ assert.equal(adapters.puts.drive,1);assert.equal(adapters.puts.backup,1);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_transferencias "+
+  "WHERE idempotencia='e4-uncertain'").first()).n,1);
+ assert.ok(await adapters.r2.get("e1/"+doc.documentoId+"/"+doc.versaoId));
+});
+test("E4 falha externa parcial nao e reexecutada automaticamente",async()=>{
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+  "VALUES ('e4PartialLic','e1','o1','E4-PARTIAL')").run();
+ const doc=await e4Fixture("e4-partial","e4PartialLic");
+ const closed=await http("/r7/companies/e1/commercial/close","POST",{
+  intentId:"e4-partial-close",licitacaoId:"e4PartialLic",expectedVersion:1,
+  motivo:"Ciclo encerrado para falha documental parcial"
+ });
+ assert.equal(closed.status,201);
+ const adapters=e4MockAdapters({missingBackup:true});
+ adapters.r2=await mf.getR2Bucket("R2");
+ const principal={issuer,subject:"admin-sub"};
+ await assert.rejects(()=>beginArchiveCopy(db,principal,"e1",{
+  intentId:"e4-partial",documentoId:doc.documentoId,documentoVersaoId:doc.versaoId
+ },adapters,{now:new Date("2031-01-01T12:00:00Z")}),
+ e=>e.code==="archive_copy_uncertain_manual_reconciliation_required");
+ await assert.rejects(()=>reconcileArchiveAttempt(db,principal,"e1",{
+   intentId:"e4-partial",motivo:"Revisao supervisionada de backend"
+ },adapters,{now:new Date("2031-01-01T12:00:00Z")}),
+ e=>e.code==="archive_partial_copy_requires_operator_review");
+ assert.equal((await db.prepare("SELECT estado FROM r7_e4_tentativas_copia "+
+   "WHERE id='e4-partial'").first()).estado,"INCERTA");
+ assert.equal(adapters.puts.drive,1);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_transferencias "+
+   "WHERE idempotencia='e4-partial'").first()).n,0);
 });
