@@ -186,6 +186,7 @@ export function createR7Handler({ fetchKeys }={}) {
         : await reopenCommercialCycle(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
+      if(env?.R7_TEST_ADAPTER==="strictly_local")console.error("R7 local handler failure",err?.name,String(err?.message||err),String(err?.stack||""));
       const safe=err instanceof SecurityError||err instanceof DomainError;
       return json({error:safe?err.code:"internal_error"},
         safe?err.status:500);
