@@ -62,7 +62,8 @@ class TestGuardasFinanceiras(DdlBase):
         self.insert("recebimentos", id="r1", empresa_id="e1",
                     conta_receber_id="cr1", tipo_movimento="RECEBIMENTO",
                     data_credito="2026-11-06", valor_recebido_cent=4200,
-                    retencao_confirmada_cent=300)
+                    retencao_confirmada_cent=300,
+                    retencao_atestado_id=self.verified_retention(300))
         self.rejects("recebimentos", id="r2", empresa_id="e1",
                      conta_receber_id="cr1", tipo_movimento="RECEBIMENTO",
                      data_credito="2026-11-06", valor_recebido_cent=600,
@@ -79,7 +80,8 @@ class TestGuardasFinanceiras(DdlBase):
         self.insert("recebimentos", id="r1", empresa_id="e1",
                     conta_receber_id="cr1", tipo_movimento="RECEBIMENTO",
                     data_credito="2026-11-06", valor_recebido_cent=400,
-                    retencao_confirmada_cent=50)
+                    retencao_confirmada_cent=50,
+                    retencao_atestado_id=self.verified_retention(50))
         self.rejects("recebimentos", id="z1", empresa_id="e1",
                      conta_receber_id="cr1", tipo_movimento="ESTORNO",
                      estorno_de_id="r1", data_credito="2026-11-06",
@@ -90,7 +92,8 @@ class TestGuardasFinanceiras(DdlBase):
         self.insert("recebimentos", id="r1", empresa_id="e1",
                     conta_receber_id="cr1", tipo_movimento="RECEBIMENTO",
                     data_credito="2026-11-06", valor_recebido_cent=400,
-                    retencao_confirmada_cent=50)
+                    retencao_confirmada_cent=50,
+                    retencao_atestado_id=self.verified_retention(50))
         self.rejects("recebimentos", id="z1", empresa_id="e1",
                      conta_receber_id="cr1", tipo_movimento="ESTORNO",
                      estorno_de_id="r1", data_credito="2026-11-05",
