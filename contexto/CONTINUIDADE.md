@@ -4,6 +4,12 @@
 
 [PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) segue draft; [relato técnico da interrupção e recuperação](../docs/architecture/REMEDIACAO_R7_ETAPA2_RETOMADA_20261107.md) · [CI verde 42396967817](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42396967817). Migration `0011` de ciclos incluída em SQLite, Workerd e Wrangler locais, `cycleId` corrigido na reabertura. **95 HTTP Workerd passaram; migrations `0001`–`0011` locais passaram**. Prosseguir **na mesma PR/rodada 020**, sem R8. Matriz de 58 ainda precisa atualizar classificação após novos testes, sem homologação fictícia; R7 E2 **ABERTA**; `READY_PARA_D1_REMOTO=NO`. Sem merge, deploy, escrita D1 remoto, R2/Drive reais ou migração histórica.
 
+## Último gate validado: E2 concluída no escopo local (07/11)
+
+**R7 etapa 2/6 concluída no escopo funcional LOCAL em 07/11/2026.** [Relatório de encerramento](docs/architecture/ENCERRAMENTO_R7_ETAPA2_LOCAL_58_CONTRATOS.md) · [matriz dos 58](docs/architecture/MATRIZ_R7_58_CONTRATOS.md) · [execução 42399815450](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42399815450). **58/58 `WORKERD_LOCAL` (43 negativos + 15 positivos), 0 `APROVADO_E2E`**, com **115 HTTP Workerd, 113 Node, 342 SQLite** e migrations `0001`–`0011` no D1 `--local`. A CI do commit documental final deve ser verde antes de avançar. **R7 global continua aberta**; próximas etapas 3–6 abrangem IAM, Drive/backup reais, infraestrutura e auditoria independente. **Nenhum merge/deploy/D1 remoto/R2 ou Drive real/importação histórica; READY_PARA_D1_REMOTO=NO.**
+
+**Não repetir a etapa 2 do zero**: usar [relatório de fechamento](../docs/architecture/ENCERRAMENTO_R7_ETAPA2_LOCAL_58_CONTRATOS.md), matriz 58, testes e CI; próxima atividade planejada é etapa 3 (segurança por entidade). A PR #19 é draft e permanece sem merge.
+
 ## Entrada
 Abrir AGENTS, START_HERE e STATUS; conferir HEAD/PR e CI. Revisar o [guia de deploy](../docs/DEPLOY_CLOUDFLARE.md) e [pendências](PENDENCIAS.md).
 
