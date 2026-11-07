@@ -210,7 +210,6 @@ test("workerd/D1 local pagamento efetivo pode divergir do nominal",async()=>{
               dataPagamento:"2026-11-07",valorPagoCent:3500};
   const r=await http("/r7/companies/e1/payments","POST",body);
   assert.equal(r.status,201,await r.text());
-  const out=await r.clone().json().catch(()=>null);
   const got=await db.prepare("SELECT id,valor_pago_cent FROM titulo_baixas "
     +"WHERE titulo_id='tpay' AND tipo='QUITACAO'").first();
   assert.equal(got.valor_pago_cent,3500);
