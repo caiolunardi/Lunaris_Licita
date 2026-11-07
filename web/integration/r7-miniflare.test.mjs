@@ -726,3 +726,103 @@ test("Q05 duas edições simultâneas não sobrescrevem aceite",async()=>{
  assert.deepEqual([a.status,b.status].sort(),[201,409]);
  assert.equal((await db.prepare("SELECT versao FROM envio_itens WHERE id=?").bind(item.id).first()).versao,3);
 });
+
+
+test("REC03 revisao de valor registra linha imutavel e motivo em diario",async()=>{
+  await db.prepare("INSERT INTO recorrencias "+
+    "(id,empresa_id,beneficiario,categoria_despesa,dia_vencimento,"+
+    "primeiro_vencimento,valor_atual_cent,estado,conferencia) "+
+    "VALUES('recReview','e1','Conectividade','INTERNET',31,?,"+
+    "10000,'ATIVA','VALIDADO')").bind(competence+"-07").run();
+  const body={intentId:"revValue1",recorrenciaId:"recReview",
+    expectedVersion:1,vigenteAPartir:competence,valorNovoCent:12500,
+    motivo:"Novo contrato mensal"};
+  const r=await http("/r7/companies/e1/recurrences/revise-value","POST",body);
+  assert.equal(r.status,201,await r.text());
+  const rev=await db.prepare("SELECT tipo,valor_antes_cent,valor_depois_cent,"+
+    "vigente_a_partir FROM recorrencia_revisoes "+
+    "WHERE recorrencia_id='recReview' AND tipo='VALOR'").first();
+  assert.deepEqual(rev,{tipo:"VALOR",valor_antes_cent:10000,
+    valor_depois_cent:12500,vigente_a_partir:competence});
+  const op=await db.prepare("SELECT plano_json FROM operacoes WHERE id='revValue1'").first();
+  assert.equal(JSON.parse(op.plano_json).motivo,"Novo contrato mensal");
+  const replay=await http("/r7/companies/e1/recurrences/revise-value","POST",body);
+  assert.equal(replay.status,200);
+});
+test("REC03 valor novo gera somente titulo atual sem reescrever original",async()=>{
+  const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
+    intentId:"revMaterialize1",recorrenciaId:"recReview",
+    competencia:competence,expectedVersion:2
+  });
+  assert.equal(r.status,201,await r.text());
+  const t=await db.prepare("SELECT valor_nominal_cent,competencia,vencimento "+
+    "FROM titulos_pagar WHERE recorrencia_id='recReview'").first();
+  assert.equal(t.valor_nominal_cent,12500);
+  assert.equal(t.competencia,competence);
+  assert.equal(t.vencimento,competence+"-07");
+  const again=await http("/r7/companies/e1/recurrences/revise-value","POST",{
+    intentId:"revValueIllegal",recorrenciaId:"recReview",
+    expectedVersion:3,vigenteAPartir:competence,
+    valorNovoCent:14000,motivo:"Tentativa retroativa"
+  });
+  assert.equal(again.status,409);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM recorrencia_revisoes "+
+    "WHERE recorrencia_id='recReview' AND tipo='VALOR'").first()).n,1);
+});
+test("REC04 encerramento apos mes atual nao apaga titulo existente",async()=>{
+  const end=await http("/r7/companies/e1/recurrences/end-after","POST",{
+    intentId:"revEnd1",recorrenciaId:"recReview",
+    expectedVersion:3,fimDepois:competence,
+    motivo:"Cancelamento programado do serviço"
+  });
+  assert.equal(end.status,201,await end.text());
+  const nextDate=new Date(Date.UTC(Number(year),Number(month),1));
+  const next=nextDate.getUTCFullYear()+"-"+String(nextDate.getUTCMonth()+1).padStart(2,"0");
+  const noNew=await http("/r7/companies/e1/recurrences/materialize","POST",{
+    intentId:"revNoNext",recorrenciaId:"recReview",
+    competencia:next,expectedVersion:4
+  });
+  assert.equal(noNew.status,409);
+  const title=await db.prepare("SELECT COUNT(*) AS n FROM titulos_pagar "+
+    "WHERE recorrencia_id='recReview'").first();
+  assert.equal(title.n,1);
+});
+test("REC04 encerramento não atravessa competencia futura gerada",async()=>{
+  await db.prepare("INSERT INTO recorrencias "+
+    "(id,empresa_id,beneficiario,categoria_despesa,dia_vencimento,"+
+    "primeiro_vencimento,valor_atual_cent,estado) "+
+    "VALUES('recFuture','e1','Hospedagem','INFRAESTRUTURA',7,?,"+
+    "5000,'ATIVA')").bind(competence+"-07").run();
+  const nextDate=new Date(Date.UTC(Number(year),Number(month),1));
+  const next=nextDate.getUTCFullYear()+"-"+String(nextDate.getUTCMonth()+1).padStart(2,"0");
+  await db.prepare("INSERT INTO titulos_pagar "+
+    "(id,empresa_id,tipo,beneficiario,categoria_despesa,recorrencia_id,"+
+    "competencia,valor_nominal_cent,vencimento) "+
+    "VALUES('futureRecurrentTitle','e1','DIVERSO','Hospedagem','INFRAESTRUTURA',"+
+    "'recFuture',?,5000,?)").bind(next,next+"-07").run();
+  const r=await http("/r7/companies/e1/recurrences/end-after","POST",{
+    intentId:"endFutureIllegal",recorrenciaId:"recFuture",
+    expectedVersion:1,fimDepois:competence,
+    motivo:"Nao apagar titulo futuro"
+  });
+  assert.equal(r.status,409);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM recorrencia_revisoes "+
+    "WHERE recorrencia_id='recFuture'").first()).n,0);
+});
+test("REC03 concorrencia com versao 1 não gera duas alterações",async()=>{
+  await db.prepare("INSERT INTO recorrencias "+
+    "(id,empresa_id,beneficiario,categoria_despesa,dia_vencimento,"+
+    "primeiro_vencimento,valor_atual_cent,estado) "+
+    "VALUES('recRace','e1','Telefonia','TELECOM',7,?,8000,'ATIVA')"
+    ).bind(competence+"-07").run();
+  const payload=(id,value)=>({intentId:id,recorrenciaId:"recRace",
+   expectedVersion:1,vigenteAPartir:competence,valorNovoCent:value,
+   motivo:"Nova mensalidade autorizada"});
+  const [a,b]=await Promise.all([
+    http("/r7/companies/e1/recurrences/revise-value","POST",payload("recRace1",9000)),
+    http("/r7/companies/e1/recurrences/revise-value","POST",payload("recRace2",9500))
+  ]);
+  assert.deepEqual([a.status,b.status].sort(),[201,409]);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM recorrencia_revisoes "+
+    "WHERE recorrencia_id='recRace' AND tipo='VALOR'").first()).n,1);
+});
