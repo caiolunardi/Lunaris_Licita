@@ -292,3 +292,20 @@ SELECT v.id,v.empresa_id,v.documento_id,v.papel,v.ativo,'EXTENSAO' AS camada,
  coalesce(v.licitacao_item_id,v.cotacao_id,v.recorrencia_id) AS dono_id,
  v.origem_dado,v.conferencia
 FROM documento_vinculos_extensao v;
+
+
+-- Defesa transversal da R4 tambem nas novas tabelas R6, sem alterar 0002.
+CREATE TRIGGER trg_r4_licitacao_referencias_externas_escopo_proveniencia
+BEFORE UPDATE OF empresa_id ON licitacao_referencias_externas
+WHEN NEW.empresa_id IS NOT OLD.empresa_id
+BEGIN SELECT RAISE(ABORT,'R6: escopo da referencia imutavel'); END;
+
+CREATE TRIGGER trg_r4_licitacao_capturas_externas_escopo_proveniencia
+BEFORE UPDATE OF empresa_id ON licitacao_capturas_externas
+WHEN NEW.empresa_id IS NOT OLD.empresa_id
+BEGIN SELECT RAISE(ABORT,'R6: escopo da captura imutavel'); END;
+
+CREATE TRIGGER trg_r4_documento_vinculos_extensao_escopo_proveniencia
+BEFORE UPDATE OF empresa_id,origem_dado ON documento_vinculos_extensao
+WHEN NEW.empresa_id IS NOT OLD.empresa_id OR NEW.origem_dado IS NOT OLD.origem_dado
+BEGIN SELECT RAISE(ABORT,'R6: escopo e origem de vinculo imutaveis'); END;
