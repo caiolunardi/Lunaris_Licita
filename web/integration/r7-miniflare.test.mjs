@@ -2033,7 +2033,7 @@ test("DOC03 falha de upload R2 ou digest divergente não grava D1 nem journal",a
  const changed={...body,intentId:"docHashMismatch"};
  await assert.rejects(()=>createDocumentAttachment(db,{
   async put(){},
-  async get(){return {size:15,async arrayBuffer(){
+  async get(){return {size:Buffer.from("prova sem upload").length,async arrayBuffer(){
    return new TextEncoder().encode("bytes adulterados").buffer;
   }};}
  },principal,"e1",changed),e=>e.code==="uploaded_document_hash_mismatch");
