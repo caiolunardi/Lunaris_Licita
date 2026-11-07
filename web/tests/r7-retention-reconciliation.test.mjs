@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {assessArchiveEvidence} from "../src/r7/retention.mjs";
 import {reconcileLegacySnapshot} from "../src/r7/reconciliation.mjs";
+import {LEGACY_FIELD_KEYS} from "../src/r7/legacy-field-keys.mjs";
 const now=new Date("2026-11-07T15:00:00Z");
 const sha="a".repeat(64);
 const valid=()=>({
@@ -60,13 +61,14 @@ const src=(id="rec-1",extra={})=>({
 });
 const dst=(id="rec-1",extra={})=>({sourceId:id,entityType:"TITULO",sha256:hash(id),...extra});
 const doc=(extra={})=>({
-  sourceStableId:"drive-1",destDocumentId:"d1",sha256:sha,
+  sourceStableId:"drive-1",versionNumber:1,destDocumentId:"d1",
+  sha256:sha,destinationSha256:sha,
   sourceReadable:true,destinationReadable:true,bytesMatch:true,
   versionsPreserved:true,...extra
 });
 const fixture=(options={})=>({
  sourceRows:[src()],destinationRows:[dst()],documents:[doc()],
- fieldsExpected:350,fieldsMapped:350,importErrors:[],...options
+ fieldsExpected:350,fieldsMapped:350,fieldKeys:[...LEGACY_FIELD_KEYS],importErrors:[],...options
 });
 test("MIG04 inventario completo sintético é reconciliado, mas não aprova cutover",()=>{
  const r=reconcileLegacySnapshot(fixture());
@@ -109,4 +111,28 @@ test("MIG04 mapa 349/350 não libera cutover",()=>{
 test("MIG01 erros de importação nunca ocultos",()=>{
  const r=reconcileLegacySnapshot(fixture({importErrors:[{sourceId:"x",reason:"bad_date"}]}));
  assert.ok(r.reasons.includes("import_errors_unresolved"));
+});
+
+
+test("MIG01 fail-closed quando fórmula/data válida não são verificadas",()=>{
+ for(const bad of [{hasFormula:undefined},{validCivilDate:undefined}]){
+  const r=reconcileLegacySnapshot(fixture({sourceRows:[src("rec-1",bad)]}));
+  assert.ok(r.reasons.includes("source_row_unreconciled"));
+ }
+});
+test("MIG03 duas versões com mesmo ID histórico são duplicidade explícita",()=>{
+ const r=reconcileLegacySnapshot(fixture({documents:[doc(),doc({destDocumentId:"d2"})]}));
+ assert.ok(r.reasons.includes("duplicate_document_version"));
+ assert.equal(r.passedLocalReconciliation,false);
+});
+test("MIG03 hash diferente da versão de destino impede aprovação",()=>{
+ const r=reconcileLegacySnapshot(fixture({
+   documents:[doc({destinationSha256:"f".repeat(64)})]
+ }));
+ assert.ok(r.reasons.includes("document_unreconciled"));
+});
+test("MIG04 mesmo número 350 não basta se nome de campo foi trocado",()=>{
+ const list=[...LEGACY_FIELD_KEYS];list[0]="CampoFalso.Inventado";
+ const r=reconcileLegacySnapshot(fixture({fieldKeys:list}));
+ assert.ok(r.reasons.includes("field_inventory_incomplete"));
 });
