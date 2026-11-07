@@ -215,10 +215,48 @@ class TestR2Legado(DdlBase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.credito_legado(conferencia="VALIDADO")
 
-    def test_n14_duas_conferencias_mesmo_movimento_sao_rejeitadas(self):
+    def test_n14_duas_conferencias_com_mesma_revisao_sao_rejeitadas(self):
         self.credito_legado();self.atestar()
         with self.assertRaises(sqlite3.IntegrityError):
             self.atestar(id="outro")
+
+    def test_n14_revisao_posterior_muda_somente_projecao_com_trilha(self):
+        self.credito_legado();self.atestar()
+        self.atestar(id="att_corrigido",resultado="INCONSISTENTE",
+                    revisao=2,substitui_conferencia_id="att_r2",
+                    justificativa="conciliacao posterior encontrou divergencia")
+        self.assertEqual(self.db.execute(
+            "SELECT conferencia FROM v_recebimentos_ativos WHERE id='cred_legado'"
+        ).fetchone(),("INCONSISTENTE",))
+        self.assertEqual(self.db.execute(
+            "SELECT estado_saldo,saldo_cent FROM v_contas_receber_saldos WHERE id='cr1'"
+        ).fetchone(),("INCONSISTENTE",None))
+        self.assertEqual(self.db.execute(
+            "SELECT conferencia,valor_recebido_cent FROM recebimentos WHERE id='cred_legado'"
+        ).fetchone(),("PENDENTE",2000))
+        self.assertEqual(self.db.execute(
+            "SELECT revisao,resultado FROM recebimento_conferencias "
+            "WHERE recebimento_id='cred_legado' ORDER BY revisao"
+        ).fetchall(),[(1,"VALIDADO"),(2,"INCONSISTENTE")])
+        self.assertEqual(self.db.execute(
+            "SELECT count(*) FROM eventos_auditoria "
+            "WHERE entidade_id_texto='cred_legado' AND acao='CONFERIR_LEGADO'"
+        ).fetchone(),(2,))
+
+    def test_n14_revisao_nao_pode_fingir_elo_ou_saltar_numero(self):
+        self.credito_legado();self.atestar()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.atestar(id="sem_elo",resultado="INCONSISTENTE",revisao=2)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.atestar(id="salto",resultado="INCONSISTENTE",revisao=4,
+                        substitui_conferencia_id="att_r2")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.atestar(id="elo_fantasma",resultado="INCONSISTENTE",revisao=2,
+                        substitui_conferencia_id="nao_existe")
+        self.assertEqual(self.db.execute(
+            "SELECT COUNT(*) FROM recebimento_conferencias "
+            "WHERE recebimento_id='cred_legado'"
+        ).fetchone(),(1,))
 
     def test_n14_fato_bancario_e_atestado_sao_imutaveis(self):
         self.credito_legado();self.atestar()
