@@ -594,6 +594,23 @@ test("OK12 Workerd local copia duas versões para adaptadores Drive/backup sem a
 });
 test("OK12 falha de restore simulado nunca marca nova transferencia no D1",async()=>{
   const bucket=await mf.getR2Bucket("R2");
+  // Provar falha depois de copiar os bytes da origem, em versao nova que
+  // ainda nao tem destino, em vez de depender do bloqueio de copia existente.
+  const bytes3=new TextEncoder().encode("terceira versao inedita");
+  const hash3=createHash("sha256").update(bytes3).digest("hex");
+  await bucket.put("e1/historical-v3",bytes3);
+  await db.prepare("INSERT INTO documento_versoes "+
+    "(id,empresa_id,documento_id,numero_versao,estado_integridade,tamanho_bytes,sha256) "+
+    "VALUES ('vHist3','e1','dHist',3,'PENDENTE',?,?)").bind(bytes3.length,hash3).run();
+  await db.prepare("INSERT INTO documento_localizacoes "+
+    "(id,empresa_id,versao_id,provedor,chave_r2,status) "+
+    "VALUES ('lHist3','e1','vHist3','R2','e1/historical-v3','PENDENTE')").run();
+  await db.prepare("UPDATE documento_localizacoes SET status='VERIFICADO',"+
+    "hash_verificado=?,tamanho_verificado=?,"+
+    "verificado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
+    "WHERE id='lHist3'").bind(hash3,bytes3.length).run();
+  await db.prepare("UPDATE documento_versoes SET estado_integridade='VERIFICADO',"+
+    "versao=versao+1,operacao_id='verifyHist' WHERE id='vHist3'").run();
   const separateDrive=new Map();
   const drive={
     async put(key,bytes){separateDrive.set(key,Uint8Array.from(bytes));return key;},
@@ -605,9 +622,8 @@ test("OK12 falha de restore simulado nunca marca nova transferencia no D1",async
   };
   await assert.rejects(()=>copyDocumentVersionToDrive(db,{
     issuer,subject:"operator-sub"
-  },"e1",{intentId:"archiveCorrupt",documentoVersaoId:"vHist1"},
-  {r2:bucket,drive,backup}),e=>e.code==="existing_drive_copy_requires_reconciliation"||
-    e.code==="document_copy_hash_mismatch");
+  },"e1",{intentId:"archiveCorrupt",documentoVersaoId:"vHist3"},
+  {r2:bucket,drive,backup}),e=>e.code==="document_copy_hash_mismatch");
   assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_transferencias "+
     "WHERE idempotencia='archiveCorrupt'").first()).n,0);
 });
