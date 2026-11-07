@@ -79,7 +79,7 @@ before(async()=>{
     }
     if(acc)throw Error("Migration incompleta: "+path);
     if(statements.length===0)throw Error("Migration vazia: "+path);
-    await db.exec(statements.join("\n"));
+    for (const statement of statements) await db.prepare(statement).run();
   }
   // Somente dados sintéticos; compatibilidade com as seis migrations já
   // verificada no Wrangler local, agora também no workerd conectado por D1.
@@ -129,7 +129,7 @@ before(async()=>{
     if(row.trim().endsWith(";")){statements.push(current);current="";}
   }
   if(current)throw Error("Fixture seed incompleta");
-  await db.exec(statements.join("\n"));
+  for(const statement of statements) await db.prepare(statement).run();
 });
 after(async()=>{await mf?.dispose();});
 
