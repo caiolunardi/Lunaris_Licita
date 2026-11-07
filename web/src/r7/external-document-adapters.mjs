@@ -73,20 +73,50 @@ export function createGoogleDriveAdapter({folderId,accessToken,fetchFn=fetch}={}
     throw new DomainError("drive_existing_copy_diverged",409);
    return existing;
   }
-  const boundary="lunaris_archive_"+crypto.randomUUID().replaceAll("-","");
-  const metadata={name:"archive-"+key.split("/")[2],parents:[folderId],
+  const metadata={name:"archive-"+key.split("/")[2]+".bin",parents:[folderId],
    appProperties:{lunarisArchiveKey:key}};
-  const payload=new Blob([
-   "--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",
-   JSON.stringify(metadata),"\r\n--"+boundary+
-   "\r\nContent-Type: application/octet-stream\r\n\r\n",
-   bytes,"\r\n--"+boundary+"--\r\n"
-  ]);
-  const res=await request(fetchFn,"https://www.googleapis.com/upload/drive/v3/files?"+
-   "uploadType=multipart&fields=id",{
-    method:"POST",headers:{...head(),"content-type":"multipart/related; boundary="+boundary},
-    body:payload
+  let res;
+  if(bytes.byteLength<=5*1024*1024){
+   // Drive v3: multipart somente para arquivos ate 5 MiB.
+   const boundary="lunaris_archive_"+crypto.randomUUID().replaceAll("-","");
+   const payload=new Blob([
+    "--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n",
+    JSON.stringify(metadata),"\r\n--"+boundary+
+    "\r\nContent-Type: application/octet-stream\r\n\r\n",
+    bytes,"\r\n--"+boundary+"--\r\n"
+   ]);
+   res=await request(fetchFn,"https://www.googleapis.com/upload/drive/v3/files?"+
+    "uploadType=multipart&fields=id",{
+     method:"POST",headers:{...head(),"content-type":"multipart/related; boundary="+boundary},
+     body:payload
+    });
+  }else{
+   // Drive v3: sessoes resumable para >5 MiB; nunca seguir Location
+   // fornecido por provedor sem verificar scheme, host e path.
+   const started=await request(fetchFn,
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id",{
+     method:"POST",headers:{...head(),"content-type":"application/json; charset=UTF-8",
+      "x-upload-content-type":"application/octet-stream",
+      "x-upload-content-length":String(bytes.length)},
+     body:JSON.stringify(metadata)
+    });
+   if(!started.ok)throw new DomainError("drive_resumable_setup_uncertain",503);
+   const location=started.headers.get("location");
+   let session;
+   try{session=new URL(location);}
+   catch{throw new DomainError("drive_resumable_location_invalid",409);}
+   if(session.protocol!=="https:"||session.hostname!=="www.googleapis.com"||
+      session.port||session.username||session.password||
+      session.pathname!=="/upload/drive/v3/files"||
+      session.searchParams.get("uploadType")!=="resumable"||
+      !session.searchParams.has("upload_id")){
+    throw new DomainError("drive_resumable_location_invalid",409);
+   }
+   res=await request(fetchFn,session.toString(),{
+    method:"PUT",headers:{...head(),"content-type":"application/octet-stream"},
+    body:bytes
    });
+  }
   if(!res.ok)throw new DomainError("drive_upload_uncertain",503);
   let doc;try{doc=await res.json();}catch{throw new DomainError("drive_upload_uncertain",503);}
   return parseRecord(doc);
