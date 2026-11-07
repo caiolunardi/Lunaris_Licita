@@ -111,6 +111,18 @@ class TestR5ConsultasCiclosHigiene(DdlBase):
             with self.subTest(instante=raw), self.assertRaises(sqlite3.IntegrityError):
                 self.abrir_ciclo("cyc","2026-11-07T12:00:00Z" if raw=="" else raw)
 
+    def test_n16_utc_milisegundos_validos_e_ordenacao_correta(self):
+        self.abrir_ciclo("ce1","2026-01-01T10:00:00Z")
+        self.db.execute("UPDATE licitacao_encerramentos SET "
+                        "reaberta_em='2026-01-01T10:00:00.500Z',"
+                        "reaberta_por='operador',motivo_reabertura='Retrabalho' WHERE id='ce1'")
+        # Mesmo segundo sem milissegundos representa instante ANTERIOR à reabertura.
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.abrir_ciclo("ce2","2026-01-01T10:00:00Z")
+        self.abrir_ciclo("ce2","2026-01-01T10:00:00.501Z")
+        self.assertEqual(self.db.execute("SELECT encerrada_em FROM licitacoes "
+                              "WHERE id='l1'").fetchone(),("2026-01-01T10:00:00.501Z",))
+
     def test_n16_reabrir_no_mesmo_instante_rejeitado(self):
         self.abrir_ciclo("ce1","2026-01-01T10:00:00Z")
         with self.assertRaises(sqlite3.IntegrityError):
