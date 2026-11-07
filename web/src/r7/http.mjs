@@ -11,6 +11,7 @@ import { reviseRecurringAmount, setRecurringLastMonth } from "./recurrence-revis
 import { createDocumentAttachment, readDocumentAttachment,
   appendDocumentVersion, readDocumentHistoricVersion } from "./document-service.mjs";
 import { createCommitment, createPurchase, createShipment, createSalesInvoice } from "./commercial-steps.mjs";
+import { rectifySealedInvoice } from "./invoice-rectifications.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -88,7 +89,8 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="commercial/shipment" && request.method==="POST" ? "shipment" :
         suffix==="commercial/invoice" && request.method==="POST" ? "invoice" :
         /^documents\/[a-zA-Z0-9_-]{1,128}\/versions\/[a-zA-Z0-9_-]{1,128}$/.test(suffix) && request.method==="GET" ? "read_history" :
-        suffix==="documents/versions" && request.method==="POST" ? "new_document_version" : null
+        suffix==="documents/versions" && request.method==="POST" ? "new_document_version" :
+        suffix==="invoices/rectify" && request.method==="POST" ? "rectify_invoice" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(!["read_titles","read_document","read_history"].includes(route))sameSiteOrigin(request,env);
@@ -153,7 +155,9 @@ export function createR7Handler({ fetchKeys }={}) {
         : route==="shipment" ? await createShipment(env.DB,principal,companyId,body)
         : route==="invoice"
         ? await createSalesInvoice(env.DB,principal,companyId,body)
-        : await appendDocumentVersion(env.DB,env.R2,principal,companyId,body);
+        : route==="new_document_version"
+        ? await appendDocumentVersion(env.DB,env.R2,principal,companyId,body)
+        : await rectifySealedInvoice(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
