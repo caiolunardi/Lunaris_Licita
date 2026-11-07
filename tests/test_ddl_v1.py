@@ -124,13 +124,13 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_48_indexes_and_57_integrity_triggers(self):
+    def test_49_indexes_and_120_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
-        self.assertEqual(len(names), 48)
+        self.assertEqual(len(names), 49)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        self.assertEqual(triggers, 57)
+        self.assertEqual(triggers, 120)
 
     def test_three_derived_views(self):
         got = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='view'")}
@@ -416,7 +416,7 @@ class TestDocuments(DdlBase):
     def test_verified_location_requires_checksum_and_size(self):
         self.rejects("documento_localizacoes", id="wrong", empresa_id="e1",
                      versao_id="v1", provedor="R2",
-                     chave_r2="foo", status="VERIFICADO")
+                     chave_r2="e1/foo", status="VERIFICADO")
 
     def test_drive_location(self):
         self.insert("documento_localizacoes", id="drive", empresa_id="e1",
@@ -425,7 +425,7 @@ class TestDocuments(DdlBase):
 
     def test_r2_location_checksum(self):
         self.insert("documento_localizacoes", id="r2", empresa_id="e1",
-                    versao_id="v1", provedor="R2", chave_r2="opaque-key",
+                    versao_id="v1", provedor="R2", chave_r2="e1/opaque-key",
                     status="VERIFICADO", tamanho_verificado=42,
                     hash_verificado="a"*64, verificado_em="2026-11-06T20:00:00Z")
 
