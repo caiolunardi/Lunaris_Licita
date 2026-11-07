@@ -24,4 +24,8 @@
 
 | [LICITA-ROD-20261106-011](rodadas/LICITA-ROD-20261106-011-remediacao-ddl.md) | Contrato histórico de boletos e remediação dos 12 achados de DDL | PREPARADA | [Contrato V1-R](../docs/architecture/CONTRATO_NEGOCIO_V1_R.md) · [Regressões](../docs/architecture/REMEDIACAO_AUDITORIA_DDL_V1_R.md) · [PR #9](https://github.com/caiolunardi/Lunaris_Licita/pull/9) |
 
+| [LICITA-ROD-20261106-012](https://github.com/caiolunardi/Lunaris_Licita/pull/10) | Decisão de convergência Órbita (branch documental paralela) | PREPARADA | [PR #10](https://github.com/caiolunardi/Lunaris_Licita/pull/10), não presente neste ramo |
+| [LICITA-ROD-20261107-013](https://github.com/caiolunardi/Lunaris_Licita/pull/11) | Parecer externo da PR #9 reprovada (branch de auditoria paralela) | BLOQUEADA | [PR #11](https://github.com/caiolunardi/Lunaris_Licita/pull/11) |
+| [LICITA-ROD-20261107-014](rodadas/LICITA-ROD-20261107-014-remediacao-r1-documentos.md) | R1: documentos e retenção; 122 testes SQLite + D1 local | PREPARADA | [relatório R1](../docs/architecture/REMEDIACAO_R1_DOCUMENTOS_V1R.md) · [PR #12](https://github.com/caiolunardi/Lunaris_Licita/pull/12) |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
