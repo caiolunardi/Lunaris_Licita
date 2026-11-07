@@ -61,7 +61,7 @@ DDL local sequencial **`0001` + `0002` + `0003`**, com ajuste explícito do CHEC
 
 ## Estado vigente: R6 — portas de extensão sem segundo banco (rodada 019, 07/11)
 
-A [PR #18](https://github.com/caiolunardi/Lunaris_Licita/pull/18) permanece **draft sobre R5**, sem merge nem execução no D1 remoto. A [R6](docs/architecture/REMEDIACAO_R6_PORTAS_EXTENSAO_V1R.md) preparou contratos aditivos, sem instalar Órbita, PNCP, Radar, Gabi, Agenda, Supabase, Next.js ou qualquer fonte de dados real. `licitacoes.id` e `origem_dado` atuais permanecem invariantes; registros manuais não exigem referência externa.
+A [PR #18](https://github.com/caiolunardi/Lunaris_Licita/pull/18) permanece **draft sobre R5**, sem merge nem execução no D1 remoto. A [relatório R6](docs/architecture/REMEDIACAO_R6_PORTAS_EXTENSAO_V1R.md) preparou contratos aditivos, sem instalar Órbita, PNCP, Radar, Gabi, Agenda, Supabase, Next.js ou qualquer fonte de dados real. `licitacoes.id` e `origem_dado` atuais permanecem invariantes; registros manuais não exigem referência externa.
 
 A `0004_ddl_v1r_r6.sql` acrescenta `licitacao_referencias_externas` com UNIQUE `empresa+provedor+referência`, `licitacao_capturas_externas` com JSON bruto, normalização versionada e anti-REPLACE, `documento_vinculos_extensao` com donos e papéis para item, cotação e recorrência (anexo opcional) e consulta `v_documento_vinculos_tipados`. Vínculos com licitação exigem captura e operação declarada com ator, **não substituindo autorização pelo Worker**. Guardas R4 de escopo também cobrem as tabelas novas.
 
