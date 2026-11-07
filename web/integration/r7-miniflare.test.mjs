@@ -10,6 +10,7 @@ import { verifyR2Evidence } from "../src/r7/documents.mjs";
 import { copyDocumentVersionToDrive } from "../src/r7/archive.mjs";
 import { dispatchNotification } from "../src/r7/notification-outbox.mjs";
 import { materializeRecurrence } from "../src/r7/recurrence.mjs";
+import { hashIntent } from "../src/r7/domain.mjs";
 
 if (!globalThis.crypto) globalThis.crypto=webcrypto;
 const issuer="https://r7-workerd-test.cloudflareaccess.com";
@@ -1572,4 +1573,115 @@ test("FIN08 titulo LEGADO ou de recorrência não sofre revisão direta",async()
   motivo:"Revisão deve alterar regra recorrente"
  });
  assert.equal(r.status,409);
+});
+
+
+async function manifestForSyntheticMigration(){
+ const snapshotId="synthetic-stable-2026-11";
+ const sourceRows=[
+  {entityType:"TITULO",sourceId:"sheet-row-101",
+   sha256:"1".repeat(64),sourceAccessible:true,validCivilDate:true,hasFormula:false},
+  {entityType:"RECORRENCIA",sourceId:"sheet-row-102",
+   sha256:"2".repeat(64),sourceAccessible:true,validCivilDate:true,hasFormula:false}
+ ];
+ const sourceDocuments=[
+  {sourceStableId:"driveDocOne",versionNumber:1,sha256:"a".repeat(64),
+   sourceReadable:true,bytesMatch:true,versionsPreserved:true},
+  {sourceStableId:"driveDocOne",versionNumber:2,sha256:"b".repeat(64),
+   sourceReadable:true,bytesMatch:true,versionsPreserved:true}
+ ];
+ const normalizedRows=sourceRows.map(x=>[
+  x.entityType,x.sourceId,x.sha256,x.sourceAccessible,x.validCivilDate,x.hasFormula
+ ]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ const normalizedDocs=sourceDocuments.map(x=>[
+  x.sourceStableId,x.versionNumber,x.sha256,
+  x.sourceReadable,x.bytesMatch,x.versionsPreserved
+ ]).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
+ const snapshotHash=await hashIntent("SNAPSHOT_SINTETICO",
+   [snapshotId,normalizedRows,normalizedDocs]);
+ return {intentId:"migrationDryRun1",snapshotId,snapshotHash,
+  mappingVersion:"local-v1",fieldsExpected:350,fieldsMapped:350,
+  sourceCountExpected:2,documentCountExpected:2,
+  sourceRows,sourceDocuments};
+}
+test("MIG01 MIG02 MIG03 MIG04 manifesto sintético cria ledger pendente sem migrar histórico",async()=>{
+ const body=await manifestForSyntheticMigration();
+ const reader=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
+  body);
+ assert.equal(reader.status,403);
+ const r=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
+  body,{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(r.status,201,await r.clone().text());
+ const out=await r.json();
+ assert.equal(out.migrationExecuted,false);
+ assert.equal(out.approveCutover,false);
+ assert.equal(out.referencesPending,2);
+ assert.equal(out.attachmentsPending,2);
+ const lot=await db.prepare("SELECT estado FROM lotes_migracao "+
+  "WHERE id=?").bind(out.loteId).first();
+ assert.equal(lot.estado,"PREPARADO");
+ const refs=await db.prepare("SELECT COUNT(*) AS n FROM migracao_referencias "+
+  "WHERE lote_id=? AND estado='PENDENTE'").bind(out.loteId).first();
+ assert.equal(refs.n,2);
+ const versions=await db.prepare("SELECT COUNT(*) AS n FROM migracao_itens "+
+  "WHERE lote_id=? AND estado='PENDENTE' AND entidade_tipo='DOCUMENTO_VERSAO'"
+ ).bind(out.loteId).first();
+ assert.equal(versions.n,2);
+ const replay=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
+  body,{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(replay.status,200);
+ assert.equal((await replay.json()).migrationExecuted,false);
+ const second=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
+  {...body,intentId:"migrationDryRunTwice"},
+  {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(second.status,409);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM lotes_migracao "+
+  "WHERE origem_snapshot=?").bind(body.snapshotId).first()).n,1);
+});
+test("MIG01 formula/ID duplicado/data inválida nunca excluem linha silenciosamente",async()=>{
+ const body=await manifestForSyntheticMigration();
+ for(const [label,alter] of [
+  ["dup",x=>{x.sourceRows[1]={...x.sourceRows[0]};}],
+  ["formula",x=>{x.sourceRows[0].hasFormula=true;}],
+  ["civil",x=>{x.sourceRows[0].validCivilDate=false;}],
+  ["url",x=>{x.sourceRows[0].sourceAccessible=false;}],
+  ["count",x=>{x.sourceCountExpected=3;}]
+ ]){
+  const clone=structuredClone(body);
+  alter(clone);
+  const r=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
+   {...clone,intentId:"migrationInvalid"+label},
+   {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+  assert.equal(r.status,409,await r.clone().text());
+ }
+});
+test("MIG03 perda de versão ou arquivo ilegível bloqueia preparo",async()=>{
+ const body=await manifestForSyntheticMigration();
+ for(const [label,alter] of [
+  ["missing",x=>{x.sourceDocuments.pop();}],
+  ["inaccessible",x=>{x.sourceDocuments[0].sourceReadable=false;}],
+  ["corrupt",x=>{x.sourceDocuments[0].bytesMatch=false;}],
+  ["noHistory",x=>{x.sourceDocuments[0].versionsPreserved=false;}]
+ ]){
+  const clone=structuredClone(body);
+  alter(clone);
+  const r=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
+   {...clone,intentId:"migrationDocBad"+label},
+   {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+  assert.equal(r.status,409,await r.clone().text());
+ }
+});
+test("MIG04 349 de 350 campos ou hash falso jamais declara 100%",async()=>{
+ const body=await manifestForSyntheticMigration();
+ for(const [label,change] of [
+  ["fields",x=>{x.fieldsMapped=349;}],
+  ["hash",x=>{x.snapshotHash="0".repeat(64);}]
+ ]){
+  const clone=structuredClone(body);
+  change(clone);
+  const r=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
+   {...clone,intentId:"migrationFieldBad"+label},
+   {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+  assert.equal(r.status,409);
+ }
 });
