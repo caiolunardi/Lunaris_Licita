@@ -88,8 +88,8 @@ class TestRemediacaoRelacional(DdlBase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='t1'")
         self.insert("titulo_baixas", id="b2", empresa_id="e1", titulo_id="t1",
-                    tipo="DESFAZIMENTO", baixa_original_id="b1")
-        self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='t1'")
+                    tipo="DESFAZIMENTO", baixa_original_id="b1", motivo="Pagamento desfeito")
+        self.db.execute("UPDATE titulos_pagar SET cancelado=1, motivo_cancelamento='Quitacao desfeita' WHERE id='t1'")
 
     def test_A04_boleto_legado_pago_sem_baixa_nao_pode_ser_cancelado(self):
         self.insert("titulos_pagar", id="pago_legado", empresa_id="e1",
@@ -98,7 +98,7 @@ class TestRemediacaoRelacional(DdlBase):
             self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='pago_legado'")
 
     def test_A05_titulo_cancelado_nao_pode_ser_quitado(self):
-        self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='t1'")
+        self.db.execute("UPDATE titulos_pagar SET cancelado=1, motivo_cancelamento='Titulo invalido' WHERE id='t1'")
         self.rejects("titulo_baixas", id="bad", empresa_id="e1",
                      titulo_id="t1", tipo="QUITACAO",
                      data_pagamento="2026-01-31", valor_pago_cent=100)
@@ -252,7 +252,7 @@ class TestRemediacaoRelacional(DdlBase):
             "SELECT encerrada_em FROM licitacoes WHERE id='l1'"
         ).fetchone(), ("2024-01-01T00:00:00Z",))
         self.db.execute("UPDATE licitacao_encerramentos SET reaberta_em='2026-01-01T00:00:00Z',"
-                        "motivo_reabertura='nova pendencia' WHERE id='ce1'")
+                        "motivo_reabertura='nova pendencia', reaberta_por='operador de teste' WHERE id='ce1'")
         self.assertIsNone(self.db.execute(
             "SELECT encerrada_em FROM licitacoes WHERE id='l1'"
         ).fetchone()[0])
