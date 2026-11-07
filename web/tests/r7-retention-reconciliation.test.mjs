@@ -154,3 +154,16 @@ test("DOC05 OK15 24 meses contam milissegundos e o último encerramento",()=>{
   {now:cutoffOld});
  assert.ok(reopened.reasons.includes("retention_24_months_not_elapsed"));
 });
+
+
+test("DOC05 timestamp impossível ou prova de backup no futuro não habilitam revisão",()=>{
+ const impossible=assessArchiveEvidence({...valid(),
+  lastCommercialClosureAt:"2024-02-31T10:00:00.000Z"},{now});
+ assert.ok(impossible.reasons.includes("closure_unverified"));
+ const unverifiable=assessArchiveEvidence({...valid(),
+  backup:{...valid().backup,restoredAt:"2027-01-01T12:00:00.000Z"}},{now});
+ assert.ok(unverifiable.reasons.includes("independent_backup_not_restored"));
+ const imaginary=assessArchiveEvidence({...valid(),
+  drive:{...valid().drive,verifiedAt:"2026-02-30T12:00:00.000Z"}},{now});
+ assert.ok(imaginary.reasons.includes("drive_bytes_not_verified"));
+});
