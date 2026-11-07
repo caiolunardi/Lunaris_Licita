@@ -151,10 +151,10 @@ class TestGuardasAnexos(DdlBase):
 
     def test_chave_privada_r2_nao_reutilizavel(self):
         self.insert("documento_localizacoes", id="obj1", empresa_id="e1",
-                    versao_id="v1", provedor="R2", chave_r2="uma-chave",
+                    versao_id="v1", provedor="R2", chave_r2="e1/uma-chave",
                     status="PENDENTE")
         self.rejects("documento_localizacoes", id="obj2", empresa_id="e1",
-                     versao_id="v1", provedor="R2", chave_r2="uma-chave",
+                     versao_id="v1", provedor="R2", chave_r2="e1/uma-chave",
                      status="PENDENTE")
 
     def test_nao_arquivar_sem_destino_verificado(self):
