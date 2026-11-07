@@ -3,43 +3,43 @@
 - **Rodada:** `LICITA-ROD-20261107-020`.
 - **Fonte:** [contratos V1](CONTRATOS_TESTES_RELACIONAIS_V1.md), 43 rejeicoes e 15 fluxos positivos.
 - **Estado:** `R7_EM_IMPLEMENTACAO` — nenhuma linha autorizada como `APROVADO_E2E`.
-- **Conceito:** `PARCIAL_LOCAL` indica somente prova em SQL/Node sintético, **não** cumprimento completo; `PENDENTE` não foi demonstrado na R7 atual. Os 283 testes anteriores de DDL não são 283 contratos de serviço.
+- **Conceito:** `PARCIAL_LOCAL` indica apenas provas incompletas; `WORKERD_LOCAL` indica fluxo exercitado no runtime isolado com D1/R2 local e adaptadores quando aplicável. Nenhum dos dois equivale a contrato integralmente homologado.  Os 283 testes anteriores de DDL não são 283 contratos de serviço.
 - **Protocolo:** revisar caso por caso em Worker real testável com D1/R2 locais, falhas, papéis, concorrência, índices, retries e reauditoria independente antes de D1 remoto.
 
 | ID | Critério negativo/positivo | Estado R7 | Evidência/lacuna |
 | --- | --- | --- | --- |
-| FK01 | Inserir item de empenho de uma licitação diferente do empenho, apesar de ambos os IDs existirem | PARCIAL_LOCAL | SQLite FK composta no modelo; falta fluxo HTTP específico por entidade |
-| FK02 | Inserir item de compra ligado a um empenho diferente da compra | PARCIAL_LOCAL | SQLite FK composta no modelo; falta fluxo HTTP de compra completo |
-| FK03 | Inserir item de envio de compra associada a outro empenho | PARCIAL_LOCAL | SQLite FK composta no modelo; falta fluxo HTTP de remessa completo |
-| FK04 | Inserir item de NF de outro empenho | PARCIAL_LOCAL | SQLite FK composta no modelo; falta confirmação completa NF via Worker |
+| FK01 | Inserir item de empenho de uma licitação diferente do empenho, apesar de ambos os IDs existirem | WORKERD_LOCAL | empenho genérico e vínculo negado a item de outra licitação; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| FK02 | Inserir item de compra ligado a um empenho diferente da compra | WORKERD_LOCAL | compra genérica e item de empenho diferente negado; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| FK03 | Inserir item de envio de compra associada a outro empenho | WORKERD_LOCAL | remessa de compra e item de outro empenho negado; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| FK04 | Inserir item de NF de outro empenho | WORKERD_LOCAL | NF genérica emitida antes da entrega com item vinculado; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | FK05 | Associar órgão/fornecedor/documento de outra empresa ao registro atual | PARCIAL_LOCAL | FK composta empresa + consulta JWT de empresa em Workerd local; faltam rotas de todos donos |
 | FK06 | Excluir órgão ou fornecedor que já possui registros comerciais | PARCIAL_LOCAL | FK RESTRICT validada no SQLite; falta serviço de exclusão |
-| Q01 | Ganhar mais unidades do que as previstas | PARCIAL_LOCAL | CHECK de quantidade ganha versus prevista, exercitado nas regressões locais; API de resultado pendente |
-| Q02 | Empenhar quantidade total acima da ganha em documentos confirmados | PARCIAL_LOCAL | 0006 triggers e 18 ensaios de quantidades; falta comando Worker para empenhos |
+| Q01 | Ganhar mais unidades do que as previstas | WORKERD_LOCAL | resultado GANHO parcial, CAS e quantidade maior que prevista negada; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| Q02 | Empenhar quantidade total acima da ganha em documentos confirmados | WORKERD_LOCAL | concorrência por quantidade empenhável restante; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | Q03 | Comprar quantidade confirmada maior que a empenhada | PARCIAL_LOCAL | 0006 compra confirmada vs empenho, positivo e negativo; falta Worker completo |
-| Q04 | Enviar mais unidades do que foram compradas ou remeter item de compra rascunho | PARCIAL_LOCAL | 0006 despacho vs compra confirmada, entregas parciais; falta Worker completo |
-| Q05 | Registrar aceite + recusa acima da quantidade enviada ou recusa sem motivo | PARCIAL_LOCAL | CHECK recebido/recusado e motivo em SQLite; falta serviço de aceite |
+| Q04 | Enviar mais unidades do que foram compradas ou remeter item de compra rascunho | WORKERD_LOCAL | envios parciais, excesso e vínculo de item errado negados; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| Q05 | Registrar aceite + recusa acima da quantidade enviada ou recusa sem motivo | WORKERD_LOCAL | aceite e recusa com motivo, quantidade e corrida CAS; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | Q06 | Faturar mais unidades que a demanda empenhada, inclusive em duas NFs concorrentes | PARCIAL_LOCAL | 0006 NF emitida vs empenho e NF antes de entrega; falta Worker completo |
-| Q07 | Alterar características/preço de item já comprometido sem cumprir regra de proteção | PARCIAL_LOCAL | 0006 bloqueia redução de empenho comprometido; revisão/snapshot Worker pendente |
-| Q08 | Confirmar NF de valor diferente da soma dos itens ou parcelas | PARCIAL_LOCAL | R7 E1 0007 e HTTP Workerd selam NF com BigInt meio-para-cima por linha, itens e parcelas; revisões corretivas e produção pendentes |
+| Q07 | Alterar características/preço de item já comprometido sem cumprir regra de proteção | WORKERD_LOCAL | imutabilidade econômica após empenho confirmado, incluindo 0008; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| Q08 | Confirmar NF de valor diferente da soma dos itens ou parcelas | WORKERD_LOCAL | selo HALF_UP por linha, NF+itens+parcelas e retificação fiscal imutável 0009; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | FIN01 | Duplicar número de parcela dentro da mesma NF | PARCIAL_LOCAL | UNIQUE de parcela no banco; falta endpoint NF |
-| FIN02 | Creditar mais que o saldo bruto disponível somando dinheiro + retenções | PARCIAL_LOCAL | W1/W5: predicado de saldo no INSERT real; falta concorrencia HTTP D1 |
+| FIN02 | Creditar mais que o saldo bruto disponível somando dinheiro + retenções | WORKERD_LOCAL | limite de saldo, corrida de crédito e parcela cancelada/liquidada negada; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | FIN03 | Estornar recebimento de outra parcela, do tipo ESTORNO, ou repetir estorno | PARCIAL_LOCAL | Workerd local de estorno e duplicata; Drive/banco real ausentes |
-| FIN04 | Estorno com data civil ou valor diferente do original | PARCIAL_LOCAL | Workerd copia data e valores originais; integrações externas pendentes |
+| FIN04 | Estorno com data civil ou valor diferente do original | WORKERD_LOCAL | estorno mantém data civil e valores do crédito original; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | FIN05 | Lançar retenção **prevista** como crédito recebido | PARCIAL_LOCAL | R7 E1 atestado ADMIN por versão documental verificada, retenção separada da prevista; hardening SQL direto e evidência externa pendentes |
 | FIN06 | Dar baixa em título cancelado, dar baixa duas vezes ou desfazer baixa inexistente | PARCIAL_LOCAL | R1–R5: CHECK/guardas; falta API de baixa e desfazimento |
-| FIN07 | Tratar desfazer boleto como transferência bancária negativa | PARCIAL_LOCAL | Workerd desfazimento não grava ESTORNO bancário; projeções finais pendentes |
+| FIN07 | Tratar desfazer boleto como transferência bancária negativa | WORKERD_LOCAL | desfazimento administrativo sem lançamento bancário negativo; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | FIN08 | Trocar status/valor de boleto no frontend sem revisão vigente | PARCIAL_LOCAL | W4: CAS provado somente em observacao de titulo, nao em todas operacoes |
 | FIN09 | Receber em processo comercial encerrado sem reabertura e motivo | PARCIAL_LOCAL | W5: credito condicional bloqueia licitacao encerrada; faltam outros casos |
-| REC01 | Gerar duas vezes a mesma competência após baixa, cancelamento ou retomada | PARCIAL_LOCAL | R1–R6: UNIQUE da competencia; servico materializador completo pendente |
+| REC01 | Gerar duas vezes a mesma competência após baixa, cancelamento ou retomada | WORKERD_LOCAL | materialização única por competência e replay concorrente; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | REC02 | Dia 31 em fevereiro deriva para março ou fixa dia 28 para meses seguintes | PARCIAL_LOCAL | W3: funcao de calendario 29–31 testada; sem materializacao |
-| REC03 | Mudar valor reescrevendo mês atual, passado, pago ou cancelado | PARCIAL_LOCAL | Node verifica revisão/versão antiga; revisão transacional completa pendente |
-| REC04 | Encerrar antes de competência futura já paga; recriar título cancelado por encerramento | PARCIAL_LOCAL | Node impede regra encerrada e competência histórica; mudança de término pendente |
+| REC03 | Mudar valor reescrevendo mês atual, passado, pago ou cancelado | WORKERD_LOCAL | revisão de valor futura com motivo, CAS e sem reescrita do passado; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| REC04 | Encerrar antes de competência futura já paga; recriar título cancelado por encerramento | WORKERD_LOCAL | encerramento por competência e título futuro já emitido não apagado; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | REC05 | Somar valor da regra mensal e valor do título no mesmo total | PARCIAL_LOCAL | Título deriva valor da regra sem duplicar modelo; total financeiro ponta a ponta pendente |
-| DOC01 | Vínculo documental sem dono, com 2 donos ou ID de entidade inexistente | PARCIAL_LOCAL | CHECK um dono com FKs no núcleo e extensão; Worker documento completo pendente |
-| DOC02 | Vincular documento de outra empresa ao título; tornar 2 documentos ativos no mesmo papel | PARCIAL_LOCAL | FK de documento/empresa e unicidade ativa na R6; API documental pendente |
+| DOC01 | Vínculo documental sem dono, com 2 donos ou ID de entidade inexistente | WORKERD_LOCAL | upload de documento com dono obrigatório e mesmo tenant; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| DOC02 | Vincular documento de outra empresa ao título; tornar 2 documentos ativos no mesmo papel | WORKERD_LOCAL | um papel ativo por dono e rejeição de dono cruzado; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | DOC03 | Marcar upload como válido após falha R2 ou sem confirmar bytes/hash | PARCIAL_LOCAL | W7: hash real em bytes sinteticos; falta upload R2/atestado D1 |
-| DOC04 | Substituir comprovante apagando versão anterior | PARCIAL_LOCAL | R1 versões imutáveis e exclusão protegida no SQLite; cópia real/ACL Drive e Worker pendentes |
+| DOC04 | Substituir comprovante apagando versão anterior | WORKERD_LOCAL | versões 1–3, CAS de versão e download autenticado da versão histórica; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | DOC05 | Arquivar com 23 meses, boleto fornecedor aberto, saldo a receber ou bloqueio legal | PARCIAL_LOCAL | Gate local de 24 meses, títulos/saldo/bloqueio; backup e Drive reais pendentes |
 | DOC06 | Apagar R2 antes de confirmar leitura/hash no Drive, backup e sobreposição de 30 dias | PARCIAL_LOCAL | W7: expurgo bloqueado; falta backup/Drive e 24m+30d testados |
 | DOC07 | Arquivar conta DIVERSO sem licitação por política de encerramento da licitação | PARCIAL_LOCAL | Gate local nega tratamento DIVERSO como licitação; integrações pendentes |
@@ -51,25 +51,25 @@
 | MIG02 | Importação repetida duplica recorrência, baixa, estorno ou versão de anexo | PARCIAL_LOCAL | Reconciliador rejeita duplicação fonte/destino; importer e hash de todas entidades pendentes |
 | MIG03 | Documento em Drive histórico não é acessível no novo aplicativo e é contado como migrado | PARCIAL_LOCAL | Reconciliador rejeita arquivos inacessíveis e versões ausentes; Drive real pendente |
 | MIG04 | Perda de 1 registro/anexo de 350 campos gera relatório de 100% migrado | PARCIAL_LOCAL | Reconciliador exige 350 campos e linhas iguais; inventário real pendente |
-| OK01 | Licitação parcialmente ganha com 2 empenhos, compras e entregas parciais, NF antes da entrega | PARCIAL_LOCAL | R7 E1 Workerd ciclo de 2 empenhos/compras, 4 remessas e 2 NFs emitidas antes da entrega; demais comandos comerciais pendentes |
-| OK02 | NF com duas parcelas e crédito parcial + retenção confirmada que liquidam o saldo corretamente | PARCIAL_LOCAL | W5: credito+retencao condicional em SQL local; nao homologado de ponta a ponta |
+| OK01 | Licitação parcialmente ganha com 2 empenhos, compras e entregas parciais, NF antes da entrega | WORKERD_LOCAL | dois empenhos/compras e quatro remessas com NF anterior à entrega; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| OK02 | NF com duas parcelas e crédito parcial + retenção confirmada que liquidam o saldo corretamente | WORKERD_LOCAL | duas parcelas pagas com dinheiro+retenção documentalmente atestada; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | OK03 | Estorno integral corrige o **período civil original**, preservando o original no diário | PARCIAL_LOCAL | Workerd valida estorno no período civil original sem reescrever crédito; teste externo pendente |
-| OK04 | Título fornecedor com valor efetivo de pagamento diferente do nominal | PARCIAL_LOCAL | Workerd paga valor efetivo diferente de nominal; comprovante real pendente |
-| OK05 | Título DIVERSO avulso **sem boleto/anexo**, pago depois com comprovante | PARCIAL_LOCAL | Workerd quita DIVERSO sem boleto obrigatório; comprovante posterior real pendente |
-| OK06 | Recorrência com primeiro mês de arquivo opcional e outros meses sem anexos copiados | PARCIAL_LOCAL | Workerd gera recorrência sem anexar PDF; histórico real pendente |
+| OK04 | Título fornecedor com valor efetivo de pagamento diferente do nominal | WORKERD_LOCAL | quitação por valor efetivo diferente do nominal; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| OK05 | Título DIVERSO avulso **sem boleto/anexo**, pago depois com comprovante | WORKERD_LOCAL | título DIVERSO quitado sem boleto obrigatório; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| OK06 | Recorrência com primeiro mês de arquivo opcional e outros meses sem anexos copiados | WORKERD_LOCAL | geração mensal sem duplicação de documento modelo; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | OK07 | Recorrência dia 29/30/31, fevereiro bissexto, virada dezembro/janeiro e reexecução do agendador | PARCIAL_LOCAL | W3: calendario 29–31/leap; geracao completa e retentativa pendentes |
 | OK08 | Boleto fornecedor permanece aberto após encerramento **comercial**, mas bloqueia arquivo histórico | PARCIAL_LOCAL | SQL separa encerramento comercial de títulos e gate local recusa arquivo com boleto aberto; Drive real pendente |
-| OK09 | Nota fiscal de compra do fornecedor é vinculada à **compra**; NF de venda fica com a **NF** do órgão | PARCIAL_LOCAL | FK papel/dono do documento e papel de NF fornecedor vinculado a compra no SQLite; API documental pendente |
-| OK10 | Usuário só de consulta acessa documentos permitidos sem escrever | PARCIAL_LOCAL | W6: papel CONSULTA negado para escrita em teste isolado; sem rotas |
+| OK09 | Nota fiscal de compra do fornecedor é vinculada à **compra**; NF de venda fica com a **NF** do órgão | WORKERD_LOCAL | NF fornecedor vinculada à compra e NF venda à nota do órgão; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
+| OK10 | Usuário só de consulta acessa documentos permitidos sem escrever | WORKERD_LOCAL | CONSULTA lê arquivo autenticado e é recusado para escrita; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | OK11 | Legado pago sem data/valor efetivo conhecido é preservado sem atribuição de 0 nem pagamento fabricado | PARCIAL_LOCAL | Regressões R2 preservam alegação LEGADO sem inventar zero; cutover real pendente |
-| OK12 | Anexo histórico com várias versões preservadas e transição R2 → Drive sem alterar documento_id | PARCIAL_LOCAL | R7 E1 Workerd R2 local com Drive/backup em memória, 2 versões e sobreposição sem excluir origem; Drive/backup reais pendentes |
+| OK12 | Anexo histórico com várias versões preservadas e transição R2 → Drive sem alterar documento_id | WORKERD_LOCAL | duas versões R2 local copiadas em adaptadores de Drive/backup em memória, sem expurgo; cenário local exercitado em `web/integration/r7-miniflare.test.mjs`, ainda não homologado externamente |
 | OK13 | Reimportação do mesmo snapshot não gera segunda operação nem arquivo duplicado | PARCIAL_LOCAL | W1/W4: operacao idempotente unitario; sem replay real simultaneo |
 | OK14 | Redefinição de período não altera datas civis nem vencimentos por fuso | PARCIAL_LOCAL | Datas civis e calendário recorrente em Node, sem conversão de fuso na competência; teste de períodos UI pendente |
 | OK15 | Processo reaberto com motivo e encerrado novamente recebe **novo** marco de 24 meses | PARCIAL_LOCAL | R5 ciclos de reabertura em SQLite; timer retenção/Drive real pendente |
 
-## Contagem e gate
+## Contagem e gate — execução parcial da etapa 2/6
 
-- **58 contratos catalogados:** **58 com evidência PARCIAL_LOCAL**, **0 sem fluxo local específico**, **0 plenamente homologados**. A etapa 1/6 implementou Q08, FIN05, OK01 e OK12, mas evidência local **não** é aprovação funcional completa nem operação com os dados do usuário.
-- **Evidência técnica:** [execução 42387772911](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42387772911) aprovou 334 testes SQLite, 36 testes Workerd HTTP locais e Wrangler D1 --local com 0001–0007. [Relatório da etapa 1](REMEDIACAO_R7_ETAPA1_QUATRO_CONTRATOS.md) explica resultados, riscos e limites por contrato.
-- **Obrigações ainda abertas:** completar operação ponta a ponta dos 58 contratos na etapa 2, endurecer acesso e concorrência na etapa 3, validar Drive/R2/backup/restore/24m+30d com provedores autorizados na etapa 4, runtime/Workers Builds na etapa 5 e auditoria adversarial independente do conjunto na etapa 6.
-- **Proibições mantidas:** nenhum merge, deploy ou D1 remoto; o Worker público ainda é bootstrap e não importa `web/src/r7/*`. A migração integral histórica fica para o encerramento do aplicativo homologado, com aprovação do responsável.
+- **58 contratos distintos:** **27 exercitados no Workerd local com D1/R2/adaptadores**, **31 somente com evidência parcial**, **zero contratos integralmente homologados**. `WORKERD_LOCAL` indica prova integrada delimitada ao ambiente isolado, **não** aceite final `APROVADO_E2E`; determinados riscos ainda dependem das etapas 3–6.
+- **Testes técnicos do checkpoint:** [execução 42391565530](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42391565530), aprovada com **337 testes SQLite**, **72 Workerd HTTP** e Wrangler D1 `--local`. Migrations `0001`–`0009`: **46 tabelas, 55 índices explícitos, 243 triggers, 4 views**.
+- **Etapa 2 segue ABERTA:** faltam cobertura integral dos cenários de FIN01, FIN03, FIN05 (hardening do SQL sem journal), FIN06/FIN08/FIN09, REC02/REC05, DOC03/DOC05–DOC07, ACC01/ACC02/OPR01/OPR02, MIG01–MIG04, OK03/OK07/OK08/OK11/OK13–OK15, além de fechar condições adversariais pendentes em outros itens. A implantação externa de Drive/backup/restauração e IAM integral é reservada às etapas 3–4, runtime/Workers Builds à 5, auditoria independente à 6. As dependências externas **não** serão fingidas por mocks.
+- **Proibições:** D1 HML/PROD remoto intocado, nenhuma migration de dados históricos, nenhum R2/Drive/Sheets real, `main` sem merge, Worker publicado bootstrap sem rotas R7.
