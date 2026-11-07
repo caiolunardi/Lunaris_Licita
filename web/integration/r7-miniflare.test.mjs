@@ -2489,3 +2489,21 @@ test("E3 bloqueio de versao documental afeta leitura atual e historica",async()=
  assert.equal(allowed.status,200);
  assert.deepEqual(new Uint8Array(await allowed.arrayBuffer()),source);
 });
+
+test("E3 escopo cobre IDs de itens comerciais aninhados antes de gravar efeitos",async()=>{
+ const admin=jwt({sub:"admin-sub",jti:"e3-nested-admin"});
+ const blocked=await http("/r7/companies/e1/access/block-entity","POST",{
+  intentId:"e3-block-nested",targetUserId:"user1",
+  tipoEntidade:"EMPENHO_ITEM",entidadeId:"ei1",acao:"WRITE",
+  motivo:"Item protegido contra compras por usuario"
+ },{"cf-access-jwt-assertion":admin});
+ assert.equal(blocked.status,201,await blocked.text());
+ const res=await http("/r7/companies/e1/commercial/purchase","POST",{
+  intentId:"e3-nested-denied",parentId:"ep1",expectedParentVersion:1,
+  fornecedorId:"f1",numero:"E3-COMPRA-NEGADA",
+  items:[{parentItemId:"ei1",quantidadeMil:1000,valorUnitCent:1000}]
+ });
+ assert.equal(res.status,404);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes "+
+  "WHERE id='e3-nested-denied'").first()).n,0);
+});

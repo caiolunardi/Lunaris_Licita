@@ -61,6 +61,12 @@ const SCOPES=Object.freeze({
  commercial_reopen:[["LICITACAO","licitacaoId"]],
  archive_preview:[["DOCUMENTO","documentoId"],["DOCUMENTO_VERSAO","versaoId"]]
 });
+// Itens aninhados sao referencias controladas, nao novos dados confiaveis.
+const NESTED_ITEM_TYPES=Object.freeze({
+ commitment:"LICITACAO_ITEM",purchase:"EMPENHO_ITEM",
+ shipment:"COMPRA_ITEM",invoice:"EMPENHO_ITEM",
+ rectify_invoice:"EMPENHO_ITEM"
+});
 const DOCUMENT_OWNER_TYPES=Object.freeze({
  licitacao:"LICITACAO",empenho:"EMPENHO",compra:"COMPRA",
  envio:"ENVIO",nota_fiscal:"NOTA_FISCAL",titulo_pagar:"TITULO_PAGAR",
@@ -75,6 +81,19 @@ async function enforceRouteAcl(db,principal,companyId,route,body) {
     if(body?.[field]!=null){
       await assertEntityNotBlocked(db,principal,companyId,type,body[field],"WRITE");
     }
+  }
+  const nestedType=NESTED_ITEM_TYPES[route];
+  if(nestedType&&Array.isArray(body?.items)){
+    for(const line of body.items){
+      const key=route==="rectify_invoice"?"empenhoItemId":"parentItemId";
+      if(line?.[key]!=null){
+        await assertEntityNotBlocked(db,principal,companyId,nestedType,line[key],"WRITE");
+      }
+    }
+  }
+  if(route==="payment"&&body?.comprovanteDocumentoId!=null){
+    await assertEntityNotBlocked(db,principal,companyId,
+      "DOCUMENTO",body.comprovanteDocumentoId,"WRITE");
   }
   if(route==="attach_document"){
     const type=DOCUMENT_OWNER_TYPES[body?.ownerType];
