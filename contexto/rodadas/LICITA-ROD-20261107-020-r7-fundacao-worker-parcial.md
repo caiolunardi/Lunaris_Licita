@@ -98,3 +98,7 @@ Captura do PowerShell do responsável comprova que o Wrangler **4.158.0** execut
 
 **Limites da evidência:** não se demonstrou tamanho do arquivo, leitura válida do dump, restauração independente nem segunda cópia fora do PC. A exportação é extração de dados e não DDL. Em conjunto com screenshot do banco `lunaris-licita-hml`, 0 tabelas, `sqlite_master` vazio e `/bookmark`, os gates de inventário e export inicial foram satisfeitos; ainda falta validação de arquivo/segunda cópia e autorização para **migrations `0001`–`0013`**. Nenhuma migration remota foi aplicada. **READY_PARA_D1_REMOTO=NO**, PR #19 permanece draft.
 
+
+## Gate documental D1: conteúdo do dump confirmado (07/11)
+
+Em 07/11/2026 o responsável mostrou o conteúdo completo do export SQL pré-migração de `lunaris-licita-hml`, arquivo de 32 bytes: `PRAGMA defer_foreign_keys=TRUE;`. Isso é uma instrução SQLite válida, sem DDL nem dados, coerente com o banco sem tabelas de aplicação, confirmado anteriormente em Overview e `sqlite_master`. Export feito com sucesso; SHA-256 já conferido e registrado; bookmark Time Travel observado. **Restore independente não testado; uma segunda cópia protegida segue recomendada.** Nenhuma migration foi executada em D1 remoto. Próximo gate: confirmar cópia independente e autorização operacional de DDL restrita ao HML antes de aplicar `0001`–`0013` sequencialmente. `READY_PARA_D1_REMOTO=NO`, PR #19 draft.

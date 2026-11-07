@@ -4,6 +4,10 @@ Nova captura do responsável confirmou **o banco exato `lunaris-licita-hml` no C
 
 # Continuidade — Licita
 
+## E5/D1 HML — conteúdo do export validado (07/11/2026)
+
+Em 07/11/2026 o responsável mostrou o conteúdo completo do export SQL pré-migração de `lunaris-licita-hml`, arquivo de 32 bytes: `PRAGMA defer_foreign_keys=TRUE;`. Isso é uma instrução SQLite válida, sem DDL nem dados, coerente com o banco sem tabelas de aplicação, confirmado anteriormente em Overview e `sqlite_master`. Export feito com sucesso; SHA-256 já conferido e registrado; bookmark Time Travel observado. **Restore independente não testado; uma segunda cópia protegida segue recomendada.** Nenhuma migration foi executada em D1 remoto. Próximo gate: confirmar cópia independente e autorização operacional de DDL restrita ao HML antes de aplicar `0001`–`0013` sequencialmente. `READY_PARA_D1_REMOTO=NO`, PR #19 draft.
+
 ## D1 HML — tamanho do dump observado em 07/11/2026
 
 Captura do PowerShell confirmou `Get-Item ... | Select Name,Length` com **32 bytes**, arquivo `lunaris-licita-hml-pre-migration.sql` e `Get-FileHash` repetindo SHA-256 `309D1516F5D4F4F792B17106F7B761312F848C634E3028D70E6EB8ED39DF7398`. Compatível com dump do banco sem tabelas, **não comprova por si só SQL válido nem restore**. Próxima ação permitida: apenas `Get-Content -Raw` local para conferir o texto exato do arquivo de 32 bytes; uma cópia separada do PC é recomendada. **Não executar SQL, /restore, DDL ou deploy remoto ainda. `READY_PARA_D1_REMOTO=NO`.**

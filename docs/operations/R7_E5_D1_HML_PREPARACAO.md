@@ -107,3 +107,9 @@ Get-Content "$env:USERPROFILE\Downloads\lunaris-licita-hml-pre-migration.sql" -R
 ```
 
 O arquivo de 32 bytes pode conter apenas cabeçalho/configuração SQL. Caso apareça conteúdo inesperado, bloquear e investigar. Não executar esse SQL no D1 remoto.
+
+## Verificação do conteúdo do export (07/11/2026)
+
+Em 07/11/2026 o responsável mostrou o conteúdo completo do export SQL pré-migração de `lunaris-licita-hml`, arquivo de 32 bytes: `PRAGMA defer_foreign_keys=TRUE;`. Isso é uma instrução SQLite válida, sem DDL nem dados, coerente com o banco sem tabelas de aplicação, confirmado anteriormente em Overview e `sqlite_master`. Export feito com sucesso; SHA-256 já conferido e registrado; bookmark Time Travel observado. **Restore independente não testado; uma segunda cópia protegida segue recomendada.** Nenhuma migration foi executada em D1 remoto. Próximo gate: confirmar cópia independente e autorização operacional de DDL restrita ao HML antes de aplicar `0001`–`0013` sequencialmente. `READY_PARA_D1_REMOTO=NO`, PR #19 draft.
+
+Este dump representa o estado vazio, não contém instruções `CREATE TABLE` nem `INSERT`. Antes de executar migrations remotas, preservar outra cópia em local independente e confirmar autorização limitada ao banco HML correto. Não confundir o dump do estado vazio com prova de restauração completa de um sistema populado.
