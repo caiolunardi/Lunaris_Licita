@@ -9,6 +9,7 @@ import { Miniflare } from "miniflare";
 import { verifyR2Evidence } from "../src/r7/documents.mjs";
 import { copyDocumentVersionToDrive } from "../src/r7/archive.mjs";
 import { dispatchNotification } from "../src/r7/notification-outbox.mjs";
+import { materializeRecurrence } from "../src/r7/recurrence.mjs";
 
 if (!globalThis.crypto) globalThis.crypto=webcrypto;
 const issuer="https://r7-workerd-test.cloudflareaccess.com";
@@ -1374,4 +1375,112 @@ test("OPR02 consulta e empresa cruzada nao controlam notificacao",async()=>{
  await assert.rejects(()=>dispatchNotification(db,{issuer,subject:"admin-sub"},
   "e2",{intentId:"crossSends",envioId:out.id},{sender}),e=>e.status===403);
  assert.equal(sends,0);
+});
+
+
+test("REC05 projeção do mês soma regra apenas quando não há titulo gerado",async()=>{
+ const first=competence+"-07";
+ await db.prepare("INSERT INTO recorrencias "+
+  "(id,empresa_id,beneficiario,categoria_despesa,dia_vencimento,"+
+  "primeiro_vencimento,valor_atual_cent,estado,conferencia) "+
+  "VALUES('recProj','e1','Projecao','SERVICO',31,?,9999,'ATIVA','VALIDADO')"
+ ).bind(first).run();
+ const request={competencia};
+ let r=await http("/r7/companies/e1/finance/monthly-preview","POST",request);
+ assert.equal(r.status,201,await r.clone().text());
+ const before=await r.json();
+ const line=before.linhas.filter(x=>x.recorrenciaId==="recProj");
+ assert.equal(line.length,1);
+ assert.equal(line[0].tipo,"PREVISAO_RECORRENTE");
+ assert.equal(line[0].valorCent,9999);
+ const created=await http("/r7/companies/e1/recurrences/materialize","POST",{
+  intentId:"recProjMaterialize",recorrenciaId:"recProj",
+  competencia,expectedVersion:1
+ });
+ assert.equal(created.status,201,await created.clone().text());
+ r=await http("/r7/companies/e1/finance/monthly-preview","POST",request);
+ assert.equal(r.status,201,await r.clone().text());
+ const after=await r.json();
+ const line2=after.linhas.filter(x=>x.recorrenciaId==="recProj");
+ assert.equal(line2.length,1);
+ assert.equal(line2[0].tipo,"TITULO");
+ assert.equal(line2[0].valorCent,9999);
+ assert.equal(after.totalConhecidoCent,before.totalConhecidoCent);
+ assert.equal(after.regraDuplicadaNoTotal,false);
+});
+test("REC05 titulo de recorrencia cancelado nao revive regra na previsão",async()=>{
+ await db.prepare("INSERT INTO recorrencias "+
+  "(id,empresa_id,beneficiario,categoria_despesa,dia_vencimento,"+
+  "primeiro_vencimento,valor_atual_cent,estado,conferencia) "+
+  "VALUES('recCanceled','e1','Cancelada','SERVICO',31,?,4000,'ATIVA','VALIDADO')"
+ ).bind(competence+"-07").run();
+ await db.prepare("INSERT INTO titulos_pagar "+
+  "(id,empresa_id,tipo,beneficiario,categoria_despesa,recorrencia_id,"+
+  "competencia,valor_nominal_cent,vencimento,cancelado) "+
+  "VALUES('titCanceled','e1','DIVERSO','Cancelada','SERVICO',"+
+  "'recCanceled',?,4000,?,1)").bind(competence,competence+"-07").run();
+ const r=await http("/r7/companies/e1/finance/monthly-preview","POST",{competencia});
+ assert.equal(r.status,201,await r.clone().text());
+ const data=await r.json();
+ assert.equal(data.linhas.filter(x=>x.recorrenciaId==="recCanceled").length,0);
+});
+test("OK11 valor LEGADO não conferido fica pendente e nunca vira zero fabricado",async()=>{
+ await db.prepare("INSERT INTO titulos_pagar(id,empresa_id,tipo,vencimento,"+
+  "beneficiario,categoria_despesa,origem_dado,conferencia) "+
+  "VALUES('legacyUnknownMoney','e1','DIVERSO',?,"+
+  "'Historico','SERVICO','LEGADO','PENDENTE')"
+ ).bind(competence+"-15").run();
+ const r=await http("/r7/companies/e1/finance/monthly-preview","POST",{competencia});
+ assert.equal(r.status,201,await r.clone().text());
+ const data=await r.json();
+ assert.equal(data.completo,false);
+ assert.ok(data.incompletos.includes("legacyUnknownMoney"));
+ assert.equal(data.linhas.filter(x=>x.id==="legacyUnknownMoney").length,0);
+});
+test("REC02 OK07 calendário civil materializa dezembro janeiro fevereiro bissexto março",async()=>{
+ const {issuer:identityIssuer}= {issuer};
+ const principal={issuer:identityIssuer,subject:"operator-sub"};
+ await db.prepare("INSERT INTO recorrencias(id,empresa_id,beneficiario,"+
+  "categoria_despesa,dia_vencimento,primeiro_vencimento,"+
+  "valor_atual_cent,estado,conferencia) "+
+  "VALUES('recCal','e1','Calendario','SERVICO',31,'2027-12-31',"+
+  "7100,'ATIVA','VALIDADO')").run();
+ const examples=[
+  ["2027-12","2027-12-31","2027-12-01T12:00:00Z",1],
+  ["2028-01","2028-01-31","2028-01-01T12:00:00Z",2],
+  ["2028-02","2028-02-29","2028-02-01T12:00:00Z",3],
+  ["2028-03","2028-03-31","2028-03-01T12:00:00Z",4]
+ ];
+ for(const [month,expected,date,version] of examples){
+  const r=await materializeRecurrence(db,principal,"e1",{
+   intentId:"cal-"+month.replace("-",""),recorrenciaId:"recCal",
+   competencia:month,expectedVersion:version
+  },{nowMs:Date.parse(date)});
+  assert.equal(r.vencimento,expected);
+ }
+ const count=await db.prepare("SELECT COUNT(*) AS n FROM titulos_pagar "+
+  "WHERE recorrencia_id='recCal'").first();
+ assert.equal(count.n,4);
+ const feb=await db.prepare("SELECT vencimento FROM titulos_pagar "+
+  "WHERE recorrencia_id='recCal' AND competencia='2028-02'").first();
+ assert.equal(feb.vencimento,"2028-02-29");
+});
+test("REC02 ano não bissexto dia 31 em fevereiro e março volta para 31",async()=>{
+ const principal={issuer,subject:"operator-sub"};
+ await db.prepare("INSERT INTO recorrencias(id,empresa_id,beneficiario,"+
+  "categoria_despesa,dia_vencimento,primeiro_vencimento,"+
+  "valor_atual_cent,estado,conferencia) "+
+  "VALUES('recNonLeap','e1','NaoBissexto','SERVICO',31,'2029-01-31',"+
+  "1000,'ATIVA','VALIDADO')").run();
+ for(const [month,date,version,expected] of [
+  ["2029-01","2029-01-01T12:00:00Z",1,"2029-01-31"],
+  ["2029-02","2029-02-01T12:00:00Z",2,"2029-02-28"],
+  ["2029-03","2029-03-01T12:00:00Z",3,"2029-03-31"]
+ ]){
+  const result=await materializeRecurrence(db,principal,"e1",{
+    intentId:"nonleap-"+month.replace("-",""),recorrenciaId:"recNonLeap",
+    competencia:month,expectedVersion:version
+  },{nowMs:Date.parse(date)});
+  assert.equal(result.vencimento,expected);
+ }
 });
