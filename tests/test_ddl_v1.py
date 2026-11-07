@@ -11,6 +11,7 @@ MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "0001_ddl_v1.sq
 MIGRATION_R4 = Path(__file__).resolve().parents[1] / "migrations" / "0002_ddl_v1r_r4.sql"
 MIGRATION_R5 = Path(__file__).resolve().parents[1] / "migrations" / "0003_ddl_v1r_r5.sql"
 MIGRATION_R6 = Path(__file__).resolve().parents[1] / "migrations" / "0004_ddl_v1r_r6.sql"
+MIGRATION_R7 = Path(__file__).resolve().parents[1] / "migrations" / "0005_ddl_v1r_r7_w1.sql"
 TABLES = {
     "empresas", "usuarios", "usuarios_empresas", "orgaos", "fornecedores",
     "licitacoes", "licitacao_itens", "empenhos", "empenho_itens",
@@ -41,6 +42,7 @@ class DdlBase(unittest.TestCase):
         self.db.executescript(MIGRATION_R4.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R5.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R6.read_text(encoding="utf-8"))
+        self.db.executescript(MIGRATION_R7.read_text(encoding="utf-8"))
 
     def tearDown(self):
         self.db.close()
@@ -132,13 +134,13 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_54_indexes_and_203_integrity_triggers(self):
+    def test_54_indexes_and_205_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
         self.assertEqual(len(names), 54)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        self.assertEqual(triggers, 203)
+        self.assertEqual(triggers, 205)
 
     def test_four_derived_views(self):
         got = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='view'")}
