@@ -13,7 +13,7 @@ const ENTITY_TABLES = Object.freeze({
   TITULO_BAIXA:"titulo_baixas", CONTA_RECEBER:"contas_receber",
   RECEBIMENTO:"recebimentos", RECORRENCIA:"recorrencias",
   DOCUMENTO:"documentos", DOCUMENTO_VERSAO:"documento_versoes",
-  COTACAO:"cotacoes",
+  COTACAO:"cotacoes_precos",
   PREFERENCIA_NOTIFICACAO:"notificacoes_preferencias",
   DESTINATARIO_NOTIFICACAO:"notificacoes_destinatarios"
 });

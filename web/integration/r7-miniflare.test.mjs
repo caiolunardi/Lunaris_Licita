@@ -2372,7 +2372,8 @@ test("E3 ACL de leitura em titulo filtra listagem e nao oculta os demais",async(
  // Mesmo intentId retorna replay; outro intentId com duplicata nao cria journal.
  const replay=await http("/r7/companies/e1/access/block-entity","POST",
    request,{"cf-access-jwt-assertion":admin});
- assert.equal(replay.status,200);
+ assert.equal(replay.status,201);
+ assert.equal((await replay.json()).replayed,true);
 });
 test("E3 ACL herdada pelo documento protege bytes R2 e versoes historicas",async()=>{
  await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
@@ -2383,7 +2384,7 @@ test("E3 ACL herdada pelo documento protege bytes R2 e versoes historicas",async
    papel:"EDITAL",documentType:"EDITAL",nomeOriginal:"e3-edital.pdf",
    mimeType:"application/pdf",conteudoBase64:Buffer.from(file).toString("base64")
  });
- assert.equal(create.status,201,await create.text());
+ assert.equal(create.status,201,await create.clone().text());
  const doc=(await create.json()).documentoId;
  const admin=jwt({sub:"admin-sub",jti:"e3-admin-document"});
  const block=await http("/r7/companies/e1/access/block-entity","POST",{
