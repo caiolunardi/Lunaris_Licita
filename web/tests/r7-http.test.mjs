@@ -51,7 +51,7 @@ function req(path,method="GET",body=null,overrides={}){
   });
 }
 const credit=()=>({intentId:"r7-http-credit",contaReceberId:"cr1",
- valorRecebidoCent:1000,retencaoConfirmadaCent:50,
+ valorRecebidoCent:1000,retencaoConfirmadaCent:0,
  dataCredito:"2026-11-07",contaDestino:"BB",referenciaExterna:"PIX-001"});
 const note=()=>({intentId:"r7-http-note",tituloId:"t1",
  expectedVersion:1,observacoes:"teste"});
