@@ -3,6 +3,7 @@
 import test, { before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, sign, createHash, webcrypto } from "node:crypto";
 import { Miniflare } from "miniflare";
 import { verifyR2Evidence } from "../src/r7/documents.mjs";
@@ -65,19 +66,28 @@ before(async()=>{
     }
   });
   db=await mf.getD1Database("DB");
+  const splitSQL=(sql)=>{
+    // SQLite oficial define a finalização de triggers/casos CASE, não split(';').
+    // Python sqlite3.complete_statement disponível no runner local, sem rede.
+    const py=[
+      "import json, sqlite3, sys",
+      "acc = ''",
+      "out = []",
+      "for line in sys.stdin:",
+      "    if line.lstrip().startswith('--'): continue",
+      "    acc += line",
+      "    if sqlite3.complete_statement(acc.strip()):",
+      "        out.append(acc.strip())",
+      "        acc = ''",
+      "if acc.strip(): raise RuntimeError('SQL INCOMPLETO')",
+      "print(json.dumps(out))"
+    ].join("\n");
+    return JSON.parse(execFileSync("python3",["-c",py],{
+      input:sql,encoding:"utf8",maxBuffer:4*1024*1024
+    }));
+  };
   for(const path of file){
-    // D1Database.exec no Miniflare 4 recebe uma instrucao SQL por linha.
-    // Agrupar DDL multiline e manter o BEGIN..END do trigger no mesmo registro.
-    const statements=[];let acc="",inTrigger=false;
-    for(const lineRaw of readFileSync(path,"utf8").split("\n")){
-      const line=lineRaw.trim();
-      if(!line||line.startsWith("--"))continue;
-      if(!acc)inTrigger=/^CREATE\s+(?:TEMP\s+)?TRIGGER\s/i.test(line);
-      acc+=(acc?" ":"")+line;
-      const done=inTrigger?/\bEND;\s*$/i.test(line):/;\s*$/.test(line);
-      if(done){statements.push(acc);acc="";inTrigger=false;}
-    }
-    if(acc)throw Error("Migration incompleta: "+path);
+    const statements=splitSQL(readFileSync(path,"utf8"));
     if(statements.length===0)throw Error("Migration vazia: "+path);
     for (let i=0;i<statements.length;i++) {
       const stmt=statements[i];
