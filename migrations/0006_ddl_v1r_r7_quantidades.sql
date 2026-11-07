@@ -52,7 +52,7 @@ BEGIN SELECT RAISE(ABORT,'R7: empenho excede quantidade comprometida'); END;
 
 CREATE TRIGGER trg_r7_empenho_limite_confirmacao
 BEFORE UPDATE OF situacao ON empenhos
-WHEN NEW.situacao IN ('CONFIRMADO') AND OLD.situacao NOT IN ('CONFIRMADO')
+WHEN NEW.situacao IN ('CONFIRMADO') AND (OLD.situacao IS NULL OR OLD.situacao NOT IN ('CONFIRMADO'))
  AND EXISTS (
   SELECT 1 FROM empenho_itens x
     JOIN licitacao_itens lim ON lim.id=x.licitacao_item_id AND lim.empresa_id=x.empresa_id
@@ -123,7 +123,7 @@ BEGIN SELECT RAISE(ABORT,'R7: compra excede quantidade comprometida'); END;
 
 CREATE TRIGGER trg_r7_compra_limite_confirmacao
 BEFORE UPDATE OF situacao ON compras
-WHEN NEW.situacao IN ('CONFIRMADA') AND OLD.situacao NOT IN ('CONFIRMADA')
+WHEN NEW.situacao IN ('CONFIRMADA') AND (OLD.situacao IS NULL OR OLD.situacao NOT IN ('CONFIRMADA'))
  AND EXISTS (
   SELECT 1 FROM compra_itens x
     JOIN empenho_itens lim ON lim.id=x.empenho_item_id AND lim.empresa_id=x.empresa_id
@@ -194,7 +194,7 @@ BEGIN SELECT RAISE(ABORT,'R7: nf excede quantidade comprometida'); END;
 
 CREATE TRIGGER trg_r7_nf_limite_confirmacao
 BEFORE UPDATE OF situacao ON notas_fiscais
-WHEN NEW.situacao IN ('EMITIDA','APRESENTADA') AND OLD.situacao NOT IN ('EMITIDA','APRESENTADA')
+WHEN NEW.situacao IN ('EMITIDA','APRESENTADA') AND (OLD.situacao IS NULL OR OLD.situacao NOT IN ('EMITIDA','APRESENTADA'))
  AND EXISTS (
   SELECT 1 FROM nota_fiscal_itens x
     JOIN empenho_itens lim ON lim.id=x.empenho_item_id AND lim.empresa_id=x.empresa_id
@@ -274,7 +274,7 @@ BEGIN SELECT RAISE(ABORT,'R7: remessa maior que compra confirmada'); END;
 CREATE TRIGGER trg_r7_envio_limite_confirmacao
 BEFORE UPDATE OF situacao ON envios
 WHEN NEW.situacao IN ('DESPACHADO','ENTREGUE')
- AND OLD.situacao NOT IN ('DESPACHADO','ENTREGUE')
+ AND (OLD.situacao IS NULL OR OLD.situacao NOT IN ('DESPACHADO','ENTREGUE'))
  AND EXISTS (
     SELECT 1 FROM envio_itens i
       JOIN compra_itens ci ON ci.id=i.compra_item_id AND ci.empresa_id=i.empresa_id
