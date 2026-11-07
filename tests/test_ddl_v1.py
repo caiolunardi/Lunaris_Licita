@@ -9,6 +9,7 @@ import unittest
 
 MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "0001_ddl_v1.sql"
 MIGRATION_R4 = Path(__file__).resolve().parents[1] / "migrations" / "0002_ddl_v1r_r4.sql"
+MIGRATION_R5 = Path(__file__).resolve().parents[1] / "migrations" / "0003_ddl_v1r_r5.sql"
 TABLES = {
     "empresas", "usuarios", "usuarios_empresas", "orgaos", "fornecedores",
     "licitacoes", "licitacao_itens", "empenhos", "empenho_itens",
@@ -35,6 +36,7 @@ class DdlBase(unittest.TestCase):
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.executescript(MIGRATION.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R4.read_text(encoding="utf-8"))
+        self.db.executescript(MIGRATION_R5.read_text(encoding="utf-8"))
 
     def tearDown(self):
         self.db.close()
@@ -126,13 +128,13 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_49_indexes_and_173_integrity_triggers(self):
+    def test_49_indexes_and_186_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
         self.assertEqual(len(names), 49)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        self.assertEqual(triggers, 173)
+        self.assertEqual(triggers, 186)
 
     def test_three_derived_views(self):
         got = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='view'")}
@@ -338,7 +340,7 @@ class TestFinance(DdlBase):
             "SELECT situacao FROM v_titulos_situacao WHERE id='t1'"
         ).fetchone(), ("PAGO",))
         self.insert("titulo_baixas", id="b2", empresa_id="e1", titulo_id="t1",
-                    tipo="DESFAZIMENTO", baixa_original_id="b1")
+                    tipo="DESFAZIMENTO", baixa_original_id="b1", motivo="Correção de pagamento")
         self.assertEqual(self.db.execute(
             "SELECT situacao FROM v_titulos_situacao WHERE id='t1'"
         ).fetchone(), ("ABERTO",))
@@ -447,7 +449,7 @@ class TestDocuments(DdlBase):
                      licitacao_id="l1", encerrada_em="2026-04-01T10:00:00Z",
                      motivo="outro")
         self.db.execute(
-            "UPDATE licitacao_encerramentos SET reaberta_em=?, motivo_reabertura=? WHERE id='cl1'",
+            "UPDATE licitacao_encerramentos SET reaberta_em=?, motivo_reabertura=?, reaberta_por='operador de teste' WHERE id='cl1'",
             ("2026-03-01T10:00:00Z", "novo ajuste")
         )
         self.insert("licitacao_encerramentos", id="cl3", empresa_id="e1",
