@@ -70,8 +70,25 @@ class TestR1Anexos(DdlBase):
             "SELECT estado_integridade,estado_legado_original FROM documento_versoes WHERE id='hist_v'"
         ).fetchone(), ("PENDENTE","VERIFICADO"))
 
+    def test_r1_localizacao_legada_precisa_conferencia_real(self):
+        self.insert("documentos",id="hist",empresa_id="e1",tipo="EDITAL")
+        self.insert("documento_versoes",id="histver",empresa_id="e1",
+                    documento_id="hist",numero_versao=1,origem_dado="LEGADO",
+                    estado_integridade="PENDENTE",sha256="a"*64,tamanho_bytes=10)
+        self.rejects("documento_localizacoes",id="histloc",empresa_id="e1",
+                     versao_id="histver",provedor="DRIVE",drive_file_id="original",
+                     origem_dado="LEGADO",status="VERIFICADO",hash_verificado="a"*64,
+                     tamanho_verificado=10,verificado_em="2020-01-01T00:00:00Z")
+        self.insert("documento_localizacoes",id="histloc",empresa_id="e1",
+                    versao_id="histver",provedor="DRIVE",drive_file_id="original",
+                    origem_dado="LEGADO",status="PENDENTE",
+                    status_legado_original="VERIFICADO")
+        self.assertEqual(self.db.execute(
+            "SELECT status,status_legado_original FROM documento_localizacoes WHERE id='histloc'"
+        ).fetchone(),("PENDENTE","VERIFICADO"))
+
     def test_r1_legado_transferencia_arquivada_rejeitada_e_original_preservado(self):
-        _, v, r2, drive = self.bundle("legacy",origem="LEGADO")
+        _, v, r2, drive = self.bundle("legacy",origem="LEGADO",verified=False)
         self.rejects("documento_transferencias",id="imp",
                      empresa_id="e1",versao_id=v,
                      origem_localizacao_id=r2,destino_localizacao_id=drive,
@@ -88,7 +105,7 @@ class TestR1Anexos(DdlBase):
         ).fetchone(), ("PENDENTE","ARQUIVADO"))
 
     def test_r1_arquivo_legado_nao_pode_iniciar_direto_na_sobreposicao(self):
-        _,v,r2,drive=self.bundle("historical",origem="LEGADO")
+        _,v,r2,drive=self.bundle("historical",origem="LEGADO",verified=False)
         self.rejects("documento_transferencias",id="bad",empresa_id="e1",versao_id=v,
                      origem_localizacao_id=r2,destino_localizacao_id=drive,
                      destino_provedor="DRIVE",estado="SOBREPOSICAO_30_DIAS",
