@@ -14,7 +14,7 @@ TABLES = {
     "compras", "compra_itens", "envios", "envio_itens", "notas_fiscais",
     "nota_fiscal_itens", "recorrencias", "titulos_pagar", "titulo_baixas",
     "recorrencia_revisoes", "contas_receber", "recebimentos", "cotacoes_precos",
-    "documentos", "documento_versoes", "documento_vinculos",
+    "recebimento_conferencias", "documentos", "documento_versoes", "documento_vinculos",
     "documento_localizacoes", "documento_transferencias", "documento_bloqueios",
     "licitacao_encerramentos", "operacoes", "eventos_auditoria",
     "tarefas_assincronas", "configuracoes", "notificacoes_preferencias",
@@ -112,7 +112,7 @@ class DdlBase(unittest.TestCase):
 
 
 class TestSchema(DdlBase):
-    def test_39_tables_and_strict(self):
+    def test_40_tables_and_strict(self):
         rows = self.db.execute("PRAGMA table_list").fetchall()
         real = {row[1] for row in rows if row[0] == "main" and row[2] == "table"
                 and not row[1].startswith("sqlite_")}
@@ -124,13 +124,13 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_47_indexes_and_47_integrity_triggers(self):
+    def test_48_indexes_and_53_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
-        self.assertEqual(len(names), 47)
+        self.assertEqual(len(names), 48)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        self.assertEqual(triggers, 47)
+        self.assertEqual(triggers, 53)
 
     def test_three_derived_views(self):
         got = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='view'")}
