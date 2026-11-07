@@ -189,7 +189,9 @@ export async function revokeCompanyMembership(db,principal,companyId,body) {
   const audit=db.prepare(
     "INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,entidade_id_texto,"+
     "acao,ator_id,resumo,operacao_id,origem_dado,conferencia) "+
-    "SELECT ?,?,'USUARIO_EMPRESA',?,'REVOGAR_MEMBRO',?,?,?,'NATIVO','VALIDADO' "+
+    "SELECT ?,?,'USUARIO_EMPRESA',?,"+
+    "CASE WHEN changes()=1 THEN 'REVOGAR_MEMBRO' ELSE NULL END,"+
+    "?,?,?,'NATIVO','VALIDADO' "+
     "WHERE EXISTS (SELECT 1 FROM usuarios_empresas WHERE empresa_id=? "+
     "AND usuario_id=? AND ativo=0 AND versao=?)"
   ).bind(crypto.randomUUID(),companyId,target,actor.userId,body.motivo.trim(),
