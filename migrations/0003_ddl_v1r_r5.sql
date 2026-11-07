@@ -232,10 +232,28 @@ BEGIN
   operacao_id,ator_id,ator_original,resumo)
  VALUES
  ('verif_'||lower(hex(randomblob(16))),NEW.empresa_id,'DOCUMENTO_VERSAO',NEW.id,
-  'VERIFICAR_ESTADO',strftime('%Y-%m-%dT%H:%M:%fZ','now'),NEW.operacao_id,
-  (SELECT o.ator_id FROM operacoes o WHERE o.id=NEW.operacao_id AND o.empresa_id=NEW.empresa_id),
-  coalesce((SELECT o.ator_original FROM operacoes o
-             WHERE o.id=NEW.operacao_id AND o.empresa_id=NEW.empresa_id),
-           'SISTEMA_D1_TRANSICAO_AUTOMATICA'),
+  'VERIFICAR_ESTADO',strftime('%Y-%m-%dT%H:%M:%fZ','now'),
+  CASE WHEN OLD.estado_integridade='VERIFICADO'
+         AND NEW.estado_integridade='INCONSISTENTE'
+         AND NOT EXISTS (SELECT 1 FROM documento_localizacoes l
+                         WHERE l.versao_id=NEW.id AND l.empresa_id=NEW.empresa_id
+                           AND l.status='VERIFICADO')
+       THEN NULL ELSE NEW.operacao_id END,
+  CASE WHEN OLD.estado_integridade='VERIFICADO'
+         AND NEW.estado_integridade='INCONSISTENTE'
+         AND NOT EXISTS (SELECT 1 FROM documento_localizacoes l
+                         WHERE l.versao_id=NEW.id AND l.empresa_id=NEW.empresa_id
+                           AND l.status='VERIFICADO')
+       THEN NULL ELSE (SELECT o.ator_id FROM operacoes o
+                        WHERE o.id=NEW.operacao_id AND o.empresa_id=NEW.empresa_id) END,
+  CASE WHEN OLD.estado_integridade='VERIFICADO'
+         AND NEW.estado_integridade='INCONSISTENTE'
+         AND NOT EXISTS (SELECT 1 FROM documento_localizacoes l
+                         WHERE l.versao_id=NEW.id AND l.empresa_id=NEW.empresa_id
+                           AND l.status='VERIFICADO')
+       THEN 'SISTEMA_D1_PERDA_DE_COPIA'
+       ELSE coalesce((SELECT o.ator_original FROM operacoes o
+                     WHERE o.id=NEW.operacao_id AND o.empresa_id=NEW.empresa_id),
+                     'SISTEMA_D1_TRANSICAO_AUTOMATICA') END,
   OLD.estado_integridade||'->'||NEW.estado_integridade);
 END;
