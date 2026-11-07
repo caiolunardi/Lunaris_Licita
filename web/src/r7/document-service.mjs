@@ -8,10 +8,11 @@
 import {requireCompanyRole} from "./security.mjs";
 import {DomainError,strictlyObject,identifier,
         hashIntent,replayOrConflict,requireBatch} from "./domain.mjs";
-const MAX=8192;
+const MAX=8192; // Base64 JSON da E2
+const READ_MAX=8*1024*1024; // E4 binario com limite verificado
 const CREATE_FIELDS=new Set(["intentId","ownerType","ownerId","papel",
   "documentType","nomeOriginal","mimeType","conteudoBase64"]);
-const OWNER_ROLES=Object.freeze({
+export const OWNER_ROLES=Object.freeze({
   licitacao:{table:"licitacoes",column:"licitacao_id",roles:["EDITAL","PROPOSTA"]},
   empenho:{table:"empenhos",column:"empenho_id",roles:["EMPENHO"]},
   compra:{table:"compras",column:"compra_id",roles:["PEDIDO_COMPRA","NF_FORNECEDOR"]},
@@ -163,7 +164,7 @@ export async function readDocumentAttachment(db,r2,principal,companyId,documento
  ).bind(id,companyId).first();
  if(!v||!v.chave_r2?.startsWith(companyId+"/")||
    !/^[a-f0-9]{64}$/.test(v.sha256||"")||
-   !Number.isInteger(v.tamanho_bytes)||v.tamanho_bytes>MAX||
+   !Number.isInteger(v.tamanho_bytes)||v.tamanho_bytes>READ_MAX||
    v.tamanho_bytes<0)throw new DomainError("document_not_available",404);
  const file=await r2.get(v.chave_r2);
  if(!file||file.size!==v.tamanho_bytes||typeof file.arrayBuffer!=="function"){
@@ -279,7 +280,7 @@ export async function readDocumentHistoricVersion(db,r2,principal,companyId,docI
  ).bind(doc,version,companyId).first();
  if(!v||!v.chave_r2?.startsWith(companyId+"/")||
     !/^[a-f0-9]{64}$/.test(v.sha256||"")||
-    !Number.isInteger(v.tamanho_bytes)||v.tamanho_bytes>MAX||
+    !Number.isInteger(v.tamanho_bytes)||v.tamanho_bytes>READ_MAX||
     v.tamanho_bytes<0)throw new DomainError("document_not_available",404);
  const file=await r2.get(v.chave_r2);
  if(!file||file.size!==v.tamanho_bytes||typeof file.arrayBuffer!=="function"){

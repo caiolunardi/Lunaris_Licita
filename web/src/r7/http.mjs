@@ -19,6 +19,7 @@ import { prepareSyntheticLegacyDryRun } from "./migration-dry-run.mjs";
 import { closeCommercialCycle, reopenCommercialCycle } from "./commercial-cycles.mjs";
 import { reviewArchiveEligibility } from "./archive-eligibility.mjs";
 import { beginArchiveCopy,inspectArchiveAttempt,reconcileArchiveAttempt } from "./archive-e4.mjs";
+import { uploadStreamToR2 } from "./document-stream-e4.mjs";
 import { assertSessionActive, requireDocumentPermission, requireEntityPermission, assertEntityNotBlocked,
   assertAggregateAccess, revokeCurrentSession, revokeCompanyMembership,
   blockEntityForUser } from "./iam.mjs";
@@ -165,6 +166,7 @@ export function createR7Handler({ fetchKeys, archiveAdapters }={}) {
         suffix==="recurrences/revise-value" && request.method==="POST" ? "revise_recurrence" :
         suffix==="recurrences/end-after" && request.method==="POST" ? "end_recurrence" :
         suffix==="documents" && request.method==="POST" ? "attach_document" :
+        suffix==="documents/stream" && request.method==="POST" ? "stream_document" :
         /^documents\/[a-zA-Z0-9_-]{1,128}$/.test(suffix) && request.method==="GET" ? "read_document" :
         suffix==="commercial/commitment" && request.method==="POST" ? "commitment" :
         suffix==="commercial/purchase" && request.method==="POST" ? "purchase" :
@@ -231,6 +233,12 @@ export function createR7Handler({ fetchKeys, archiveAdapters }={}) {
           ...SECURITY_HEADERS,"content-type":data.mime,
           "x-content-sha256":data.sha256
         }});
+      }
+      if(route==="stream_document"){
+        const m={ownerType:request.headers.get("x-doc-owner-type"),
+          ownerId:request.headers.get("x-doc-owner-id")};
+        await enforceRouteAcl(env.DB,principal,companyId,"attach_document",m);
+        return json(await uploadStreamToR2(env.DB,env.R2,principal,companyId,request),201);
       }
       const body=await parsePost(request);
       if(route==="self_logout")return json(await revokeCurrentSession(env.DB,principal,companyId,body),201);
