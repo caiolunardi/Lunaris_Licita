@@ -8,6 +8,7 @@ import sqlite3
 import unittest
 
 MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "0001_ddl_v1.sql"
+MIGRATION_R4 = Path(__file__).resolve().parents[1] / "migrations" / "0002_ddl_v1r_r4.sql"
 TABLES = {
     "empresas", "usuarios", "usuarios_empresas", "orgaos", "fornecedores",
     "licitacoes", "licitacao_itens", "empenhos", "empenho_itens",
@@ -33,6 +34,7 @@ class DdlBase(unittest.TestCase):
         self.db = sqlite3.connect(":memory:")
         self.db.execute("PRAGMA foreign_keys=ON")
         self.db.executescript(MIGRATION.read_text(encoding="utf-8"))
+        self.db.executescript(MIGRATION_R4.read_text(encoding="utf-8"))
 
     def tearDown(self):
         self.db.close()
