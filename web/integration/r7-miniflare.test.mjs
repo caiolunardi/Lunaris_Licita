@@ -456,7 +456,6 @@ test("FIN05 Workerd exige ADMIN e verifica bytes de comprovante antes do atestad
     documentoVersaoId:"vRet",valorConfirmadoCent:100
   },{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
   assert.equal(r.status,201,await r.text());
-  const attest=await r.clone().json().catch(()=>null);
 });
 test("FIN05 credito sem atestado nao pode reutilizar valor previsto",async()=>{
   const r=await http("/r7/companies/e1/credits","POST",{
