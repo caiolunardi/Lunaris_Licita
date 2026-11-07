@@ -5,6 +5,7 @@ import { recordPayment, undoPayment, reverseCredit } from "./payments.mjs";
 import { materializeRecurrence } from "./recurrence.mjs";
 import { confirmInvoiceAmounts } from "./invoices.mjs";
 import { attestRetention } from "./withholdings.mjs";
+import { recordPartialAwardCycle } from "./commercial.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -69,7 +70,8 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="credits/reversal" && request.method==="POST" ? "reverse_credit" :
         suffix==="recurrences/materialize" && request.method==="POST" ? "recurrence" :
         suffix==="invoices/confirm" && request.method==="POST" ? "invoice_confirm" :
-        suffix==="retentions/attest" && request.method==="POST" ? "retention_attest" : null
+        suffix==="retentions/attest" && request.method==="POST" ? "retention_attest" :
+        suffix==="commercial/partial-award" && request.method==="POST" ? "partial_award" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(route!=="read_titles")sameSiteOrigin(request,env);
@@ -98,7 +100,9 @@ export function createR7Handler({ fetchKeys }={}) {
         ? await materializeRecurrence(env.DB,principal,companyId,body)
         : route==="invoice_confirm"
         ? await confirmInvoiceAmounts(env.DB,principal,companyId,body)
-        : await attestRetention(env.DB,principal,companyId,body);
+        : route==="retention_attest"
+        ? await attestRetention(env.DB,principal,companyId,body)
+        : await recordPartialAwardCycle(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
