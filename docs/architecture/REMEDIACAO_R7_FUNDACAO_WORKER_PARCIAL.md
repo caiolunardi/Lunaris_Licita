@@ -26,7 +26,7 @@
 - `tests/test_ddl_v1_r7_worker.py`: **12** regressões SQLite reais W1, incluindo estorno liberando referência e duplicatas históricas.
 - `tools/emit-r7-sql-fixtures.mjs` e `tests/test_r7_worker_statements.py`: **9** cenários executam no SQLite o SQL produzido pelos próprios serviços Worker, sem duplicar as queries em Python; testam registro financeiro, rollback do journal, saldo, CAS, isolamento de empresa e bloqueio de legado não conciliado.
 - `tests/test_ddl_v1.py` carrega a quinta migration; esquema completo **43 tabelas, 54 índices explícitos, 205 triggers, 4 views**. Testes físicos SQLite: **304** (283 anteriores + 12 W1 + 9 de SQL do serviço); além de Node/contexto e Wrangler local descartável.
-- A [matriz 58](MATRIZ_R7_58_CONTRATOS.md) classifica os critérios de saída sem falsear o aceite: **16 evidências parciais locais; 42 pendentes; zero aprovação E2E**. Há vários testes SQLite antigos que protegem invariantes, mas não equivalem à execução dos contratos funcionais completos.
+- A [matriz 58](MATRIZ_R7_58_CONTRATOS.md) classifica os critérios de saída sem falsear o aceite: **15 evidências parciais locais; 43 pendentes; zero aprovação E2E**. Há vários testes SQLite antigos que protegem invariantes, mas não equivalem à execução dos contratos funcionais completos.
 
 ## Falhas detectadas e remediação
 
