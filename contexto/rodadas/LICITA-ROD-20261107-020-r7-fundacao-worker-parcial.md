@@ -18,7 +18,7 @@
 - Migrations locais em ordem `0001`→`0002`→`0003`→`0004`→`0005`; 0005 impede duplicata de referência bancária NATIVO ativa no mesmo destino e preserva o bruto LEGADO pendente.
 - `security.mjs`: RSA/RS256 + JWKS + issuer/audience/exp + empresa/papel via D1. `domain.mjs`: um fluxo de recebimento transacional e um CAS de nota de título, ambos idempotentes, calendário 29–31. `documents.mjs`: verifica tamanho/hash de bytes de R2 sintético, **sem expurgo**. **Nenhum módulo está conectado à API publicada.**
 - Provas: **28 testes Node novos**, **12 regressões SQLite W1**, **9 testes SQLite executando SQL emitido pelo Worker**. Totais **304 testes SQLite** e smoke Wrangler D1 `--local`; **43 tabelas, 54 índices, 205 triggers, 4 views**.
-- [CI 42379689098](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42379689098) aprovada no SHA anterior à documentação final. Executar e conferir CI do HEAD final.
+- [execução 42379689098](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42379689098) aprovada no SHA anterior à documentação final. Executar e conferir CI do HEAD final.
 - Falhas intermediárias de geração de fixture (WebCrypto ausente no Node e IDs curtos do legado negados) corrigidas; logs e commits no histórico da PR, sem testes suprimidos.
 
 ## Bloqueios não negociáveis
