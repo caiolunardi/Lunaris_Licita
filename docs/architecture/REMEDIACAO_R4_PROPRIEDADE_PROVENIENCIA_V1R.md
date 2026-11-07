@@ -5,7 +5,7 @@
 - **Fonte:** reauditoria externa registrada na [PR #11](https://github.com/caiolunardi/Lunaris_Licita/pull/11), N07–N11 e contornos A04/A10.
 - **Estado:** `R4_LOCAL_TESTADA_COM_RESSALVAS`. **NÃO APLICAR D1 REMOTO, inclusive HML.** CI verde prova apenas integridade local.
 - **Base:** R3 SHA `839126d05f4c277a2bb3a4f38a5a745c37380023`.
-- **Execução local técnica:** [GitHub Actions 42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707), sucesso de `npm run check`, 201 testes SQLite e Wrangler D1 `--local`, antes deste checkpoint documental.
+- **Execução local técnica:** [GitHub Actions 42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707), sucesso de `npm run check`, 209 testes SQLite e Wrangler D1 `--local`, antes deste checkpoint documental.
 
 ## Diferenças materiais
 
@@ -27,7 +27,7 @@
 
 ## Ajuste físico exigido pelo Wrangler
 
-A primeira tentativa reuniu tudo em `0001_ddl_v1.sql` e executou os 201 testes Python com sucesso, porém o smoke Wrangler D1 local **falhou** com `SQLITE_TOOBIG: statement too long` na [CI 42372431240](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372431240).
+A primeira tentativa reuniu tudo em `0001_ddl_v1.sql` e executou os 209 testes Python com sucesso, porém o smoke Wrangler D1 local **falhou** com `SQLITE_TOOBIG: statement too long` na [CI 42372431240](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372431240).
 
 A correção foi dividir a execução ordenada em **duas migrations**, ambas ainda não aplicadas a nenhum D1 remoto:
 
@@ -36,11 +36,19 @@ A correção foi dividir a execução ordenada em **duas migrations**, ambas ain
 
 O `DdlBase` aplica 0001+0002 em SQLite local e o workflow faz dois `wrangler d1 execute ... --local --file ...` sequenciais no **mesmo banco descartável**. O reensaio [42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707) passou. Para futuras implantações, a ordem e o registro de migrations devem ser preservados; **não executar somente a 0001 e declarar a R4 presente**. Nenhuma migration foi executada remotamente.
 
+## Fechamento adicional de A10/N11: `INSERT OR REPLACE`
+
+O SQLite pode substituir implicitamente uma linha em conflito `UNIQUE`/`PRIMARY KEY` sem executar o trigger `BEFORE DELETE` quando `PRAGMA recursive_triggers=OFF`, configuração que o contrato não pode presumir ter sido alterada em toda conexão.
+
+A R4 adicionou **32 triggers `BEFORE INSERT`** e **21 triggers `BEFORE UPDATE`** às entidades protegidas contra DELETE. Eles rejeitam conflitos com identidade existente e com as chaves únicas ativas (incluindo competência recorrente, parcela não cancelada, identificadores de anexos, idempotência e chaves comerciais), impedindo `INSERT OR REPLACE` ou `UPDATE OR REPLACE` de eliminar silenciosamente um fato anterior. Duplicidades LEGADO intencionalmente permitidas pelos índices parciais continuam permitidas sob quarentena.
+
+Oito novas regressões exercitam operação concluída, título pago, competência recorrente, parcela ativa, Drive, crédito bancário, fornecedor com chave natural e alteração de ID. Não depende de ligar `recursive_triggers` por pragma. A defesa não autentica clientes; o Worker ainda deve proibir políticas de atualização por substituição destrutiva.
+
 ## Cobertura e evidências
 
-- **40 tabelas, 49 índices explícitos, 120 triggers, 3 views** depois da 0002.
-- `tests/test_ddl_v1_r4_propriedade.py` — **25** testes de rejeição e fluxos legítimos, incluindo Drive duplicado entre duas empresas, chave R2 inválida, usuário potencialmente forjando `origem_dado` por UPDATE, exclusão de operação concluída, titulação paga e ajustes de título aberto.
-- **201/201** testes SQLite: 176 anteriores (8+61+15+17+21+28+26) e 25 R4, além de testes Node/contexto e D1 local [run 42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707).
+- **40 tabelas, 49 índices explícitos, 173 triggers, 3 views** depois da 0002.
+- `tests/test_ddl_v1_r4_propriedade.py` — **33** testes de rejeição e fluxos legítimos, incluindo Drive duplicado entre duas empresas, chave R2 inválida, usuário potencialmente forjando `origem_dado` por UPDATE, exclusão de operação concluída, titulação paga e ajustes de título aberto.
+- **209/209** testes SQLite: 176 anteriores (8+61+15+17+21+28+26) e 25 R4, além de testes Node/contexto e D1 local [run 42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707).
 - Matriz 350/350 é **cobertura do esquema no código legado**, não reconciliação de dados ou anexos reais.
 - O teste de CI é execução técnica do commit anterior ao fechamento documental. Conferir o run final do HEAD da PR separadamente.
 
