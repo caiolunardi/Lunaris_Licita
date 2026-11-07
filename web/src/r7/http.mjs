@@ -9,6 +9,7 @@ import { recordPartialAwardCycle } from "./commercial.mjs";
 import { decideAwardItem, registerDeliveryAcceptance } from "./business-commands.mjs";
 import { reviseRecurringAmount, setRecurringLastMonth } from "./recurrence-revisions.mjs";
 import { createDocumentAttachment, readDocumentAttachment } from "./document-service.mjs";
+import { createCommitment, createPurchase, createShipment, createSalesInvoice } from "./commercial-steps.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -80,7 +81,11 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="recurrences/revise-value" && request.method==="POST" ? "revise_recurrence" :
         suffix==="recurrences/end-after" && request.method==="POST" ? "end_recurrence" :
         suffix==="documents" && request.method==="POST" ? "attach_document" :
-        /^documents\/[a-zA-Z0-9_-]{1,128}$/.test(suffix) && request.method==="GET" ? "read_document" : null
+        /^documents\/[a-zA-Z0-9_-]{1,128}$/.test(suffix) && request.method==="GET" ? "read_document" :
+        suffix==="commercial/commitment" && request.method==="POST" ? "commitment" :
+        suffix==="commercial/purchase" && request.method==="POST" ? "purchase" :
+        suffix==="commercial/shipment" && request.method==="POST" ? "shipment" :
+        suffix==="commercial/invoice" && request.method==="POST" ? "invoice" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(route!=="read_titles" && route!=="read_document")sameSiteOrigin(request,env);
@@ -129,7 +134,12 @@ export function createR7Handler({ fetchKeys }={}) {
         ? await reviseRecurringAmount(env.DB,principal,companyId,body)
         : route==="end_recurrence"
         ? await setRecurringLastMonth(env.DB,principal,companyId,body)
-        : await createDocumentAttachment(env.DB,env.R2,principal,companyId,body);
+        : route==="attach_document"
+        ? await createDocumentAttachment(env.DB,env.R2,principal,companyId,body)
+        : route==="commitment" ? await createCommitment(env.DB,principal,companyId,body)
+        : route==="purchase" ? await createPurchase(env.DB,principal,companyId,body)
+        : route==="shipment" ? await createShipment(env.DB,principal,companyId,body)
+        : await createSalesInvoice(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
