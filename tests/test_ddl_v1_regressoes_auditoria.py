@@ -180,6 +180,15 @@ class TestRemediacaoRelacional(DdlBase):
             "WHERE id='bloqueio_d3'",
             (now.strftime("%Y-%m-%dT%H:%M:%SZ"),)
         )
+        diagnostico = self.db.execute(
+            "SELECT estado, sobreposicao_iniciada_em, "
+            "unixepoch('now')-unixepoch(sobreposicao_iniciada_em), "
+            "backup_independente_ref, backup_independente_sha256, backup_verificado_em "
+            "FROM documento_transferencias WHERE id='trans'"
+        ).fetchone()
+        self.assertEqual(diagnostico[0], "SOBREPOSICAO_30_DIAS", diagnostico)
+        self.assertGreaterEqual(diagnostico[2], 2592000, diagnostico)
+        self.assertEqual(diagnostico[4], "a"*64, diagnostico)
         self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans'")
         self.db.execute("UPDATE documento_localizacoes SET status='EXCLUIDO' WHERE id='r2'")
         self.assertEqual(self.db.execute(
