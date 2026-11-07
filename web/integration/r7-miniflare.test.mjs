@@ -532,3 +532,91 @@ test("OK01 outra intent nao pode empenhar alem das unidades ganhas; rollback",as
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM empenhos "+
     "WHERE licitacao_id='lPartial'").first()).n,2);
 });
+
+
+test("OK12 Workerd local copia duas versões para adaptadores Drive/backup sem apagar R2",async()=>{
+  const bucket=await mf.getR2Bucket("R2");
+  const principal={issuer,subject:"operator-sub"};
+  const driveFiles=new Map(),restoredFiles=new Map();
+  const clone=v=>new Uint8Array(v.buffer,v.byteOffset,v.byteLength).slice();
+  const drive={
+    async put(key,bytes){driveFiles.set(key,clone(bytes));return "MEM-DRIVE:"+key;},
+    async get(id){const v=driveFiles.get(id.slice(10));return v?.slice();}
+  };
+  const backup={
+    async put(key,bytes){restoredFiles.set(key,clone(bytes));return "MEM-BACKUP:"+key;},
+    async restore(id){const v=restoredFiles.get(id.slice(11));return v?.slice();}
+  };
+  await db.prepare("INSERT INTO documentos(id,empresa_id,tipo) "+
+    "VALUES ('dHist','e1','EDITAL')").run();
+  await db.prepare("INSERT INTO operacoes (id,empresa_id,tipo,hash_pedido,ator_id,estado) "+
+    "VALUES('verifyHist','e1','VERIFICAR_VERSAO','hist-journal','user1','CONCLUIDA')").run();
+  for(const [number,content] of [[1,"editais versão original"],[2,"editais versão revisada"]]){
+    const id="vHist"+number,location="lHist"+number;
+    const bytes=new TextEncoder().encode(content);
+    const hash=createHash("sha256").update(bytes).digest("hex");
+    await bucket.put("e1/historical-v"+number,bytes);
+    await db.prepare("INSERT INTO documento_versoes "+
+      "(id,empresa_id,documento_id,numero_versao,estado_integridade,tamanho_bytes,sha256) "+
+      "VALUES (?, 'e1','dHist',?,'PENDENTE',?,?)").bind(id,number,bytes.length,hash).run();
+    await db.prepare("INSERT INTO documento_localizacoes "+
+      "(id,empresa_id,versao_id,provedor,chave_r2,status) "+
+      "VALUES (?,'e1',?,'R2',?,'PENDENTE')").bind(location,id,
+      "e1/historical-v"+number).run();
+    await db.prepare("UPDATE documento_localizacoes SET status='VERIFICADO',"+
+      "hash_verificado=?,tamanho_verificado=?,"+
+      "verificado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
+      "WHERE id=?").bind(hash,bytes.length,location).run();
+    await db.prepare("UPDATE documento_versoes SET estado_integridade='VERIFICADO',"+
+      "versao=versao+1,operacao_id='verifyHist' WHERE id=?").bind(id).run();
+  }
+  for(const number of [1,2]){
+    const result=await copyDocumentVersionToDrive(db,principal,"e1",{
+      intentId:"archive"+number,documentoVersaoId:"vHist"+number
+    },{r2:bucket,drive,backup});
+    assert.equal(result.documentoId,"dHist");
+    assert.equal(result.numeroVersao,number);
+    assert.equal(result.state,"SOBREPOSICAO_30_DIAS");
+    assert.equal(result.r2DeletionAuthorized,false);
+  }
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_versoes "+
+    "WHERE documento_id='dHist'").first()).n,2);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_transferencias "+
+    "WHERE empresa_id='e1' AND estado='SOBREPOSICAO_30_DIAS'").first()).n,2);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_localizacoes "+
+    "WHERE empresa_id='e1' AND versao_id IN ('vHist1','vHist2') AND "+
+    "provedor='R2' AND status='VERIFICADO'").first()).n,2);
+  assert.ok(await bucket.get("e1/historical-v1"));
+  const replay=await copyDocumentVersionToDrive(db,principal,"e1",{
+    intentId:"archive1",documentoVersaoId:"vHist1"
+  },{r2:bucket,drive,backup});
+  assert.equal(replay.replayed,true);
+});
+test("OK12 falha de restore simulado nunca marca nova transferencia no D1",async()=>{
+  const bucket=await mf.getR2Bucket("R2");
+  const separateDrive=new Map();
+  const drive={
+    async put(key,bytes){separateDrive.set(key,Uint8Array.from(bytes));return key;},
+    async get(key){return separateDrive.get(key)?.slice();}
+  };
+  const backup={
+    async put(){return "invalid-backup";},
+    async restore(){return new TextEncoder().encode("bytes corrompidos");}
+  };
+  await assert.rejects(()=>copyDocumentVersionToDrive(db,{
+    issuer,subject:"operator-sub"
+  },"e1",{intentId:"archiveCorrupt",documentoVersaoId:"vHist1"},
+  {r2:bucket,drive,backup}),e=>e.code==="existing_drive_copy_requires_reconciliation"||
+    e.code==="document_copy_hash_mismatch");
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_transferencias "+
+    "WHERE idempotencia='archiveCorrupt'").first()).n,0);
+});
+test("OK12 empresa sem membership nao consulta nem copia versao",async()=>{
+  await assert.rejects(()=>copyDocumentVersionToDrive(db,{
+    issuer,subject:"operator-sub"
+  },"e2",{intentId:"archiveCross",documentoVersaoId:"vHist1"},{
+    r2:{get:async()=>{throw Error("never");}},
+    drive:{put:async()=>{throw Error("never");},get:async()=>{}},
+    backup:{put:async()=>{},restore:async()=>{}}
+  }),e=>e.status===403);
+});
