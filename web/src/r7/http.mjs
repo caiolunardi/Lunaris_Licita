@@ -111,7 +111,7 @@ export function createR7Handler({ fetchKeys }={}) {
         }});
       }
       if(route==="read_history"){
-        const [,,docId,,versionId]=suffix.split("/");
+        const [,docId,,versionId]=suffix.split("/");
         const data=await readDocumentHistoricVersion(env.DB,env.R2,principal,
           companyId,docId,versionId);
         return new Response(data.bytes,{status:200,headers:{
