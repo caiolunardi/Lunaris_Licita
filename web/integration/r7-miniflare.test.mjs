@@ -334,7 +334,7 @@ test("workerd/D1 local nao aceita origem/empresa forjadas no desfazimento",async
 
 test("workerd/D1 local materializa recorrencia opcional uma vez com vencimento civil",async()=>{
   const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
-    intentId:"recRunA",recorrenciaId:"rec_m",competencia,expectedVersion:1
+    intentId:"recRunA",recorrenciaId:"rec_m",competencia:competence,expectedVersion:1
   });
   assert.equal(r.status,201,await r.text());
   const title=await db.prepare("SELECT tipo,competencia,vencimento,valor_nominal_cent FROM "
@@ -348,7 +348,7 @@ test("workerd/D1 local materializa recorrencia opcional uma vez com vencimento c
 });
 test("workerd/D1 local replay de competencia nao cria titulo novo",async()=>{
   const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
-    intentId:"recRunA",recorrenciaId:"rec_m",competencia,expectedVersion:1
+    intentId:"recRunA",recorrenciaId:"rec_m",competencia:competence,expectedVersion:1
   });
   assert.equal(r.status,200);
   assert.equal((await r.json()).replayed,true);
@@ -357,7 +357,7 @@ test("workerd/D1 local replay de competencia nao cria titulo novo",async()=>{
 });
 test("workerd/D1 local titulo mensal nao duplica competencia com outra intent",async()=>{
   const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
-    intentId:"recRunB",recorrenciaId:"rec_m",competencia,expectedVersion:2
+    intentId:"recRunB",recorrenciaId:"rec_m",competencia:competence,expectedVersion:2
   });
   assert.equal(r.status,409);
   assert.equal((await db.prepare("SELECT count(*) AS n FROM titulos_pagar "
