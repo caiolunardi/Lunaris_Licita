@@ -1685,3 +1685,51 @@ test("MIG04 349 de 350 campos ou hash falso jamais declara 100%",async()=>{
   assert.equal(r.status,409);
  }
 });
+
+
+test("Q03 duas compras confirmadas simultâneas disputam mesma quantidade empenhada",async()=>{
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+  "VALUES('lConcur','e1','o1','COMP-CONCUR')").run();
+ await db.prepare("INSERT INTO licitacao_itens (id,empresa_id,licitacao_id,"+
+  "numero_item,resultado,quantidade_prevista_mil,quantidade_ganha_mil,"+
+  "valor_final_unit_cent) VALUES('liConcur','e1','lConcur','1',"+
+  "'GANHO',3000,3000,100)").run();
+ await db.prepare("INSERT INTO empenhos(id,empresa_id,licitacao_id,"+
+  "orgao_id_escopo,numero,situacao) "+
+  "VALUES('epConcur','e1','lConcur','o1','EMP-CONCUR','CONFIRMADO')").run();
+ await db.prepare("INSERT INTO empenho_itens(id,empresa_id,empenho_id,"+
+  "licitacao_item_id,licitacao_id_escopo,quantidade_mil,valor_unit_cent) "+
+  "VALUES('eiConcur','e1','epConcur','liConcur','lConcur',3000,100)").run();
+ const make=(id)=>({intentId:id,parentId:"epConcur",expectedParentVersion:1,
+  fornecedorId:"f1",numero:"PC-"+id,
+  items:[{parentItemId:"eiConcur",quantidadeMil:3000,valorUnitCent:100}]});
+ const [a,b]=await Promise.all([
+  http("/r7/companies/e1/commercial/purchase","POST",make("buyConcurA")),
+  http("/r7/companies/e1/commercial/purchase","POST",make("buyConcurB"))
+ ]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ const sum=await db.prepare("SELECT sum(ci.quantidade_mil) AS n "+
+  "FROM compra_itens ci JOIN compras c ON c.id=ci.compra_id "+
+  "WHERE c.empenho_id='epConcur' AND c.situacao='CONFIRMADA'").first();
+ assert.equal(sum.n,3000);
+ const journal=await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
+  "WHERE id IN ('buyConcurA','buyConcurB')").first();
+ assert.equal(journal.n,1);
+});
+test("Q06 duas notas fiscais simultâneas não faturam mais que o empenhado",async()=>{
+ const make=(id)=>({intentId:id,parentId:"epConcur",expectedParentVersion:1,
+  items:[{parentItemId:"eiConcur",quantidadeMil:3000,valorUnitCent:100}],
+  parcelasCent:[300]});
+ const [a,b]=await Promise.all([
+  http("/r7/companies/e1/commercial/invoice","POST",make("invoiceConcurA")),
+  http("/r7/companies/e1/commercial/invoice","POST",make("invoiceConcurB"))
+ ]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ const sum=await db.prepare("SELECT sum(nfi.quantidade_mil) AS n "+
+  "FROM nota_fiscal_itens nfi JOIN notas_fiscais n ON n.id=nfi.nota_fiscal_id "+
+  "WHERE n.empenho_id='epConcur' AND n.situacao IN ('EMITIDA','APRESENTADA')").first();
+ assert.equal(sum.n,3000);
+ const journal=await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
+  "WHERE id IN ('invoiceConcurA','invoiceConcurB')").first();
+ assert.equal(journal.n,1);
+});
