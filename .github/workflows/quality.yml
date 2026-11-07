@@ -46,6 +46,8 @@ jobs:
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_etapa1.py' -v
       - name: R7 etapa 2 - Q07 e FIN05 identidade documental no SQLite
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_etapa2.py' -v
+      - name: R7 etapa 2 - FIN05 atestado obrigatório em SQLite sem journal
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_e2_retencao_strict.py' -v
       - name: R7 - Workerd HTTP com D1 e R2 locais, token assinado e corrida CAS
         run: |
           npm install --no-save --no-package-lock miniflare@4.20260730.0
