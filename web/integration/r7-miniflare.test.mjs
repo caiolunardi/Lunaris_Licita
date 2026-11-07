@@ -13,6 +13,7 @@ import { materializeRecurrence } from "../src/r7/recurrence.mjs";
 import { hashIntent } from "../src/r7/domain.mjs";
 import { reviewArchiveEligibility } from "../src/r7/archive-eligibility.mjs";
 import { assessArchiveEvidence } from "../src/r7/retention.mjs";
+import { createDocumentAttachment } from "../src/r7/document-service.mjs";
 
 if (!globalThis.crypto) globalThis.crypto=webcrypto;
 const issuer="https://r7-workerd-test.cloudflareaccess.com";
@@ -1997,4 +1998,120 @@ test("ACC02 origem, empresa e autor forjados são rejeitados nos novos comandos"
  assert.equal(idem.status,400);
  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
   "WHERE id IN ('spoofCancelE2','spoofCycle')").first()).n,0);
+});
+
+
+test("FK05 escopo composto bloqueia órgão, fornecedor e documento de e2 em e1",async()=>{
+ await db.prepare("INSERT INTO orgaos(id,empresa_id,nome) VALUES('orgOtherE2','e2','Orgão e2')").run();
+ await db.prepare("INSERT INTO fornecedores(id,empresa_id,nome) "+
+  "VALUES('supplierOtherE2','e2','Fornecedor e2')").run();
+ await assert.rejects(db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+  "VALUES('licOtherOrg','e1','orgOtherE2','INVALIDA')").run());
+ await assert.rejects(db.prepare("INSERT INTO compras(id,empresa_id,empenho_id,"+
+  "fornecedor_id,situacao) VALUES('coOtherSupplier','e1','ep1',"+
+  "'supplierOtherE2','CONFIRMADA')").run());
+ await db.prepare("INSERT INTO documentos(id,empresa_id,tipo) "+
+  "VALUES('docE2Scoped','e2','COMPROVANTE')").run();
+ await assert.rejects(db.prepare("INSERT INTO documento_vinculos"+
+  "(id,empresa_id,documento_id,papel,titulo_pagar_id) "+
+  "VALUES('crossDocument','e1','docE2Scoped','BOLETO','t1')").run());
+ for(const id of ["licOtherOrg","coOtherSupplier"]){
+  const table=id.startsWith("lic")?"licitacoes":"compras";
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM "+table+
+   " WHERE id=?").bind(id).first()).n,0);
+ }
+});
+test("DOC03 falha de upload R2 ou digest divergente não grava D1 nem journal",async()=>{
+ const principal={issuer,subject:"operator-sub"};
+ const body={intentId:"docR2Failure",ownerType:"licitacao",ownerId:"l1",
+  papel:"PROPOSTA",documentType:"PROPOSTA_DOC",nomeOriginal:"failure.txt",
+  mimeType:"text/plain",conteudoBase64:Buffer.from("prova sem upload").toString("base64")};
+ await assert.rejects(()=>createDocumentAttachment(db,{
+  async put(){throw Error("R2 indisponivel");},
+  async get(){throw Error("R2 indisponivel");}
+ },principal,"e1",body));
+ const changed={...body,intentId:"docHashMismatch"};
+ await assert.rejects(()=>createDocumentAttachment(db,{
+  async put(){},
+  async get(){return {size:15,async arrayBuffer(){
+   return new TextEncoder().encode("bytes adulterados").buffer;
+  }};}
+ },principal,"e1",changed),e=>e.code==="uploaded_document_hash_mismatch");
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
+  "WHERE id IN ('docR2Failure','docHashMismatch')").first()).n,0);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM documentos "+
+  "WHERE titulo='failure.txt'").first()).n,0);
+});
+test("DOC06 proteção SQL não permite excluir local R2 com Drive recém verificado",async()=>{
+ const r=await db.prepare("SELECT l.id FROM documento_localizacoes l "+
+  "JOIN documento_versoes v ON v.id=l.versao_id "+
+  "JOIN documento_vinculos dv ON dv.documento_id=v.documento_id "+
+  "WHERE dv.licitacao_id='licArqE2' AND l.provedor='R2' LIMIT 1").first();
+ assert.ok(r);
+ await assert.rejects(db.prepare("UPDATE documento_localizacoes "+
+  "SET status='EXCLUIDO' WHERE id=?").bind(r.id).run());
+ assert.equal((await db.prepare("SELECT status FROM documento_localizacoes "+
+  "WHERE id=?").bind(r.id).first()).status,"VERIFICADO");
+});
+test("ACC01 usuário inativo e membro desativado não lê nem escreve",async()=>{
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,"+
+  "email_normalizado,ativo) "+
+  "VALUES('uInactiveE2',?,'disabled-sub','inactive@local.invalid',0)"
+ ).bind(issuer).run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel,ativo) "+
+  "VALUES('uInactiveE2','e1','ADMIN',1)").run();
+ const denied=await http("/r7/companies/e1/titles","GET",null,{
+  "cf-access-jwt-assertion":jwt({sub:"disabled-sub"})});
+ assert.equal(denied.status,403);
+ const written=await http("/r7/companies/e1/titles/cancel","POST",{
+  intentId:"inactiveWrite",tituloId:"t1",expectedVersion:1,
+  motivo:"Tentativa de conta desativada"
+ },{"cf-access-jwt-assertion":jwt({sub:"disabled-sub"})});
+ assert.equal(written.status,403);
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,"+
+  "email_normalizado,ativo) "+
+  "VALUES('uNoMembershipE2',?,'no-member-sub','nomem@local.invalid',1)"
+ ).bind(issuer).run();
+ const forbidden=await http("/r7/companies/e1/titles","GET",null,{
+  "cf-access-jwt-assertion":jwt({sub:"no-member-sub"})});
+ assert.equal(forbidden.status,403);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
+  "WHERE id='inactiveWrite'").first()).n,0);
+});
+test("OPR01 mesma intenção com hash diferente e concorrência não duplica baixa",async()=>{
+ const payload={intentId:"e2IntentReplayed",tituloId:"tparallel",
+  expectedVersion:1,dataPagamento:"2026-11-07",valorPagoCent:2900};
+ const first=await http("/r7/companies/e1/payments","POST",payload);
+ assert.equal(first.status,201,await first.clone().text());
+ const replay=await http("/r7/companies/e1/payments","POST",payload);
+ assert.equal(replay.status,200);
+ const mismatch=await http("/r7/companies/e1/payments","POST",
+  {...payload,valorPagoCent:3000});
+ assert.equal(mismatch.status,409);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM titulo_baixas "+
+  "WHERE titulo_id='tparallel' AND tipo='QUITACAO'").first()).n,1);
+});
+test("FIN06 desfazimento inexistente, cruzado e duplo nunca gera evento",async()=>{
+ const payment=await db.prepare("SELECT b.id,t.versao FROM titulo_baixas b "+
+  "JOIN titulos_pagar t ON t.id=b.titulo_id "+
+  "WHERE b.titulo_id='tparallel' AND b.tipo='QUITACAO'").first();
+ assert.ok(payment);
+ const wrong=await http("/r7/companies/e1/payments/undo","POST",{
+  intentId:"e2UndoWrong",tituloId:"tpay",expectedVersion:2,
+  baixaOriginalId:payment.id,motivo:"Desfazimento da parcela errada"
+ });
+ assert.equal(wrong.status,409);
+ const first=await http("/r7/companies/e1/payments/undo","POST",{
+  intentId:"e2UndoRight",tituloId:"tparallel",expectedVersion:payment.versao,
+  baixaOriginalId:payment.id,motivo:"Cancelamento autorizado da baixa"
+ });
+ assert.equal(first.status,201,await first.clone().text());
+ const again=await http("/r7/companies/e1/payments/undo","POST",{
+  intentId:"e2UndoTwice",tituloId:"tparallel",
+  expectedVersion:payment.versao+1,baixaOriginalId:payment.id,
+  motivo:"Impossível desfazer a mesma baixa duas vezes"
+ });
+ assert.equal(again.status,409);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM titulo_baixas "+
+  "WHERE baixa_original_id=? AND tipo='DESFAZIMENTO'").bind(payment.id).first()).n,1);
 });
