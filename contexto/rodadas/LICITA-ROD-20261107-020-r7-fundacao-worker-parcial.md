@@ -40,3 +40,16 @@ O responsável determinou dividir o fechamento de R7 em **seis etapas** e autori
 - [Matriz dos 58](../../docs/architecture/MATRIZ_R7_58_CONTRATOS.md): **58 PARCIAL_LOCAL, 0 PENDENTE de fluxo local, 0 contratos totalmente homologados**. Concluir implementação local do E1 **não** é encerrar R7 nem autorizar D1 remoto; seguir para **etapa 2 — fechar 58 contratos de ponta a ponta**.
 
 **Restrições preservadas:** `main`, D1 HML/PROD, R2/Drive reais, Sheets/Apps Script, Workers publicado e registros reais NÃO ALTERADOS; importação histórica integral só no cutover final após aplicativo homologado.
+
+## R7 — etapa 2/6 em execução; checkpoint operacional local (07/11)
+
+**Mandato:** transformar os 58 contratos em fluxos completos, sem flexibilizar aceite. [Relatório etapa 2](../../docs/architecture/REMEDIACAO_R7_ETAPA2_PARCIAL_OPERACIONAL.md) · [matriz 58](../../docs/architecture/MATRIZ_R7_58_CONTRATOS.md) · [PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) (draft, sem merge).
+
+**Resultado deste incremento:** migrations `0001`→`0009` locais, **46 tabelas, 55 índices explícitos, 243 triggers, 4 views**. [CI técnica 42391565530](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42391565530) **verde** com **337 testes SQLite**, **72 HTTP Workerd D1/R2 locais**, Node/contexto e Wrangler D1 `--local`. A CI do commit documental final precisa ser verificada.
+
+**Novos serviços:** `business-commands.mjs` (resultado item Q01/Q07 e aceite Q05), `commercial-steps.mjs` (empenhos, compras, envios e NFs genéricos FK01–04/Q02–06), `recurrence-revisions.mjs` (revisões REC03/REC04), `document-service.mjs` (upload verificado R2 local, papéis de dono, download e versões antigas legíveis DOC01–04/OK09/OK10), `invoice-rectifications.mjs` (0009: correção Q08 de NF selada mediante nova nota e cancelamento atômico das parcelas anteriores sem recebimento). `0008` exige comprovante de retenção vinculado à conta correta e bloqueia alteração econômica de item já empenhado. Teste OK02 integra duas parcelas, retenção atestada e crédito monetário.
+
+**Matriz:** **27 `WORKERD_LOCAL`, 31 `PARCIAL_LOCAL`, zero `APROVADO_E2E`**. Os 72 HTTP são subtestes, não 72 contratos. Etapa 2 **NÃO ENCERRADA**; `READY_PARA_D1_REMOTO=NO`. Continuar cobertura adversarial de 31 IDs (ver matriz), inclusive edição de títulos/parcelas, envio de e-mail `INCERTO`, FIN05 SQL direto não journalizado, contratos de migração ainda em simulação e restrições de agendamento. Etapas 3–6 dependem de IAM granular, Drive/backup/restauração reais, runtime/Workers Builds e auditoria independente.
+
+**Fronteiras:** `main` intocada; Worker público `web/src/index.js` continua bootstrap; nenhum D1 HML/PROD remoto, R2/Drive/Sheets/Apps Script real, deploy, merge ou importação histórica. Migração real somente no fechamento final do app homologado e com autorização expressa.
+
