@@ -15,7 +15,7 @@ export async function verifyR2Evidence(r2Bucket, record, companyId) {
     throw new SecurityError("invalid_document_reference");
   }
   const copy = await r2Bucket.get(record.chave_r2);
-  if (!copy || copy.size !== record.tamanho_bytes || !copy.body) {
+  if (!copy || copy.size !== record.tamanho_bytes || typeof copy.arrayBuffer !== "function") {
     throw new DomainError("r2_copy_unavailable_or_wrong_size",409);
   }
   const bytes=await copy.arrayBuffer();
