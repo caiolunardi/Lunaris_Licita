@@ -73,3 +73,25 @@ npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_
 ```
 
 **Gate:** resultado literal `ok` (sem erro) mais ausência de linhas no `foreign_key_check` e contagem 40; se o comando falhar, **PARAR**, não executar 0002 e investigar a permissão/compatibilidade. O código e o repositório não executam nenhum SQL D1 remoto.
+
+## Gate 0001 confirmado pelo responsável: quick_check ok (07/11/2026)
+
+## Checkpoint D1 HML — quick_check aprovado após 0001; próxima 0002 (07/11/2026)
+
+O responsável confirmou textualmente que `PRAGMA quick_check;` no banco remoto `lunaris-licita-hml` retornou **`ok`** depois da migração `0001`, cuja execução no HML já produziu 40 tabelas. O `PRAGMA foreign_key_check;` apareceu na captura anterior como 1 comando executado, sem linhas de problema visíveis; se surgir erro ou linha, bloquear. **`PRAGMA integrity_check` permanece não autorizado pelo D1 (SQLITE_AUTH, código 7500), sem indicar corrupção**. Próxima migration prevista **`0002_ddl_v1r_r4.sql`** (novos triggers, nenhuma `CREATE TABLE`), após CI e conferência do hash local e branch. Esperado após 0002: **40 tabelas**, `PRAGMA quick_check=ok` e `PRAGMA foreign_key_check` sem linhas. **Não repetir 0001; não aplicar 0003 antes da validação da 0002.** PR #19 draft, produção intocada, gate geral `READY_PARA_D1_REMOTO=NO` para release.
+
+Próxima migration **0002**, exclusivamente após CI verde do checkpoint e após verificar que a branch e o `git status --short` continuam corretos. O arquivo é `migrations/0002_ddl_v1r_r4.sql` e adiciona gatilhos de R4 (sem `CREATE TABLE`). **Não aplicar 0001 novamente.**
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --file ".\migrations\0002_ddl_v1r_r4.sql"
+```
+
+Se a execução retornar sucesso, validar em comandos separados (somente leitura):
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
+```
+
+Esperado: 40 tabelas, FK sem linhas e `quick_check = ok`. Se houver timeout ou erro, **não repetir 0002** antes de inspecionar objetos `trg_r4_%` no D1 remoto e comparar com o arquivo. A única ação remota já observada neste checkpoint foi 0001, realizada pelo operador.
