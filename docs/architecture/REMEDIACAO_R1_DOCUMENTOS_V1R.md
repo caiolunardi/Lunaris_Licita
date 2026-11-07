@@ -35,7 +35,7 @@ Nunca converter automaticamente "Drive VERIFICADO" escrito no Apps Script em "Dr
 - [`tests/test_ddl_v1_r1_documentos.py`](../../tests/test_ddl_v1_r1_documentos.py): **21** cenários adicionais de documento, LEGADO, imutabilidade, janela real, sobreposição, cópias e bloqueio.
 - [Regressões A06 atualizadas](../../tests/test_ddl_v1_regressoes_auditoria.py): exercício negativo de timestamp retroativo, tempo insuficiente e bloqueio; fluxo positivo sob função de relógio **simulada apenas na conexão de testes**, não mecanismo de produção.
 - Suítes preexistentes: 8 + 61 + 15 + 17, total **122** casos SQLite, mais `npm run check` e smoke Wrangler `--local`.
-- [CI de referência](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42334411637): todas as suítes e Wrangler D1 local aprovados antes do último ajuste imutável de metadados do LEGADO. Conferir o **último SHA** antes de declarar a rodada aprovada.
+- [CI de referência](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42334528080): todas as suítes e Wrangler D1 local aprovados **após o último ajuste de imutabilidade de metadados LEGADO**. Revalidar no último SHA do checkpoint documental antes de considerar a PR pronta.
 
 ### Não comprovado
 
