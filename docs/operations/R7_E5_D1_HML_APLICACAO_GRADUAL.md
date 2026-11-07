@@ -1,0 +1,46 @@
+# R7 E5 — aplicação gradual das migrations no D1 HML (preparação e execução supervisionada)
+
+**Banco de destino exclusivo:** `lunaris-licita-hml`, UUID observado no Overview em 07/11/2026: `27baeb94-1561-4737-85b0-96c86c92e4bd`. **Não confundir com Worker publicado `lunaris-licita` ou D1 de produção**. Repositório privado, PR #19 draft; `wrangler.jsonc` de produção permanece intacto.
+
+## Evidências anteriores
+
+- Console D1: `sqlite_master` sem objetos de aplicação e Overview com **0 tabelas**.
+- Time Travel: bookmark pré-migração obtido; **não executar restore** enquanto não for expressamente necessário.
+- Export: `lunaris-licita-hml-pre-migration.sql` remoto, **32 bytes**, conteúdo exato `PRAGMA defer_foreign_keys=TRUE;`; hash SHA-256 `309D1516F5D4F4F792B17106F7B761312F848C634E3028D70E6EB8ED39DF7398`. Esse dump é coerente com banco vazio, mas **não constitui prova de restauração efetiva**.
+- GitHub Actions do código e das migrations locais aprovados. O arquivo inicial `0001_ddl_v1.sql` contém **40** declarações `CREATE TABLE`; com 13 migrations, espera-se **49** tabelas de aplicação ao final. O cabeçalho desatualizado da primeira migration que menciona 39 não é critério de aceite; a prova é a execução SQLite/D1 local na CI.
+
+## Pré-condições para a primeira escrita remota
+
+1. Preservar cópia adicional do dump de 32 bytes em armazenamento protegido fora do computador, se disponível; conferir hash após cópia. Ponto Time Travel continua como defesa complementar.
+2. Confirmar no PowerShell que o diretório corrente é o **repositório privado certo na branch `fix/ddl-v1r-r7-worker-seguranca-20261107`**, sem mudanças nas migrations e com `git status --short` limpo. Se não possuir clone, obter a branch pelo GitHub e autenticar Git; não baixar SQL de fontes não verificadas.
+3. Executar `node tools/d1-hml-preflight.mjs` e `node tools/d1-hml-first-stage.mjs`. Ambos **são offline**; o segundo apenas gera os comandos e fixa nome e UUID HML observado. Não possuem lógica de execução remota.
+4. Executar as duas **verificações somente leitura**: `npx.cmd wrangler d1 info lunaris-licita-hml --json` para confirmar o UUID e `npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';" --json` para reconfirmar **0 tabelas**.
+5. Comparar `Get-FileHash ".\migrations\0001_ddl_v1.sql" -Algorithm SHA256` com `firstMigrationSha256` emitido pelo plano. Se divergente ou banco não vazio, **PARAR**. Não usar `--yes` ou scripts que executem todos os arquivos automaticamente.
+
+## PRIMEIRA migration — somente após validações acima e consentimento operacional
+
+No PowerShell, no diretório do clone correto, executar **apenas**:
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --file ".\migrations\0001_ddl_v1.sql"
+```
+
+Wrangler solicitará confirmação se necessário; ler o nome do banco na saída antes de aceitar. **Esse comando escreve no banco remoto HML**, criando o esquema inicial. Não prosseguir para a segunda migration no mesmo bloco sem verificar a primeira.
+
+### Prova pós-primeira migration (somente leitura)
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';" --json
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA integrity_check;"
+```
+
+**Aceite local esperado para migração 0001: 40 tabelas de aplicação, foreign_key_check sem linhas, integrity_check = ok.** Esses valores foram extraídos do código e devem ser revalidados na CI; qualquer discrepância exige **PARAR**, capturar logs e abrir investigação. Caso o Wrangler falhe ou perca conexão durante a migration, **não repetir cegamente**: consulte `sqlite_master`, verifique o estado real e avalie bookmark/backup antes de nova tentativa.
+
+## Seguintes
+
+Migrar **uma migration de cada vez** na ordem `0002` ... `0013`, com logs, hash, contagem e `PRAGMA foreign_key_check / integrity_check` após cada bloco, e checkpoint documental. No fechamento, validar **49 tabelas de aplicação** sem dados reais e, antes de ligar qualquer Worker, reauditar integridade, quotas e recuperação.
+
+Este runbook **não cria deploy, não publica Worker, não altera `main` e não migra informações históricas**. O laboratório só é homologável após R7 E5 externa e E6 auditoria independente. A própria ferramenta retorna `readyForRemoteD1=false` até provas remotas explícitas.
+
+Documentação oficial: https://developers.cloudflare.com/d1/wrangler-commands/ .
