@@ -13,23 +13,23 @@ const ALLOWED_CREDIT = new Set([
   "dataCredito","contaDestino","referenciaExterna"
 ]);
 const ALLOWED_NOTE = new Set(["intentId","tituloId","expectedVersion","observacoes"]);
-function strictlyObject(o, allowed) {
+export function strictlyObject(o, allowed) {
   if (!o || typeof o !== "object" || Array.isArray(o) ||
     Object.keys(o).some(k => !allowed.has(k))) throw new DomainError("invalid_fields");
 }
-function identifier(x) {
+export function identifier(x) {
   if (typeof x !== "string" || !/^[a-zA-Z0-9_-]{1,128}$/.test(x)) {
     throw new DomainError("invalid_id");
   }
   return x;
 }
-function positiveInt(x) {
+export function positiveInt(x) {
   return Number.isSafeInteger(x) && x > 0;
 }
-function money(x) {
+export function money(x) {
   return Number.isSafeInteger(x) && x >= 0 && x <= 9007199254740991;
 }
-function dateCivil(s) {
+export function dateCivil(s) {
   if (typeof s !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
   const [y,m,d] = s.split("-").map(Number);
   if (y < 1 || m < 1 || m > 12 || d < 1) return false;
@@ -37,12 +37,12 @@ function dateCivil(s) {
   const feb = m === 2 ? ((y%400 === 0 || (y%4===0 && y%100!==0))?29:28):last;
   return d <= feb;
 }
-async function hashIntent(type, payload) {
+async export function hashIntent(type, payload) {
   const canonical = JSON.stringify([type, payload]);
   const raw = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(canonical));
   return Array.from(new Uint8Array(raw)).map(v=>v.toString(16).padStart(2,"0")).join("");
 }
-async function replayOrConflict(db, companyId, intentId, hash, type) {
+async export function replayOrConflict(db, companyId, intentId, hash, type) {
   const existing = await db.prepare(
     "SELECT tipo,hash_pedido,estado FROM operacoes WHERE empresa_id=? AND id=?"
   ).bind(companyId,intentId).first();
@@ -51,7 +51,7 @@ async function replayOrConflict(db, companyId, intentId, hash, type) {
       existing.estado==="CONCLUIDA") return {replayed:true,intentId};
   throw new DomainError("idempotency_conflict",409);
 }
-function requireBatch(db) {
+export function requireBatch(db) {
   if (!db?.prepare || !db?.batch) throw new DomainError("db_not_configured",503);
 }
 export async function registerCredit(db, principal, companyId, body) {
