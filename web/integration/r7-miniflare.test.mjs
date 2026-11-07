@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { generateKeyPairSync, sign, createHash, webcrypto } from "node:crypto";
 import { Miniflare } from "miniflare";
 import { verifyR2Evidence } from "../src/r7/documents.mjs";
+import { copyDocumentVersionToDrive } from "../src/r7/archive.mjs";
 
 if (!globalThis.crypto) globalThis.crypto=webcrypto;
 const issuer="https://r7-workerd-test.cloudflareaccess.com";
@@ -109,9 +110,11 @@ before(async()=>{
     INSERT INTO empresas(id,nome) VALUES('e1','PJ local'),('e2','PJ isolada');
     INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado)
     VALUES('user1','${issuer}','operator-sub','operador@local.invalid'),
-          ('user2','${issuer}','consult-sub','consulta@local.invalid');
+          ('user2','${issuer}','consult-sub','consulta@local.invalid'),
+          ('userA','${issuer}','admin-sub','admin@local.invalid');
     INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel,ativo)
-    VALUES('user1','e1','OPERADOR',1),('user2','e1','CONSULTA',1);
+    VALUES('user1','e1','OPERADOR',1),('user2','e1','CONSULTA',1),
+          ('userA','e1','ADMIN',1);
     INSERT INTO orgaos(id,empresa_id,nome) VALUES('o1','e1','Orgao local');
     INSERT INTO fornecedores(id,empresa_id,nome) VALUES('f1','e1','Fornecedor local');
     INSERT INTO licitacoes(id,empresa_id,orgao_id,numero)
@@ -363,4 +366,170 @@ test("workerd/D1 local titulo mensal nao duplica competencia com outra intent",a
   assert.equal(r.status,409);
   assert.equal((await db.prepare("SELECT count(*) AS n FROM titulos_pagar "
     +"WHERE recorrencia_id='rec_m'").first()).n,1);
+});
+
+
+test("Q08 Workerd local recusa NF cuja soma monetaria nao bate",async()=>{
+  await db.prepare("INSERT INTO notas_fiscais "+
+    "(id,empresa_id,empenho_id,orgao_id_escopo,situacao,valor_documento_cent) "+
+    "VALUES ('nfQ08','e1','ep1','o1','EMITIDA',151)").run();
+  await db.prepare("INSERT INTO nota_fiscal_itens "+
+    "(id,empresa_id,nota_fiscal_id,empenho_item_id,empenho_id_escopo,"+
+    "quantidade_mil,valor_unit_cent,conferencia) "+
+    "VALUES ('q08line1','e1','nfQ08','ei1','ep1',1000,101,'VALIDADO'),"+
+    "('q08line2','e1','nfQ08','ei1','ep1',500,101,'VALIDADO')").run();
+  await db.prepare("INSERT INTO contas_receber "+
+    "(id,empresa_id,nota_fiscal_id,parcela,valor_bruto_cent,conferencia) "+
+    "VALUES ('q08p1','e1','nfQ08',1,100,'VALIDADO'),"+
+    "('q08p2','e1','nfQ08',2,52,'VALIDADO')").run();
+  let r=await http("/r7/companies/e1/invoices/confirm","POST",{
+    intentId:"q08bad",notaFiscalId:"nfQ08",expectedVersion:1
+  });
+  assert.equal(r.status,409);
+  const count=await db.prepare("SELECT count(*) AS n FROM nf_conciliacoes "+
+    "WHERE nota_fiscal_id='nfQ08'").first();
+  assert.equal(count.n,0);
+});
+test("Q08 Workerd concilia HALF_UP por linha e sela itens e parcelas",async()=>{
+  await db.prepare("UPDATE notas_fiscais SET valor_documento_cent=152 "+
+    "WHERE id='nfQ08'").run();
+  const r=await http("/r7/companies/e1/invoices/confirm","POST",{
+    intentId:"q08good",notaFiscalId:"nfQ08",expectedVersion:1
+  });
+  assert.equal(r.status,201,await r.text());
+  const seal=await db.prepare("SELECT valor_documento_cent,valor_itens_cent,"+
+    "valor_parcelas_cent FROM nf_conciliacoes WHERE nota_fiscal_id='nfQ08'").first();
+  assert.deepEqual(seal,{valor_documento_cent:152,
+    valor_itens_cent:152,valor_parcelas_cent:152});
+  await assert.rejects(db.prepare("UPDATE nota_fiscal_itens SET valor_unit_cent=999 "+
+    "WHERE id='q08line1'").run());
+  await assert.rejects(db.prepare("UPDATE contas_receber SET valor_bruto_cent=99 "+
+    "WHERE id='q08p1'").run());
+});
+test("Q08 Workerd replay do mesmo selo nao altera ids",async()=>{
+  const r=await http("/r7/companies/e1/invoices/confirm","POST",{
+    intentId:"q08good",notaFiscalId:"nfQ08",expectedVersion:1
+  });
+  assert.equal(r.status,200);assert.equal((await r.json()).replayed,true);
+});
+test("FIN05 retenção prevista sozinha nao autoriza credito",async()=>{
+  await db.prepare("INSERT INTO contas_receber "+
+    "(id,empresa_id,nota_fiscal_id,parcela,valor_bruto_cent,retencao_prevista_cent) "+
+    "VALUES ('crRet','e1','nf1',2,5000,300)").run();
+  const r=await http("/r7/companies/e1/credits","POST",{
+    intentId:"retNoEvidence",contaReceberId:"crRet",valorRecebidoCent:1000,
+    retencaoConfirmadaCent:100,dataCredito:"2026-11-07",
+    contaDestino:"BB-RET",referenciaExterna:"PIX-RET"
+  });
+  assert.equal(r.status,409);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM recebimentos "+
+    "WHERE conta_receber_id='crRet'").first()).n,0);
+});
+test("FIN05 Workerd exige ADMIN e verifica bytes de comprovante antes do atestado",async()=>{
+  const bucket=await mf.getR2Bucket("R2");
+  const bytes=new TextEncoder().encode("comprovante sintetico de retencao");
+  const hash=createHash("sha256").update(bytes).digest("hex");
+  await bucket.put("e1/retencao-verificada",bytes);
+  await db.prepare("INSERT INTO documentos(id,empresa_id,tipo) "+
+    "VALUES('dRet','e1','COMPROVANTE_RETENCAO')").run();
+  await db.prepare("INSERT INTO documento_versoes "+
+    "(id,empresa_id,documento_id,numero_versao,estado_integridade,tamanho_bytes,sha256) "+
+    "VALUES ('vRet','e1','dRet',1,'PENDENTE',?,?)").bind(bytes.length,hash).run();
+  await db.prepare("INSERT INTO documento_localizacoes "+
+    "(id,empresa_id,versao_id,provedor,chave_r2,status) "+
+    "VALUES ('lRet','e1','vRet','R2','e1/retencao-verificada','PENDENTE')").run();
+  await db.prepare("UPDATE documento_localizacoes SET status='VERIFICADO',"+
+    "hash_verificado=?,tamanho_verificado=?,verificado_em="+
+    "strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id='lRet'").bind(hash,bytes.length).run();
+  await db.prepare("INSERT INTO operacoes "+
+    "(id,empresa_id,tipo,hash_pedido,ator_id,estado) "+
+    "VALUES('verifyRet','e1','VERIFICAR_VERSAO','verify-hash','userA','CONCLUIDA')").run();
+  await db.prepare("UPDATE documento_versoes SET estado_integridade='VERIFICADO',"+
+    "versao=versao+1,operacao_id='verifyRet' WHERE id='vRet'").run();
+  let r=await http("/r7/companies/e1/retentions/attest","POST",{
+    intentId:"atestNoRole",contaReceberId:"crRet",
+    documentoVersaoId:"vRet",valorConfirmadoCent:100
+  });
+  assert.equal(r.status,403);
+  r=await http("/r7/companies/e1/retentions/attest","POST",{
+    intentId:"atestE1",contaReceberId:"crRet",
+    documentoVersaoId:"vRet",valorConfirmadoCent:100
+  },{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+  assert.equal(r.status,201,await r.text());
+  const attest=await r.clone().json().catch(()=>null);
+});
+test("FIN05 credito sem atestado nao pode reutilizar valor previsto",async()=>{
+  const r=await http("/r7/companies/e1/credits","POST",{
+    intentId:"retNoProof2",contaReceberId:"crRet",valorRecebidoCent:1000,
+    retencaoConfirmadaCent:300,dataCredito:"2026-11-07",
+    contaDestino:"BB-RET",referenciaExterna:"PIX-RET-2"
+  });
+  assert.equal(r.status,409);
+});
+test("FIN05 recebimento com atestado exato e unico gera fato confirmado",async()=>{
+  const a=await db.prepare("SELECT id FROM retencao_atestados WHERE operacao_id='atestE1'").first();
+  assert.ok(a);
+  const r=await http("/r7/companies/e1/credits","POST",{
+    intentId:"retCredit",contaReceberId:"crRet",valorRecebidoCent:1000,
+    retencaoConfirmadaCent:100,retencaoAtestadoId:a.id,
+    dataCredito:"2026-11-07",contaDestino:"BB-RET",referenciaExterna:"PIX-RET-1"
+  });
+  assert.equal(r.status,201,await r.text());
+  const record=await db.prepare("SELECT retencao_confirmada_cent,retencao_atestado_id "+
+    "FROM recebimentos WHERE operacao_id='retCredit'").first();
+  assert.equal(record.retencao_confirmada_cent,100);
+  assert.equal(record.retencao_atestado_id,a.id);
+});
+test("FIN05 atestado usado nao confirma duas vezes",async()=>{
+  const a=await db.prepare("SELECT id FROM retencao_atestados WHERE operacao_id='atestE1'").first();
+  const r=await http("/r7/companies/e1/credits","POST",{
+    intentId:"retDouble",contaReceberId:"crRet",valorRecebidoCent:100,
+    retencaoConfirmadaCent:100,retencaoAtestadoId:a.id,
+    dataCredito:"2026-11-07",contaDestino:"BB-RET",referenciaExterna:"PIX-RET-3"
+  });
+  assert.equal(r.status,409);
+});
+test("OK01 cadeia com dois empenhos duas compras e quatro remessas parciais",async()=>{
+  await db.prepare("INSERT INTO licitacoes (id,empresa_id,orgao_id,numero) "+
+    "VALUES ('lPartial','e1','o1','PARTIAL-2026')").run();
+  await db.prepare("INSERT INTO licitacao_itens "+
+    "(id,empresa_id,licitacao_id,numero_item,resultado,"+
+    "quantidade_prevista_mil,quantidade_ganha_mil,valor_final_unit_cent) "+
+    "VALUES ('liPartial','e1','lPartial','1','GANHO',10000,6000,120)").run();
+  const r=await http("/r7/companies/e1/commercial/partial-award","POST",{
+    intentId:"partialCycle",licitacaoId:"lPartial",
+    licitacaoItemId:"liPartial",fornecedorId:"f1",
+    empenhos:[
+      {quantidadeMil:4000,entregasMil:[1000,3000]},
+      {quantidadeMil:2000,entregasMil:[500,1500]}
+    ]
+  });
+  assert.equal(r.status,201,await r.text());
+  const out=await db.prepare("SELECT COUNT(*) AS n FROM empenhos WHERE licitacao_id='lPartial'").first();
+  assert.equal(out.n,2);
+  const stats=await db.prepare("SELECT SUM(ei.quantidade_mil) AS n "+
+    "FROM empenho_itens ei JOIN empenhos e ON e.id=ei.empenho_id "+
+    "WHERE e.licitacao_id='lPartial'").first();
+  assert.equal(stats.n,6000);
+  const invoices=await db.prepare("SELECT COUNT(*) AS n FROM notas_fiscais nf "+
+    "JOIN empenhos e ON e.id=nf.empenho_id WHERE e.licitacao_id='lPartial' "+
+    "AND nf.situacao='EMITIDA'").first();
+  assert.equal(invoices.n,2);
+  const shipments=await db.prepare("SELECT COUNT(*) AS n FROM envios en "+
+    "JOIN empenhos e ON e.id=en.empenho_id WHERE e.licitacao_id='lPartial' "+
+    "AND en.situacao='DESPACHADO'").first();
+  assert.equal(shipments.n,4);
+});
+test("OK01 outra intent nao pode empenhar alem das unidades ganhas; rollback",async()=>{
+  const r=await http("/r7/companies/e1/commercial/partial-award","POST",{
+    intentId:"partialOver",licitacaoId:"lPartial",
+    licitacaoItemId:"liPartial",fornecedorId:"f1",
+    empenhos:[
+      {quantidadeMil:4000,entregasMil:[1000,3000]},
+      {quantidadeMil:2000,entregasMil:[500,1500]}
+    ]
+  });
+  assert.equal(r.status,409);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM empenhos "+
+    "WHERE licitacao_id='lPartial'").first()).n,2);
 });
