@@ -268,7 +268,7 @@ test("workerd/D1 local saldos e journals coerentes apos concorrencia",async()=>{
 });
 
 
-test("workerd/D1 local pagamento efetivo pode divergir do nominal",async()=>{
+test("OK04 Workerd/D1 local pagamento efetivo pode divergir do nominal",async()=>{
   const body={intentId:"payA",tituloId:"tpay",expectedVersion:1,
               dataPagamento:"2026-11-07",valorPagoCent:3500};
   const r=await http("/r7/companies/e1/payments","POST",body);
@@ -289,7 +289,7 @@ test("workerd/D1 local retry da mesma quitacao faz replay e nao duplica",async()
     +"WHERE titulo_id='tpay'").first();
   assert.equal(count.n,1);
 });
-test("workerd/D1 local desfazimento administrativo preserva original sem movimento bancario",async()=>{
+test("FIN07 Workerd/D1 local desfazimento administrativo preserva original sem movimento bancario",async()=>{
   const original=await db.prepare("SELECT id FROM titulo_baixas "
     +"WHERE titulo_id='tpay' AND tipo='QUITACAO'").first();
   const body={intentId:"undoA",tituloId:"tpay",expectedVersion:2,
@@ -314,7 +314,7 @@ test("workerd/D1 local duas quitacoes simultaneas nao podem coexistir",async()=>
   assert.equal((await db.prepare("SELECT count(*) AS n FROM titulo_baixas "
     +"WHERE titulo_id='tparallel' AND tipo='QUITACAO'").first()).n,1);
 });
-test("workerd/D1 local estorno copia data e valores originais sem alteracao bancaria negativa",async()=>{
+test("FIN04 Workerd/D1 local estorno copia data e valores originais sem alteracao bancaria negativa",async()=>{
   const orig=await db.prepare("SELECT id FROM recebimentos "
     +"WHERE operacao_id='intentA' AND tipo_movimento='RECEBIMENTO'").first();
   const r=await http("/r7/companies/e1/credits/reversal","POST",{
@@ -348,7 +348,7 @@ test("workerd/D1 local nao aceita origem/empresa forjadas no desfazimento",async
 });
 
 
-test("workerd/D1 local materializa recorrencia opcional uma vez com vencimento civil",async()=>{
+test("REC01 Workerd/D1 local materializa recorrencia opcional uma vez com vencimento civil",async()=>{
   const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
     intentId:"recRunA",recorrenciaId:"rec_m",competencia:competence,expectedVersion:1
   });
@@ -362,7 +362,7 @@ test("workerd/D1 local materializa recorrencia opcional uma vez com vencimento c
   const docs=await db.prepare("SELECT count(*) AS n FROM documento_vinculos_extensao").first();
   assert.equal(docs.n,0);
 });
-test("workerd/D1 local replay de competencia nao cria titulo novo",async()=>{
+test("REC01 Workerd/D1 local replay de competencia nao cria titulo novo",async()=>{
   const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
     intentId:"recRunA",recorrenciaId:"rec_m",competencia:competence,expectedVersion:1
   });
@@ -1610,7 +1610,7 @@ async function manifestForSyntheticMigration(){
   sourceCountExpected:2,documentCountExpected:2,
   sourceRows,sourceDocuments,fieldKeys:[...LEGACY_FIELD_KEYS]};
 }
-test("MIG01 MIG02 MIG03 MIG04 manifesto sintético cria ledger pendente sem migrar histórico",async()=>{
+test("MIG01 MIG02 MIG03 MIG04 OK13 manifesto sintético cria ledger pendente sem migrar histórico",async()=>{
  const body=await manifestForSyntheticMigration();
  const reader=await http("/r7/companies/e1/migration/synthetic-prepare","POST",
   body);
