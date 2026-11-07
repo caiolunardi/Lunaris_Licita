@@ -227,6 +227,10 @@ class TestR5ConsultasCiclosHigiene(DdlBase):
                              "WHERE id='perde_v'").fetchone(),("INCONSISTENTE",))
         self.assertEqual(self.db.execute("SELECT count(*) FROM eventos_auditoria "
                              "WHERE entidade_id_texto='perde_v'").fetchone(),(2,))
+        self.assertEqual(self.db.execute(
+           "SELECT ator_id,ator_original,operacao_id FROM eventos_auditoria "
+           "WHERE entidade_id_texto='perde_v' AND resumo='VERIFICADO->INCONSISTENTE'"
+        ).fetchone(),(None,"SISTEMA_D1_PERDA_DE_COPIA",None))
 
     def test_n19_versao_sem_hash_nao_pode_ser_verificada(self):
         self.operacao()
