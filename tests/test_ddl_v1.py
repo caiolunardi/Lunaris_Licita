@@ -10,6 +10,7 @@ import unittest
 MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "0001_ddl_v1.sql"
 MIGRATION_R4 = Path(__file__).resolve().parents[1] / "migrations" / "0002_ddl_v1r_r4.sql"
 MIGRATION_R5 = Path(__file__).resolve().parents[1] / "migrations" / "0003_ddl_v1r_r5.sql"
+MIGRATION_R6 = Path(__file__).resolve().parents[1] / "migrations" / "0004_ddl_v1r_r6.sql"
 TABLES = {
     "empresas", "usuarios", "usuarios_empresas", "orgaos", "fornecedores",
     "licitacoes", "licitacao_itens", "empenhos", "empenho_itens",
@@ -21,7 +22,9 @@ TABLES = {
     "licitacao_encerramentos", "operacoes", "eventos_auditoria",
     "tarefas_assincronas", "configuracoes", "notificacoes_preferencias",
     "notificacoes_destinatarios", "notificacoes_envios", "lotes_migracao",
-    "migracao_referencias", "migracao_itens"
+    "migracao_referencias", "migracao_itens",
+    "licitacao_referencias_externas", "licitacao_capturas_externas",
+    "documento_vinculos_extensao"
 }
 OWNERS = [
     "licitacao_id", "licitacao_item_id", "empenho_id", "compra_id",
@@ -37,6 +40,7 @@ class DdlBase(unittest.TestCase):
         self.db.executescript(MIGRATION.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R4.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R5.read_text(encoding="utf-8"))
+        self.db.executescript(MIGRATION_R6.read_text(encoding="utf-8"))
 
     def tearDown(self):
         self.db.close()
@@ -116,7 +120,7 @@ class DdlBase(unittest.TestCase):
 
 
 class TestSchema(DdlBase):
-    def test_40_tables_and_strict(self):
+    def test_43_tables_and_strict(self):
         rows = self.db.execute("PRAGMA table_list").fetchall()
         real = {row[1] for row in rows if row[0] == "main" and row[2] == "table"
                 and not row[1].startswith("sqlite_")}
@@ -128,18 +132,18 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_49_indexes_and_186_integrity_triggers(self):
+    def test_54_indexes_and_200_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
-        self.assertEqual(len(names), 49)
+        self.assertEqual(len(names), 54)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        self.assertEqual(triggers, 186)
+        self.assertEqual(triggers, 200)
 
-    def test_three_derived_views(self):
+    def test_four_derived_views(self):
         got = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='view'")}
         self.assertEqual(got, {"v_recebimentos_ativos", "v_contas_receber_saldos",
-                              "v_titulos_situacao"})
+                              "v_titulos_situacao", "v_documento_vinculos_tipados"})
 
     def test_every_table_has_declared_foreign_keys_when_expected(self):
         for table in TABLES - {"empresas", "usuarios"}:
