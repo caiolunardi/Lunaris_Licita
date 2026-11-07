@@ -24,4 +24,6 @@
 
 | [LICITA-ROD-20261106-011](rodadas/LICITA-ROD-20261106-011-remediacao-ddl.md) | Contrato histórico de boletos e remediação dos 12 achados de DDL | PREPARADA | [Contrato V1-R](../docs/architecture/CONTRATO_NEGOCIO_V1_R.md) · [Regressões](../docs/architecture/REMEDIACAO_AUDITORIA_DDL_V1_R.md) · [PR #9](https://github.com/caiolunardi/Lunaris_Licita/pull/9) |
 
+| [LICITA-ROD-20261106-012](rodadas/LICITA-ROD-20261106-012-convergencia-orbita.md) | Convergência seletiva Órbita→núcleo Cloudflare; contrato de extensibilidade e gates | PREPARADA | [Matriz de convergência](../docs/architecture/CONVERGENCIA_ORBITA_NUCLEO_V1.md) · [Plano do núcleo](../docs/roadmap/EXECUCAO_NUCLEO_V1.md) |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
