@@ -702,6 +702,7 @@ CREATE TABLE documento_localizacoes (
   drive_file_id TEXT,
   url_externa TEXT,
   status TEXT NOT NULL CHECK (status IS NULL OR status IN ('PENDENTE','VERIFICADO','AUSENTE','INCONSISTENTE','EXCLUIDO')),
+  status_legado_original TEXT CHECK(status_legado_original IS NULL OR origem_dado='LEGADO'),
   tamanho_verificado INTEGER  CHECK (tamanho_verificado IS NULL OR tamanho_verificado BETWEEN 0 AND 9007199254740991),
   hash_verificado TEXT CHECK(hash_verificado IS NULL OR (length(hash_verificado)=64 AND hash_verificado NOT GLOB '*[^0-9a-f]*')),
   verificado_em TEXT,
@@ -1481,6 +1482,13 @@ BEGIN SELECT RAISE(ABORT,'localizacao documental nao pode ser apagada fisicament
 CREATE TRIGGER trg_localizacao_no_insert_excluido
 BEFORE INSERT ON documento_localizacoes WHEN NEW.status='EXCLUIDO'
 BEGIN SELECT RAISE(ABORT,'localizacao nova nao pode nascer excluida'); END;
+
+-- Um campo histórico que DIZ "verificado" não é evidência de bytes.
+-- A importação conserva a alegação original em coluna própria.
+CREATE TRIGGER trg_localizacao_legado_inicia_pendente
+BEFORE INSERT ON documento_localizacoes
+WHEN NEW.origem_dado='LEGADO' AND NEW.status<>'PENDENTE'
+BEGIN SELECT RAISE(ABORT,'localizacao legado entra pendente ate confirmar bytes'); END;
 
 CREATE TRIGGER trg_localizacao_identidade_imutavel
 BEFORE UPDATE ON documento_localizacoes
