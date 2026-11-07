@@ -1,5 +1,9 @@
 # Continuidade — Licita
 
+## Checkpoint ativo: R7 etapa 2 retomada após interrupção da conversa (07/11)
+
+[PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) segue draft; [relato técnico da interrupção e recuperação](../docs/architecture/REMEDIACAO_R7_ETAPA2_RETOMADA_20261107.md) · [CI verde 42396967817](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42396967817). Migration `0011` de ciclos incluída em SQLite, Workerd e Wrangler locais, `cycleId` corrigido na reabertura. **95 HTTP Workerd passaram; migrations `0001`–`0011` locais passaram**. Prosseguir **na mesma PR/rodada 020**, sem R8. Matriz de 58 ainda precisa atualizar classificação após novos testes, sem homologação fictícia; R7 E2 **ABERTA**; `READY_PARA_D1_REMOTO=NO`. Sem merge, deploy, escrita D1 remoto, R2/Drive reais ou migração histórica.
+
 ## Entrada
 Abrir AGENTS, START_HERE e STATUS; conferir HEAD/PR e CI. Revisar o [guia de deploy](../docs/DEPLOY_CLOUDFLARE.md) e [pendências](PENDENCIAS.md).
 
