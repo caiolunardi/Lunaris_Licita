@@ -144,10 +144,16 @@ export async function blockEntityForUser(db,principal,companyId,body) {
     "INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,"+
     "acao,motivo,ator_id,operacao_id) VALUES (?,?,?,?,?,?,?,?,?)"
   ).bind(rowId,companyId,target,type,id,action,body.motivo.trim(),actor.userId,intent);
+  const audit=db.prepare(
+    "INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,entidade_id_texto,"+
+    "acao,ator_id,resumo,operacao_id,origem_dado,conferencia) "+
+    "VALUES (?,?,?,?,?,?,?,?,'NATIVO','VALIDADO')"
+  ).bind(crypto.randomUUID(),companyId,type,id,"RESTRINGIR_"+action,
+    actor.userId,body.motivo.trim(),intent);
   let result;
-  try{result=await db.batch([op,deny]);}
+  try{result=await db.batch([op,deny,audit]);}
   catch{throw new DomainError("entity_block_conflict",409);}
-  if(result?.[0]?.meta?.changes!==1||result?.[1]?.meta?.changes!==1)
+  if(result?.length!==3||result.some(x=>x?.meta?.changes!==1))
     throw new DomainError("entity_block_incomplete",409);
   return {replayed:false,intentId:intent,restrictionId:rowId};
 }
@@ -180,10 +186,18 @@ export async function revokeCompanyMembership(db,principal,companyId,body) {
     "AND EXISTS (SELECT 1 FROM operacoes WHERE id=? AND empresa_id=? "+
     "AND tipo='R7_REVOGAR_MEMBRO' AND ator_id=?)"
   ).bind(companyId,target,body.expectedVersion,intent,companyId,actor.userId);
+  const audit=db.prepare(
+    "INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,entidade_id_texto,"+
+    "acao,ator_id,resumo,operacao_id,origem_dado,conferencia) "+
+    "SELECT ?,?,'USUARIO_EMPRESA',?,'REVOGAR_MEMBRO',?,?,?,'NATIVO','VALIDADO' "+
+    "WHERE EXISTS (SELECT 1 FROM usuarios_empresas WHERE empresa_id=? "+
+    "AND usuario_id=? AND ativo=0 AND versao=?)"
+  ).bind(crypto.randomUUID(),companyId,target,actor.userId,body.motivo.trim(),
+    intent,companyId,target,body.expectedVersion+1);
   let res;
-  try{res=await db.batch([op,update]);}
+  try{res=await db.batch([op,update,audit]);}
   catch{throw new DomainError("membership_revocation_conflict",409);}
-  if(res?.[0]?.meta?.changes!==1||res?.[1]?.meta?.changes!==1)
+  if(res?.length!==3||res.some(x=>x?.meta?.changes!==1))
     throw new DomainError("membership_version_conflict",409);
   return {replayed:false,intentId:intent,revokedUserId:target};
 }
@@ -209,10 +223,16 @@ export async function revokeCurrentSession(db,principal,companyId,body) {
     "exp_epoch,empresa_id,usuario_id,operacao_id) VALUES (?,?,?,?,?,?,?)"
   ).bind(principal.tokenSha256,principal.issuer,principal.subject,
     principal.expiresAt,companyId,member.userId,intent);
+  const audit=db.prepare(
+    "INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,entidade_id_texto,"+
+    "acao,ator_id,resumo,operacao_id,origem_dado,conferencia) "+
+    "VALUES (?,?,'USUARIO',?,'REVOGAR_SESSAO',?,?,?,'NATIVO','VALIDADO')"
+  ).bind(crypto.randomUUID(),companyId,member.userId,member.userId,
+    "Sessao JWT revogada localmente",intent);
   let res;
-  try{res=await db.batch([op,revoked]);}
+  try{res=await db.batch([op,revoked,audit]);}
   catch{throw new DomainError("session_revocation_conflict",409);}
-  if(res?.[0]?.meta?.changes!==1||res?.[1]?.meta?.changes!==1)
+  if(res?.length!==3||res.some(x=>x?.meta?.changes!==1))
     throw new DomainError("session_revocation_incomplete",409);
   return {replayed:false,revoked:true};
 }

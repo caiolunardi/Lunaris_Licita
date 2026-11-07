@@ -1738,6 +1738,10 @@ test("Q03 duas compras confirmadas simultâneas disputam mesma quantidade empenh
  const journal=await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
   "WHERE id IN ('buyConcurA','buyConcurB')").first();
  assert.equal(journal.n,1);
+ const audit=await db.prepare("SELECT count(*) AS n FROM eventos_auditoria "+
+  "WHERE tipo_entidade='USUARIO_EMPRESA' AND entidade_id_texto='e3_race_user' "+
+  "AND acao='REVOGAR_MEMBRO'").first();
+ assert.equal(audit.n,1);
 });
 test("Q06 duas notas fiscais simultâneas não faturam mais que o empenhado",async()=>{
  const make=(id)=>({intentId:id,parentId:"epConcur",expectedParentVersion:1,
@@ -2374,6 +2378,10 @@ test("E3 ACL de leitura em titulo filtra listagem e nao oculta os demais",async(
    request,{"cf-access-jwt-assertion":admin});
  assert.equal(replay.status,201);
  assert.equal((await replay.json()).replayed,true);
+ const audit=await db.prepare("SELECT count(*) AS n FROM eventos_auditoria "+
+   "WHERE tipo_entidade='TITULO_PAGAR' AND entidade_id_texto='tpay' "+
+   "AND acao='RESTRINGIR_READ'").first();
+ assert.equal(audit.n,1);
 });
 test("E3 ACL herdada pelo documento protege bytes R2 e versoes historicas",async()=>{
  await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
@@ -2428,6 +2436,10 @@ test("E3 revogacao de membership e CAS impedem uso de JWT ainda valido",async()=
  assert.equal(stale.status,409);
  assert.equal((await db.prepare("SELECT versao FROM usuarios_empresas "+
   "WHERE usuario_id='user2' AND empresa_id='e1'").first()).versao,2);
+ const audit=await db.prepare("SELECT resumo FROM eventos_auditoria "+
+  "WHERE tipo_entidade='USUARIO_EMPRESA' AND entidade_id_texto='user2' "+
+  "AND acao='REVOGAR_MEMBRO'").first();
+ assert.equal(audit.resumo,request.motivo);
 });
 test("E3 duas revogacoes simultaneas por version CAS geram um unico efeito",async()=>{
  await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) "+
@@ -2447,4 +2459,33 @@ test("E3 duas revogacoes simultaneas por version CAS geram um unico efeito",asyn
  const journal=await db.prepare("SELECT count(*) AS n FROM operacoes "+
    "WHERE tipo='R7_REVOGAR_MEMBRO' AND id IN ('e3-race-one','e3-race-two')").first();
  assert.equal(journal.n,1);
+});
+
+test("E3 bloqueio de versao documental afeta leitura atual e historica",async()=>{
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+   "VALUES('lE3Version','e1','o1','E3-002')").run();
+ const source=new TextEncoder().encode("%PDF-1.7 e3 versao bloqueada");
+ const creation=await http("/r7/companies/e1/documents","POST",{
+  intentId:"e3-document-version",ownerType:"licitacao",ownerId:"lE3Version",
+  papel:"EDITAL",documentType:"EDITAL",nomeOriginal:"version-e3.pdf",
+  mimeType:"application/pdf",conteudoBase64:Buffer.from(source).toString("base64")
+ });
+ assert.equal(creation.status,201,await creation.clone().text());
+ const info=await creation.json();
+ const admin=jwt({sub:"admin-sub",jti:"e3-version-admin"});
+ const block=await http("/r7/companies/e1/access/block-entity","POST",{
+  intentId:"e3-restrict-version",targetUserId:"user1",
+  tipoEntidade:"DOCUMENTO_VERSAO",entidadeId:info.versaoId,acao:"READ",
+  motivo:"Versao historica restrita ao administrador"
+ },{"cf-access-jwt-assertion":admin});
+ assert.equal(block.status,201,await block.text());
+ const now=await http("/r7/companies/e1/documents/"+info.documentoId);
+ assert.equal(now.status,404);
+ const past=await http("/r7/companies/e1/documents/"+info.documentoId+
+    "/versions/"+info.versaoId);
+ assert.equal(past.status,404);
+ const allowed=await http("/r7/companies/e1/documents/"+info.documentoId,
+   "GET",null,{"cf-access-jwt-assertion":admin});
+ assert.equal(allowed.status,200);
+ assert.deepEqual(new Uint8Array(await allowed.arrayBuffer()),source);
 });

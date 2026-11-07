@@ -18,7 +18,7 @@ import { reviseTitle, cancelTitle } from "./title-commands.mjs";
 import { prepareSyntheticLegacyDryRun } from "./migration-dry-run.mjs";
 import { closeCommercialCycle, reopenCommercialCycle } from "./commercial-cycles.mjs";
 import { reviewArchiveEligibility } from "./archive-eligibility.mjs";
-import { assertSessionActive, requireDocumentPermission, assertEntityNotBlocked,
+import { assertSessionActive, requireDocumentPermission, requireEntityPermission, assertEntityNotBlocked,
   assertAggregateAccess, revokeCurrentSession, revokeCompanyMembership,
   blockEntityForUser } from "./iam.mjs";
 
@@ -181,7 +181,15 @@ export function createR7Handler({ fetchKeys }={}) {
         return json({titulos:res?.results||[]});
       }
       if(route==="read_document"){
-        await requireDocumentPermission(env.DB,principal,companyId,suffix.split("/")[1],"READ");
+        const documentId=suffix.split("/")[1];
+        await requireDocumentPermission(env.DB,principal,companyId,documentId,"READ");
+        const current=await env.DB.prepare(
+          "SELECT versao_corrente_id FROM documentos WHERE id=? AND empresa_id=?"
+        ).bind(documentId,companyId).first();
+        if(current?.versao_corrente_id){
+          await requireEntityPermission(env.DB,principal,companyId,
+            "DOCUMENTO_VERSAO",current.versao_corrente_id,"READ");
+        }
         const data=await readDocumentAttachment(env.DB,env.R2,principal,
           companyId,suffix.split("/")[1]);
         return new Response(data.bytes,{status:200,headers:{
@@ -192,6 +200,7 @@ export function createR7Handler({ fetchKeys }={}) {
       if(route==="read_history"){
         const [,docId,,versionId]=suffix.split("/");
         await requireDocumentPermission(env.DB,principal,companyId,docId,"READ");
+        await requireEntityPermission(env.DB,principal,companyId,"DOCUMENTO_VERSAO",versionId,"READ");
         const data=await readDocumentHistoricVersion(env.DB,env.R2,principal,
           companyId,docId,versionId);
         return new Response(data.bytes,{status:200,headers:{
