@@ -34,4 +34,4 @@
 
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
 
-| [LICITA-ROD-20261107-017](rodadas/LICITA-ROD-20261107-017-remediacao-r4-propriedade-proveniencia.md) | R4: N07–N11, isolamento, origem e histórico financeiro | PREPARADA_COM_RESSALVAS | [relatório R4](../docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) · [PR #16](https://github.com/caiolunardi/Lunaris_Licita/pull/16) · [CI 42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707) |
+| [LICITA-ROD-20261107-017](rodadas/LICITA-ROD-20261107-017-remediacao-r4-propriedade-proveniencia.md) | R4: N07–N11, isolamento, origem e histórico financeiro | PREPARADA | [relatório R4](../docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) · [PR #16](https://github.com/caiolunardi/Lunaris_Licita/pull/16) · [execução 42372616707](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42372616707) |
