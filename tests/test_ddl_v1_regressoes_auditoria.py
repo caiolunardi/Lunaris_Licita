@@ -68,7 +68,7 @@ class TestRemediacaoRelacional(DdlBase):
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE documento_versoes SET estado_integridade='VERIFICADO', versao=2 WHERE id='ver_nova'")
         self.insert("documento_localizacoes", id="r2_nova", empresa_id="e1",
-                    versao_id="ver_nova", provedor="R2", chave_r2="opaca",
+                    versao_id="ver_nova", provedor="R2", chave_r2="e1/opaca",
                     status="VERIFICADO", hash_verificado="a"*64,
                     tamanho_verificado=40, verificado_em="2026-11-06T20:00:00Z")
         self.db.execute("UPDATE documento_versoes SET estado_integridade='VERIFICADO', versao=2 WHERE id='ver_nova'")
@@ -118,7 +118,7 @@ class TestRemediacaoRelacional(DdlBase):
                     documento_id="d3", numero_versao=1, estado_integridade="PENDENTE",
                     sha256="a"*64, tamanho_bytes=500)
         self.insert("documento_localizacoes", id="r2", empresa_id="e1",
-                    versao_id="v3", provedor="R2", chave_r2="arq_r2",
+                    versao_id="v3", provedor="R2", chave_r2="e1/arq_r2",
                     status="VERIFICADO", hash_verificado="a"*64,
                     tamanho_verificado=500, verificado_em="2024-01-01T00:00:00Z")
         self.db.execute("UPDATE documento_versoes SET estado_integridade='VERIFICADO', versao=2 WHERE id='v3'")
