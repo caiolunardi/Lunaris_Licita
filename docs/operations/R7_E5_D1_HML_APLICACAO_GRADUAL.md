@@ -136,3 +136,21 @@ Próximos passos **somente leitura**: `npx.cmd wrangler d1 info lunaris-licita-h
 ## D1 HML 0003 — consulta sentinela SEM resultados (07/11/2026)
 
 O responsável consultou o banco `lunaris-licita-hml` (UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`) após o erro `Authentication error [10000]` ocorrido **antes do upload** de `0003_ddl_v1r_r5.sql`. A consulta read-only `SELECT name FROM sqlite_master WHERE type='trigger' AND name='trg_r5_encerramento_insercao_temporal';` foi executada com sucesso e **não retornou linhas**. Isso é consistente com a migration 0003 NÃO iniciada, mas apenas um gatilho ausente não prova ausência de qualquer efeito parcial. **Gate adicional antes da reexecução supervisionada:** consultar `SELECT COUNT(*) AS gatilhos_r5 FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_r5_%';` e exigir `0`; se maior que zero ou se ocorrer erro, **parar e investigar**. As 0001 e 0002 estão confirmadas e verificadas; não repeti-las. Após verificar zero gatilhos e sem autenticação pendente, é permitido ao operador tentar **uma única vez a 0003** no D1 HML; se novo erro 10000, não entrar em loop: revalidar sessão e registrar erro. Gate geral `READY_PARA_D1_REMOTO=NO`, PR #19 draft, nenhum Worker/prod alterado.
+
+## Marco 0003 aplicada com sucesso (07/11/2026)
+
+## D1 HML — migration 0003 EXECUTADA, validação pós-aplicação pendente (07/11/2026)
+
+Captura do PowerShell comprova que, após `SELECT COUNT(*) AS gatilhos_r5 FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_r5_%';` retornar **0**, o operador aplicou `0003_ddl_v1r_r5.sql` com sucesso no D1 remoto **`lunaris-licita-hml`**, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. O Wrangler 4.158.0 confirmou **21 consultas SQL processadas e executadas**, nenhuma falha, 1.494 rows read e 19 rows written (métricas operacionais de DDL, não migração de dados históricos), além de novo bookmark. O erro de autenticação código 10000 da tentativa anterior foi ultrapassado; não presumir correção permanente da sessão.
+
+**0001–0003 aplicadas; não repetir essas migrations.** A 0003 não cria tabelas; esperado continuar com **40 tabelas**. Inspeção do arquivo SQL versionado: **15 gatilhos criados**, dos quais **13** têm prefixo `trg_r5_`; os outros dois são `trg_baixa_uma_ativa` e `trg_versao_estado_evento`. Também são criadas/substituídas as views `v_titulos_situacao` e `v_contas_receber_saldos`. Antes da 0004, conferir via SQL read-only a presença dos 13 gatilhos com prefixo R5 e das duas views; `PRAGMA foreign_key_check;` sem violações e `PRAGMA quick_check;` retornando `ok`. **Se divergir ou houver erro, PARAR.** E5 homologação continua aberta, PR #19 draft, PROD/main/Worker público intocados, `READY_PARA_D1_REMOTO=NO` para liberação geral.
+
+Consultas remotas de verificação (sem DDL):
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%') AS tabelas, (SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_r5_%') AS r5, (SELECT COUNT(*) FROM sqlite_master WHERE type='view' AND name IN ('v_titulos_situacao','v_contas_receber_saldos')) AS views_r5;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
+```
+
+Esperado: `tabelas=40`, `r5=13`, `views_r5=2`, FK sem linhas de erros e `quick_check=ok`. **Não executar 0004 nem repetir 0003** até confirmação.
