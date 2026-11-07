@@ -86,6 +86,11 @@ class TestR1Anexos(DdlBase):
         self.assertEqual(self.db.execute(
             "SELECT status,status_legado_original FROM documento_localizacoes WHERE id='histloc'"
         ).fetchone(),("PENDENTE","VERIFICADO"))
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE documento_localizacoes SET status_legado_original='AUSENTE' "
+                "WHERE id='histloc'"
+            )
 
     def test_r1_legado_transferencia_arquivada_rejeitada_e_original_preservado(self):
         _, v, r2, drive = self.bundle("legacy",origem="LEGADO",verified=False)
