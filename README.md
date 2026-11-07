@@ -10,6 +10,8 @@
 - [DDL V1 SQLite STRICT, testes locais e limites](docs/architecture/DDL_V1_VALIDACAO_LOCAL.md) — somente na PR #7, **não aplicada no D1 remoto**.
 - [Contrato de domínio V1-R](docs/architecture/CONTRATO_NEGOCIO_V1_R.md) e [remediação dos 12 achados](docs/architecture/REMEDIACAO_AUDITORIA_DDL_V1_R.md) — PR #9, sem deploy remoto.
 - [R2: fidelidade histórica de parcelas/boletos/recebimentos](docs/architecture/REMEDIACAO_R2_FIDELIDADE_LEGADO_V1R.md) — PR #13, testes locais, sem deploy remoto.
+- [R3: integridade NATIVO e guarda de pais](docs/architecture/REMEDIACAO_R3_INTEGRIDADE_NATIVA_V1R.md) — PR #15, somente local.
+- [R4: propriedade, proveniência, títulos pagos e DELETE](docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) — PR #16, migrations sequenciais `0001` + `0002`; **201 testes SQLite e D1 local**, sem D1 remoto.
 - [Matriz de 350 campos](docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md) e [58 contratos de teste](docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md).
 
 O aplicativo antigo Apps Script foi preservado em `historico/apps-script-v0.7.0/`, com os próprios blobs Git originais. Não é compilado, importado ou executado pelo novo Worker.
