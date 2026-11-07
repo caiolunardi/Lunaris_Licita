@@ -1,3 +1,7 @@
+## R7 E5/D1 — primeira migration HML pronta para execução assistida, não aplicada (07/11/2026)
+
+[Runbook](docs/operations/R7_E5_D1_HML_APLICACAO_GRADUAL.md). Etapa de D1 HML preparada na PR #19 com gerador offline que fixa nome/UUID, sequência de 13 arquivos e hash; primeira migration **0001/40 tabelas** (49 depois de 0013). Teste SQLite da 0001 adicionado à CI e resultado a verificar. Migrations remotas **ainda não aplicadas**; usuário seguirá pelo PowerShell com verificação read-only do alvo e comando individual. O Worker publicado, wrangler.jsonc, main e dados históricos permanecem intocados. READY_PARA_D1_REMOTO=NO; E6 final pendente.
+
 # Licita — STATUS
 
 - **Sistema:** `licita`

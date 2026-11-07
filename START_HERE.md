@@ -1,3 +1,5 @@
+**R7 E5/D1 HML (07/11):** [runbook de primeira migration supervisionada](docs/operations/R7_E5_D1_HML_APLICACAO_GRADUAL.md) e `node tools/d1-hml-first-stage.mjs` (apenas gera comandos). Banco de homologação vazio com bookmark/export observados; **0001 é a próxima etapa, não executada remotamente**, com 40 tabelas iniciais, 49 ao final das 13 migrations. READY_PARA_D1_REMOTO=NO; produção/legado intocados.
+
 # Comece aqui — Lunaris Licita
 
 | ID/alias | Função | Local | Situação |
