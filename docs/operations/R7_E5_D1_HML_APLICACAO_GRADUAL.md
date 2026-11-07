@@ -95,3 +95,19 @@ npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_
 ```
 
 Esperado: 40 tabelas, FK sem linhas e `quick_check = ok`. Se houver timeout ou erro, **não repetir 0002** antes de inspecionar objetos `trg_r4_%` no D1 remoto e comparar com o arquivo. A única ação remota já observada neste checkpoint foi 0001, realizada pelo operador.
+
+## Evidência da execução da 0002 no D1 HML (07/11/2026)
+
+## R7 E5/D1 HML — migration 0002 executada; validação pós-migration pendente (07/11/2026)
+
+Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 remoto **`lunaris-licita-hml`**, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`, via Wrangler 4.158.0. O Wrangler informou **116 consultas SQL processadas/executadas**, nenhuma falha e um novo bookmark. **116 rows written** é métrica operacional de DDL, não registros de negócios. A migration 0002 acrescenta gatilhos R4 sem `CREATE TABLE`, portanto o número esperado continua sendo **40 tabelas**; essa contagem posterior ainda deve ser consultada. **Não repetir 0001 nem 0002.** Próximo gate somente leitura: contagem de tabelas = 40, `PRAGMA foreign_key_check;` sem linhas e `PRAGMA quick_check;` = `ok`. Só então autorizar 0003. Nenhum Worker, `main` ou produção alterado; E5 HML ainda aberta, `READY_PARA_D1_REMOTO=NO` para release.
+
+Somente leitura, executar separadamente no PowerShell:
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
+```
+
+**PARAR e investigar** se houver erro ou timeout; não reenviar 0002 cegamente. Se todos os resultados forem conformes, planejar a 0003 em comando individual.

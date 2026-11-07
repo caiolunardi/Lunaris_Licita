@@ -1,3 +1,7 @@
+## R7 E5/D1 HML — migration 0002 executada; validação pós-migration pendente (07/11/2026)
+
+Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 remoto **`lunaris-licita-hml`**, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`, via Wrangler 4.158.0. O Wrangler informou **116 consultas SQL processadas/executadas**, nenhuma falha e um novo bookmark. **116 rows written** é métrica operacional de DDL, não registros de negócios. A migration 0002 acrescenta gatilhos R4 sem `CREATE TABLE`, portanto o número esperado continua sendo **40 tabelas**; essa contagem posterior ainda deve ser consultada. **Não repetir 0001 nem 0002.** Próximo gate somente leitura: contagem de tabelas = 40, `PRAGMA foreign_key_check;` sem linhas e `PRAGMA quick_check;` = `ok`. Só então autorizar 0003. Nenhum Worker, `main` ou produção alterado; E5 HML ainda aberta, `READY_PARA_D1_REMOTO=NO` para release.
+
 ## R7 E5/D1 — primeira migration HML pronta para execução assistida, não aplicada (07/11/2026)
 
 [Runbook](docs/operations/R7_E5_D1_HML_APLICACAO_GRADUAL.md). Etapa de D1 HML preparada na PR #19 com gerador offline que fixa nome/UUID, sequência de 13 arquivos e hash; primeira migration **0001/40 tabelas** (49 depois de 0013). Teste SQLite da 0001 adicionado à CI e resultado a verificar. Migrations remotas **ainda não aplicadas**; usuário seguirá pelo PowerShell com verificação read-only do alvo e comando individual. O Worker publicado, wrangler.jsonc, main e dados históricos permanecem intocados. READY_PARA_D1_REMOTO=NO; E6 final pendente.
