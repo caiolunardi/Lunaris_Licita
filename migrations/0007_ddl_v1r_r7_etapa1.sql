@@ -39,7 +39,7 @@ WHEN EXISTS (SELECT 1 FROM nf_conciliacoes c WHERE c.id=NEW.id OR
 BEGIN SELECT RAISE(ABORT,'R7 Q08: reconciliacao existente nao pode ser substituida'); END;
 CREATE TRIGGER trg_r4_nf_conciliacoes_escopo_proveniencia
 BEFORE UPDATE OF empresa_id ON nf_conciliacoes
-WHEN OLD.empresa_id IS NOT NEW.empresa_id
+WHEN NEW.empresa_id IS NOT OLD.empresa_id
 BEGIN SELECT RAISE(ABORT,'R7: empresa da conciliacao imutavel'); END;
 
 CREATE TRIGGER trg_r7_nf_selada_header
