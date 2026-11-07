@@ -1,0 +1,60 @@
+# D1 HML — inventário seguro e preparação de migrations 0001–0013
+
+**Estado: NÃO APLICADO NO REMOTO.** O banco `lunaris-licita-hml` foi criado anteriormente pelo responsável, mas seu estado **atual** ainda não foi comprovado. PR #19 é draft, `READY_PARA_D1_REMOTO=NO`. Não associar o banco ao Worker público `lunaris-licita`.
+
+## Fase A — inspeção somente de leitura, sem executar migrations
+
+No painel Cloudflare, abrir Storage & databases > D1 > **lunaris-licita-hml** e capturar Overview (nome, ambiente, contagem). No Console, a seguinte consulta **somente lê metadados** do schema e permite identificar tabelas, índices, views e triggers:
+
+```sql
+SELECT type, name FROM sqlite_master
+WHERE type IN ('table','index','trigger','view')
+  AND name NOT LIKE 'sqlite_%'
+  AND name NOT LIKE '_cf_%'
+ORDER BY type, name;
+```
+
+Não confundir a tabela interna `_cf_KV` com dado de negócio. Se o resultado tiver algum objeto não esperado, **PARAR**: investigar em vez de aplicar por cima. Se estiver vazio, registrar evidência e data, mas isso ainda **não autoriza** a execução remota.
+
+Alternativa via Wrangler, **somente leitura**, na máquina do responsável e com login já autorizado:
+
+```sh
+npx wrangler d1 info lunaris-licita-hml
+npx wrangler d1 execute lunaris-licita-hml --remote --command "SELECT type,name FROM sqlite_master WHERE type IN ('table','index','trigger','view') AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY type,name;" --json
+```
+
+**Não utilizar** `--file`, `migrations apply`, `time-travel restore`, `delete` ou qualquer comando com DDL neste estágio. Os comandos acima não precisam do UUID e não exigem alteração do `wrangler.jsonc` público.
+
+## Fase B — plano reproduzível OFFLINE
+
+No repositório (branch PR #19), executar:
+
+```sh
+node tools/d1-hml-preflight.mjs
+```
+
+O programa lista os **13 arquivos versionados** e produz hashes SHA-256 por migration e hash do conjunto. Nenhum comando de rede ou de banco é executado. Caso um arquivo mude, seja acrescentado ou removido, a execução bloqueia e requer nova auditoria.
+
+Se a saída da consulta do Wrangler for salva **sem credenciais ou dados pessoais** em arquivo JSON fora do repositório, também é possível classificá-la localmente:
+
+```sh
+node tools/d1-hml-preflight.mjs --inventory-file arquivo-inventario-hml.json
+```
+
+Mesmo o resultado `EMPTY_SCHEMA_CANDIDATE` **nunca** retorna `readyForRemoteApply=true`, pois uma captura pode estar desatualizada e o backup não está comprovado.
+
+## Fase C — precondições de uma autorização FUTURA
+
+Somente após nova autorização expressa para preparar o D1 HML remoto:
+
+1. Confirmar por consulta recente o nome/UUID e que o banco está isolado de produção e sem dados reais.
+2. Registrar **bookmark** do D1 Time Travel no instante anterior à mudança (`wrangler d1 time-travel info lunaris-licita-hml`) **e** exportação SQL independente para pasta local protegida (com arquivo ignorado pelo Git). Time Travel é recuperação por ponto, não backup externo: **restaurar destrói o estado atual**.
+3. Fazer implantação de esquema no **banco de homologação isolado**, um arquivo por vez, na ordem 0001→0013, com hash comparado ao manifesto. Não utilizar `--remote` na CI nem inserir credenciais no repositório.
+4. Verificar `PRAGMA foreign_key_check;`, `PRAGMA integrity_check;` e inventário esperado (**49 tabelas** sem internas); conferir triggers, FKs, índices, views, integridade de auditoria, WAL/limites e comportamento em Workerd.
+5. Validar plano de rollback executável **antes** de testes com escrita. Eventual restore via Time Travel exige decisão humana expressa.
+6. Só depois avaliar um `wrangler.hml.jsonc` com nome/UUID do banco real e bindings HML separados; manter `wrangler.jsonc` do Worker publicado intacto.
+7. Qualquer falha ou dado inesperado implica BLOQUEIO e investigação — não apagar nem sobrescrever estado.
+
+Fonte oficial de comandos: https://developers.cloudflare.com/d1/wrangler-commands/ . Recuperação: https://developers.cloudflare.com/d1/reference/time-travel/ .
+
+**Escopo desta rodada:** scripts de plano, testes e documentação, sem acesso ao console Cloudflare nem alteração do banco remoto. A migração de planilhas e anexos antigos continua como última etapa depois da homologação integral.
