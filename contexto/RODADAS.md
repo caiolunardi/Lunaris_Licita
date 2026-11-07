@@ -35,3 +35,5 @@
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
 
 | [LICITA-ROD-20261107-017](rodadas/LICITA-ROD-20261107-017-remediacao-r4-propriedade-proveniencia.md) | R4: N07–N11, isolamento, origem e histórico financeiro | PREPARADA | [relatório R4](../docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) · [PR #16](https://github.com/caiolunardi/Lunaris_Licita/pull/16) · [execução 42373660712](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42373660712) |
+
+| [LICITA-ROD-20261107-018](rodadas/LICITA-ROD-20261107-018-remediacao-r5-consultas-ciclos.md) | R5: N12/N13/N16–N19, consultas financeiras, ciclos e autoria documental | PREPARADA | [relatório R5](../docs/architecture/REMEDIACAO_R5_CONSULTAS_CICLOS_HIGIENE_V1R.md) · [PR #17](https://github.com/caiolunardi/Lunaris_Licita/pull/17) · [execução técnica](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42376047723) |
