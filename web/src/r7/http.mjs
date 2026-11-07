@@ -18,6 +18,7 @@ import { reviseTitle, cancelTitle } from "./title-commands.mjs";
 import { prepareSyntheticLegacyDryRun } from "./migration-dry-run.mjs";
 import { closeCommercialCycle, reopenCommercialCycle } from "./commercial-cycles.mjs";
 import { reviewArchiveEligibility } from "./archive-eligibility.mjs";
+import { beginArchiveCopy,inspectArchiveAttempt,reconcileArchiveAttempt } from "./archive-e4.mjs";
 import { assertSessionActive, requireDocumentPermission, requireEntityPermission, assertEntityNotBlocked,
   assertAggregateAccess, revokeCurrentSession, revokeCompanyMembership,
   blockEntityForUser } from "./iam.mjs";
@@ -59,7 +60,8 @@ const SCOPES=Object.freeze({
  cancel_title:[["TITULO_PAGAR","tituloId"]],
  commercial_close:[["LICITACAO","licitacaoId"]],
  commercial_reopen:[["LICITACAO","licitacaoId"]],
- archive_preview:[["DOCUMENTO","documentoId"],["DOCUMENTO_VERSAO","versaoId"]]
+ archive_preview:[["DOCUMENTO","documentoId"],["DOCUMENTO_VERSAO","versaoId"]],
+ archive_copy:[["DOCUMENTO","documentoId"],["DOCUMENTO_VERSAO","documentoVersaoId"]]
 });
 // Itens aninhados sao referencias controladas, nao novos dados confiaveis.
 const NESTED_ITEM_TYPES=Object.freeze({
@@ -131,7 +133,7 @@ function sameSiteOrigin(request,env) {
     throw new SecurityError("invalid_origin");
   }
 }
-export function createR7Handler({ fetchKeys }={}) {
+export function createR7Handler({ fetchKeys, archiveAdapters }={}) {
   return async function handle(request,env) {
     try {
       // Strict enablement test-only, and never use the production bootstrap entrypoint.
@@ -179,6 +181,9 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="commercial/close" && request.method==="POST" ? "commercial_close" :
         suffix==="commercial/reopen" && request.method==="POST" ? "commercial_reopen" :
         suffix==="documents/archive-preview" && request.method==="POST" ? "archive_preview" :
+        suffix==="documents/archive-copy" && request.method==="POST" ? "archive_copy" :
+        suffix==="documents/archive-reconcile" && request.method==="POST" ? "archive_reconcile" :
+        suffix==="documents/archive-status" && request.method==="POST" ? "archive_status" :
         suffix==="access/logout" && request.method==="POST" ? "self_logout" :
         suffix==="access/revoke-member" && request.method==="POST" ? "revoke_member" :
         suffix==="access/block-entity" && request.method==="POST" ? "block_entity" : null
@@ -231,7 +236,20 @@ export function createR7Handler({ fetchKeys }={}) {
       if(route==="self_logout")return json(await revokeCurrentSession(env.DB,principal,companyId,body),201);
       if(route==="revoke_member")return json(await revokeCompanyMembership(env.DB,principal,companyId,body),201);
       if(route==="block_entity")return json(await blockEntityForUser(env.DB,principal,companyId,body),201);
+      if(route==="archive_status"){
+        if(!body||Object.keys(body).length!==1||typeof body.intentId!=="string")
+          throw new DomainError("invalid_archive_status_request",400);
+        return json(await inspectArchiveAttempt(env.DB,principal,companyId,body.intentId));
+      }
+      if(route==="archive_reconcile"){
+        return json(await reconcileArchiveAttempt(env.DB,principal,companyId,body,
+          {...archiveAdapters,r2:env.R2}),201);
+      }
       await enforceRouteAcl(env.DB,principal,companyId,route,body);
+      if(route==="archive_copy"){
+        return json(await beginArchiveCopy(env.DB,principal,companyId,body,
+          {...archiveAdapters,r2:env.R2}),201);
+      }
       const result=route==="credit"
         ? await registerCredit(env.DB,principal,companyId,body)
         : route==="note"
