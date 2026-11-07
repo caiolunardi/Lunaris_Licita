@@ -15,6 +15,12 @@ const origin="https://licita.local.test";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 const jwk={...publicKey.export({format:"jwk"}),kid:"r7-local-public",alg:"RS256",use:"sig"};
 const uid="00000000-0000-4000-8000-000000000020";
+const localDate=new Intl.DateTimeFormat("en-CA",{
+  timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"
+}).formatToParts(new Date());
+const year=localDate.find(x=>x.type==="year").value;
+const month=localDate.find(x=>x.type==="month").value;
+const competence=year+"-"+month;
 const file=[
   "migrations/0001_ddl_v1.sql","migrations/0002_ddl_v1r_r4.sql",
   "migrations/0003_ddl_v1r_r5.sql","migrations/0004_ddl_v1r_r6.sql",
@@ -136,6 +142,11 @@ before(async()=>{
     VALUES('t1','e1','DIVERSO','Serviço','SERVICO',3000),
           ('tpay','e1','DIVERSO','Pagamento livre','SERVICO',3000),
           ('tparallel','e1','DIVERSO','Pagamento simultaneo','SERVICO',3000);
+    INSERT INTO recorrencias
+    (id,empresa_id,beneficiario,categoria_despesa,dia_vencimento,
+     primeiro_vencimento,valor_atual_cent,estado)
+    VALUES('rec_m','e1','Internet','INTERNET',31,
+           '${competence}-07',18000,'ATIVA');
   `;
   const statements=[];let current="";
   for(const row of seedSql.split("\n")){
@@ -318,4 +329,37 @@ test("workerd/D1 local nao aceita origem/empresa forjadas no desfazimento",async
     baixaOriginalId:"qualquer",motivo:"Teste",ator_id:"outro"
   });
   assert.equal(r.status,400);
+});
+
+
+test("workerd/D1 local materializa recorrencia opcional uma vez com vencimento civil",async()=>{
+  const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
+    intentId:"recRunA",recorrenciaId:"rec_m",competencia,expectedVersion:1
+  });
+  assert.equal(r.status,201,await r.text());
+  const title=await db.prepare("SELECT tipo,competencia,vencimento,valor_nominal_cent FROM "
+    +"titulos_pagar WHERE recorrencia_id='rec_m'").first();
+  assert.equal(title.tipo,"DIVERSO");
+  assert.equal(title.competencia,competence);
+  assert.equal(title.vencimento,competence+"-07");
+  assert.equal(title.valor_nominal_cent,18000);
+  const docs=await db.prepare("SELECT count(*) AS n FROM documento_vinculos_extensao").first();
+  assert.equal(docs.n,0);
+});
+test("workerd/D1 local replay de competencia nao cria titulo novo",async()=>{
+  const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
+    intentId:"recRunA",recorrenciaId:"rec_m",competencia,expectedVersion:1
+  });
+  assert.equal(r.status,200);
+  assert.equal((await r.json()).replayed,true);
+  const titles=await db.prepare("SELECT count(*) AS n FROM titulos_pagar WHERE recorrencia_id='rec_m'").first();
+  assert.equal(titles.n,1);
+});
+test("workerd/D1 local titulo mensal nao duplica competencia com outra intent",async()=>{
+  const r=await http("/r7/companies/e1/recurrences/materialize","POST",{
+    intentId:"recRunB",recorrenciaId:"rec_m",competencia,expectedVersion:2
+  });
+  assert.equal(r.status,409);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM titulos_pagar "
+    +"WHERE recorrencia_id='rec_m'").first()).n,1);
 });
