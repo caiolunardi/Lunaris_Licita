@@ -54,7 +54,7 @@ class TestGuardasFinanceiras(DdlBase):
         self.insert("titulo_baixas", id="b1", empresa_id="e1", titulo_id="t1",
                     tipo="QUITACAO", valor_pago_cent=18000, data_pagamento="2026-01-31")
         self.insert("titulo_baixas", id="z1", empresa_id="e1", titulo_id="t1",
-                    tipo="DESFAZIMENTO", baixa_original_id="b1")
+                    tipo="DESFAZIMENTO", baixa_original_id="b1", motivo="Correção da baixa")
         self.rejects("titulo_baixas", id="z2", empresa_id="e1", titulo_id="t1",
                      tipo="DESFAZIMENTO", baixa_original_id="z1")
 
@@ -125,7 +125,7 @@ class TestGuardasFinanceiras(DdlBase):
         self.db.execute("UPDATE contas_receber SET observacoes='cobranca' WHERE id='cr1'")
 
     def test_competencia_cancelada_nao_pode_renascer(self):
-        self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='t1'")
+        self.db.execute("UPDATE titulos_pagar SET cancelado=1, motivo_cancelamento='Regra cancelada' WHERE id='t1'")
         self.rejects("titulos_pagar", id="new", empresa_id="e1",
                      tipo="DIVERSO", recorrencia_id="rec1", competencia="2026-01")
 
