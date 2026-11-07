@@ -17,6 +17,7 @@ MIGRATION_R7_E1 = Path(__file__).resolve().parents[1] / "migrations" / "0007_ddl
 MIGRATION_R7_E2 = Path(__file__).resolve().parents[1] / "migrations" / "0008_ddl_v1r_r7_etapa2_guardas.sql"
 MIGRATION_R7_E2_NF = Path(__file__).resolve().parents[1] / "migrations" / "0009_ddl_v1r_r7_etapa2_retificacoes.sql"
 MIGRATION_R7_E2_FIN05 = Path(__file__).resolve().parents[1] / "migrations" / "0010_ddl_v1r_r7_etapa2_retencao_strict.sql"
+MIGRATION_R7_E2_CYCLES = Path(__file__).resolve().parents[1] / "migrations" / "0011_ddl_v1r_r7_etapa2_ciclos_workerd.sql"
 TABLES = {
     "empresas", "usuarios", "usuarios_empresas", "orgaos", "fornecedores",
     "licitacoes", "licitacao_itens", "empenhos", "empenho_itens",
@@ -53,6 +54,7 @@ class DdlBase(unittest.TestCase):
         self.db.executescript(MIGRATION_R7_E2.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R7_E2_NF.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R7_E2_FIN05.read_text(encoding="utf-8"))
+        self.db.executescript(MIGRATION_R7_E2_CYCLES.read_text(encoding="utf-8"))
 
     def tearDown(self):
         self.db.close()
