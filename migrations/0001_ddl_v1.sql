@@ -1088,6 +1088,11 @@ CREATE UNIQUE INDEX uq_encerramento_aberto ON licitacao_encerramentos(licitacao_
 -- Imutabilidade financeira e historica
 CREATE TRIGGER trg_cotacoes_precos_no_update BEFORE UPDATE ON cotacoes_precos BEGIN SELECT RAISE(ABORT,'cotacoes_precos: append-only'); END;
 CREATE TRIGGER trg_cotacoes_precos_no_delete BEFORE DELETE ON cotacoes_precos BEGIN SELECT RAISE(ABORT,'cotacoes_precos: append-only'); END;
+-- N14: nenhuma comprovacao importada confere um credito por conta propria.
+CREATE TRIGGER trg_recebimento_legado_inicia_pendente
+BEFORE INSERT ON recebimentos
+WHEN NEW.origem_dado='LEGADO' AND NEW.conferencia<>'PENDENTE'
+BEGIN SELECT RAISE(ABORT,'recebimento LEGADO deve iniciar PENDENTE'); END;
 CREATE TRIGGER trg_recebimentos_no_update BEFORE UPDATE ON recebimentos BEGIN SELECT RAISE(ABORT,'recebimentos: append-only'); END;
 CREATE TRIGGER trg_recebimentos_no_delete BEFORE DELETE ON recebimentos BEGIN SELECT RAISE(ABORT,'recebimentos: append-only'); END;
 CREATE TRIGGER trg_titulo_baixas_no_update BEFORE UPDATE ON titulo_baixas BEGIN SELECT RAISE(ABORT,'titulo_baixas: append-only'); END;
@@ -1308,6 +1313,69 @@ BEGIN
      AND NOT EXISTS (SELECT 1 FROM licitacao_encerramentos ce
        WHERE ce.licitacao_id=l.id AND ce.empresa_id=l.empresa_id AND ce.reaberta_em IS NULL)
  ) THEN RAISE(ABORT,'parcela ou NF/empenho/licitacao nao habilitam recebimento') END;
+END;
+
+-- N14: conferencia posterior e um evento administrativo, nao estorno ficticio.
+CREATE TRIGGER trg_recebimento_conferencia_validar
+BEFORE INSERT ON recebimento_conferencias
+BEGIN
+ SELECT CASE WHEN NEW.conferido_em<>strftime('%Y-%m-%dT%H:%M:%fZ','now')
+    THEN RAISE(ABORT,'conferencia deve usar horario do banco') END;
+ SELECT CASE WHEN NOT EXISTS(
+    SELECT 1 FROM recebimentos r
+    WHERE r.id=NEW.recebimento_id AND r.empresa_id=NEW.empresa_id
+      AND r.origem_dado='LEGADO' AND r.conferencia='PENDENTE'
+ ) THEN RAISE(ABORT,'conferencia exige evento LEGADO pendente') END;
+ SELECT CASE WHEN NEW.resultado='VALIDADO' AND NOT EXISTS(
+    SELECT 1 FROM recebimentos r
+    JOIN contas_receber c ON c.id=r.conta_receber_id AND c.empresa_id=r.empresa_id
+    JOIN notas_fiscais nf ON nf.id=c.nota_fiscal_id AND nf.empresa_id=c.empresa_id
+    JOIN empenhos e ON e.id=nf.empenho_id AND e.empresa_id=nf.empresa_id
+    JOIN licitacoes l ON l.id=e.licitacao_id AND l.empresa_id=e.empresa_id
+    WHERE r.id=NEW.recebimento_id AND r.empresa_id=NEW.empresa_id
+      AND c.cancelada=0 AND c.valor_bruto_cent IS NOT NULL
+      AND nf.situacao IN ('EMITIDA','APRESENTADA')
+      AND e.situacao='CONFIRMADO'
+      AND coalesce(l.situacao_participacao,'')<>'CANCELADA'
+      -- Encerramento nao elimina a existencia de um credito bancario historico.
+      AND coalesce((
+         SELECT sum(a.valor_recebido_cent+a.retencao_confirmada_cent)
+         FROM recebimentos a
+         WHERE a.conta_receber_id=c.id AND a.empresa_id=c.empresa_id
+           AND a.tipo_movimento='RECEBIMENTO'
+           AND NOT EXISTS(
+             SELECT 1 FROM recebimentos z
+             WHERE z.estorno_de_id=a.id AND z.tipo_movimento='ESTORNO'
+           )
+      ),0)<=c.valor_bruto_cent
+      AND (
+        r.tipo_movimento='RECEBIMENTO'
+        OR (r.tipo_movimento='ESTORNO' AND EXISTS (
+            SELECT 1 FROM recebimentos orig
+            WHERE orig.id=r.estorno_de_id AND orig.empresa_id=r.empresa_id
+              AND orig.conta_receber_id=r.conta_receber_id
+              AND orig.tipo_movimento='RECEBIMENTO'
+        ))
+      )
+ ) THEN RAISE(ABORT,'evento legado sem documento financeiro conferivel ou saldo valido') END;
+END;
+CREATE TRIGGER trg_recebimento_conferencia_no_update
+BEFORE UPDATE ON recebimento_conferencias
+BEGIN SELECT RAISE(ABORT,'atestado historico imutavel'); END;
+CREATE TRIGGER trg_recebimento_conferencia_no_delete
+BEFORE DELETE ON recebimento_conferencias
+BEGIN SELECT RAISE(ABORT,'atestado historico nao pode ser apagado'); END;
+CREATE TRIGGER trg_recebimento_conferencia_evento
+AFTER INSERT ON recebimento_conferencias
+BEGIN
+ INSERT INTO eventos_auditoria
+  (id,empresa_id,tipo_entidade,entidade_id_texto,acao,data_hora,
+   ator_original,resumo,operacao_id)
+ VALUES (
+  'conf_'||lower(hex(randomblob(16))),NEW.empresa_id,'RECEBIMENTO',
+  NEW.recebimento_id,'CONFERIR_LEGADO',NEW.conferido_em,NEW.conferido_por,
+  NEW.resultado||': '||NEW.justificativa,NEW.operacao_id
+ );
 END;
 
 -- A10: idempotência não pode ser reescrita após o primeiro pedido.
@@ -1616,6 +1684,11 @@ WHEN NEW.id IS NOT OLD.id OR NEW.empresa_id IS NOT OLD.empresa_id
  ))
 BEGIN SELECT RAISE(ABORT,'bloqueio: identidade imutavel e liberacao unica com responsavel'); END;
 
+-- N02: nunca trocar NATIVE para LEGADO para contornar a compra cancelada.
+CREATE TRIGGER trg_titulo_origem_fixa
+BEFORE UPDATE OF origem_dado ON titulos_pagar
+WHEN NEW.origem_dado IS NOT OLD.origem_dado
+BEGIN SELECT RAISE(ABORT,'origem de titulo e imutavel'); END;
 -- Boleto de fornecedor vinculado a compra precisa de compra confirmada.
 -- Boleto avulso de fornecedor continua plenamente permitido (compra_id NULL).
 CREATE TRIGGER trg_titulo_compra_confirmada_inserir
