@@ -42,6 +42,8 @@ jobs:
           R7_SQL_FIXTURE="$RUNNER_TEMP/r7_statements.json" python3 -m unittest discover -s tests -p 'test_r7_worker_statements.py' -v
       - name: R7 - limites quantitativos transacionais Q02-Q07
         run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_quantidades.py' -v
+      - name: R7 etapa 1 - Q08 e FIN05 negativos no SQLite
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_etapa1.py' -v
       - name: R7 - Workerd HTTP com D1 e R2 locais, token assinado e corrida CAS
         run: |
           npm install --no-save --no-package-lock miniflare@4.20260730.0
