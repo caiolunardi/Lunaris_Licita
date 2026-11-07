@@ -60,7 +60,8 @@ export async function closeCommercialCycle(db,principal,companyId,body){
    cycleId,companyId,intent,body.expectedVersion+1);
  let res;
  try{res=await db.batch([close,journal]);}
- catch{throw new DomainError("commercial_closure_conflict",409);}
+ catch(err){console.error("R7 LOCAL closure SQL diagnostic",String(err?.message||err));
+  throw new DomainError("commercial_closure_conflict",409);}
  if(okay(res))return {replayed:false,intentId:intent,cicloId:cycleId,
   encerradaEm:at,newVersion:body.expectedVersion+1};
  const raced=await replayOrConflict(db,companyId,intent,hash,"ENCERRAR_COMERCIAL");
