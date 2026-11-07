@@ -1051,3 +1051,61 @@ test("ACC01 operador sem vínculo na empresa e2 não consegue criar empenho",asy
  });
  assert.equal(r.status,403);
 });
+
+
+test("DOC04 duas versões imutáveis compartilham documento e podem ser lidas",async()=>{
+ const first=await http("/r7/companies/e1/documents","POST",{
+  intentId:"versionOriginal1",ownerType:"licitacao",ownerId:"lAward",
+  papel:"PROPOSTA",documentType:"PROPOSTA_DOC",nomeOriginal:"proposta-v1.txt",
+  mimeType:"text/plain",conteudoBase64:Buffer.from("Original v1").toString("base64")
+ });
+ assert.equal(first.status,201,await first.clone().text());
+ const created=await first.json();
+ const versionFirst=created.versaoId;
+ const upgraded=await http("/r7/companies/e1/documents/versions","POST",{
+  intentId:"versionRev1",documentoId:created.documentoId,expectedVersion:2,
+  nomeOriginal:"proposta-v2.txt",mimeType:"text/plain",
+  conteudoBase64:Buffer.from("Revisado v2").toString("base64")
+ });
+ assert.equal(upgraded.status,201,await upgraded.clone().text());
+ const next=await upgraded.json();
+ assert.equal(next.documentoId,created.documentoId);
+ assert.equal(next.numeroVersao,2);
+ const versions=await db.prepare("SELECT numero_versao,estado_integridade "+
+  "FROM documento_versoes WHERE documento_id=? ORDER BY numero_versao").bind(created.documentoId).all();
+ assert.deepEqual(versions.results.map(x=>x.numero_versao),[1,2]);
+ const original=await http("/r7/companies/e1/documents/"+created.documentoId+
+  "/versions/"+versionFirst,"GET",null,{
+  "cf-access-jwt-assertion":jwt({sub:"consult-sub"})
+ });
+ assert.equal(original.status,200,await original.clone().text());
+ assert.equal(await original.text(),"Original v1");
+ const current=await http("/r7/companies/e1/documents/"+created.documentoId);
+ assert.equal(current.status,200,await current.clone().text());
+ assert.equal(await current.text(),"Revisado v2");
+});
+test("DOC04 CAS simultâneo da nova versão não perde a versão anterior",async()=>{
+ const doc=await db.prepare("SELECT id FROM documentos WHERE titulo='proposta-v1.txt'").first();
+ const make=(id,content)=>({intentId:id,documentoId:doc.id,expectedVersion:3,
+  nomeOriginal:"proposta-v3.txt",mimeType:"text/plain",
+  conteudoBase64:Buffer.from(content).toString("base64")});
+ const [a,b]=await Promise.all([
+  http("/r7/companies/e1/documents/versions","POST",make("versionRaceA","R3-A")),
+  http("/r7/companies/e1/documents/versions","POST",make("versionRaceB","R3-B"))
+ ]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ const count=await db.prepare("SELECT count(*) AS n FROM documento_versoes "+
+  "WHERE documento_id=?").bind(doc.id).first();
+ assert.equal(count.n,3);
+ const rows=await db.prepare("SELECT numero_versao FROM documento_versoes "+
+  "WHERE documento_id=? ORDER BY numero_versao").bind(doc.id).all();
+ assert.deepEqual(rows.results.map(x=>x.numero_versao),[1,2,3]);
+});
+test("DOC04 tentativas de reescrever versão histórica são bloqueadas",async()=>{
+ const doc=await db.prepare("SELECT id FROM documentos WHERE titulo='proposta-v1.txt'").first();
+ const old=await db.prepare("SELECT id FROM documento_versoes "+
+  "WHERE documento_id=? AND numero_versao=1").bind(doc.id).first();
+ await assert.rejects(db.prepare("UPDATE documento_versoes "+
+  "SET sha256=? WHERE id=?").bind("f".repeat(64),old.id).run());
+ await assert.rejects(db.prepare("DELETE FROM documento_versoes WHERE id=?").bind(old.id).run());
+});
