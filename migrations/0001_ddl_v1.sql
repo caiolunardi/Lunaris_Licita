@@ -1496,6 +1496,7 @@ WHEN NEW.id IS NOT OLD.id OR NEW.empresa_id IS NOT OLD.empresa_id
  OR NEW.versao_id IS NOT OLD.versao_id OR NEW.provedor IS NOT OLD.provedor
  OR NEW.chave_r2 IS NOT OLD.chave_r2 OR NEW.drive_file_id IS NOT OLD.drive_file_id
  OR NEW.url_externa IS NOT OLD.url_externa OR NEW.origem_dado IS NOT OLD.origem_dado
+ OR NEW.status_legado_original IS NOT OLD.status_legado_original
  OR NEW.criado_em IS NOT OLD.criado_em
  OR (OLD.status<>'PENDENTE' AND (
      NEW.hash_verificado IS NOT OLD.hash_verificado
