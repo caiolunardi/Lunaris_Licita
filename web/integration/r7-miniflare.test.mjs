@@ -1485,3 +1485,91 @@ test("REC02 ano não bissexto dia 31 em fevereiro e março volta para 31",async(
   assert.equal(result.vencimento,expected);
  }
 });
+
+
+test("FIN08 revisão de valor/vencimento de titulo é CAS + diário com motivo",async()=>{
+ await db.prepare("INSERT INTO titulos_pagar "+
+  "(id,empresa_id,tipo,beneficiario,categoria_despesa,valor_nominal_cent,vencimento) "+
+  "VALUES ('titleRevision','e1','DIVERSO','Serviço variável','SERVICO',"+
+  "2000,'2027-01-31')").run();
+ const body={intentId:"revTitle1",tituloId:"titleRevision",expectedVersion:1,
+  novoValorCent:2550,novoVencimento:"2027-02-28",
+  motivo:"Atualização autorizada da cobrança"};
+ const r=await http("/r7/companies/e1/titles/revise","POST",body);
+ assert.equal(r.status,201,await r.clone().text());
+ const row=await db.prepare("SELECT valor_nominal_cent,vencimento,versao "+
+  "FROM titulos_pagar WHERE id='titleRevision'").first();
+ assert.deepEqual(row,{valor_nominal_cent:2550,
+  vencimento:"2027-02-28",versao:2});
+ const plan=await db.prepare("SELECT plano_json FROM operacoes WHERE id='revTitle1'").first();
+ assert.equal(JSON.parse(plan.plano_json).motivo,body.motivo);
+ const replay=await http("/r7/companies/e1/titles/revise","POST",body);
+ assert.equal(replay.status,200);
+ assert.equal((await replay.json()).replayed,true);
+});
+test("FIN08 corrida CAS de edição de titulo só confirma uma revisão",async()=>{
+ const body=value=>({intentId:"revTitle"+value,tituloId:"titleRevision",
+  expectedVersion:2,novoValorCent:value,
+  motivo:"Atualização autorizada do valor"});
+ const [a,b]=await Promise.all([
+  http("/r7/companies/e1/titles/revise","POST",body(2500)),
+  http("/r7/companies/e1/titles/revise","POST",body(2700))
+ ]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ assert.equal((await db.prepare("SELECT versao FROM titulos_pagar "+
+  "WHERE id='titleRevision'").first()).versao,3);
+});
+test("FIN06 título quitado não aceita nova edição nem cancelamento",async()=>{
+ const paid=await http("/r7/companies/e1/payments","POST",{
+  intentId:"titleRevisionPaid",tituloId:"titleRevision",expectedVersion:3,
+  dataPagamento:"2026-11-07",valorPagoCent:2500
+ });
+ assert.equal(paid.status,201,await paid.clone().text());
+ const revision=await http("/r7/companies/e1/titles/revise","POST",{
+  intentId:"revAfterPayment",tituloId:"titleRevision",expectedVersion:4,
+  novoValorCent:3100,motivo:"Tentativa após quitação"
+ });
+ assert.equal(revision.status,409);
+ const cancel=await http("/r7/companies/e1/titles/cancel","POST",{
+  intentId:"cancelPaid",tituloId:"titleRevision",expectedVersion:4,
+  motivo:"Proibição de apagar quitação"
+ });
+ assert.equal(cancel.status,409);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
+  "WHERE id IN ('revAfterPayment','cancelPaid')").first()).n,0);
+});
+test("FIN06 cancelamento de titulo é auditado e não admite baixa posterior",async()=>{
+ await db.prepare("INSERT INTO titulos_pagar "+
+  "(id,empresa_id,tipo,beneficiario,categoria_despesa,valor_nominal_cent) "+
+  "VALUES ('titleCancelLocal','e1','DIVERSO','Conta cancelada','SERVICO',3000)").run();
+ const body={intentId:"cancelAllowed",tituloId:"titleCancelLocal",
+  expectedVersion:1,motivo:"Serviço cancelado pelo fornecedor"};
+ const r=await http("/r7/companies/e1/titles/cancel","POST",body);
+ assert.equal(r.status,201,await r.clone().text());
+ const d=await db.prepare("SELECT cancelado,motivo_cancelamento,versao "+
+  "FROM titulos_pagar WHERE id='titleCancelLocal'").first();
+ assert.deepEqual(d,{cancelado:1,motivo_cancelamento:body.motivo,versao:2});
+ const replay=await http("/r7/companies/e1/titles/cancel","POST",body);
+ assert.equal(replay.status,200);
+ const paid=await http("/r7/companies/e1/payments","POST",{
+  intentId:"cancelPaidInvalid",tituloId:"titleCancelLocal",
+  expectedVersion:2,dataPagamento:"2026-11-07",valorPagoCent:3000
+ });
+ assert.equal(paid.status,409);
+});
+test("FIN08 titulo LEGADO ou de recorrência não sofre revisão direta",async()=>{
+ const legacy=await http("/r7/companies/e1/titles/revise","POST",{
+  intentId:"legacyUnauthorizedUpdate",tituloId:"legacyUnknownMoney",
+  expectedVersion:1,novoValorCent:1,motivo:"Não inventar valor legado"
+ });
+ assert.equal(legacy.status,409);
+ const recurring=await db.prepare("SELECT id,versao FROM titulos_pagar "+
+  "WHERE recorrencia_id='recProj' AND competencia=?").bind(competence).first();
+ assert.ok(recurring);
+ const r=await http("/r7/companies/e1/titles/revise","POST",{
+  intentId:"recurringUnauthorizedUpdate",tituloId:recurring.id,
+  expectedVersion:recurring.versao,novoValorCent:1,
+  motivo:"Revisão deve alterar regra recorrente"
+ });
+ assert.equal(r.status,409);
+});
