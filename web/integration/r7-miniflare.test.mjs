@@ -51,7 +51,7 @@ before(async()=>{
     scriptPath:"web/src/r7/miniflare-only-worker.mjs",
     modules:true,
     modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],
-    compatibilityDate:"2026-11-06",
+    compatibilityDate:"2026-08-06",
     cf:false,
     d1Databases:{DB:uid},
     r2Buckets:["R2"],
