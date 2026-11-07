@@ -10,6 +10,10 @@
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
+## Atualização mais recente: R7 E2 retomada e CI técnica verde (07/11)
+
+A [PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) continua draft e empilhada sobre R6. A interface do chat interrompeu a resposta, mas o GitHub preservou os commits; [checkpoint da recuperação](docs/architecture/REMEDIACAO_R7_ETAPA2_RETOMADA_20261107.md) registra as provas. O gatilho temporal R5 excedia o limite de padrão GLOB no Workerd e já havia correção na migration 0011, porém **não estava aplicada na lista dos runners**. Integrada em SQLite/Workerd/Wrangler locais e corrigida a variável `cycleId` da reabertura. [CI 42396967817](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42396967817) **SUCCESS**: 95 testes HTTP Workerd/D1/R2 locais, SQLite/Node/contexto e D1 `--local` migrations `0001`–`0011`. A matriz dos 58 ainda exige reclassificação dos novos testes; **R7 etapa 2 NÃO ENCERRADA; 0 aceitos E2E; READY_PARA_D1_REMOTO=NO**. Nenhum merge, deploy, importação histórica ou escrita em D1/R2/Drive/Sheets reais.
+
 ## Missão e fronteiras
 Migrar gradualmente gestão de licitações do Apps Script para Cloudflare, sem interromper operação. A primeira versão é apenas interface informativa.
 
