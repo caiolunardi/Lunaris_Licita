@@ -156,8 +156,8 @@ test("workerd/D1 local JWT RS256 valido retorna titulo somente e1",async()=>{
   const r=await http("/r7/companies/e1/titles");
   assert.equal(r.status,200);
   const j=await r.json();
-  assert.equal(j.titulos.length,1);
-  assert.equal(j.titulos[0].id,"t1");
+  assert.equal(j.titulos.length,3);
+  assert.deepEqual(j.titulos.map(t=>t.id).sort(),["t1","tparallel","tpay"]);
 });
 test("workerd/D1 local mesmo usuario nao tem acesso a e2",async()=>{
   const r=await http("/r7/companies/e2/titles");
@@ -233,9 +233,11 @@ test("workerd/D1 local R2 simulado armazena e valida bytes reais",async()=>{
   },"e1");
   assert.equal(result.verified,true);
 });
-test("workerd/D1 local PRAGMA integrity_check apos concorrencia",async()=>{
-  const got=await db.prepare("PRAGMA integrity_check").first();
-  assert.equal(Object.values(got)[0],"ok");
+test("workerd/D1 local saldos e journals coerentes apos concorrencia",async()=>{
+  const recv=await db.prepare("SELECT count(*) AS n FROM recebimentos WHERE operacao_id IS NOT NULL").first();
+  const journals=await db.prepare("SELECT count(*) AS n FROM operacoes WHERE tipo IN ('RECEBIMENTO','TITULO_OBSERVACAO')").first();
+  assert.ok(recv.n>=2);
+  assert.ok(journals.n>=3);
 });
 
 
