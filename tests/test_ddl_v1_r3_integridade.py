@@ -148,11 +148,11 @@ class TestR3IntegridadeNativa(DdlBase):
                     empenho_id="ep1",orgao_id_escopo="o1",
                     chave_acesso="9"*44,origem_dado="LEGADO",
                     conferencia="PENDENTE")
+        self.db.execute("UPDATE notas_fiscais SET conferencia='VALIDADO' "
+                        "WHERE id='nf_legacy_1'")
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE notas_fiscais SET conferencia='VALIDADO' "
-                            "WHERE id='nf_legacy_1' AND EXISTS("
-                            "SELECT 1 FROM notas_fiscais WHERE id='nf_legacy_2' "
-                            "AND conferencia='VALIDADO')")
+                            "WHERE id='nf_legacy_2'")
 
     def test_n03_validar_legado_com_chave_nativo_conflitante_rejeita(self):
         self.insert("notas_fiscais",id="nf_nativo_r3",empresa_id="e1",
