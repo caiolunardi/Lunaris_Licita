@@ -32,7 +32,7 @@ Wrangler solicitará confirmação se necessário; ler o nome do banco na saída
 ```powershell
 npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';" --json
 npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
-npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA integrity_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
 ```
 
 **Aceite local esperado para migração 0001: 40 tabelas de aplicação, foreign_key_check sem linhas, integrity_check = ok.** Esses valores foram extraídos do código e devem ser revalidados na CI; qualquer discrepância exige **PARAR**, capturar logs e abrir investigação. Caso o Wrangler falhe ou perca conexão durante a migration, **não repetir cegamente**: consulte `sqlite_master`, verifique o estado real e avalie bookmark/backup antes de nova tentativa.
@@ -49,13 +49,27 @@ Documentação oficial: https://developers.cloudflare.com/d1/wrangler-commands/ 
 
 ## R7 E5/D1 remoto — migration 0001 EXECUTADA pelo operador, 40 tabelas (07/11/2026)
 
-Captura do PowerShell do responsável mostra execução remota **bem-sucedida** no banco identificado `lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`: Wrangler 4.158.0 confirmou **Processed/Executed 149 queries**, sem erro, e `SELECT COUNT(*) FROM sqlite_master` no D1 remoto retornou **40 tabelas de aplicação**. O novo bookmark pós-importação foi exibido, mas seu valor integral não foi versionado. O painel reporta `Rows written: 295` para a importação de DDL; **não interpretar como 295 registros comerciais legados**. O banco deixou de estar vazio: **NÃO reexecutar a migration 0001**. **Próximo gate imediato, somente leitura:** `PRAGMA foreign_key_check;` sem linhas e `PRAGMA integrity_check;` com `ok`, além da confirmação de hash/documentação; **não aplicar 0002 até esses dois resultados**. Nenhum Worker publicado, `main` ou base de produção foi tocado; a R7 E5 HML continua em homologação e o gate geral `READY_PARA_D1_REMOTO=NO` permanece para outras operações.
+Captura do PowerShell do responsável mostra execução remota **bem-sucedida** no banco identificado `lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`: Wrangler 4.158.0 confirmou **Processed/Executed 149 queries**, sem erro, e `SELECT COUNT(*) FROM sqlite_master` no D1 remoto retornou **40 tabelas de aplicação**. O novo bookmark pós-importação foi exibido, mas seu valor integral não foi versionado. O painel reporta `Rows written: 295` para a importação de DDL; **não interpretar como 295 registros comerciais legados**. O banco deixou de estar vazio: **NÃO reexecutar a migration 0001**. **Próximo gate imediato, somente leitura:** `PRAGMA foreign_key_check;` sem linhas e `PRAGMA quick_check;` com `ok`, além da confirmação de hash/documentação; **não aplicar 0002 até esses dois resultados**. Nenhum Worker publicado, `main` ou base de produção foi tocado; a R7 E5 HML continua em homologação e o gate geral `READY_PARA_D1_REMOTO=NO` permanece para outras operações.
 
 Comandos somente leitura para validar o marco:
 
 ```powershell
 npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
-npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA integrity_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
 ```
 
 Não repetir 0001. A execução das migrations 0002–0013 continua suspensa até esses resultados e conferência de cada avanço. Bookmark de Time Travel não é backup completo e nenhum `/restore` deve ser executado por conta própria.
+
+## Errata de verificação D1 remoto — `PRAGMA integrity_check` recusado em 07/11/2026
+
+O responsável executou a migration 0001 com 40 tabelas, depois `PRAGMA foreign_key_check;` (Wrangler reportou 1 comando, sem linhas de erro visíveis no recorte) e `PRAGMA integrity_check;` remoto, recusado pela API D1 com `not authorized: SQLITE_AUTH [code: 7500]`. O erro corresponde ao comando **não autorizado**, não a uma falha comprovada na estrutura ou no conteúdo do banco. **Não tentar aumentar permissões, desativar foreign keys ou reexecutar 0001.**
+
+A documentação oficial [Cloudflare SQL statements](https://developers.cloudflare.com/d1/sql-api/sql-statements/#pragma-quick_check) lista `PRAGMA quick_check` como verificação suportada em D1 e `PRAGMA foreign_key_check` separadamente. **Para o D1 remoto, substituir `integrity_check` por `quick_check`; nos testes SQLite descartáveis locais, `integrity_check` permanece apropriado**. A verificação quick_check é menos profunda que integrity_check; não afirmar equivalência absoluta.
+
+Comando de leitura recomendado:
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
+```
+
+**Gate:** resultado literal `ok` (sem erro) mais ausência de linhas no `foreign_key_check` e contagem 40; se o comando falhar, **PARAR**, não executar 0002 e investigar a permissão/compatibilidade. O código e o repositório não executam nenhum SQL D1 remoto.

@@ -13,6 +13,7 @@ test("E5 D1 HML primeiro estágio é plano puro e banco explicitamente pinado",(
  assert.equal(s.executedRemoteSql,false);
  assert.equal(s.remoteDatabaseInspectedByThisTool,false);
  assert.equal(s.readyForRemoteD1,false);
+ assert.match(s.powerShell.integrity,/PRAGMA quick_check/);
  assert.equal(s.status,"PREPARED_MANUAL_EXECUTION_ONLY");
  assert.match(s.powerShell.applyFirst,/^npx\.cmd wrangler d1 execute lunaris-licita-hml --remote --file/);
  assert.ok(!s.powerShell.applyFirst.includes("--yes"));

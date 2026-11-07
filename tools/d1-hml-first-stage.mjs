@@ -50,7 +50,7 @@ export function prepareFirstHmlStage({
    firstFileHash:'Get-FileHash ".\\migrations\\0001_ddl_v1.sql" -Algorithm SHA256',
    // Escrito como sugestão; NÃO é executado por este programa.
    applyFirst:'npx.cmd wrangler d1 execute lunaris-licita-hml --remote --file ".\\migrations\\0001_ddl_v1.sql"',
-   integrity:'npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA integrity_check;"',
+   integrity:'npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"',
    foreignKeys:'npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"'
   })
  });
