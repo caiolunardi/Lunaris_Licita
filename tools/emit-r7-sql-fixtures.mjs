@@ -36,7 +36,7 @@ async function capture(action,companyId,body){
   return db.captures;
 }
 const base={contaReceberId:"cr1",valorRecebidoCent:2000,
-  retencaoConfirmadaCent:100,dataCredito:"2026-11-07",
+  retencaoConfirmadaCent:0,dataCredito:"2026-11-07",
   contaDestino:"BB-001",referenciaExterna:"PIX-9"};
 const result={
   credit:await capture("credit","e1",{...base,intentId:"intentA"}),
