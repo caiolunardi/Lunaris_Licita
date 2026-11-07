@@ -12,6 +12,7 @@
 - [R2: fidelidade histórica de parcelas/boletos/recebimentos](docs/architecture/REMEDIACAO_R2_FIDELIDADE_LEGADO_V1R.md) — PR #13, testes locais, sem deploy remoto.
 - [R3: integridade NATIVO e guarda de pais](docs/architecture/REMEDIACAO_R3_INTEGRIDADE_NATIVA_V1R.md) — PR #15, somente local.
 - [R4: propriedade, proveniência, títulos pagos e DELETE](docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) — PR #16, migrations sequenciais `0001` + `0002`; **209 testes SQLite e D1 local**, sem D1 remoto.
+- [R5: consultas de saldos, ciclos e trilha documental](docs/architecture/REMEDIACAO_R5_CONSULTAS_CICLOS_HIGIENE_V1R.md) — PR #17, `0001` + `0002` + `0003` locais; **239 testes SQLite + D1 local**, sem banco remoto.
 - [Matriz de 350 campos](docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md) e [58 contratos de teste](docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md).
 
 O aplicativo antigo Apps Script foi preservado em `historico/apps-script-v0.7.0/`, com os próprios blobs Git originais. Não é compilado, importado ou executado pelo novo Worker.
