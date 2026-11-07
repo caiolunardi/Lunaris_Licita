@@ -197,6 +197,89 @@ class TestR4PropriedadeEProveniencia(DdlBase):
         self.assertEqual(self.db.execute("SELECT cancelado FROM titulos_pagar WHERE id='t2'")
                          .fetchone(), (1,))
 
+    def test_n11_insert_or_replace_operacao_concluida_nao_troca_hash(self):
+        self.insert("operacoes", id="op_repl", empresa_id="e1",
+                    tipo="QUITACAO", hash_pedido="hash_original", estado="CONCLUIDA")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT OR REPLACE INTO operacoes "
+                            "(id,empresa_id,tipo,hash_pedido,estado) VALUES "
+                            "('op_repl','e1','QUITACAO','hash_falso','CONCLUIDA')")
+        self.assertEqual(self.db.execute("SELECT hash_pedido FROM operacoes "
+                                         "WHERE id='op_repl'").fetchone(), ("hash_original",))
+
+    def test_n11_insert_or_replace_titulo_pago_nao_muda_origem_ou_competencia(self):
+        self.quitacao()
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT OR REPLACE INTO titulos_pagar "
+                            "(id,empresa_id,tipo,beneficiario,categoria_despesa,"
+                            "recorrencia_id,competencia,valor_nominal_cent,origem_dado)"
+                            " VALUES ('t1','e1','DIVERSO','Internet','INTERNET',"
+                            "'rec1','2026-02',25000,'LEGADO')")
+        self.assertEqual(self.db.execute("SELECT origem_dado,competencia FROM "
+                                         "titulos_pagar WHERE id='t1'").fetchone(),
+                         ("NATIVO","2026-01"))
+
+    def test_n11_insert_or_replace_competencia_com_outro_id_nao_apaga_titulo(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT OR REPLACE INTO titulos_pagar "
+                            "(id,empresa_id,tipo,beneficiario,categoria_despesa,"
+                            "recorrencia_id,competencia,valor_nominal_cent)"
+                            " VALUES ('t_sub','e1','DIVERSO','Internet','INTERNET',"
+                            "'rec1','2026-01',20000)")
+        self.assertEqual(self.db.execute("SELECT id FROM titulos_pagar "
+                                         "WHERE recorrencia_id='rec1' AND competencia='2026-01'")
+                         .fetchone(), ("t1",))
+
+    def test_n11_insert_or_replace_parcela_ativa_nao_apaga_parcela_original(self):
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT OR REPLACE INTO contas_receber "
+                            "(id,empresa_id,nota_fiscal_id,parcela,valor_bruto_cent) "
+                            "VALUES ('cr_sub','e1','nf1',1,9000)")
+        self.assertEqual(self.db.execute("SELECT id,valor_bruto_cent FROM contas_receber "
+                                         "WHERE nota_fiscal_id='nf1' AND parcela=1")
+                         .fetchone(), ("cr1",5000))
+
+    def test_n11_insert_or_replace_drive_nao_apaga_localizacao_antiga(self):
+        self.local("loc_keep","e1","v1","DRIVE","arquivo-drive-original")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT OR REPLACE INTO documento_localizacoes "
+                            "(id,empresa_id,versao_id,provedor,drive_file_id,status)"
+                            " VALUES ('loc_new','e2','v2','DRIVE','arquivo-drive-original','PENDENTE')")
+        self.assertEqual(self.db.execute("SELECT id FROM documento_localizacoes "
+                                         "WHERE drive_file_id='arquivo-drive-original'").fetchone(),
+                         ("loc_keep",))
+
+    def test_n11_insert_or_replace_recebimento_nao_apaga_credito_bancario(self):
+        self.insert("recebimentos",id="credito",empresa_id="e1",conta_receber_id="cr1",
+                    tipo_movimento="RECEBIMENTO",data_credito="2026-01-15",
+                    valor_recebido_cent=1000,retencao_confirmada_cent=0)
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("INSERT OR REPLACE INTO recebimentos "
+                            "(id,empresa_id,conta_receber_id,tipo_movimento,data_credito,"
+                            "valor_recebido_cent,retencao_confirmada_cent)"
+                            " VALUES ('credito','e1','cr1','RECEBIMENTO',"
+                            "'2026-01-15',2000,0)")
+        self.assertEqual(self.db.execute("SELECT valor_recebido_cent FROM recebimentos "
+                                         "WHERE id='credito'").fetchone(), (1000,))
+
+    def test_n11_update_or_replace_natural_nao_apaga_fornecedor(self):
+        self.insert("fornecedores",id="f_azul",empresa_id="e1",
+                    nome="Azul",nome_normalizado="azul")
+        self.insert("fornecedores",id="f_verde",empresa_id="e1",
+                    nome="Verde",nome_normalizado="verde")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE OR REPLACE fornecedores SET nome_normalizado='azul' "
+                            "WHERE id='f_verde'")
+        self.assertEqual(self.db.execute("SELECT count(*) FROM fornecedores "
+                                         "WHERE id IN ('f_azul','f_verde')").fetchone(), (2,))
+
+    def test_n11_update_id_de_registro_solto_nao_reatribui_identidade(self):
+        self.insert("fornecedores",id="f_tmp",empresa_id="e1",nome="Temporario")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE fornecedores SET id='f_falso' WHERE id='f_tmp'")
+        self.assertEqual(self.db.execute("SELECT id FROM fornecedores "
+                                         "WHERE id='f_tmp'").fetchone(), ("f_tmp",))
+
     def test_r4_fk_e_integridade_permanecem_validas(self):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
