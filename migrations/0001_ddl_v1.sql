@@ -626,6 +626,7 @@ CREATE TABLE documento_versoes (
   sha256 TEXT CHECK(sha256 IS NULL OR (length(sha256)=64 AND sha256 NOT GLOB '*[^0-9a-f]*')),
   enviado_por TEXT,
   estado_integridade TEXT NOT NULL CHECK (estado_integridade IS NULL OR estado_integridade IN ('PENDENTE','VERIFICADO','AUSENTE','INCONSISTENTE')),
+  estado_legado_original TEXT CHECK (estado_legado_original IS NULL OR origem_dado='LEGADO'),
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
@@ -729,6 +730,12 @@ CREATE TABLE documento_transferencias (
   tentativas INTEGER NOT NULL DEFAULT 0 CHECK (tentativas >= 0),
   erro TEXT,
   verificado_em TEXT,
+  sobreposicao_iniciada_em TEXT,
+  estado_legado_original TEXT CHECK (estado_legado_original IS NULL OR origem_dado='LEGADO'),
+  verificado_legado_original_em TEXT CHECK (verificado_legado_original_em IS NULL OR origem_dado='LEGADO'),
+  backup_independente_ref TEXT,
+  backup_independente_sha256 TEXT CHECK (backup_independente_sha256 IS NULL OR (length(backup_independente_sha256)=64 AND backup_independente_sha256 NOT GLOB '*[^0-9a-f]*')),
+  backup_verificado_em TEXT,
   prazo_sobreposicao_em TEXT  CHECK (prazo_sobreposicao_em IS NULL OR (prazo_sobreposicao_em GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND CAST(substr(prazo_sobreposicao_em,1,4) AS INTEGER) BETWEEN 1 AND 9999 AND CAST(substr(prazo_sobreposicao_em,6,2) AS INTEGER) BETWEEN 1 AND 12 AND CAST(substr(prazo_sobreposicao_em,9,2) AS INTEGER) BETWEEN 1 AND CASE WHEN CAST(substr(prazo_sobreposicao_em,6,2) AS INTEGER)=2 THEN CASE WHEN (CAST(substr(prazo_sobreposicao_em,1,4) AS INTEGER)%400=0 OR (CAST(substr(prazo_sobreposicao_em,1,4) AS INTEGER)%4=0 AND CAST(substr(prazo_sobreposicao_em,1,4) AS INTEGER)%100<>0)) THEN 29 ELSE 28 END WHEN CAST(substr(prazo_sobreposicao_em,6,2) AS INTEGER) IN (4,6,9,11) THEN 30 ELSE 31 END)),
   idempotencia TEXT NOT NULL,
   criado_em TEXT,
@@ -738,8 +745,8 @@ CREATE TABLE documento_transferencias (
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
   UNIQUE(empresa_id,idempotencia),
-  CHECK(estado <> 'ARQUIVADO' OR (destino_localizacao_id IS NOT NULL AND verificado_em IS NOT NULL)),
-  CHECK(estado <> 'SOBREPOSICAO_30_DIAS' OR (destino_localizacao_id IS NOT NULL AND verificado_em IS NOT NULL AND prazo_sobreposicao_em IS NOT NULL)),
+  CHECK(estado <> 'ARQUIVADO' OR (destino_localizacao_id IS NOT NULL AND verificado_em IS NOT NULL AND sobreposicao_iniciada_em IS NOT NULL AND prazo_sobreposicao_em IS NOT NULL AND backup_independente_ref IS NOT NULL AND backup_independente_sha256 IS NOT NULL AND backup_verificado_em IS NOT NULL)),
+  CHECK(estado <> 'SOBREPOSICAO_30_DIAS' OR destino_localizacao_id IS NOT NULL),
   FOREIGN KEY (versao_id,empresa_id) REFERENCES documento_versoes (id,empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (origem_localizacao_id,versao_id,empresa_id) REFERENCES documento_localizacoes (id,versao_id,empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (destino_localizacao_id,versao_id,empresa_id) REFERENCES documento_localizacoes (id,versao_id,empresa_id) ON DELETE RESTRICT,
@@ -1072,11 +1079,12 @@ WHEN NEW.id IS NOT OLD.id OR NEW.empresa_id IS NOT OLD.empresa_id
  OR NEW.nome_original IS NOT OLD.nome_original OR NEW.mime_type IS NOT OLD.mime_type
  OR NEW.tamanho_bytes IS NOT OLD.tamanho_bytes OR NEW.sha256 IS NOT OLD.sha256
  OR NEW.enviado_por IS NOT OLD.enviado_por OR NEW.criado_em IS NOT OLD.criado_em
- OR NEW.origem_dado IS NOT OLD.origem_dado
+ OR NEW.origem_dado IS NOT OLD.origem_dado OR NEW.estado_legado_original IS NOT OLD.estado_legado_original
  OR NEW.estado_integridade IS OLD.estado_integridade
  OR NOT (
    (OLD.estado_integridade='PENDENTE' AND NEW.estado_integridade IN ('VERIFICADO','AUSENTE','INCONSISTENTE'))
    OR (OLD.estado_integridade IN ('AUSENTE','INCONSISTENTE') AND NEW.estado_integridade IN ('PENDENTE','VERIFICADO'))
+   OR (OLD.estado_integridade='VERIFICADO' AND NEW.estado_integridade IN ('AUSENTE','INCONSISTENTE'))
  )
  OR NEW.versao <> OLD.versao+1
 BEGIN SELECT RAISE(ABORT,'versao documental: conteudo imutavel e transicao de verificacao auditada'); END;
@@ -1210,7 +1218,7 @@ END;
 -- A03: somente declarar versao VERIFICADA depois de localizacao comprovada.
 CREATE TRIGGER trg_versao_nova_exige_pendente
 BEFORE INSERT ON documento_versoes
-WHEN NEW.origem_dado='NATIVO' AND NEW.estado_integridade <> 'PENDENTE'
+WHEN NEW.estado_integridade <> 'PENDENTE'
 BEGIN SELECT RAISE(ABORT,'nova versao deve iniciar pendente'); END;
 CREATE TRIGGER trg_versao_verificada_requer_localizacao
 BEFORE UPDATE OF estado_integridade ON documento_versoes
@@ -1325,77 +1333,7 @@ BEGIN
 END;
 
 
--- A06: o estado da transferencia jamais e comprovante de bytes sozinho.
--- Job autorizado deve verificar remotamente a copia ANTES destes comandos.
-CREATE TRIGGER trg_transferencia_inicia_pendente
-BEFORE INSERT ON documento_transferencias
-WHEN NEW.origem_dado='NATIVO' AND NEW.estado NOT IN ('PENDENTE','BLOQUEADO','FALHA')
-BEGIN SELECT RAISE(ABORT,'transferencia nativa deve iniciar pendente'); END;
-CREATE TRIGGER trg_transferencia_transicao
-BEFORE UPDATE OF estado ON documento_transferencias
-WHEN NOT (
-  (OLD.estado='PENDENTE' AND NEW.estado IN ('COPIANDO','BLOQUEADO','FALHA'))
-  OR (OLD.estado='COPIANDO' AND NEW.estado IN ('VALIDANDO','BLOQUEADO','FALHA'))
-  OR (OLD.estado='VALIDANDO' AND NEW.estado IN ('SOBREPOSICAO_30_DIAS','BLOQUEADO','FALHA'))
-  OR (OLD.estado='SOBREPOSICAO_30_DIAS' AND NEW.estado IN ('ARQUIVADO','BLOQUEADO','FALHA'))
-  OR (OLD.estado IN ('FALHA','BLOQUEADO') AND NEW.estado='PENDENTE')
-)
-BEGIN SELECT RAISE(ABORT,'transicao de transferencia fora do fluxo'); END;
-CREATE TRIGGER trg_transferencia_destino_verificado
-BEFORE UPDATE ON documento_transferencias
-WHEN NEW.estado IN ('SOBREPOSICAO_30_DIAS','ARQUIVADO')
-BEGIN
-  SELECT CASE WHEN NEW.destino_provedor<>'DRIVE' OR NEW.origem_localizacao_id IS NULL
-    OR NEW.destino_localizacao_id IS NULL OR NEW.verificado_em IS NULL
-    OR NEW.prazo_sobreposicao_em IS NULL
-    OR date(NEW.verificado_em) IS NULL
-    OR date(NEW.prazo_sobreposicao_em) IS NULL
-    OR date(NEW.prazo_sobreposicao_em)<date(NEW.verificado_em,'+30 days')
-    OR NOT EXISTS (
-      SELECT 1 FROM documento_localizacoes d
-      JOIN documento_localizacoes o ON o.id=NEW.origem_localizacao_id
-         AND o.versao_id=d.versao_id AND o.empresa_id=d.empresa_id
-      JOIN documento_versoes v ON v.id=d.versao_id AND v.empresa_id=d.empresa_id
-      WHERE d.id=NEW.destino_localizacao_id AND d.versao_id=NEW.versao_id
-        AND d.empresa_id=NEW.empresa_id AND d.provedor='DRIVE' AND d.status='VERIFICADO'
-        AND o.provedor='R2' AND o.status='VERIFICADO'
-        AND d.hash_verificado IS NOT NULL AND d.hash_verificado=o.hash_verificado
-        AND d.tamanho_verificado=o.tamanho_verificado
-        AND v.estado_integridade='VERIFICADO' AND v.sha256=d.hash_verificado
-        AND v.tamanho_bytes=d.tamanho_verificado
-    ) OR EXISTS (
-      SELECT 1 FROM documento_versoes v
-      JOIN documento_bloqueios b ON b.documento_id=v.documento_id AND b.empresa_id=v.empresa_id
-      WHERE v.id=NEW.versao_id AND v.empresa_id=NEW.empresa_id AND b.liberado_em IS NULL
-    )
-  THEN RAISE(ABORT,'destino Drive nao verificado, origem invalida, prazo ou bloqueio') END;
-  SELECT CASE WHEN NEW.estado='ARQUIVADO' AND
-     (OLD.estado<>'SOBREPOSICAO_30_DIAS' OR date('now')<date(NEW.prazo_sobreposicao_em))
-  THEN RAISE(ABORT,'arquivamento exige sobreposicao valida de 30 dias') END;
-END;
-
--- Nao permitir que o sistema marque a unica copia R2 como excluida antes da guarda.
-CREATE TRIGGER trg_exclusao_r2_exige_arquivo
-BEFORE UPDATE OF status ON documento_localizacoes
-WHEN OLD.provedor='R2' AND NEW.status='EXCLUIDO' AND OLD.status<>'EXCLUIDO'
-BEGIN
-  SELECT CASE WHEN NOT EXISTS (
-    SELECT 1 FROM documento_transferencias t
-    JOIN documento_localizacoes d ON d.id=t.destino_localizacao_id
-      AND d.versao_id=t.versao_id AND d.empresa_id=t.empresa_id
-    WHERE t.origem_localizacao_id=OLD.id AND t.versao_id=OLD.versao_id
-      AND t.empresa_id=OLD.empresa_id AND t.estado='ARQUIVADO'
-      AND date(t.prazo_sobreposicao_em)<=date('now')
-      AND d.provedor='DRIVE' AND d.status='VERIFICADO'
-      AND OLD.hash_verificado=d.hash_verificado
-      AND OLD.tamanho_verificado=d.tamanho_verificado
-  ) OR EXISTS (
-     SELECT 1 FROM documento_versoes v JOIN documento_bloqueios b
-        ON b.documento_id=v.documento_id AND b.empresa_id=v.empresa_id
-     WHERE v.id=OLD.versao_id AND v.empresa_id=OLD.empresa_id AND b.liberado_em IS NULL
-  ) THEN RAISE(ABORT,'nao excluir localizacao R2 sem arquivo verificado e prazo') END;
-END;
-
+-- R1 segue no bloco de guardas documentais abaixo.
 -- Boleto de fornecedor vinculado a compra precisa de compra confirmada.
 -- Boleto avulso de fornecedor continua plenamente permitido (compra_id NULL).
 CREATE TRIGGER trg_titulo_compra_confirmada_inserir
