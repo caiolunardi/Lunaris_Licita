@@ -37,7 +37,7 @@ BEFORE INSERT ON nf_conciliacoes
 WHEN EXISTS (SELECT 1 FROM nf_conciliacoes c WHERE c.id=NEW.id OR
   (c.nota_fiscal_id=NEW.nota_fiscal_id AND c.empresa_id=NEW.empresa_id))
 BEGIN SELECT RAISE(ABORT,'R7 Q08: reconciliacao existente nao pode ser substituida'); END;
-CREATE TRIGGER trg_r7_nf_conciliacao_escopo_proveniencia
+CREATE TRIGGER trg_r4_nf_conciliacoes_escopo_proveniencia
 BEFORE UPDATE OF empresa_id ON nf_conciliacoes
 WHEN OLD.empresa_id IS NOT NEW.empresa_id
 BEGIN SELECT RAISE(ABORT,'R7: empresa da conciliacao imutavel'); END;
@@ -131,7 +131,7 @@ WHEN EXISTS(SELECT 1 FROM retencao_atestados a WHERE a.id=NEW.id OR
  (a.empresa_id=NEW.empresa_id AND a.conta_receber_id=NEW.conta_receber_id
   AND a.documento_versao_id=NEW.documento_versao_id))
 BEGIN SELECT RAISE(ABORT,'R7 FIN05: atestado nao pode ser substituido'); END;
-CREATE TRIGGER trg_r7_retencao_atestados_escopo_proveniencia
+CREATE TRIGGER trg_r4_retencao_atestados_escopo_proveniencia
 BEFORE UPDATE OF empresa_id ON retencao_atestados
 WHEN NEW.empresa_id IS NOT OLD.empresa_id
 BEGIN SELECT RAISE(ABORT,'R7: empresa do atestado imutavel'); END;
