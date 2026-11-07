@@ -521,7 +521,7 @@ CREATE TABLE contas_receber (
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
-  UNIQUE(nota_fiscal_id, parcela),
+  -- N01: unicidade condicionada a parcela ATIVA no indice parcial.
   UNIQUE(id,nota_fiscal_id,empresa_id),
   FOREIGN KEY (nota_fiscal_id, empresa_id) REFERENCES notas_fiscais (id, empresa_id) ON DELETE RESTRICT,
   CHECK(valor_bruto_cent IS NULL OR retencao_prevista_cent IS NULL OR retencao_prevista_cent <= valor_bruto_cent),
@@ -548,12 +548,32 @@ CREATE TABLE recebimentos (
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
+  conferencia_legado_original TEXT CHECK (
+    conferencia_legado_original IS NULL OR (
+      origem_dado='LEGADO' AND conferencia_legado_original IN ('PENDENTE','VALIDADO','INCONSISTENTE')
+    )
+  ),
   UNIQUE(id, conta_receber_id, empresa_id),
   FOREIGN KEY (conta_receber_id, empresa_id) REFERENCES contas_receber (id, empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (estorno_de_id, conta_receber_id, empresa_id) REFERENCES recebimentos (id, conta_receber_id, empresa_id) ON DELETE RESTRICT,
   CHECK(valor_recebido_cent + retencao_confirmada_cent > 0),
   CHECK((tipo_movimento='RECEBIMENTO' AND estorno_de_id IS NULL) OR (tipo_movimento='ESTORNO' AND estorno_de_id IS NOT NULL AND length(trim(coalesce(motivo,'')))>0)),
   UNIQUE(id, empresa_id)
+) STRICT;
+
+-- N14: atestado de verificacao aditivo, sem reescrever o movimento bancario.
+CREATE TABLE recebimento_conferencias (
+  id TEXT NOT NULL PRIMARY KEY,
+  empresa_id TEXT NOT NULL REFERENCES empresas(id) ON DELETE RESTRICT,
+  recebimento_id TEXT NOT NULL,
+  resultado TEXT NOT NULL CHECK(resultado IN ('VALIDADO','INCONSISTENTE')),
+  justificativa TEXT NOT NULL CHECK(length(trim(justificativa))>0),
+  evidencia_ref TEXT NOT NULL CHECK(length(trim(evidencia_ref))>0),
+  conferido_por TEXT NOT NULL CHECK(length(trim(conferido_por))>0),
+  conferido_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+  operacao_id TEXT,
+  UNIQUE(recebimento_id,empresa_id),
+  FOREIGN KEY(recebimento_id,empresa_id) REFERENCES recebimentos(id,empresa_id) ON DELETE RESTRICT
 ) STRICT;
 
 -- cotacoes_precos
@@ -1041,6 +1061,8 @@ CREATE INDEX idx_titulos_compra ON titulos_pagar(compra_id);
 CREATE INDEX idx_baixas_titulo ON titulo_baixas(titulo_id,criado_em);
 CREATE INDEX idx_recorrencias_mes ON recorrencias(empresa_id,primeiro_vencimento);
 CREATE INDEX idx_contas_nf ON contas_receber(nota_fiscal_id,parcela);
+CREATE UNIQUE INDEX uq_contas_receber_parcela_ativa
+  ON contas_receber(nota_fiscal_id,parcela) WHERE cancelada=0;
 CREATE INDEX idx_recebimentos_conta ON recebimentos(conta_receber_id,data_credito);
 CREATE INDEX idx_cotacoes_data ON cotacoes_precos(empresa_id,criado_em,id);
 CREATE INDEX idx_doc_vinc_doc ON documento_vinculos(documento_id);
@@ -1096,8 +1118,12 @@ CREATE TRIGGER trg_documento_versoes_no_delete BEFORE DELETE ON documento_versoe
 -- Views derivadas (nao armazenam saldos)
 CREATE VIEW v_recebimentos_ativos AS
  SELECT r.id, r.empresa_id, r.conta_receber_id, r.data_credito, r.valor_recebido_cent, r.retencao_confirmada_cent,
-        r.origem_dado, r.conferencia
+        r.origem_dado,
+        CASE WHEN r.origem_dado='LEGADO' THEN coalesce(rc.resultado,'PENDENTE')
+             ELSE r.conferencia END AS conferencia
  FROM recebimentos r
+ LEFT JOIN recebimento_conferencias rc
+   ON rc.recebimento_id=r.id AND rc.empresa_id=r.empresa_id
  WHERE r.tipo_movimento='RECEBIMENTO'
    AND NOT EXISTS (SELECT 1 FROM recebimentos e WHERE e.estorno_de_id=r.id AND e.tipo_movimento='ESTORNO');
 CREATE VIEW v_contas_receber_saldos AS
@@ -1106,7 +1132,8 @@ CREATE VIEW v_contas_receber_saldos AS
         coalesce(sum(a.retencao_confirmada_cent),0) AS retido_cent,
         CASE
           WHEN c.valor_bruto_cent IS NULL THEN 'DESCONHECIDO'
-          WHEN coalesce(sum(CASE WHEN a.origem_dado='LEGADO' AND a.conferencia<>'VALIDADO' THEN 1 ELSE 0 END),0)>0 THEN 'PENDENTE_CONFERENCIA'
+          WHEN coalesce(sum(CASE WHEN a.origem_dado='LEGADO' AND a.conferencia='INCONSISTENTE' THEN 1 ELSE 0 END),0)>0 THEN 'INCONSISTENTE'
+          WHEN coalesce(sum(CASE WHEN a.origem_dado='LEGADO' AND a.conferencia='PENDENTE' THEN 1 ELSE 0 END),0)>0 THEN 'PENDENTE_CONFERENCIA'
           WHEN coalesce(sum(a.valor_recebido_cent),0)+coalesce(sum(a.retencao_confirmada_cent),0)>c.valor_bruto_cent THEN 'INCONSISTENTE'
           ELSE 'CONFERIDO'
         END AS estado_saldo,
@@ -1597,15 +1624,21 @@ WHEN NEW.compra_id IS NOT NULL
 BEGIN
   SELECT CASE WHEN NOT EXISTS (
     SELECT 1 FROM compras c WHERE c.id=NEW.compra_id AND c.empresa_id=NEW.empresa_id
-    AND c.fornecedor_id=NEW.fornecedor_id AND c.situacao='CONFIRMADA'
+    AND c.fornecedor_id=NEW.fornecedor_id
+    AND (c.situacao='CONFIRMADA'
+         OR (c.situacao='CANCELADA' AND NEW.origem_dado='LEGADO'
+             AND NEW.cancelado=1 AND NEW.conferencia='PENDENTE'))
   ) THEN RAISE(ABORT,'vinculo exige compra confirmada do mesmo fornecedor') END;
 END;
 CREATE TRIGGER trg_titulo_compra_confirmada_atualizar
-BEFORE UPDATE OF compra_id,fornecedor_id ON titulos_pagar
-WHEN NEW.compra_id IS NOT NULL
+BEFORE UPDATE OF compra_id,fornecedor_id,cancelado,conferencia,origem_dado ON titulos_pagar
+WHEN NEW.compra_id IS NOT NULL OR NEW.origem_dado IS NOT OLD.origem_dado
 BEGIN
   SELECT CASE WHEN NOT EXISTS (
     SELECT 1 FROM compras c WHERE c.id=NEW.compra_id AND c.empresa_id=NEW.empresa_id
-    AND c.fornecedor_id=NEW.fornecedor_id AND c.situacao='CONFIRMADA'
+    AND c.fornecedor_id=NEW.fornecedor_id
+    AND (c.situacao='CONFIRMADA'
+         OR (c.situacao='CANCELADA' AND NEW.origem_dado='LEGADO'
+             AND NEW.cancelado=1 AND NEW.conferencia='PENDENTE'))
   ) THEN RAISE(ABORT,'vinculo exige compra confirmada do mesmo fornecedor') END;
 END;
