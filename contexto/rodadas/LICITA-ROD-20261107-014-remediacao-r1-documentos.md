@@ -15,7 +15,7 @@
 ## Evidências e alcance
 
 - [Relatório R1](../../docs/architecture/REMEDIACAO_R1_DOCUMENTOS_V1R.md): guardas de versão, localização, transferência, bloqueio legal, arquivo e backup.
-- [Migration SQL](../../migrations/0001_ddl_v1.sql): 39 tabelas e 46 triggers; transferência de toda origem começa PENDENTE e preserva estados alegados pelo legado separadamente; cronômetro real 30x24h gerado no SQLite; proibição de `DELETE` físico e de mutação de identidade de cópias; Drive preservado.
+- [Migration SQL](../../migrations/0001_ddl_v1.sql): 39 tabelas e 47 triggers; bloqueio de toda origem nasce ativo com alegação histórica de liberação preservada; transferência de toda origem começa PENDENTE e preserva estados alegados pelo legado separadamente; cronômetro real 30x24h gerado no SQLite; proibição de `DELETE` físico e de mutação de identidade de cópias; Drive preservado.
 - [Regressões novas](../../tests/test_ddl_v1_r1_documentos.py) (21 cenários) e [A06 adaptada](../../tests/test_ddl_v1_regressoes_auditoria.py) (17 cenários, sem datas falsas como condição de êxito).
 - [CI local com Wrangler](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42334411637): **122 testes SQLite** e build local D1 completos, sem `--remote`. Conferir próximo run de checkpoint para último SHA.
 - [Reauditoria externa anterior](https://github.com/caiolunardi/Lunaris_Licita/pull/11) permaneceu **reprovação da versão anterior**; não extrapolar para aprovação desta versão.
