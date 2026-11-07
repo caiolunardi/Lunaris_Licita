@@ -2220,3 +2220,103 @@ test("OK15 prazo de 24 meses reinicia no último fechamento após reabertura",as
    gate.reasons.join(","));
  assert.equal(gate.deleteR2Authorized,false);
 });
+
+
+test("OK05 DIVERSO avulso sem boleto é pago e depois possui comprovante vinculado",async()=>{
+ await db.prepare("INSERT INTO titulos_pagar"+
+  "(id,empresa_id,tipo,beneficiario,categoria_despesa,valor_nominal_cent,vencimento) "+
+  "VALUES('diversoProofE2','e1','DIVERSO','Serviço sem boleto','SERVICO',1800,'2027-02-10')").run();
+ const before=await db.prepare("SELECT COUNT(*) AS n FROM documento_vinculos "+
+  "WHERE titulo_pagar_id='diversoProofE2'").first();
+ assert.equal(before.n,0);
+ const paid=await http("/r7/companies/e1/payments","POST",{
+  intentId:"diversoPaidE2",tituloId:"diversoProofE2",
+  expectedVersion:1,dataPagamento:"2026-11-07",valorPagoCent:1750
+ });
+ assert.equal(paid.status,201,await paid.clone().text());
+ const baixa=await db.prepare("SELECT id,valor_pago_cent FROM titulo_baixas "+
+  "WHERE titulo_id='diversoProofE2' AND tipo='QUITACAO'").first();
+ assert.equal(baixa.valor_pago_cent,1750);
+ const proof=await http("/r7/companies/e1/documents","POST",{
+  intentId:"diversoPaidProof",ownerType:"titulo_baixa",ownerId:baixa.id,
+  papel:"COMPROVANTE_PAGAMENTO",documentType:"COMPROVANTE_DESPESA",
+  nomeOriginal:"avulso-pago.txt",mimeType:"text/plain",
+  conteudoBase64:Buffer.from("Comprovante sem boleto avulso").toString("base64")
+ });
+ assert.equal(proof.status,201,await proof.clone().text());
+ const data=await proof.json();
+ const owned=await db.prepare("SELECT titulo_baixa_id,titulo_pagar_id FROM "+
+  "documento_vinculos WHERE documento_id=?").bind(data.documentoId).first();
+ assert.equal(owned.titulo_baixa_id,baixa.id);
+ assert.equal(owned.titulo_pagar_id,null);
+});
+test("OK06 primeira competência com arquivo opcional não copia anexo aos próximos meses",async()=>{
+ const one=await db.prepare("SELECT id,versao FROM titulos_pagar "+
+  "WHERE recorrencia_id='rec_m' AND competencia=?").bind(competence).first();
+ assert.ok(one);
+ const file=await http("/r7/companies/e1/documents","POST",{
+  intentId:"recMonthModelFileE2",ownerType:"titulo_pagar",ownerId:one.id,
+  papel:"BOLETO",documentType:"BOLETO_MODELO",nomeOriginal:"modelo-mensal.txt",
+  mimeType:"text/plain",conteudoBase64:Buffer.from("Boleto modelo somente um mes").toString("base64")
+ });
+ assert.equal(file.status,201,await file.clone().text());
+ const nextDate=new Date(Date.UTC(Number(year),Number(month),1));
+ const next=nextDate.getUTCFullYear()+"-"+String(nextDate.getUTCMonth()+1).padStart(2,"0");
+ const result=await materializeRecurrence(db,{issuer,subject:"operator-sub"},
+  "e1",{intentId:"recMonthNextE2",recorrenciaId:"rec_m",
+    competencia:next,expectedVersion:2},{nowMs:nextDate.getTime()+86400000});
+ assert.equal(result.competencia,next);
+ const second=await db.prepare("SELECT id,vencimento FROM titulos_pagar "+
+  "WHERE recorrencia_id='rec_m' AND competencia=?").bind(next).first();
+ assert.ok(second);
+ assert.notEqual(second.id,one.id);
+ const documents=await db.prepare("SELECT COUNT(*) AS n FROM documento_vinculos "+
+  "WHERE titulo_pagar_id=? AND ativo=1").bind(second.id).first();
+ assert.equal(documents.n,0);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM documento_vinculos "+
+  "WHERE titulo_pagar_id=? AND ativo=1").bind(one.id).first()).n,1);
+});
+test("REC01 cancelamento de competência não cria título substituto ao reexecutar",async()=>{
+ const previous=await db.prepare("SELECT t.id,t.versao,r.versao AS rule_version "+
+  "FROM titulos_pagar t JOIN recorrencias r "+
+  "ON r.id=t.recorrencia_id WHERE t.recorrencia_id='rec_m' AND t.competencia=?"
+ ).bind(competence).first();
+ assert.ok(previous);
+ const cancel=await http("/r7/companies/e1/titles/cancel","POST",{
+  intentId:"cancelRecOriginalE2",tituloId:previous.id,
+  expectedVersion:previous.versao,motivo:"Competência cancelada para ensaio de retomada"
+ });
+ assert.equal(cancel.status,201,await cancel.clone().text());
+ const attempt=await http("/r7/companies/e1/recurrences/materialize","POST",{
+  intentId:"rematerializeCancelledE2",recorrenciaId:"rec_m",
+  competencia:competence,expectedVersion:previous.rule_version
+ });
+ assert.equal(attempt.status,409);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM titulos_pagar "+
+  "WHERE recorrencia_id='rec_m' AND competencia=?").bind(competence).first()).n,1);
+});
+test("OK14 trocar competência de consulta não altera data civil ou vencimento gravado",async()=>{
+ const before=await db.prepare("SELECT vencimento,competencia,versao "+
+  "FROM titulos_pagar WHERE recorrencia_id='rec_m' AND competencia=?"
+ ).bind(competence).first();
+ const nextDate=new Date(Date.UTC(Number(year),Number(month),1));
+ const next=nextDate.getUTCFullYear()+"-"+String(nextDate.getUTCMonth()+1).padStart(2,"0");
+ for(const period of [competence,next,competence]){
+  const r=await http("/r7/companies/e1/finance/monthly-preview","POST",{
+   competencia:period
+  });
+  assert.equal(r.status,201,await r.clone().text());
+  assert.equal((await r.json()).competencia,period);
+ }
+ const after=await db.prepare("SELECT vencimento,competencia,versao "+
+  "FROM titulos_pagar WHERE recorrencia_id='rec_m' AND competencia=?"
+ ).bind(competence).first();
+ assert.deepEqual(after,before);
+ assert.equal(before.vencimento,competence+"-07");
+ // Em São Paulo, 02:59 UTC ainda é o dia civil anterior. O campo DATE
+ // preserva seu texto de origem e nunca sofre parse ISO UTC implícito.
+ const saoPaulo=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",
+  year:"numeric",month:"2-digit",day:"2-digit"});
+ assert.notEqual(saoPaulo.format(new Date("2026-11-08T02:59:00Z")),
+  saoPaulo.format(new Date("2026-11-08T03:01:00Z")));
+});
