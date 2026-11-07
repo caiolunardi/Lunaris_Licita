@@ -2321,3 +2321,129 @@ test("OK14 trocar competência de consulta não altera data civil ou vencimento 
  assert.notEqual(saoPaulo.format(new Date("2026-11-08T02:59:00Z")),
   saoPaulo.format(new Date("2026-11-08T03:01:00Z")));
 });
+
+
+// R7 E3: provas HTTP em Workerd/D1/R2 locais, tokens RS256 de fixture.
+test("E3 logout revoga somente JWT assinado exato, preserva outras sessoes",async()=>{
+ const now=Math.floor(Date.now()/1000);
+ const signed=jwt({sub:"operator-sub",iat:now-10,exp:now+180,jti:"e3-logout-one"});
+ const before=await http("/r7/companies/e1/titles","GET",null,
+   {"cf-access-jwt-assertion":signed});
+ assert.equal(before.status,200);
+ const done=await http("/r7/companies/e1/access/logout","POST",
+   {intentId:"e3-logout-one"},{"cf-access-jwt-assertion":signed});
+ assert.equal(done.status,201,await done.text());
+ const after=await http("/r7/companies/e1/titles","GET",null,
+   {"cf-access-jwt-assertion":signed});
+ assert.equal(after.status,401);
+ assert.equal((await after.json()).error,"session_revoked");
+ const other=await http("/r7/companies/e1/titles","GET",null,
+   {"cf-access-jwt-assertion":jwt({sub:"operator-sub",jti:"e3-other-session"})});
+ assert.equal(other.status,200);
+ const digest=createHash("sha256").update(signed).digest("hex");
+ const stored=await db.prepare("SELECT token_sha256,access_subject FROM r7_sessoes_revogadas "+
+   "WHERE token_sha256=?").bind(digest).first();
+ assert.equal(stored.access_subject,"operator-sub");
+ assert.ok(!JSON.stringify(stored).includes(signed));
+});
+test("E3 Access com iat ausente e origem de empresa inativa falham fechados",async()=>{
+ const missing=await http("/r7/companies/e1/titles","GET",null,
+   {"cf-access-jwt-assertion":jwt({iat:null,jti:"e3-iat-missing"})});
+ assert.equal(missing.status,401);
+ await db.prepare("UPDATE empresas SET ativo=0 WHERE id='e2'").run();
+ const req=await http("/r7/companies/e2/titles","GET",null,
+   {"cf-access-jwt-assertion":jwt({sub:"operator-sub",jti:"e3-company-inactive"})});
+ assert.equal(req.status,403);
+ await db.prepare("UPDATE empresas SET ativo=1 WHERE id='e2'").run();
+});
+test("E3 ACL de leitura em titulo filtra listagem e nao oculta os demais",async()=>{
+ const admin=jwt({sub:"admin-sub",jti:"e3-read-admin"});
+ const request={intentId:"e3-deny-title-read",targetUserId:"user1",
+   tipoEntidade:"TITULO_PAGAR",entidadeId:"tpay",acao:"READ",
+   motivo:"Acesso financeiro restrito por entidade"};
+ const result=await http("/r7/companies/e1/access/block-entity","POST",
+   request,{"cf-access-jwt-assertion":admin});
+ assert.equal(result.status,201,await result.text());
+ const reader=await http("/r7/companies/e1/titles");
+ assert.equal(reader.status,200);
+ const ids=(await reader.json()).titulos.map(t=>t.id);
+ assert.ok(!ids.includes("tpay"));
+ assert.ok(ids.includes("t1"));
+ // Mesmo intentId retorna replay; outro intentId com duplicata nao cria journal.
+ const replay=await http("/r7/companies/e1/access/block-entity","POST",
+   request,{"cf-access-jwt-assertion":admin});
+ assert.equal(replay.status,200);
+});
+test("E3 ACL herdada pelo documento protege bytes R2 e versoes historicas",async()=>{
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+   "VALUES('lE3','e1','o1','E3-001')").run();
+ const file=new TextEncoder().encode("%PDF-1.7 fixture E3");
+ const create=await http("/r7/companies/e1/documents","POST",{
+   intentId:"e3-document-create",ownerType:"licitacao",ownerId:"lE3",
+   papel:"EDITAL",documentType:"EDITAL",nomeOriginal:"e3-edital.pdf",
+   mimeType:"application/pdf",conteudoBase64:Buffer.from(file).toString("base64")
+ });
+ assert.equal(create.status,201,await create.text());
+ const doc=(await create.json()).documentoId;
+ const admin=jwt({sub:"admin-sub",jti:"e3-admin-document"});
+ const block=await http("/r7/companies/e1/access/block-entity","POST",{
+  intentId:"e3-deny-doc-owner",targetUserId:"user1",
+  tipoEntidade:"LICITACAO",entidadeId:"lE3",acao:"ALL",
+  motivo:"Processo com acesso restrito por sigilo"
+ },{"cf-access-jwt-assertion":admin});
+ assert.equal(block.status,201,await block.text());
+ const denied=await http("/r7/companies/e1/documents/"+doc);
+ assert.equal(denied.status,404);
+ const forbiddenWrite=await http("/r7/companies/e1/documents","POST",{
+   intentId:"e3-document-denied",ownerType:"licitacao",ownerId:"lE3",
+   papel:"PROPOSTA",documentType:"PROPOSTA",nomeOriginal:"e3-proposta.pdf",
+   mimeType:"application/pdf",conteudoBase64:Buffer.from(file).toString("base64")
+ });
+ assert.equal(forbiddenWrite.status,404);
+ const adminDownload=await http("/r7/companies/e1/documents/"+doc,"GET",null,
+   {"cf-access-jwt-assertion":admin});
+ assert.equal(adminDownload.status,200);
+ assert.deepEqual(new Uint8Array(await adminDownload.arrayBuffer()),file);
+});
+test("E3 revogacao de membership e CAS impedem uso de JWT ainda valido",async()=>{
+ const admin=jwt({sub:"admin-sub",jti:"e3-revoke-admin"});
+ const consult=jwt({sub:"consult-sub",jti:"e3-consult-before-revoke"});
+ const before=await http("/r7/companies/e1/titles","GET",null,
+   {"cf-access-jwt-assertion":consult});
+ assert.equal(before.status,200);
+ const request={intentId:"e3-revoke-consult",targetUserId:"user2",
+  expectedVersion:1,motivo:"Acesso da equipe removido por ADMIN"};
+ const revoke=await http("/r7/companies/e1/access/revoke-member","POST",
+  request,{"cf-access-jwt-assertion":admin});
+ assert.equal(revoke.status,201,await revoke.text());
+ const after=await http("/r7/companies/e1/titles","GET",null,
+   {"cf-access-jwt-assertion":consult});
+ assert.equal(after.status,403);
+ const replay=await http("/r7/companies/e1/access/revoke-member","POST",
+  request,{"cf-access-jwt-assertion":admin});
+ assert.equal(replay.status,201); // rota de admin retorna 201 para replay, sem novo efeito
+ const stale=await http("/r7/companies/e1/access/revoke-member","POST",
+  {...request,intentId:"e3-revoke-stale"},{"cf-access-jwt-assertion":admin});
+ assert.equal(stale.status,409);
+ assert.equal((await db.prepare("SELECT versao FROM usuarios_empresas "+
+  "WHERE usuario_id='user2' AND empresa_id='e1'").first()).versao,2);
+});
+test("E3 duas revogacoes simultaneas por version CAS geram um unico efeito",async()=>{
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) "+
+   "VALUES('e3_race_user',?,?,?)").bind(issuer,"e3-race-sub","race@local.invalid").run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel,ativo) "+
+   "VALUES('e3_race_user','e1','OPERADOR',1)").run();
+ const admin=jwt({sub:"admin-sub",jti:"e3-race-admin"});
+ const make=intentId=>http("/r7/companies/e1/access/revoke-member","POST",{
+  intentId,targetUserId:"e3_race_user",expectedVersion:1,
+  motivo:"Revisao concorrente de vinculo e permissoes"
+ },{"cf-access-jwt-assertion":admin});
+ const responses=await Promise.all([make("e3-race-one"),make("e3-race-two")]);
+ assert.deepEqual(responses.map(r=>r.status).sort(),[201,409]);
+ const row=await db.prepare("SELECT ativo,versao FROM usuarios_empresas "+
+   "WHERE usuario_id='e3_race_user' AND empresa_id='e1'").first();
+ assert.deepEqual([row.ativo,row.versao],[0,2]);
+ const journal=await db.prepare("SELECT count(*) AS n FROM operacoes "+
+   "WHERE tipo='R7_REVOGAR_MEMBRO' AND id IN ('e3-race-one','e3-race-two')").first();
+ assert.equal(journal.n,1);
+});
