@@ -83,6 +83,20 @@ jobs:
         run: node tools/check-e5-static.mjs
       - name: R7 E5 D1 HML - manifest de 13 migrations SOMENTE OFFLINE
         run: node tools/d1-hml-preflight.mjs
+      - name: R7 E5 D1 HML - primeiro estágio offline e 40 tabelas na 0001
+        run: |
+          node tools/d1-hml-first-stage.mjs
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          con = sqlite3.connect(':memory:')
+          con.executescript(Path('migrations/0001_ddl_v1.sql').read_text(encoding='utf8'))
+          count = con.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'").fetchone()[0]
+          assert count == 40, f"0001 - esperado 40 tabelas, atual {count}"
+          assert con.execute('PRAGMA foreign_key_check').fetchall() == []
+          assert con.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+          print('primeira migration: 40 tabelas, FK e integridade OK - SOMENTE SQLite LOCAL')
+          PY
       - name: R7 E5 - compilar Worker candidato via Wrangler dry-run, sem credencial/remoto
         run: |
           unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
