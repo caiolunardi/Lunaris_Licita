@@ -28,7 +28,10 @@ async function capture(action,companyId,body){
   try{
     if(action==="credit")await registerCredit(db,principal,companyId,body);
     else await updateTitleObservation(db,principal,companyId,body);
-  }catch{/* o mock retorna 0: capturamos as instrucoes reais para executar localmente */}
+  }catch(error){
+    // O mock retorna 0 mudancas propositalmente; qualquer outro erro e defeito.
+    if(!["version_conflict","credit_not_allowed_or_insufficient_balance"].includes(error?.code)) throw error;
+  }
   if(db.captures.length!==2)throw Error("R7 SQL fixture missing statements");
   return db.captures;
 }
