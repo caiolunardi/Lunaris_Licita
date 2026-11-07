@@ -61,10 +61,13 @@ class TestRemediacaoRelacional(DdlBase):
 
     def test_A03_versao_pendente_pode_ser_verificada_sem_alterar_identidade(self):
         self.insert("documentos", id="doc_novo", empresa_id="e1", tipo="BOLETO")
+        self.insert("operacoes", id="op_ver_nova", empresa_id="e1", tipo="VALIDAR_DOCUMENTO",
+                    hash_pedido="h_doc_nova", estado="REGISTRADA", ator_original="revisor A03")
         self.insert("documento_versoes", id="ver_nova", empresa_id="e1",
                     documento_id="doc_novo", numero_versao=1,
                     nome_original="boleto.pdf", mime_type="application/pdf",
-                    sha256="a"*64, tamanho_bytes=40, estado_integridade="PENDENTE")
+                    sha256="a"*64, tamanho_bytes=40, estado_integridade="PENDENTE",
+                    operacao_id="op_ver_nova")
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE documento_versoes SET estado_integridade='VERIFICADO', versao=2 WHERE id='ver_nova'")
         self.insert("documento_localizacoes", id="r2_nova", empresa_id="e1",
@@ -114,8 +117,10 @@ class TestRemediacaoRelacional(DdlBase):
 
     def test_A06_ciclo_r2_drive_verificado_com_30_dias(self):
         self.insert("documentos", id="d3", empresa_id="e1", tipo="EDITAL")
+        self.insert("operacoes", id="op_v3", empresa_id="e1", tipo="VALIDAR_DOCUMENTO",
+                    hash_pedido="h_doc_v3", estado="REGISTRADA", ator_original="revisor A06")
         self.insert("documento_versoes", id="v3", empresa_id="e1",
-                    documento_id="d3", numero_versao=1, estado_integridade="PENDENTE",
+                    documento_id="d3", numero_versao=1, estado_integridade="PENDENTE", operacao_id="op_v3",
                     sha256="a"*64, tamanho_bytes=500)
         self.insert("documento_localizacoes", id="r2", empresa_id="e1",
                     versao_id="v3", provedor="R2", chave_r2="e1/arq_r2",
