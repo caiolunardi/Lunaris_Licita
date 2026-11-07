@@ -4,7 +4,9 @@ import { DomainError } from "./domain.mjs";
 const DAY=86400000;
 function civilMonthPlus(date,months){
  const y=date.getUTCFullYear(),m=date.getUTCMonth(),day=date.getUTCDate();
- const start=new Date(Date.UTC(y,m+months,1));
+ const start=new Date(Date.UTC(y,m+months,1,
+  date.getUTCHours(),date.getUTCMinutes(),date.getUTCSeconds(),
+  date.getUTCMilliseconds()));
  const end=new Date(Date.UTC(start.getUTCFullYear(),start.getUTCMonth()+1,0));
  start.setUTCDate(Math.min(day,end.getUTCDate()));
  return start;
