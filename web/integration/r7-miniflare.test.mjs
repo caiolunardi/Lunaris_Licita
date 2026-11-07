@@ -24,7 +24,8 @@ const competence=year+"-"+month;
 const file=[
   "migrations/0001_ddl_v1.sql","migrations/0002_ddl_v1r_r4.sql",
   "migrations/0003_ddl_v1r_r5.sql","migrations/0004_ddl_v1r_r6.sql",
-  "migrations/0005_ddl_v1r_r7_w1.sql","migrations/0006_ddl_v1r_r7_quantidades.sql"
+  "migrations/0005_ddl_v1r_r7_w1.sql","migrations/0006_ddl_v1r_r7_quantidades.sql",
+  "migrations/0007_ddl_v1r_r7_etapa1.sql"
 ];
 let mf,db;
 function jwt(override={}){
