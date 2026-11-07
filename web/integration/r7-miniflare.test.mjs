@@ -107,7 +107,9 @@ before(async()=>{
     VALUES('cr1','e1','nf1',1,5000);
     INSERT INTO titulos_pagar
     (id,empresa_id,tipo,beneficiario,categoria_despesa,valor_nominal_cent)
-    VALUES('t1','e1','DIVERSO','Serviço','SERVICO',3000);
+    VALUES('t1','e1','DIVERSO','Serviço','SERVICO',3000),
+          ('tpay','e1','DIVERSO','Pagamento livre','SERVICO',3000),
+          ('tparallel','e1','DIVERSO','Pagamento simultaneo','SERVICO',3000);
   `);
 });
 after(async()=>{await mf?.dispose();});
@@ -200,4 +202,85 @@ test("workerd/D1 local R2 simulado armazena e valida bytes reais",async()=>{
 test("workerd/D1 local PRAGMA integrity_check apos concorrencia",async()=>{
   const got=await db.prepare("PRAGMA integrity_check").first();
   assert.equal(Object.values(got)[0],"ok");
+});
+
+
+test("workerd/D1 local pagamento efetivo pode divergir do nominal",async()=>{
+  const body={intentId:"payA",tituloId:"tpay",expectedVersion:1,
+              dataPagamento:"2026-11-07",valorPagoCent:3500};
+  const r=await http("/r7/companies/e1/payments","POST",body);
+  assert.equal(r.status,201,await r.text());
+  const out=await r.clone().json().catch(()=>null);
+  const got=await db.prepare("SELECT id,valor_pago_cent FROM titulo_baixas "
+    +"WHERE titulo_id='tpay' AND tipo='QUITACAO'").first();
+  assert.equal(got.valor_pago_cent,3500);
+  assert.equal((await db.prepare("SELECT versao FROM titulos_pagar "
+    +"WHERE id='tpay'").first()).versao,2);
+});
+test("workerd/D1 local retry da mesma quitacao faz replay e nao duplica",async()=>{
+  const body={intentId:"payA",tituloId:"tpay",expectedVersion:1,
+              dataPagamento:"2026-11-07",valorPagoCent:3500};
+  const r=await http("/r7/companies/e1/payments","POST",body);
+  assert.equal(r.status,200);
+  assert.equal((await r.json()).replayed,true);
+  const count=await db.prepare("SELECT count(*) AS n FROM titulo_baixas "
+    +"WHERE titulo_id='tpay'").first();
+  assert.equal(count.n,1);
+});
+test("workerd/D1 local desfazimento administrativo preserva original sem movimento bancario",async()=>{
+  const original=await db.prepare("SELECT id FROM titulo_baixas "
+    +"WHERE titulo_id='tpay' AND tipo='QUITACAO'").first();
+  const body={intentId:"undoA",tituloId:"tpay",expectedVersion:2,
+              baixaOriginalId:original.id,motivo:"Pagamento cancelado"};
+  const r=await http("/r7/companies/e1/payments/undo","POST",body);
+  assert.equal(r.status,201,await r.text());
+  assert.equal((await db.prepare("SELECT situacao FROM v_titulos_situacao "
+    +"WHERE id='tpay'").first()).situacao,"ABERTO");
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM recebimentos "
+    +"WHERE tipo_movimento='ESTORNO'").first()).n,0);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM titulo_baixas "
+    +"WHERE titulo_id='tpay'").first()).n,2);
+});
+test("workerd/D1 local duas quitacoes simultaneas nao podem coexistir",async()=>{
+  const make=id=>({intentId:id,tituloId:"tparallel",expectedVersion:1,
+                  dataPagamento:"2026-11-07",valorPagoCent:2000});
+  const [a,b]=await Promise.all([
+    http("/r7/companies/e1/payments","POST",make("payP1")),
+    http("/r7/companies/e1/payments","POST",make("payP2"))
+  ]);
+  assert.deepEqual([a.status,b.status].sort(),[201,409]);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM titulo_baixas "
+    +"WHERE titulo_id='tparallel' AND tipo='QUITACAO'").first()).n,1);
+});
+test("workerd/D1 local estorno copia data e valores originais sem alteracao bancaria negativa",async()=>{
+  const orig=await db.prepare("SELECT id FROM recebimentos "
+    +"WHERE operacao_id='intentA' AND tipo_movimento='RECEBIMENTO'").first();
+  const r=await http("/r7/companies/e1/credits/reversal","POST",{
+    intentId:"reversalA",recebimentoOriginalId:orig.id,motivo:"Conferencia"
+  });
+  assert.equal(r.status,201,await r.text());
+  const row=await db.prepare("SELECT d.data_credito,d.valor_recebido_cent,"
+    +"d.retencao_confirmada_cent,d.estorno_de_id FROM recebimentos d "
+    +"WHERE d.operacao_id='reversalA'").first();
+  assert.deepEqual(row,{
+    data_credito:"2026-11-07",valor_recebido_cent:2000,
+    retencao_confirmada_cent:0,estorno_de_id:orig.id
+  });
+});
+test("workerd/D1 local segunda tentativa de estorno diferente nao duplica",async()=>{
+  const orig=await db.prepare("SELECT id FROM recebimentos "
+    +"WHERE operacao_id='intentA'").first();
+  const r=await http("/r7/companies/e1/credits/reversal","POST",{
+    intentId:"reversalB",recebimentoOriginalId:orig.id,motivo:"Segundo"
+  });
+  assert.equal(r.status,409);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM recebimentos "
+    +"WHERE estorno_de_id=?").bind(orig.id).first()).n,1);
+});
+test("workerd/D1 local nao aceita origem/empresa forjadas no desfazimento",async()=>{
+  const r=await http("/r7/companies/e1/payments/undo","POST",{
+    intentId:"undo-forge",tituloId:"tpay",expectedVersion:3,
+    baixaOriginalId:"qualquer",motivo:"Teste",ator_id:"outro"
+  });
+  assert.equal(r.status,400);
 });
