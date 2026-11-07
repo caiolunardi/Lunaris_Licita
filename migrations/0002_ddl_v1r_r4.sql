@@ -587,3 +587,24 @@ CREATE TRIGGER trg_r4_migracao_itens_no_replace_update
 BEFORE UPDATE ON migracao_itens
 WHEN NEW.id IS NOT OLD.id
 BEGIN SELECT RAISE(ABORT,'R4: UPDATE OR REPLACE nao pode substituir historico'); END;
+
+-- R4: protecoes complementares dos diarios/documentos ja append-only.
+CREATE TRIGGER trg_r4_recebimento_conferencias_no_replace_insert BEFORE INSERT ON recebimento_conferencias
+WHEN EXISTS(SELECT 1 FROM recebimento_conferencias AS p WHERE p.id=NEW.id OR (p.recebimento_id=NEW.recebimento_id AND p.empresa_id=NEW.empresa_id AND p.revisao=NEW.revisao))
+BEGIN SELECT RAISE(ABORT,'R4: REPLACE nao pode apagar historico'); END;
+
+CREATE TRIGGER trg_r4_licitacao_encerramentos_no_replace_insert BEFORE INSERT ON licitacao_encerramentos
+WHEN EXISTS(SELECT 1 FROM licitacao_encerramentos AS p WHERE p.id=NEW.id OR (p.licitacao_id=NEW.licitacao_id AND (p.reaberta_em IS NULL) AND (NEW.reaberta_em IS NULL)))
+BEGIN SELECT RAISE(ABORT,'R4: REPLACE nao pode apagar historico'); END;
+
+CREATE TRIGGER trg_r4_documento_transferencias_no_replace_insert BEFORE INSERT ON documento_transferencias
+WHEN EXISTS(SELECT 1 FROM documento_transferencias AS p WHERE p.id=NEW.id OR (p.empresa_id=NEW.empresa_id AND p.idempotencia=NEW.idempotencia))
+BEGIN SELECT RAISE(ABORT,'R4: REPLACE nao pode apagar historico'); END;
+
+CREATE TRIGGER trg_r4_documento_localizacoes_no_replace_insert BEFORE INSERT ON documento_localizacoes
+WHEN EXISTS(SELECT 1 FROM documento_localizacoes AS p WHERE p.id=NEW.id OR (p.chave_r2=NEW.chave_r2 AND (p.provedor='R2' AND p.chave_r2 IS NOT NULL) AND (NEW.provedor='R2' AND NEW.chave_r2 IS NOT NULL)) OR (p.drive_file_id=NEW.drive_file_id AND (p.provedor='DRIVE' AND p.drive_file_id IS NOT NULL AND length(trim(p.drive_file_id))>0) AND (NEW.provedor='DRIVE' AND NEW.drive_file_id IS NOT NULL AND length(trim(NEW.drive_file_id))>0)))
+BEGIN SELECT RAISE(ABORT,'R4: REPLACE nao pode apagar historico'); END;
+
+CREATE TRIGGER trg_r4_documento_bloqueios_no_replace_insert BEFORE INSERT ON documento_bloqueios
+WHEN EXISTS(SELECT 1 FROM documento_bloqueios AS p WHERE p.id=NEW.id)
+BEGIN SELECT RAISE(ABORT,'R4: REPLACE nao pode apagar historico'); END;
