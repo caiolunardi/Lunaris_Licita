@@ -1,3 +1,9 @@
+## D1 HML — 0003 VALIDADA, 0004 próxima (07/11/2026)
+
+Duas capturas do responsável confirmaram o D1 remoto `lunaris-licita-hml` (UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`) após a migration 0003: consulta `sqlite_master` retornou **40 tabelas**, **13 triggers com prefixo `trg_r5_`**, **2 views R5**; `PRAGMA foreign_key_check;` terminou com 1 comando sem violações retornadas; `PRAGMA quick_check;` retornou literalmente **`ok`**. **0001, 0002, 0003 aplicadas e validadas. Não repetir nenhuma.**
+
+A próxima migration é `migrations/0004_ddl_v1r_r6.sql`, verificada no código da branch PR #19: aditiva, **3 CREATE TABLE**, **17 CREATE TRIGGER**, **5 CREATE INDEX**, **1 CREATE VIEW**. Após 0004 espera-se **43 tabelas de aplicação** no HML (40+3), verificadas junto de FK e quick_check. Rodar somente após `git pull --ff-only`/checkout limpo; instruir o operador a aplicar individualmente. **Ainda não foi aplicada 0004.** Não confundir migrações técnicas com homologação funcional: HML E5 aberta e `READY_PARA_D1_REMOTO=NO` para deploy/release, produção, Worker e main intocados. CI técnica anterior no SHA `fbe10f85621065af961cf8107e6dd18e454d2d68` concluída com sucesso (execução 42426462043); CI da documentação atual a conferir.
+
 ## D1 HML — migration 0003 EXECUTADA, validação pós-aplicação pendente (07/11/2026)
 
 Captura do PowerShell comprova que, após `SELECT COUNT(*) AS gatilhos_r5 FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_r5_%';` retornar **0**, o operador aplicou `0003_ddl_v1r_r5.sql` com sucesso no D1 remoto **`lunaris-licita-hml`**, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. O Wrangler 4.158.0 confirmou **21 consultas SQL processadas e executadas**, nenhuma falha, 1.494 rows read e 19 rows written (métricas operacionais de DDL, não migração de dados históricos), além de novo bookmark. O erro de autenticação código 10000 da tentativa anterior foi ultrapassado; não presumir correção permanente da sessão.

@@ -154,3 +154,30 @@ npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_
 ```
 
 Esperado: `tabelas=40`, `r5=13`, `views_r5=2`, FK sem linhas de erros e `quick_check=ok`. **Não executar 0004 nem repetir 0003** até confirmação.
+
+## Gate pós-0003 aprovado, próxima 0004 (07/11/2026)
+
+## D1 HML — 0003 VALIDADA, 0004 próxima (07/11/2026)
+
+Duas capturas do responsável confirmaram o D1 remoto `lunaris-licita-hml` (UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`) após a migration 0003: consulta `sqlite_master` retornou **40 tabelas**, **13 triggers com prefixo `trg_r5_`**, **2 views R5**; `PRAGMA foreign_key_check;` terminou com 1 comando sem violações retornadas; `PRAGMA quick_check;` retornou literalmente **`ok`**. **0001, 0002, 0003 aplicadas e validadas. Não repetir nenhuma.**
+
+A próxima migration é `migrations/0004_ddl_v1r_r6.sql`, verificada no código da branch PR #19: aditiva, **3 CREATE TABLE**, **17 CREATE TRIGGER**, **5 CREATE INDEX**, **1 CREATE VIEW**. Após 0004 espera-se **43 tabelas de aplicação** no HML (40+3), verificadas junto de FK e quick_check. Rodar somente após `git pull --ff-only`/checkout limpo; instruir o operador a aplicar individualmente. **Ainda não foi aplicada 0004.** Não confundir migrações técnicas com homologação funcional: HML E5 aberta e `READY_PARA_D1_REMOTO=NO` para deploy/release, produção, Worker e main intocados. CI técnica anterior no SHA `fbe10f85621065af961cf8107e6dd18e454d2d68` concluída com sucesso (execução 42426462043); CI da documentação atual a conferir.
+
+Aplicar **uma única vez**, apenas no D1 de homologação e depois de verificar a branch e o status do checkout:
+
+```powershell
+git pull --ff-only
+git status --short
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --file ".\migrations\0004_ddl_v1r_r6.sql"
+```
+
+O arquivo `0004` implementa estruturas de extensão futuras, **não integra PNCP/Órbita e não importa dados**. A execução remota modifica o esquema HML. Depois da execução, verificar:
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas_r6 FROM sqlite_master WHERE type='table' AND name IN ('licitacao_referencias_externas','licitacao_capturas_externas','documento_vinculos_extensao');"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
+```
+
+Esperado: `tabelas=43`, `tabelas_r6=3`, `foreign_key_check` sem linhas, `quick_check=ok`. Em qualquer erro: **não repetir automaticamente 0004**, consultar `sqlite_master` e registrar incidente. **Não executar 0005** sem validar e registrar o checkpoint.
