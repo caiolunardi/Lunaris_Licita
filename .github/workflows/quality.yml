@@ -78,3 +78,11 @@ jobs:
           COUNT_OUTPUT=$(npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';" --json)
           echo "$COUNT_OUTPUT"
           printf '%s' "$COUNT_OUTPUT" | grep -Eq '"tabelas"[[:space:]]*:[[:space:]]*49([,}]|$)'
+
+      - name: R7 E5 - guardas offline do bootstrap e bindings sintéticos
+        run: node tools/check-e5-static.mjs
+      - name: R7 E5 - compilar Worker candidato via Wrangler dry-run, sem credencial/remoto
+        run: |
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          mkdir -p "$RUNNER_TEMP/licita-e5-bundle"
+          npx wrangler deploy --dry-run --config tests/wrangler-e5-dryrun.jsonc --outdir "$RUNNER_TEMP/licita-e5-bundle"
