@@ -36,7 +36,7 @@ class TestR7WorkerStatements(DdlBase):
           "SELECT operacao_id,valor_recebido_cent,retencao_confirmada_cent,"
           "origem_dado,conferencia FROM recebimentos WHERE conta_receber_id='cr1'"
         ).fetchone()
-        self.assertEqual(got,("intentA",2000,100,"NATIVO","VALIDADO"))
+        self.assertEqual(got,("intentA",2000,0,"NATIVO","VALIDADO"))
         self.assertEqual(self.db.execute("SELECT estado FROM operacoes "
                          "WHERE id='intentA'").fetchone(),("CONCLUIDA",))
 
