@@ -1783,3 +1783,72 @@ test("FIN03 estorno duplicado, estorno de estorno e id de outra empresa são rec
  });
  assert.equal(r.status,403);
 });
+
+
+test("FIN09 OK08 OK15 ciclo fecha sem quitar boleto, reabre ADMIN e fecha com novo marco",async()=>{
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+  "VALUES('lCycleR7','e1','o1','CYCLE-E2')").run();
+ await db.prepare("INSERT INTO empenhos(id,empresa_id,licitacao_id,"+
+  "orgao_id_escopo,numero,situacao) "+
+  "VALUES('epCycleR7','e1','lCycleR7','o1','CYCLE-EMP','CONFIRMADO')").run();
+ await db.prepare("INSERT INTO notas_fiscais(id,empresa_id,empenho_id,"+
+  "orgao_id_escopo,situacao) "+
+  "VALUES('nfCycleR7','e1','epCycleR7','o1','EMITIDA')").run();
+ await db.prepare("INSERT INTO contas_receber(id,empresa_id,nota_fiscal_id,"+
+  "parcela,valor_bruto_cent) "+
+  "VALUES('crCycleR7','e1','nfCycleR7',1,5000)").run();
+ await db.prepare("INSERT INTO titulos_pagar(id,empresa_id,tipo,"+
+  "fornecedor_id,valor_nominal_cent,vencimento) "+
+  "VALUES('billCycleR7','e1','FORNECEDOR','f1',3000,'2027-01-10')").run();
+ const payload={intentId:"cycleClose1",licitacaoId:"lCycleR7",
+  expectedVersion:1,motivo:"Objeto licitado comercialmente encerrado"};
+ const r=await http("/r7/companies/e1/commercial/close","POST",payload);
+ assert.equal(r.status,201,await r.clone().text());
+ const cycle=await r.json();
+ assert.ok(cycle.cicloId);
+ assert.equal((await db.prepare("SELECT encerrada_em FROM licitacoes "+
+  "WHERE id='lCycleR7'").first()).encerrada_em,cycle.encerradaEm);
+ const openBill=await db.prepare("SELECT situacao FROM v_titulos_situacao "+
+  "WHERE id='billCycleR7'").first();
+ assert.equal(openBill.situacao,"ABERTO");
+ const denied=await http("/r7/companies/e1/credits","POST",{
+  intentId:"cycleCreditDenied",contaReceberId:"crCycleR7",
+  valorRecebidoCent:1000,retencaoConfirmadaCent:0,
+  dataCredito:"2026-11-07",contaDestino:"BB",referenciaExterna:"CYCLE-DENIED"
+ });
+ assert.equal(denied.status,409);
+ const deniedReopen=await http("/r7/companies/e1/commercial/reopen","POST",{
+  intentId:"cycleReopenOperator",licitacaoId:"lCycleR7",cicloId:cycle.cicloId,
+  expectedVersion:2,motivo:"Reabertura administrativa motivada"
+ });
+ assert.equal(deniedReopen.status,403);
+ const reopened=await http("/r7/companies/e1/commercial/reopen","POST",{
+  intentId:"cycleReopen1",licitacaoId:"lCycleR7",cicloId:cycle.cicloId,
+  expectedVersion:2,motivo:"Reabertura administrativa para recebimento"
+ },{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(reopened.status,201,await reopened.clone().text());
+ assert.equal((await db.prepare("SELECT encerrada_em FROM licitacoes "+
+  "WHERE id='lCycleR7'").first()).encerrada_em,null);
+ const permitted=await http("/r7/companies/e1/credits","POST",{
+  intentId:"cycleCreditNowAllowed",contaReceberId:"crCycleR7",
+  valorRecebidoCent:1000,retencaoConfirmadaCent:0,
+  dataCredito:"2026-11-07",contaDestino:"BB",referenciaExterna:"CYCLE-PERMITTED"
+ });
+ assert.equal(permitted.status,201,await permitted.clone().text());
+ const second=await http("/r7/companies/e1/commercial/close","POST",{
+  intentId:"cycleClose2",licitacaoId:"lCycleR7",expectedVersion:3,
+  motivo:"Novo encerramento comercial posterior à reabertura"
+ });
+ assert.equal(second.status,201,await second.clone().text());
+ const secondCycle=await second.json();
+ assert.notEqual(secondCycle.cicloId,cycle.cicloId);
+ const historic=await db.prepare("SELECT COUNT(*) AS n FROM licitacao_encerramentos "+
+  "WHERE licitacao_id='lCycleR7'").first();
+ assert.equal(historic.n,2);
+ const firstCycle=await db.prepare("SELECT motivo_reabertura,reaberta_em "+
+  "FROM licitacao_encerramentos WHERE id=?").bind(cycle.cicloId).first();
+ assert.equal(firstCycle.motivo_reabertura,
+  "Reabertura administrativa para recebimento");
+ assert.ok(firstCycle.reaberta_em);
+ assert.ok(Date.parse(secondCycle.encerradaEm)>Date.parse(firstCycle.reaberta_em));
+});
