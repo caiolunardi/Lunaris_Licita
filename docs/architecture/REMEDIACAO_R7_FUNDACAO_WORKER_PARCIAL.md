@@ -1,5 +1,7 @@
 # R7 — Fundação Worker segura: integração parcial e gate remoto bloqueado
 
+> **Checkpoint histórico — substituído como estado corrente pelo [adendo de integração R7](REMEDIACAO_R7_INTEGRACAO_LOCAL_ADENDO.md).** Os números 304 testes e 15/43 abaixo refletem o primeiro incremento da rodada 020, não o HEAD atual. A continuação tem seis migrations, 322 testes SQLite, 23 ensaios Workerd HTTP, 54 cenários com provas parciais locais, 4 sem fluxo integrado específico e zero contratos completamente homologados. A D1 HML permanece bloqueada.\n\n
+
 - **Rodada:** `LICITA-ROD-20261107-020`, em 07/11/2026, America/Sao_Paulo.
 - **PR:** [#19](https://github.com/caiolunardi/Lunaris_Licita/pull/19), **draft**, empilhada sobre [#18 R6](https://github.com/caiolunardi/Lunaris_Licita/pull/18), origem congelada `44d49d73e26a785a1ded60eb80ed80f4a16722a0`.
 - **Estado rigoroso:** `R7_IMPLEMENTACAO_PARCIAL_VALIDADA_LOCALMENTE`, `READY_PARA_D1_REMOTO=NO`. A R7 **NÃO** está concluída no sentido dos critérios W1–W7 e dos 58 contratos. Nenhum teste local, por maior que seja a quantidade, substitui essa exigência.
