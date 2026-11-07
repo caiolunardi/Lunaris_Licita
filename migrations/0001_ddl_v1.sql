@@ -521,7 +521,8 @@ CREATE TABLE contas_receber (
   operacao_id TEXT,
   origem_dado TEXT NOT NULL DEFAULT 'NATIVO' CHECK (origem_dado IS NULL OR origem_dado IN ('NATIVO','LEGADO')),
   conferencia TEXT NOT NULL DEFAULT 'PENDENTE' CHECK (conferencia IS NULL OR conferencia IN ('PENDENTE','VALIDADO','INCONSISTENTE')),
-  UNIQUE(nota_fiscal_id, parcela),
+  -- Somente as parcelas ATIVAS precisam de numero unico na NF.
+  -- Historicos cancelados/substituidos permanecem importaveis e auditaveis.
   UNIQUE(id,nota_fiscal_id,empresa_id),
   FOREIGN KEY (nota_fiscal_id, empresa_id) REFERENCES notas_fiscais (id, empresa_id) ON DELETE RESTRICT,
   CHECK(valor_bruto_cent IS NULL OR retencao_prevista_cent IS NULL OR retencao_prevista_cent <= valor_bruto_cent),
@@ -542,6 +543,11 @@ CREATE TABLE recebimentos (
   referencia_externa TEXT,
   motivo TEXT,
   observacoes TEXT,
+  -- Estado alegado pelo legado fica separado da conferencia operacional.
+  conferencia_legado_original TEXT CHECK(conferencia_legado_original IS NULL OR origem_dado='LEGADO'),
+  conferencia_operacao_id TEXT,
+  conferencia_motivo TEXT,
+  conferencia_em TEXT,
   criado_em TEXT,
   atualizado_em TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK (versao >= 1),
@@ -551,6 +557,7 @@ CREATE TABLE recebimentos (
   UNIQUE(id, conta_receber_id, empresa_id),
   FOREIGN KEY (conta_receber_id, empresa_id) REFERENCES contas_receber (id, empresa_id) ON DELETE RESTRICT,
   FOREIGN KEY (estorno_de_id, conta_receber_id, empresa_id) REFERENCES recebimentos (id, conta_receber_id, empresa_id) ON DELETE RESTRICT,
+  FOREIGN KEY (conferencia_operacao_id, empresa_id) REFERENCES operacoes (id, empresa_id) ON DELETE RESTRICT,
   CHECK(valor_recebido_cent + retencao_confirmada_cent > 0),
   CHECK((tipo_movimento='RECEBIMENTO' AND estorno_de_id IS NULL) OR (tipo_movimento='ESTORNO' AND estorno_de_id IS NOT NULL AND length(trim(coalesce(motivo,'')))>0)),
   UNIQUE(id, empresa_id)
@@ -1043,6 +1050,10 @@ CREATE INDEX idx_recorrencias_mes ON recorrencias(empresa_id,primeiro_vencimento
 CREATE INDEX idx_contas_nf ON contas_receber(nota_fiscal_id,parcela);
 CREATE INDEX idx_recebimentos_conta ON recebimentos(conta_receber_id,data_credito);
 CREATE INDEX idx_cotacoes_data ON cotacoes_precos(empresa_id,criado_em,id);
+-- N01: permite preservar parcela cancelada/substituida com o mesmo numero
+-- da nova parcela, mas impede duas parcelas ativas da mesma NF/empresa.
+CREATE UNIQUE INDEX uq_contas_receber_parcela_ativa
+ON contas_receber(empresa_id,nota_fiscal_id,parcela) WHERE cancelada=0;
 CREATE INDEX idx_doc_vinc_doc ON documento_vinculos(documento_id);
 CREATE UNIQUE INDEX uq_doc_licitacao_id_papel ON documento_vinculos(licitacao_id,papel) WHERE ativo=1 AND licitacao_id IS NOT NULL;
 CREATE UNIQUE INDEX uq_doc_licitacao_item_id_papel ON documento_vinculos(licitacao_item_id,papel) WHERE ativo=1 AND licitacao_item_id IS NOT NULL;
@@ -1066,7 +1077,43 @@ CREATE UNIQUE INDEX uq_encerramento_aberto ON licitacao_encerramentos(licitacao_
 -- Imutabilidade financeira e historica
 CREATE TRIGGER trg_cotacoes_precos_no_update BEFORE UPDATE ON cotacoes_precos BEGIN SELECT RAISE(ABORT,'cotacoes_precos: append-only'); END;
 CREATE TRIGGER trg_cotacoes_precos_no_delete BEFORE DELETE ON cotacoes_precos BEGIN SELECT RAISE(ABORT,'cotacoes_precos: append-only'); END;
-CREATE TRIGGER trg_recebimentos_no_update BEFORE UPDATE ON recebimentos BEGIN SELECT RAISE(ABORT,'recebimentos: append-only'); END;
+-- N14: valores creditados e identidade do evento bancario permanecem IMUTAVEIS.
+-- Unica transicao permitida: conferencia LEGADO PENDENTE -> VALIDADO/INCONSISTENTE,
+-- com operacao autenticavel, motivo, versao CAS, instante do banco e trilha de auditoria.
+CREATE TRIGGER trg_recebimentos_no_update BEFORE UPDATE ON recebimentos
+WHEN NOT (
+     OLD.origem_dado='LEGADO'
+ AND NEW.origem_dado='LEGADO'
+ AND OLD.conferencia='PENDENTE'
+ AND NEW.conferencia IN ('VALIDADO','INCONSISTENTE')
+ AND NEW.versao=OLD.versao+1
+ AND OLD.conferencia_operacao_id IS NULL
+ AND OLD.conferencia_motivo IS NULL
+ AND OLD.conferencia_em IS NULL
+ AND NEW.conferencia_operacao_id IS NOT NULL
+ AND length(trim(coalesce(NEW.conferencia_motivo,'')))>=8
+ AND NEW.conferencia_em=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+ AND NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id
+ AND NEW.conta_receber_id IS OLD.conta_receber_id
+ AND NEW.tipo_movimento IS OLD.tipo_movimento
+ AND NEW.estorno_de_id IS OLD.estorno_de_id
+ AND NEW.data_credito IS OLD.data_credito
+ AND NEW.valor_recebido_cent IS OLD.valor_recebido_cent
+ AND NEW.retencao_confirmada_cent IS OLD.retencao_confirmada_cent
+ AND NEW.conta_destino IS OLD.conta_destino
+ AND NEW.referencia_externa IS OLD.referencia_externa
+ AND NEW.motivo IS OLD.motivo AND NEW.observacoes IS OLD.observacoes
+ AND NEW.conferencia_legado_original IS OLD.conferencia_legado_original
+ AND NEW.criado_em IS OLD.criado_em AND NEW.operacao_id IS OLD.operacao_id
+ AND EXISTS (
+   SELECT 1 FROM operacoes o
+   WHERE o.id=NEW.conferencia_operacao_id AND o.empresa_id=NEW.empresa_id
+     AND o.tipo='CONFERIR_RECEBIMENTO_LEGADO'
+     AND o.estado IN ('EM_ANDAMENTO','CONCLUIDA')
+     AND (o.ator_id IS NOT NULL OR length(trim(coalesce(o.ator_original,'')))>0)
+ )
+)
+BEGIN SELECT RAISE(ABORT,'recebimento: fato financeiro imutavel; conferencia LEGADO exige operacao, motivo e CAS'); END;
 CREATE TRIGGER trg_recebimentos_no_delete BEFORE DELETE ON recebimentos BEGIN SELECT RAISE(ABORT,'recebimentos: append-only'); END;
 CREATE TRIGGER trg_titulo_baixas_no_update BEFORE UPDATE ON titulo_baixas BEGIN SELECT RAISE(ABORT,'titulo_baixas: append-only'); END;
 CREATE TRIGGER trg_titulo_baixas_no_delete BEFORE DELETE ON titulo_baixas BEGIN SELECT RAISE(ABORT,'titulo_baixas: append-only'); END;
@@ -1589,23 +1636,90 @@ WHEN NEW.id IS NOT OLD.id OR NEW.empresa_id IS NOT OLD.empresa_id
  ))
 BEGIN SELECT RAISE(ABORT,'bloqueio: identidade imutavel e liberacao unica com responsavel'); END;
 
+
+-- O importador nao converte declaracoes antigas em validacao do sistema novo.
+CREATE TRIGGER trg_recebimento_conferencia_nao_forjada_inserir
+BEFORE INSERT ON recebimentos
+WHEN NEW.conferencia_operacao_id IS NOT NULL OR NEW.conferencia_motivo IS NOT NULL
+  OR NEW.conferencia_em IS NOT NULL
+  OR (NEW.origem_dado='LEGADO' AND NEW.conferencia<>'PENDENTE')
+BEGIN SELECT RAISE(ABORT,'recebimento legado inicia pendente; atestado so por transicao'); END;
+
+-- Reconciliar um credito historico nao equivale a registrar um NOVO credito.
+-- Checa o valor da parcela e os outros eventos ativos, mas NAO exige que
+-- a licitacao permaneça aberta na data da conferencia, pois pode ter encerrado.
+CREATE TRIGGER trg_recebimento_conferencia_legado_saldo
+BEFORE UPDATE OF conferencia ON recebimentos
+WHEN NEW.conferencia='VALIDADO' AND NEW.tipo_movimento='RECEBIMENTO'
+BEGIN
+ SELECT CASE WHEN NOT EXISTS (
+   SELECT 1 FROM contas_receber c
+   WHERE c.id=NEW.conta_receber_id AND c.empresa_id=NEW.empresa_id
+     AND c.cancelada=0 AND c.valor_bruto_cent IS NOT NULL
+     AND coalesce((
+       SELECT sum(r.valor_recebido_cent+r.retencao_confirmada_cent)
+       FROM recebimentos r
+       WHERE r.conta_receber_id=c.id AND r.empresa_id=c.empresa_id
+         AND r.tipo_movimento='RECEBIMENTO'
+         AND NOT EXISTS (
+           SELECT 1 FROM recebimentos e
+           WHERE e.estorno_de_id=r.id AND e.tipo_movimento='ESTORNO'
+         )
+     ),0)<=c.valor_bruto_cent
+ ) THEN RAISE(ABORT,'conferencia legado: total nao confere com parcela ou parcela cancelada') END;
+END;
+
+CREATE TRIGGER trg_recebimento_conferencia_legado_evento
+AFTER UPDATE OF conferencia ON recebimentos
+WHEN OLD.conferencia IS NOT NEW.conferencia
+BEGIN
+ INSERT INTO eventos_auditoria
+   (id,empresa_id,tipo_entidade,entidade_id_texto,acao,data_hora,operacao_id,
+    ator_id,ator_original,resumo)
+ VALUES
+   ('confrec_'||lower(hex(randomblob(16))),NEW.empresa_id,'RECEBIMENTO',NEW.id,
+    'CONFERIR_RECEBIMENTO_LEGADO',NEW.conferencia_em,NEW.conferencia_operacao_id,
+    (SELECT o.ator_id FROM operacoes o WHERE o.id=NEW.conferencia_operacao_id),
+    (SELECT o.ator_original FROM operacoes o WHERE o.id=NEW.conferencia_operacao_id),
+    OLD.conferencia||'->'||NEW.conferencia||'; '||NEW.conferencia_motivo);
+END;
+
 -- Boleto de fornecedor vinculado a compra precisa de compra confirmada.
 -- Boleto avulso de fornecedor continua plenamente permitido (compra_id NULL).
+-- N02: origem LEGADO pendente/inconsistente pode preservar vinculo real
+-- com compra que foi cancelada DEPOIS, sem forjar CONFIRMADA.
+-- As FKs continuam exigindo compra existente, mesma empresa e fornecedor.
+-- Novas escritas NATIVO exigem compra CONFIRMADA; um LEGADO VALIDADO
+-- cancelado pode corresponder a compra CANCELADA (fato historico coerente).
 CREATE TRIGGER trg_titulo_compra_confirmada_inserir
 BEFORE INSERT ON titulos_pagar
 WHEN NEW.compra_id IS NOT NULL
 BEGIN
-  SELECT CASE WHEN NOT EXISTS (
-    SELECT 1 FROM compras c WHERE c.id=NEW.compra_id AND c.empresa_id=NEW.empresa_id
-    AND c.fornecedor_id=NEW.fornecedor_id AND c.situacao='CONFIRMADA'
-  ) THEN RAISE(ABORT,'vinculo exige compra confirmada do mesmo fornecedor') END;
+ SELECT CASE WHEN NOT EXISTS (
+   SELECT 1 FROM compras c
+   WHERE c.id=NEW.compra_id AND c.empresa_id=NEW.empresa_id
+     AND c.fornecedor_id=NEW.fornecedor_id
+     AND (
+       (NEW.origem_dado='LEGADO' AND NEW.conferencia<>'VALIDADO')
+       OR c.situacao='CONFIRMADA'
+       OR (NEW.origem_dado='LEGADO' AND NEW.conferencia='VALIDADO'
+           AND NEW.cancelado=1 AND c.situacao='CANCELADA')
+     )
+ ) THEN RAISE(ABORT,'compra inexistente, fornecedor errado ou estado incompatível') END;
 END;
 CREATE TRIGGER trg_titulo_compra_confirmada_atualizar
-BEFORE UPDATE OF compra_id,fornecedor_id ON titulos_pagar
+BEFORE UPDATE OF compra_id,fornecedor_id,conferencia,cancelado,origem_dado ON titulos_pagar
 WHEN NEW.compra_id IS NOT NULL
 BEGIN
-  SELECT CASE WHEN NOT EXISTS (
-    SELECT 1 FROM compras c WHERE c.id=NEW.compra_id AND c.empresa_id=NEW.empresa_id
-    AND c.fornecedor_id=NEW.fornecedor_id AND c.situacao='CONFIRMADA'
-  ) THEN RAISE(ABORT,'vinculo exige compra confirmada do mesmo fornecedor') END;
+ SELECT CASE WHEN NOT EXISTS (
+   SELECT 1 FROM compras c
+   WHERE c.id=NEW.compra_id AND c.empresa_id=NEW.empresa_id
+     AND c.fornecedor_id=NEW.fornecedor_id
+     AND (
+       (NEW.origem_dado='LEGADO' AND NEW.conferencia<>'VALIDADO')
+       OR c.situacao='CONFIRMADA'
+       OR (NEW.origem_dado='LEGADO' AND NEW.conferencia='VALIDADO'
+           AND NEW.cancelado=1 AND c.situacao='CANCELADA')
+     )
+ ) THEN RAISE(ABORT,'compra inexistente, fornecedor errado ou estado incompatível') END;
 END;
