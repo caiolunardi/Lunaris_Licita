@@ -6,7 +6,7 @@
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261107-018`
+- **Última rodada reconhecida:** `LICITA-ROD-20261107-019`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
@@ -58,6 +58,16 @@ A [PR #17](https://github.com/caiolunardi/Lunaris_Licita/pull/17) está em **dra
 DDL local sequencial **`0001` + `0002` + `0003`**, com ajuste explícito do CHECK temporal da `0001` antes de qualquer aplicação remota: **40 tabelas, 49 índices, 186 triggers e 3 views**. `tests/test_ddl_v1_r5_consultas_ciclos.py` acrescentou **30** provas: **239 testes SQLite** totais, Node/contexto e Wrangler D1 **--local** aprovados na [execução 42376047723](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42376047723). Verificar separadamente CI do SHA documental final.
 
 **Veredito:** `R5_LOCAL_TESTADA_COM_RESSALVAS`; não libera Cloudflare D1 remoto ou dados reais. W1–W7, 58 contratos, integração Worker, concorrência, R2/Drive, R6–R7 e reauditoria independente do SHA consolidado ainda pendentes. Migração integral real exclusivamente no fim do app homologado.
+
+## Estado vigente: R6 — portas de extensão sem segundo banco (rodada 019, 07/11)
+
+A [PR #18](https://github.com/caiolunardi/Lunaris_Licita/pull/18) permanece **draft sobre R5**, sem merge nem execução no D1 remoto. A [R6](docs/architecture/REMEDIACAO_R6_PORTAS_EXTENSAO_V1R.md) preparou contratos aditivos, sem instalar Órbita, PNCP, Radar, Gabi, Agenda, Supabase, Next.js ou qualquer fonte de dados real. `licitacoes.id` e `origem_dado` atuais permanecem invariantes; registros manuais não exigem referência externa.
+
+A `0004_ddl_v1r_r6.sql` acrescenta `licitacao_referencias_externas` com UNIQUE `empresa+provedor+referência`, `licitacao_capturas_externas` com JSON bruto, normalização versionada e anti-REPLACE, `documento_vinculos_extensao` com donos e papéis para item, cotação e recorrência (anexo opcional) e consulta `v_documento_vinculos_tipados`. Vínculos com licitação exigem captura e operação declarada com ator, **não substituindo autorização pelo Worker**. Guardas R4 de escopo também cobrem as tabelas novas.
+
+Sequência local: **`0001`+`0002`+`0003`+`0004`**. Esquema total **43 tabelas, 54 índices explícitos, 203 triggers e 4 views**; [execução técnica 42377469553](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42377469553) aprovou **283 testes SQLite (44 R6)**, `npm run check` e Wrangler D1 descartável `--local`. [Rodada 019](contexto/rodadas/LICITA-ROD-20261107-019-remediacao-r6-portas-extensao.md). Conferir CI do HEAD após checkpoint documental.
+
+**Veredito:** `R6_LOCAL_TESTADA_COM_RESSALVAS`, não `READY`. Permanecem **R7 (W1–W7, 58 contratos funcionais, autenticação JWT/empresa/papel, concorrência/CAS, segurança R2/Drive), auditoria independente do SHA consolidado e autorização humana antes de D1 HML/remoto**. Migração integral real de Sheets/Drive/Apps Script continua última fase após aplicativo pronto/homologado.
 
 ## Próximos gates da DDL
 A DDL remediada foi **validada localmente**. O próximo gate é a **reauditoria independente por outro revisor**, com análise de FK composta, guardas de recebimentos/estornos, compatibilidade com dados históricos e execução dos 58 **contratos funcionais** conforme o backend for desenvolvido. Os 101 testes SQL físicos e de regressão aprovados **não equivalem** à execução integral desses 58 casos. Em seguida, implementar regras de domínio do Worker com transações e autorização, fazer testes de concorrência, R2/Drive e só então deliberar sobre aplicação autorizada no D1 de homologação. **Migração integral real permanece última fase após o aplicativo completo.**
