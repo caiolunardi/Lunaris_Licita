@@ -185,7 +185,7 @@ class TestR3IntegridadeNativa(DdlBase):
         self.insert("titulos_pagar",id="t_compra_depois_cancelado",empresa_id="e1",
                     tipo="FORNECEDOR",compra_id="co1",fornecedor_id="f1",
                     origem_dado="NATIVO",cancelado=0,valor_nominal_cent=5000)
-        self.db.execute("UPDATE titulos_pagar SET cancelado=1 WHERE id='t_compra_depois_cancelado'")
+        self.db.execute("UPDATE titulos_pagar SET cancelado=1, motivo_cancelamento='Boleto cancelado' WHERE id='t_compra_depois_cancelado'")
         self.db.execute("UPDATE compras SET situacao='CANCELADA' WHERE id='co1'")
         self.assertEqual(self.db.execute(
             "SELECT situacao FROM compras WHERE id='co1'").fetchone(),
