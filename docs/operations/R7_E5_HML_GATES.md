@@ -33,3 +33,7 @@ Definir provedor/conta/domínio de falha distintos de Google Drive e Cloudflare 
 ## 6. Gate E6 e migração final
 
 Antes do aceite E6: logs Workers Builds diagnosticados e build aplicável verde; HML real testado; D1/R2/Access e Drive+backup verificados em condições reais com dados sintéticos; restore efetivo; eventos e plano de rollback registrados por SHA. Não apagar R2. Não migrar legado enquanto app novo não estiver completo e homologado. READY_PARA_D1_REMOTO=NO até novo mandato específico.
+
+## 7. D1 HML — desdobramento de inventário (07/11)
+
+Novo [runbook específico D1](R7_E5_D1_HML_PREPARACAO.md), ferramenta `node tools/d1-hml-preflight.mjs` e regressões com drift/erro/objeto inesperado. Em tela fornecida pelo responsável, Preview Builds foram desativados e produção permaneceu na branch main com `npx wrangler deploy`; log histórico de preview identificou bloco `previews` ausente (não é erro do schema). O estado remoto `lunaris-licita-hml` continua pendente de leitura atual. Consultar somente metadata e validar backup/bookmark antes de solicitar autorização para executar migrations remotas; CI e Worker público continuam sem bindings reais.

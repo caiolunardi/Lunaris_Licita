@@ -26,3 +26,5 @@ O aplicativo antigo Apps Script foi preservado em `historico/apps-script-v0.7.0/
 A aplicação nova está em `web/`, com configuração `wrangler.jsonc` na **raiz do repositório** para que a tela do Cloudflare use `npx wrangler deploy` sem comando adicional.
 
 Testes locais: `npm run check`, três suítes Python SQLite descritas no [guia da DDL V1](docs/architecture/DDL_V1_VALIDACAO_LOCAL.md) e [regressões da PR #9](tests/test_ddl_v1_regressoes_auditoria.py). A CI executa smoke Wrangler usando config fictícia de teste; nunca usar `--remote` nesta etapa. Deploy apenas após revisão, integração e política Cloudflare Access específica. O login Google é configurado no Cloudflare, não neste código. Não versionar credenciais ou dados financeiros.
+
+**Preparação D1 HML (R7 E5):** [procedimento read-only e restauração](docs/operations/R7_E5_D1_HML_PREPARACAO.md) e `node tools/d1-hml-preflight.mjs`. Confere hashes das 13 migrations sem tocar Cloudflare; o banco `lunaris-licita-hml` ainda não foi inspecionado diretamente, nenhuma migration remota foi executada e `READY_PARA_D1_REMOTO=NO`.
