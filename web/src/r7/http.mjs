@@ -7,6 +7,7 @@ import { confirmInvoiceAmounts } from "./invoices.mjs";
 import { attestRetention } from "./withholdings.mjs";
 import { recordPartialAwardCycle } from "./commercial.mjs";
 import { decideAwardItem, registerDeliveryAcceptance } from "./business-commands.mjs";
+import { reviseRecurringAmount, setRecurringLastMonth } from "./recurrence-revisions.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -74,7 +75,9 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="retentions/attest" && request.method==="POST" ? "retention_attest" :
         suffix==="commercial/partial-award" && request.method==="POST" ? "partial_award" :
         suffix==="commercial/award-item" && request.method==="POST" ? "award_item" :
-        suffix==="commercial/delivery-acceptance" && request.method==="POST" ? "accept_delivery" : null
+        suffix==="commercial/delivery-acceptance" && request.method==="POST" ? "accept_delivery" :
+        suffix==="recurrences/revise-value" && request.method==="POST" ? "revise_recurrence" :
+        suffix==="recurrences/end-after" && request.method==="POST" ? "end_recurrence" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(route!=="read_titles")sameSiteOrigin(request,env);
@@ -109,7 +112,11 @@ export function createR7Handler({ fetchKeys }={}) {
         ? await recordPartialAwardCycle(env.DB,principal,companyId,body)
         : route==="award_item"
         ? await decideAwardItem(env.DB,principal,companyId,body)
-        : await registerDeliveryAcceptance(env.DB,principal,companyId,body);
+        : route==="accept_delivery"
+        ? await registerDeliveryAcceptance(env.DB,principal,companyId,body)
+        : route==="revise_recurrence"
+        ? await reviseRecurringAmount(env.DB,principal,companyId,body)
+        : await setRecurringLastMonth(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
