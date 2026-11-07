@@ -55,13 +55,13 @@ CREATE TABLE licitacao_capturas_externas (
         json_type(normalizado_json) IN ('object','array'))
   ),
   normalizador_versao TEXT,
+  fonte_url TEXT,
+  capturado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   CHECK (
     (normalizado_json IS NULL AND normalizador_versao IS NULL)
     OR (normalizado_json IS NOT NULL AND
         length(trim(coalesce(normalizador_versao,'')))>0)
   ),
-  fonte_url TEXT,
-  capturado_em TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   UNIQUE (referencia_id,revisao),
   UNIQUE (empresa_id,chave_idempotencia),
   UNIQUE (id,empresa_id),
