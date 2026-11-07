@@ -8,6 +8,7 @@ import { attestRetention } from "./withholdings.mjs";
 import { recordPartialAwardCycle } from "./commercial.mjs";
 import { decideAwardItem, registerDeliveryAcceptance } from "./business-commands.mjs";
 import { reviseRecurringAmount, setRecurringLastMonth } from "./recurrence-revisions.mjs";
+import { createDocumentAttachment, readDocumentAttachment } from "./document-service.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -77,10 +78,12 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="commercial/award-item" && request.method==="POST" ? "award_item" :
         suffix==="commercial/delivery-acceptance" && request.method==="POST" ? "accept_delivery" :
         suffix==="recurrences/revise-value" && request.method==="POST" ? "revise_recurrence" :
-        suffix==="recurrences/end-after" && request.method==="POST" ? "end_recurrence" : null
+        suffix==="recurrences/end-after" && request.method==="POST" ? "end_recurrence" :
+        suffix==="documents" && request.method==="POST" ? "attach_document" :
+        /^documents\/[a-zA-Z0-9_-]{1,128}$/.test(suffix) && request.method==="GET" ? "read_document" : null
       );
       if(!route)return json({error:"not_found"},404);
-      if(route!=="read_titles")sameSiteOrigin(request,env);
+      if(route!=="read_titles" && route!=="read_document")sameSiteOrigin(request,env);
       const principal=await authenticateAccess(request,env,
         fetchKeys||fetch);
       if(route==="read_titles"){
@@ -90,6 +93,14 @@ export function createR7Handler({ fetchKeys }={}) {
           "WHERE empresa_id=? ORDER BY vencimento,id LIMIT 100"
         ).bind(companyId).all();
         return json({titulos:res?.results||[]});
+      }
+      if(route==="read_document"){
+        const data=await readDocumentAttachment(env.DB,env.R2,principal,
+          companyId,suffix.split("/")[1]);
+        return new Response(data.bytes,{status:200,headers:{
+          ...SECURITY_HEADERS,"content-type":data.mime,
+          "x-content-sha256":data.sha256
+        }});
       }
       const body=await parsePost(request);
       const result=route==="credit"
@@ -116,7 +127,9 @@ export function createR7Handler({ fetchKeys }={}) {
         ? await registerDeliveryAcceptance(env.DB,principal,companyId,body)
         : route==="revise_recurrence"
         ? await reviseRecurringAmount(env.DB,principal,companyId,body)
-        : await setRecurringLastMonth(env.DB,principal,companyId,body);
+        : route==="end_recurrence"
+        ? await setRecurringLastMonth(env.DB,principal,companyId,body)
+        : await createDocumentAttachment(env.DB,env.R2,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
