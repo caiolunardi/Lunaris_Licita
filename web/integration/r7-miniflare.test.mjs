@@ -11,6 +11,8 @@ import { copyDocumentVersionToDrive } from "../src/r7/archive.mjs";
 import { dispatchNotification } from "../src/r7/notification-outbox.mjs";
 import { materializeRecurrence } from "../src/r7/recurrence.mjs";
 import { hashIntent } from "../src/r7/domain.mjs";
+import { reviewArchiveEligibility } from "../src/r7/archive-eligibility.mjs";
+import { assessArchiveEvidence } from "../src/r7/retention.mjs";
 
 if (!globalThis.crypto) globalThis.crypto=webcrypto;
 const issuer="https://r7-workerd-test.cloudflareaccess.com";
@@ -1852,4 +1854,147 @@ test("FIN09 OK08 OK15 ciclo fecha sem quitar boleto, reabre ADMIN e fecha com no
   "Reabertura administrativa para recebimento");
  assert.ok(firstCycle.reaberta_em);
  assert.ok(Date.parse(secondCycle.encerradaEm)>Date.parse(firstCycle.reaberta_em));
+});
+
+
+test("DOC05 DOC06 D1 preview não acredita em 24 meses, backup ou overlay do cliente",async()=>{
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero) "+
+  "VALUES('licArqE2','e1','o1','RETENTION-E2')").run();
+ const upload=await http("/r7/companies/e1/documents","POST",{
+  intentId:"archiveDocAttachE2",ownerType:"licitacao",ownerId:"licArqE2",
+  papel:"EDITAL",documentType:"EDITAL_DOCUMENTO",nomeOriginal:"retencao.txt",
+  mimeType:"text/plain",conteudoBase64:Buffer.from("Evidencia retencao R7").toString("base64")
+ });
+ assert.equal(upload.status,201,await upload.clone().text());
+ const doc=await upload.json(),request={documentoId:doc.documentoId,versaoId:doc.versaoId};
+ let result=await http("/r7/companies/e1/documents/archive-preview","POST",request,
+  {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(result.status,201,await result.clone().text());
+ let preview=await result.json();
+ assert.equal(preview.eligibleForHumanReview,false);
+ assert.ok(preview.reasons.includes("closure_unverified"));
+ assert.equal(preview.deleteR2Authorized,false);
+ const denied=await http("/r7/companies/e1/documents/archive-preview","POST",request);
+ assert.equal(denied.status,403);
+ const fabricated=await http("/r7/companies/e1/documents/archive-preview","POST",
+  {...request,backup:{restored:true},monthsPassed:25},
+  {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(fabricated.status,400);
+ const close=await http("/r7/companies/e1/commercial/close","POST",{
+  intentId:"archiveCycleClose",licitacaoId:"licArqE2",expectedVersion:1,
+  motivo:"Encerrado comercialmente para revisão documental"
+ });
+ assert.equal(close.status,201,await close.clone().text());
+ result=await http("/r7/companies/e1/documents/archive-preview","POST",request,
+  {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ preview=await result.json();
+ assert.equal(preview.eligibleForHumanReview,false);
+ assert.ok(preview.reasons.includes("retention_24_months_not_elapsed"));
+ assert.ok(preview.reasons.includes("drive_bytes_not_verified"));
+ assert.ok(preview.reasons.includes("independent_backup_not_restored"));
+ assert.ok(preview.reasons.includes("overlay_30_days_not_elapsed"));
+ assert.equal(preview.deleteR2Authorized,false);
+ const r2=await mf.getR2Bucket("R2");
+ assert.ok(await r2.get("e1/"+doc.documentoId+"/"+doc.versaoId));
+ const inYear=await reviewArchiveEligibility(db,{issuer,subject:"admin-sub"},"e1",
+  request,{now:new Date(Date.now()+25*366*86400000)});
+ assert.equal(inYear.eligibleForHumanReview,false);
+ assert.ok(inYear.reasons.includes("drive_bytes_not_verified"));
+});
+test("DOC05 DOC06 backup e Drive verificados em memória não autorizam expurgo R2",async()=>{
+ const doc=await db.prepare("SELECT d.id, v.id AS version_id FROM documentos d "+
+  "JOIN documento_versoes v ON v.documento_id=d.id "+
+  "JOIN documento_vinculos link ON link.documento_id=d.id "+
+  "WHERE link.licitacao_id='licArqE2' AND link.papel='EDITAL'").first();
+ assert.ok(doc);
+ const driveFiles=new Map(),backupFiles=new Map();
+ const clone=x=>Uint8Array.from(x);
+ const adapters={
+  r2:await mf.getR2Bucket("R2"),
+  drive:{
+    async put(key,bytes){driveFiles.set(key,clone(bytes));return "MEM-DRIVE:"+key;},
+    async get(id){return driveFiles.get(id.slice(10))?.slice();}
+  },
+  backup:{
+    async put(key,bytes){backupFiles.set(key,clone(bytes));return "MEM-BACKUP:"+key;},
+    async restore(id){return backupFiles.get(id.slice(11))?.slice();}
+  }
+ };
+ const copied=await copyDocumentVersionToDrive(db,{issuer,subject:"operator-sub"},"e1",{
+  intentId:"archiveCopyE2",documentoVersaoId:doc.version_id
+ },adapters);
+ assert.equal(copied.state,"SOBREPOSICAO_30_DIAS");
+ assert.equal(copied.r2DeletionAuthorized,false);
+ const request={documentoId:doc.id,versaoId:doc.version_id};
+ const gateNow=await reviewArchiveEligibility(db,{issuer,subject:"admin-sub"},
+  "e1",request);
+ assert.equal(gateNow.eligibleForHumanReview,false);
+ const gateFuture=await reviewArchiveEligibility(db,{issuer,subject:"admin-sub"},
+  "e1",request,{now:new Date("2030-03-31T12:00:00Z")});
+ assert.equal(gateFuture.eligibleForHumanReview,true);
+ assert.equal(gateFuture.deleteR2Authorized,false);
+ assert.equal(gateFuture.externalEvidenceVerified,false);
+ // Não é permitido fingir que o relógio do SQLITE passou: status R2
+ // continua verificado e bytes preservados, sem DELETE físico.
+ const stored=await db.prepare("SELECT status FROM documento_localizacoes "+
+  "WHERE empresa_id='e1' AND versao_id=? AND provedor='R2'"
+ ).bind(doc.version_id).first();
+ assert.equal(stored.status,"VERIFICADO");
+ assert.ok(await adapters.r2.get("e1/"+doc.id+"/"+doc.version_id));
+});
+test("DOC05 DOC07 conta DIVERSO não usa política de retenção de licitação",async()=>{
+ const doc=await db.prepare("SELECT id FROM documentos WHERE titulo='retencao.txt'").first();
+ const wrong=await http("/r7/companies/e1/documents/archive-preview","POST",{
+  documentoId:doc.id,versaoId:"vHist1"
+ },{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(wrong.status,409);
+ const res=assessArchiveEvidence({
+  documentOwnerType:"DIVERSO",
+  lastCommercialClosureAt:"2020-01-01T00:00:00.000Z",
+  openSupplierTitles:0,openReceivables:0,legalBlocks:0,
+  drive:{verified:true,verifiedAt:"2020-02-01T00:00:00.000Z",sha256:"a".repeat(64)},
+  backup:{restoreTested:true,restoredAt:"2020-02-01T00:00:00.000Z",sha256:"a".repeat(64)},
+  overlayStartedAt:"2020-02-01T00:00:00.000Z"
+ },{now:new Date("2026-11-07T12:00:00Z")});
+ assert.equal(res.eligibleForHumanReview,false);
+ assert.ok(res.reasons.includes("diverse_bill_not_licitacao_archivable"));
+ assert.equal(res.deleteR2Authorized,false);
+});
+test("FK05 FK06 exclusão de fornecedor e órgão relacionados é RESTRICT sem cascata",async()=>{
+ const before=await db.prepare("SELECT COUNT(*) AS n FROM licitacoes "+
+  "WHERE orgao_id='o1'").first();
+ await assert.rejects(db.prepare("DELETE FROM orgaos WHERE id='o1'").run());
+ await assert.rejects(db.prepare("DELETE FROM fornecedores WHERE id='f1'").run());
+ const after=await db.prepare("SELECT COUNT(*) AS n FROM licitacoes "+
+  "WHERE orgao_id='o1'").first();
+ assert.equal(after.n,before.n);
+ assert.ok(await db.prepare("SELECT id FROM fornecedores WHERE id='f1'").first());
+});
+test("FIN01 UNIQUE de parcela ativa rejeita duplicata sem modificar primeira",async()=>{
+ const nf=await db.prepare("SELECT id FROM notas_fiscais "+
+  "WHERE operacao_id='invoiceConcurA' OR operacao_id='invoiceConcurB' LIMIT 1").first();
+ assert.ok(nf);
+ const count=await db.prepare("SELECT COUNT(*) AS n FROM contas_receber "+
+  "WHERE nota_fiscal_id=?").bind(nf.id).first();
+ assert.equal(count.n,1);
+ await assert.rejects(db.prepare("INSERT INTO contas_receber "+
+  "(id,empresa_id,nota_fiscal_id,parcela,valor_bruto_cent) "+
+  "VALUES('dupePartNumber','e1',?,1,100)"
+ ).bind(nf.id).run());
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM contas_receber "+
+  "WHERE nota_fiscal_id=?").bind(nf.id).first()).n,1);
+});
+test("ACC02 origem, empresa e autor forjados são rejeitados nos novos comandos",async()=>{
+ const payload={intentId:"spoofCycle",licitacaoId:"licArqE2",
+  expectedVersion:2,motivo:"Tentativa de autoria forjada",empresa_id:"e2"};
+ const response=await http("/r7/companies/e1/commercial/reopen","POST",payload,
+  {"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(response.status,400);
+ const idem=await http("/r7/companies/e1/titles/cancel","POST",{
+  intentId:"spoofCancelE2",tituloId:"t1",expectedVersion:1,
+  motivo:"Cancelar sem autorização",ator_id:"userA",origem_dado:"LEGADO"
+ });
+ assert.equal(idem.status,400);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
+  "WHERE id IN ('spoofCancelE2','spoofCycle')").first()).n,0);
 });
