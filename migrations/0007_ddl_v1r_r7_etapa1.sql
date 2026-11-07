@@ -101,7 +101,10 @@ CREATE TABLE retencao_atestados (
 ) STRICT;
 CREATE TRIGGER trg_r7_retencao_atestado_gate
 BEFORE INSERT ON retencao_atestados
-WHEN NOT EXISTS (
+WHEN NOT EXISTS(SELECT 1 FROM contas_receber cr
+ WHERE cr.id=NEW.conta_receber_id AND cr.empresa_id=NEW.empresa_id
+   AND cr.cancelada=0)
+ OR NOT EXISTS (
  SELECT 1 FROM documento_versoes v
  JOIN documentos d ON d.id=v.documento_id AND d.empresa_id=v.empresa_id
  WHERE v.id=NEW.documento_versao_id AND v.empresa_id=NEW.empresa_id
