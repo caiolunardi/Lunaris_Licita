@@ -126,6 +126,21 @@ class TestR2Legado(DdlBase):
                          fornecedor_id=fornecedor,cancelado=1,
                          origem_dado="LEGADO",conferencia="PENDENTE")
 
+    def test_n02_boleto_historico_pode_ser_marcado_inconsistente_sem_alterar_compra(self):
+        self.cancelar_compra()
+        self.insert("titulos_pagar",id="hist_inconsistente",empresa_id="e1",
+                    tipo="FORNECEDOR",compra_id="co1",fornecedor_id="f1",
+                    cancelado=1,origem_dado="LEGADO",conferencia="PENDENTE")
+        self.db.execute(
+            "UPDATE titulos_pagar SET conferencia='INCONSISTENTE' "
+            "WHERE id='hist_inconsistente'"
+        )
+        self.assertEqual(self.db.execute(
+            "SELECT t.conferencia,c.situacao FROM titulos_pagar t "
+            "JOIN compras c ON c.id=t.compra_id "
+            "WHERE t.id='hist_inconsistente'"
+        ).fetchone(),("INCONSISTENTE","CANCELADA"))
+
     def test_n02_boleto_historico_nao_pode_renascer_ativo_ou_trocar_origem(self):
         self.cancelar_compra()
         self.insert("titulos_pagar",id="cancelado_antigo",empresa_id="e1",
