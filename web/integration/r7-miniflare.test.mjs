@@ -636,3 +636,93 @@ test("OK12 empresa sem membership nao consulta nem copia versao",async()=>{
     backup:{put:async()=>{},restore:async()=>{}}
   }),e=>e.status===403);
 });
+
+
+test("Q01 Workerd resultado parcial GANHO usa CAS e preserva montantes",async()=>{
+ await db.prepare("INSERT INTO licitacoes (id,empresa_id,orgao_id,numero) "+
+  "VALUES ('lAward','e1','o1','AWARD-ONLY')").run();
+ await db.prepare("INSERT INTO licitacao_itens (id,empresa_id,licitacao_id,numero_item,"+
+  "quantidade_prevista_mil,resultado) VALUES "+
+  "('liAward','e1','lAward','1',10000,'PENDENTE')").run();
+ const payload={intentId:"award-1",licitacaoId:"lAward",licitacaoItemId:"liAward",
+  expectedVersion:1,resultado:"GANHO",quantidadeGanhaMil:3000,valorFinalUnitCent:125};
+ const r=await http("/r7/companies/e1/commercial/award-item","POST",payload);
+ assert.equal(r.status,201,await r.text());
+ const row=await db.prepare("SELECT resultado,quantidade_ganha_mil,valor_final_unit_cent,versao "+
+  "FROM licitacao_itens WHERE id='liAward'").first();
+ assert.deepEqual(row,{resultado:"GANHO",quantidade_ganha_mil:3000,
+  valor_final_unit_cent:125,versao:2});
+ const retry=await http("/r7/companies/e1/commercial/award-item","POST",payload);
+ assert.equal(retry.status,200);
+ assert.equal((await retry.json()).replayed,true);
+});
+test("Q01 Workerd resultado maior que previsto não gera diário",async()=>{
+ const r=await http("/r7/companies/e1/commercial/award-item","POST",{
+  intentId:"award-too-high",licitacaoId:"lAward",licitacaoItemId:"liAward",
+  expectedVersion:2,resultado:"GANHO",quantidadeGanhaMil:12000,valorFinalUnitCent:125
+ });
+ assert.equal(r.status,409);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes WHERE id='award-too-high'").first()).n,0);
+});
+test("Q07 item já comprometido não muda preço por comando de resultado",async()=>{
+ const r=await http("/r7/companies/e1/commercial/award-item","POST",{
+  intentId:"award-change-committed",licitacaoId:"l1",licitacaoItemId:"li1",
+  expectedVersion:1,resultado:"GANHO",quantidadeGanhaMil:3000,valorFinalUnitCent:10
+ });
+ assert.equal(r.status,409);
+ assert.equal((await db.prepare("SELECT valor_final_unit_cent FROM licitacao_itens WHERE id='li1'").first()).valor_final_unit_cent,1000);
+});
+test("Q01 ACC01 usuário CONSULTA não decide resultado",async()=>{
+ const r=await http("/r7/companies/e1/commercial/award-item","POST",{
+  intentId:"award-by-reader",licitacaoId:"lAward",licitacaoItemId:"liAward",
+  expectedVersion:2,resultado:"GANHO",quantidadeGanhaMil:3000,valorFinalUnitCent:125
+ },{"cf-access-jwt-assertion":jwt({sub:"consult-sub"})});
+ assert.equal(r.status,403);
+});
+test("Q05 Workerd aceite e recusa exatos têm motivo e versão CAS",async()=>{
+ const item=await db.prepare("SELECT i.id,i.envio_id,i.quantidade_mil "+
+  "FROM envio_itens i JOIN envios e ON e.id=i.envio_id "+
+  "JOIN empenhos ep ON ep.id=e.empenho_id "+
+  "WHERE ep.licitacao_id='lPartial' ORDER BY i.quantidade_mil DESC LIMIT 1").first();
+ assert.ok(item);
+ const body={intentId:"accept-delivery-1",envioId:item.envio_id,envioItemId:item.id,
+  expectedVersion:1,quantidadeAceitaMil:item.quantidade_mil-250,
+  quantidadeRecusadaMil:250,motivoRecusa:"Unidades com defeito"};
+ const r=await http("/r7/companies/e1/commercial/delivery-acceptance","POST",body);
+ assert.equal(r.status,201,await r.text());
+ const row=await db.prepare("SELECT quantidade_aceita_mil,quantidade_recusada_mil,"+
+  "motivo_recusa,versao FROM envio_itens WHERE id=?").bind(item.id).first();
+ assert.equal(row.quantidade_aceita_mil,item.quantidade_mil-250);
+ assert.equal(row.quantidade_recusada_mil,250);
+ assert.equal(row.versao,2);
+ const retry=await http("/r7/companies/e1/commercial/delivery-acceptance","POST",body);
+ assert.equal(retry.status,200);
+});
+test("Q05 negativa de motivo ausente e excesso não deixa alteração",async()=>{
+ const item=await db.prepare("SELECT i.id,i.envio_id,i.quantidade_mil "+
+  "FROM envio_itens i WHERE quantidade_recusada_mil>0 LIMIT 1").first();
+ for(const [id,accepted,refused,reason,expect] of [
+  ["no-reason",0,100,null,400],
+  ["too-much",item.quantidade_mil,100,"Recusado por defeito",409]
+ ]){
+  const r=await http("/r7/companies/e1/commercial/delivery-acceptance","POST",{
+   intentId:id,envioId:item.envio_id,envioItemId:item.id,expectedVersion:2,
+   quantidadeAceitaMil:accepted,quantidadeRecusadaMil:refused,motivoRecusa:reason
+  });
+  assert.equal(r.status,expect);
+ }
+ assert.equal((await db.prepare("SELECT versao FROM envio_itens WHERE id=?").bind(item.id).first()).versao,2);
+});
+test("Q05 duas edições simultâneas não sobrescrevem aceite",async()=>{
+ const item=await db.prepare("SELECT i.id,i.envio_id,i.quantidade_mil "+
+  "FROM envio_itens i WHERE quantidade_recusada_mil>0 LIMIT 1").first();
+ const data=(id,accepted)=>({intentId:id,envioId:item.envio_id,
+  envioItemId:item.id,expectedVersion:2,quantidadeAceitaMil:accepted,
+  quantidadeRecusadaMil:0,motivoRecusa:null});
+ const [a,b]=await Promise.all([
+  http("/r7/companies/e1/commercial/delivery-acceptance","POST",data("deliveryRaceA",100)),
+  http("/r7/companies/e1/commercial/delivery-acceptance","POST",data("deliveryRaceB",200))
+ ]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ assert.equal((await db.prepare("SELECT versao FROM envio_itens WHERE id=?").bind(item.id).first()).versao,3);
+});
