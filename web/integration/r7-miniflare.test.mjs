@@ -31,7 +31,8 @@ const file=[
   "migrations/0005_ddl_v1r_r7_w1.sql","migrations/0006_ddl_v1r_r7_quantidades.sql",
   "migrations/0007_ddl_v1r_r7_etapa1.sql",
   "migrations/0008_ddl_v1r_r7_etapa2_guardas.sql",
-  "migrations/0009_ddl_v1r_r7_etapa2_retificacoes.sql"
+  "migrations/0009_ddl_v1r_r7_etapa2_retificacoes.sql",
+  "migrations/0010_ddl_v1r_r7_etapa2_retencao_strict.sql"
 ];
 let mf,db;
 function jwt(override={}){
