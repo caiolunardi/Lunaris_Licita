@@ -110,7 +110,7 @@ export async function uploadStreamToR2(db,r2,principal,companyId,request){
   throw new DomainError("stream_db_conflict_or_orphan_requires_review",409);
  }
  if(!Array.isArray(result)||result.length!==statements.length||
-    result.some(r=>r?.meta?.changes!==1)){
+    result.some(r=>!Number.isInteger(r?.meta?.changes)||r.meta.changes<1)){
   throw new DomainError("stream_db_incomplete_requires_review",409);
  }
  return {replayed:false,intentId:m.intent,documentoId:doc,versaoId:version,
