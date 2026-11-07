@@ -178,6 +178,12 @@ class TestR1Anexos(DdlBase):
         _,v,r2,drive=self.bundle("backup")
         t=self.transfer("backup",v,r2,drive);self.overlap(t,drive)
         now=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        # Backup com digest divergente nao e evidencia para a versao.
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE documento_transferencias SET backup_independente_ref='falso', "
+                "backup_independente_sha256=?,backup_verificado_em=? WHERE id=?",
+                ("b"*64,now,t))
         self.db.execute(
             "UPDATE documento_transferencias SET backup_independente_ref='backup-1', "
             "backup_independente_sha256=?,backup_verificado_em=? WHERE id=?",
@@ -261,6 +267,14 @@ class TestR1Anexos(DdlBase):
         t=self.transfer("journal",v,r2,drive)
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("DELETE FROM documento_transferencias WHERE id=?",(t,))
+        for query in (
+            "UPDATE documento_transferencias SET empresa_id='e2' WHERE id=?",
+            "UPDATE documento_transferencias SET destino_provedor='R2' WHERE id=?",
+            "UPDATE documento_transferencias SET origem_dado='LEGADO' WHERE id=?",
+            "UPDATE documento_transferencias SET idempotencia='outra' WHERE id=?"
+        ):
+            with self.assertRaises(sqlite3.IntegrityError):
+                self.db.execute(query,(t,))
 
     def test_r1_perda_da_ultima_copia_marca_versao_inconsistente(self):
         doc,v,r2,drive=self.bundle("lost",with_drive=False)
