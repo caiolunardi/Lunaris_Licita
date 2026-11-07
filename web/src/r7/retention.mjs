@@ -16,7 +16,10 @@ function validIso(s){
   return null;
  }
  const d=new Date(s);
- return Number.isFinite(d.getTime())?d:null;
+ if(!Number.isFinite(d.getTime()))return null;
+ const canonical=d.toISOString();
+ const expected=s.length===20?s.slice(0,-1)+".000Z":s;
+ return canonical===expected?d:null;
 }
 export function assessArchiveEvidence(input,{now=new Date()}={}){
  if(!input||typeof input!=="object"||Array.isArray(input)){
@@ -46,10 +49,12 @@ export function assessArchiveEvidence(input,{now=new Date()}={}){
  const drive=input.drive;
  const backup=input.backup;
  if(!drive||drive.verified!==true||!validIso(drive.verifiedAt)||
+    validIso(drive.verifiedAt)>now||
     !/^[a-f0-9]{64}$/.test(drive.sha256||"")){
   reasons.push("drive_bytes_not_verified");
  }
  if(!backup||backup.restoreTested!==true||!validIso(backup.restoredAt)||
+    validIso(backup.restoredAt)>now||
     !/^[a-f0-9]{64}$/.test(backup.sha256||"")||
     (drive?.sha256 && backup?.sha256!==drive.sha256)){
   reasons.push("independent_backup_not_restored");
