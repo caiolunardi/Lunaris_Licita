@@ -131,22 +131,55 @@ class TestRemediacaoRelacional(DdlBase):
                     idempotencia="trans_001", estado="PENDENTE")
         for state in ("COPIANDO", "VALIDANDO"):
             self.db.execute("UPDATE documento_transferencias SET estado=? WHERE id='trans'", (state,))
+        # Datas antigas fornecidas pelo cliente NÃO podem criar 30 dias fictícios.
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE documento_transferencias SET estado='SOBREPOSICAO_30_DIAS', "
+                "destino_localizacao_id='drive', verificado_em='2024-01-02T00:00:00Z', "
+                "prazo_sobreposicao_em='2024-02-01' WHERE id='trans'"
+            )
         self.db.execute(
             "UPDATE documento_transferencias SET estado='SOBREPOSICAO_30_DIAS', "
-            "destino_localizacao_id='drive',verificado_em='2024-01-02T00:00:00Z', "
-            "prazo_sobreposicao_em='2024-02-01' WHERE id='trans'"
+            "destino_localizacao_id='drive' WHERE id='trans'"
         )
-        # Prazo de sobreposicao futuro impede o arquivamento.
-        self.db.execute("UPDATE documento_transferencias SET prazo_sobreposicao_em='2099-01-01' WHERE id='trans'")
+        t = self.db.execute(
+            "SELECT sobreposicao_iniciada_em, prazo_sobreposicao_em FROM documento_transferencias "
+            "WHERE id='trans'"
+        ).fetchone()
+        self.assertIsNotNone(t[0])
+        self.assertIsNotNone(t[1])
+        # O prazo é imutável e a tentativa de excluir R2 imediatamente falha.
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute(
+                "UPDATE documento_transferencias SET prazo_sobreposicao_em='2000-01-31' WHERE id='trans'"
+            )
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.db.execute("UPDATE documento_localizacoes SET status='EXCLUIDO' WHERE id='r2'")
+        # Atestado sintético: NÃO é prova de backup real.
+        from datetime import datetime, timezone, timedelta
+        now = datetime.now(timezone.utc)
+        self.db.execute(
+            "UPDATE documento_transferencias SET backup_independente_ref='backup-teste', "
+            "backup_independente_sha256=?, backup_verificado_em=? WHERE id='trans'",
+            ("a"*64, now.strftime("%Y-%m-%dT%H:%M:%SZ"))
+        )
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans'")
-        self.db.execute("UPDATE documento_transferencias SET prazo_sobreposicao_em='2024-02-01' WHERE id='trans'")
-        # Bloqueio documental impede transicao mesmo apos transcorrerem 30 dias.
+        # Bloqueio impede arquivamento mesmo com relógio de teste avançado.
         self.insert("documento_bloqueios", id="bloqueio_d3", empresa_id="e1",
                     documento_id="d3", motivo="fiscalizacao")
+        def unixepoch_local(value):
+            if value == "now":
+                return int((now + timedelta(days=31)).timestamp())
+            return int(datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp())
+        self.db.create_function("unixepoch", 1, unixepoch_local)
         with self.assertRaises(sqlite3.IntegrityError):
             self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans'")
-        self.db.execute("UPDATE documento_bloqueios SET liberado_em='2026-11-06T21:00:00Z' WHERE id='bloqueio_d3'")
+        self.db.execute(
+            "UPDATE documento_bloqueios SET liberado_em=?, liberado_por='auditor_teste' "
+            "WHERE id='bloqueio_d3'",
+            (now.strftime("%Y-%m-%dT%H:%M:%SZ"),)
+        )
         self.db.execute("UPDATE documento_transferencias SET estado='ARQUIVADO' WHERE id='trans'")
         self.db.execute("UPDATE documento_localizacoes SET status='EXCLUIDO' WHERE id='r2'")
         self.assertEqual(self.db.execute(
