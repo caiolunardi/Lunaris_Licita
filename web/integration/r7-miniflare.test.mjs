@@ -1193,3 +1193,87 @@ test("FIN02 parcela da NF cancelada por retificação não recebe novos crédito
  assert.equal((await db.prepare("SELECT count(*) AS n FROM recebimentos "+
   "WHERE operacao_id='creditAfterRectification'").first()).n,0);
 });
+
+
+test("OK02 NF retificada com duas parcelas liquida credito+retencao confirmado",async()=>{
+ const ref=await db.prepare("SELECT nota_substituta_id FROM nf_retificacoes "+
+  "WHERE operacao_id='rectifyGen1'").first();
+ assert.ok(ref);
+ const notes=await db.prepare("SELECT id,parcela,valor_bruto_cent FROM contas_receber "+
+  "WHERE nota_fiscal_id=? AND cancelada=0 ORDER BY parcela"
+ ).bind(ref.nota_substituta_id).all();
+ assert.deepEqual(notes.results.map(x=>x.valor_bruto_cent),[200,130]);
+ const first=notes.results[0],second=notes.results[1];
+ const file=await http("/r7/companies/e1/documents","POST",{
+  intentId:"ok02-ret-file",ownerType:"conta_receber",ownerId:first.id,
+  papel:"COMPROVANTE_CREDITO",documentType:"COMPROVANTE_RETENCAO",
+  nomeOriginal:"retencao-ok02.txt",mimeType:"text/plain",
+  conteudoBase64:Buffer.from("comprovante de retencao 50 centavos").toString("base64")
+ });
+ assert.equal(file.status,201,await file.clone().text());
+ const doc=await file.json();
+ const attest=await http("/r7/companies/e1/retentions/attest","POST",{
+  intentId:"ok02-ret-attest",contaReceberId:first.id,
+  documentoVersaoId:doc.versaoId,valorConfirmadoCent:50
+ },{"cf-access-jwt-assertion":jwt({sub:"admin-sub"})});
+ assert.equal(attest.status,201,await attest.clone().text());
+ const a=await attest.json();
+ const one=await http("/r7/companies/e1/credits","POST",{
+  intentId:"ok02-credit-a",contaReceberId:first.id,
+  valorRecebidoCent:150,retencaoConfirmadaCent:50,
+  retencaoAtestadoId:a.atestadoId,
+  dataCredito:"2026-11-07",contaDestino:"BB-02",referenciaExterna:"OK02-1"
+ });
+ assert.equal(one.status,201,await one.clone().text());
+ const two=await http("/r7/companies/e1/credits","POST",{
+  intentId:"ok02-credit-b",contaReceberId:second.id,
+  valorRecebidoCent:130,retencaoConfirmadaCent:0,
+  dataCredito:"2026-11-07",contaDestino:"BB-02",referenciaExterna:"OK02-2"
+ });
+ assert.equal(two.status,201,await two.clone().text());
+ const total=await db.prepare("SELECT sum(r.valor_recebido_cent) AS banco,"+
+  "sum(r.retencao_confirmada_cent) AS retencao FROM recebimentos r "+
+  "JOIN contas_receber c ON c.id=r.conta_receber_id "+
+  "WHERE c.nota_fiscal_id=? AND r.tipo_movimento='RECEBIMENTO'"
+ ).bind(ref.nota_substituta_id).first();
+ assert.deepEqual(total,{banco:280,retencao:50});
+ assert.equal(total.banco+total.retencao,330);
+});
+test("FIN02 parcela liquidada rejeita crédito excedente sem diário órfão",async()=>{
+ const ref=await db.prepare("SELECT nota_substituta_id FROM nf_retificacoes "+
+  "WHERE operacao_id='rectifyGen1'").first();
+ const part=await db.prepare("SELECT id FROM contas_receber "+
+  "WHERE nota_fiscal_id=? ORDER BY parcela LIMIT 1").bind(ref.nota_substituta_id).first();
+ const r=await http("/r7/companies/e1/credits","POST",{
+  intentId:"ok02-excess",contaReceberId:part.id,
+  valorRecebidoCent:1,retencaoConfirmadaCent:0,
+  dataCredito:"2026-11-07",contaDestino:"BB-02",referenciaExterna:"OK02-EXCESS"
+ });
+ assert.equal(r.status,409);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes "+
+  "WHERE id='ok02-excess'").first()).n,0);
+});
+test("OK09 documento NF fornecedor liga compra e NF venda liga nota do orgao",async()=>{
+ const buy=await db.prepare("SELECT id FROM compras WHERE operacao_id='purchaseGen1'").first();
+ const ref=await db.prepare("SELECT nota_substituta_id FROM nf_retificacoes "+
+  "WHERE operacao_id='rectifyGen1'").first();
+ const base=(id,ownerType,ownerId,papel,type)=>({
+  intentId:id,ownerType,ownerId,papel,documentType:type,nomeOriginal:id+".txt",
+  mimeType:"text/plain",conteudoBase64:Buffer.from(id).toString("base64")
+ });
+ const supplier=await http("/r7/companies/e1/documents","POST",
+  base("doc-supplier-invoice","compra",buy.id,"NF_FORNECEDOR","NF_COMPRA"));
+ assert.equal(supplier.status,201,await supplier.clone().text());
+ const sale=await http("/r7/companies/e1/documents","POST",
+  base("doc-sale-invoice","nota_fiscal",ref.nota_substituta_id,
+   "NF_VENDA_PDF","NF_VENDA"));
+ assert.equal(sale.status,201,await sale.clone().text());
+ const link1=await db.prepare("SELECT compra_id,nota_fiscal_id FROM documento_vinculos "+
+  "WHERE documento_id=?").bind((await supplier.json()).documentoId).first();
+ assert.equal(link1.compra_id,buy.id);
+ assert.equal(link1.nota_fiscal_id,null);
+ const link2=await db.prepare("SELECT compra_id,nota_fiscal_id FROM documento_vinculos "+
+  "WHERE documento_id=?").bind((await sale.json()).documentoId).first();
+ assert.equal(link2.nota_fiscal_id,ref.nota_substituta_id);
+ assert.equal(link2.compra_id,null);
+});
