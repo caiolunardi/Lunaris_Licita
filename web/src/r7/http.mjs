@@ -1,6 +1,7 @@
 // R7: router local privado. Nao importado pelo Worker bootstrap.
 import { authenticateAccess, requireCompanyRole, SecurityError } from "./security.mjs";
 import { registerCredit, updateTitleObservation, DomainError } from "./domain.mjs";
+import { recordPayment, undoPayment, reverseCredit } from "./payments.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -59,7 +60,10 @@ export function createR7Handler({ fetchKeys }={}) {
       const route=(
         suffix==="titles" && request.method==="GET" ? "read_titles" :
         suffix==="credits" && request.method==="POST" ? "credit" :
-        suffix==="titles/observations" && request.method==="POST" ? "note" : null
+        suffix==="titles/observations" && request.method==="POST" ? "note" :
+        suffix==="payments" && request.method==="POST" ? "payment" :
+        suffix==="payments/undo" && request.method==="POST" ? "undo_payment" :
+        suffix==="credits/reversal" && request.method==="POST" ? "reverse_credit" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(route!=="read_titles")sameSiteOrigin(request,env);
@@ -76,7 +80,13 @@ export function createR7Handler({ fetchKeys }={}) {
       const body=await parsePost(request);
       const result=route==="credit"
         ? await registerCredit(env.DB,principal,companyId,body)
-        : await updateTitleObservation(env.DB,principal,companyId,body);
+        : route==="note"
+        ? await updateTitleObservation(env.DB,principal,companyId,body)
+        : route==="payment"
+        ? await recordPayment(env.DB,principal,companyId,body)
+        : route==="undo_payment"
+        ? await undoPayment(env.DB,principal,companyId,body)
+        : await reverseCredit(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
