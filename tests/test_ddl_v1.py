@@ -15,6 +15,7 @@ MIGRATION_R7 = Path(__file__).resolve().parents[1] / "migrations" / "0005_ddl_v1
 MIGRATION_R7_Q = Path(__file__).resolve().parents[1] / "migrations" / "0006_ddl_v1r_r7_quantidades.sql"
 MIGRATION_R7_E1 = Path(__file__).resolve().parents[1] / "migrations" / "0007_ddl_v1r_r7_etapa1.sql"
 MIGRATION_R7_E2 = Path(__file__).resolve().parents[1] / "migrations" / "0008_ddl_v1r_r7_etapa2_guardas.sql"
+MIGRATION_R7_E2_NF = Path(__file__).resolve().parents[1] / "migrations" / "0009_ddl_v1r_r7_etapa2_retificacoes.sql"
 TABLES = {
     "empresas", "usuarios", "usuarios_empresas", "orgaos", "fornecedores",
     "licitacoes", "licitacao_itens", "empenhos", "empenho_itens",
@@ -28,7 +29,7 @@ TABLES = {
     "notificacoes_destinatarios", "notificacoes_envios", "lotes_migracao",
     "migracao_referencias", "migracao_itens",
     "licitacao_referencias_externas", "licitacao_capturas_externas",
-    "documento_vinculos_extensao", "nf_conciliacoes", "retencao_atestados"
+    "documento_vinculos_extensao", "nf_conciliacoes", "retencao_atestados", "nf_retificacoes"
 }
 OWNERS = [
     "licitacao_id", "licitacao_item_id", "empenho_id", "compra_id",
@@ -49,6 +50,7 @@ class DdlBase(unittest.TestCase):
         self.db.executescript(MIGRATION_R7_Q.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R7_E1.read_text(encoding="utf-8"))
         self.db.executescript(MIGRATION_R7_E2.read_text(encoding="utf-8"))
+        self.db.executescript(MIGRATION_R7_E2_NF.read_text(encoding="utf-8"))
 
     def tearDown(self):
         self.db.close()
@@ -128,7 +130,7 @@ class DdlBase(unittest.TestCase):
 
 
 class TestSchema(DdlBase):
-    def test_45_tables_and_strict(self):
+    def test_46_tables_and_strict(self):
         rows = self.db.execute("PRAGMA table_list").fetchall()
         real = {row[1] for row in rows if row[0] == "main" and row[2] == "table"
                 and not row[1].startswith("sqlite_")}
@@ -140,13 +142,13 @@ class TestSchema(DdlBase):
         self.assertEqual(self.db.execute("PRAGMA foreign_key_check").fetchall(), [])
         self.assertEqual(self.db.execute("PRAGMA integrity_check").fetchone(), ("ok",))
 
-    def test_55_indexes_and_237_integrity_triggers(self):
+    def test_55_indexes_and_243_integrity_triggers(self):
         names = {r[0] for r in self.db.execute(
             "SELECT name FROM sqlite_master WHERE type='index' AND name NOT LIKE 'sqlite_%'"
         )}
         self.assertEqual(len(names), 55)
         triggers = self.db.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0]
-        self.assertEqual(triggers, 237)
+        self.assertEqual(triggers, 243)
 
     def test_four_derived_views(self):
         got = {r[0] for r in self.db.execute("SELECT name FROM sqlite_master WHERE type='view'")}
