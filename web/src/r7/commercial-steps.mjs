@@ -9,6 +9,7 @@ import {DomainError,strictlyObject,identifier,positiveInt,money,
 const LIMIT=BigInt(Number.MAX_SAFE_INTEGER);
 const BASE=new Set(["intentId","parentId","expectedParentVersion","numero","items"]);
 const ITEM=new Set(["parentItemId","quantidadeMil","valorUnitCent"]);
+const PURCHASE_FIELDS=new Set([...BASE,"fornecedorId"]);
 const SHIP_FIELDS=new Set(["intentId","parentId","expectedParentVersion","items"]);
 const SHIP_ITEM=new Set(["parentItemId","quantidadeMil"]);
 const INVOICE_FIELDS=new Set(["intentId","parentId","expectedParentVersion","items","parcelasCent"]);
@@ -69,7 +70,7 @@ async function run(db,principal,companyId,body,kind,fields,prepare){
  try{results=await db.batch(statements);}
  catch{throw new DomainError("commercial_"+kind.toLowerCase()+"_conflict",409);}
  if(!Array.isArray(results)||results.length!==statements.length||
-   results.some(x=>x?.meta?.changes!==1)){
+   results.some(x=>!Number.isInteger(x?.meta?.changes)||x.meta.changes<1)){
   const raced=await replayOrConflict(db,companyId,intent,hash,"CRIAR_"+kind);
   if(raced)return raced;
   throw new DomainError("commercial_"+kind.toLowerCase()+"_conflict",409);
@@ -104,7 +105,7 @@ export async function createCommitment(db,principal,companyId,body){
  });
 }
 export async function createPurchase(db,principal,companyId,body){
- return run(db,principal,companyId,body,"PURCHASE",BASE,async c=>{
+ return run(db,principal,companyId,body,"PURCHASE",PURCHASE_FIELDS,async c=>{
   await parent(db,"empenhos",c.parentId,companyId,c.version,"situacao='CONFIRMADO'");
   const supplier=identifier(c.body.fornecedorId);
   // O fornecedor nao vem do contexto de uma licitacao nem de outro tenant.
@@ -132,7 +133,7 @@ export async function createShipment(db,principal,companyId,body){
   await parent(db,"empenhos",c.parentId,companyId,c.version,"situacao='CONFIRMADO'");
   const id=crypto.randomUUID();c.ids.envioId=id;c.ids.itens=[];
   c.add("INSERT INTO envios(id,empresa_id,empenho_id,situacao,operacao_id,conferencia) "+
-   "SELECT ?,e.empresa_id,e.id,'DESPACHADO',? FROM empenhos e "+
+   "SELECT ?,e.empresa_id,e.id,'DESPACHADO',?,'VALIDADO' FROM empenhos e "+
    "WHERE e.id=? AND e.empresa_id=? AND e.versao=? AND e.situacao='CONFIRMADO'",
    id,c.intent,c.parentId,companyId,c.version);
   for(const x of c.lines){
