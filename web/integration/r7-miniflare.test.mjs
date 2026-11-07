@@ -826,3 +826,74 @@ test("REC03 concorrencia com versao 1 não gera duas alterações",async()=>{
   assert.equal((await db.prepare("SELECT count(*) AS n FROM recorrencia_revisoes "+
     "WHERE recorrencia_id='recRace' AND tipo='VALOR'").first()).n,1);
 });
+
+
+test("DOC01 DOC03 Workerd anexa edital, verifica R2 e faz journal da versão",async()=>{
+ const bytes=Buffer.from("Edital sintetico para licitacao e1", "utf8");
+ const payload={intentId:"upload-doc-1",ownerType:"licitacao",ownerId:"l1",
+  papel:"EDITAL",documentType:"EDITAL_DOCUMENTO",nomeOriginal:"edital.txt",
+  mimeType:"text/plain",conteudoBase64:bytes.toString("base64")};
+ const r=await http("/r7/companies/e1/documents","POST",payload);
+ assert.equal(r.status,201,await r.text());
+ const data=await r.json();
+ assert.ok(data.documentoId);
+ const doc=await db.prepare("SELECT v.numero_versao,v.estado_integridade,v.sha256,"+
+  "d.versao_corrente_id FROM documentos d JOIN documento_versoes v "+
+  "ON v.id=d.versao_corrente_id WHERE d.id=?").bind(data.documentoId).first();
+ assert.equal(doc.numero_versao,1);
+ assert.equal(doc.estado_integridade,"VERIFICADO");
+ assert.equal(doc.sha256,createHash("sha256").update(bytes).digest("hex"));
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM documento_vinculos "+
+  "WHERE documento_id=? AND licitacao_id='l1' AND papel='EDITAL' AND ativo=1"
+ ).bind(data.documentoId).first()).n,1);
+ const retry=await http("/r7/companies/e1/documents","POST",payload);
+ assert.equal(retry.status,200);
+ assert.equal((await retry.json()).replayed,true);
+});
+test("OK10 DOC03 consulta autenticada pode baixar versão somente da empresa",async()=>{
+ const id=await db.prepare("SELECT documento_id FROM documento_vinculos "+
+  "WHERE licitacao_id='l1' AND papel='EDITAL' AND ativo=1").first();
+ const r=await http("/r7/companies/e1/documents/"+id.documento_id,"GET",null,{
+  "cf-access-jwt-assertion":jwt({sub:"consult-sub"})
+ });
+ assert.equal(r.status,200,await r.text());
+ assert.equal(r.headers.get("cache-control"),"no-store, private");
+ assert.equal(await r.text(),"Edital sintetico para licitacao e1");
+ const other=await http("/r7/companies/e2/documents/"+id.documento_id);
+ assert.equal(other.status,403);
+});
+test("DOC02 R7 mesma função documental ativa no owner não duplica",async()=>{
+ const r=await http("/r7/companies/e1/documents","POST",{
+  intentId:"upload-doc-duplicate",ownerType:"licitacao",ownerId:"l1",
+  papel:"EDITAL",documentType:"EDITAL_DOCUMENTO",nomeOriginal:"novo.txt",
+  mimeType:"text/plain",conteudoBase64:Buffer.from("novo texto").toString("base64")
+ });
+ assert.equal(r.status,409);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes "+
+  "WHERE id='upload-doc-duplicate'").first()).n,0);
+});
+test("DOC01 ACC02 cliente não usa owner de outra empresa nem papel cruzado",async()=>{
+ for(const payload of [
+  {intentId:"doc-bad-company",ownerType:"licitacao",ownerId:"l2",
+   papel:"EDITAL",documentType:"EDITAL_DOCUMENTO",nomeOriginal:"x.txt",
+   mimeType:"text/plain",conteudoBase64:Buffer.from("test").toString("base64")},
+  {intentId:"doc-bad-role",ownerType:"compra",ownerId:"co1",
+   papel:"EDITAL",documentType:"EDITAL_DOCUMENTO",nomeOriginal:"x.txt",
+   mimeType:"text/plain",conteudoBase64:Buffer.from("test").toString("base64")}
+ ]){
+  const r=await http("/r7/companies/e1/documents","POST",payload);
+  assert.ok([400,409].includes(r.status));
+ }
+});
+test("DOC03 R2 bytes corrompidos são bloqueados no download",async()=>{
+ const ref=await db.prepare("SELECT d.id AS id,l.chave_r2 "+
+  "FROM documentos d JOIN documento_versoes v ON d.versao_corrente_id=v.id "+
+  "JOIN documento_localizacoes l ON l.versao_id=v.id "+
+  "JOIN documento_vinculos dv ON dv.documento_id=d.id "+
+  "WHERE dv.licitacao_id='l1' AND dv.papel='EDITAL'").first();
+ const r2=await mf.getR2Bucket("R2");
+ await r2.put(ref.chave_r2,new TextEncoder().encode("CORRUPT"));
+ const r=await http("/r7/companies/e1/documents/"+ref.id);
+ assert.equal(r.status,409);
+ assert.equal((await r.json()).error,"document_bytes_unavailable");
+});
