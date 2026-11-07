@@ -66,9 +66,20 @@ before(async()=>{
   });
   db=await mf.getD1Database("DB");
   for(const path of file){
-    const sql=readFileSync(path,"utf8").split("\n")
-      .filter(line=>!line.trimStart().startsWith("--")).join("\n");
-    await db.exec(sql);
+    // D1Database.exec no Miniflare 4 recebe uma instrucao SQL por linha.
+    // Agrupar DDL multiline e manter o BEGIN..END do trigger no mesmo registro.
+    const statements=[];let acc="",inTrigger=false;
+    for(const lineRaw of readFileSync(path,"utf8").split("\n")){
+      const line=lineRaw.trim();
+      if(!line||line.startsWith("--"))continue;
+      if(!acc)inTrigger=/^CREATE\s+(?:TEMP\s+)?TRIGGER\s/i.test(line);
+      acc+=(acc?" ":"")+line;
+      const done=inTrigger?/\bEND;\s*$/i.test(line):/;\s*$/.test(line);
+      if(done){statements.push(acc);acc="";inTrigger=false;}
+    }
+    if(acc)throw Error("Migration incompleta: "+path);
+    if(statements.length===0)throw Error("Migration vazia: "+path);
+    await db.exec(statements.join("\n"));
   }
   // Somente dados sintéticos; compatibilidade com as seis migrations já
   // verificada no Wrangler local, agora também no workerd conectado por D1.
