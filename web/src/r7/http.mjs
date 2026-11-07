@@ -17,6 +17,7 @@ import { monthlyCommitmentPreview } from "./monthly-preview.mjs";
 import { reviseTitle, cancelTitle } from "./title-commands.mjs";
 import { prepareSyntheticLegacyDryRun } from "./migration-dry-run.mjs";
 import { closeCommercialCycle, reopenCommercialCycle } from "./commercial-cycles.mjs";
+import { reviewArchiveEligibility } from "./archive-eligibility.mjs";
 
 const SECURITY_HEADERS={
   "cache-control":"no-store, private",
@@ -102,7 +103,8 @@ export function createR7Handler({ fetchKeys }={}) {
         suffix==="titles/cancel" && request.method==="POST" ? "cancel_title" :
         suffix==="migration/synthetic-prepare" && request.method==="POST" ? "migration_dry_run" :
         suffix==="commercial/close" && request.method==="POST" ? "commercial_close" :
-        suffix==="commercial/reopen" && request.method==="POST" ? "commercial_reopen" : null
+        suffix==="commercial/reopen" && request.method==="POST" ? "commercial_reopen" :
+        suffix==="documents/archive-preview" && request.method==="POST" ? "archive_preview" : null
       );
       if(!route)return json({error:"not_found"},404);
       if(!["read_titles","read_document","read_history"].includes(route))sameSiteOrigin(request,env);
@@ -183,7 +185,9 @@ export function createR7Handler({ fetchKeys }={}) {
         ? await prepareSyntheticLegacyDryRun(env.DB,principal,companyId,body)
         : route==="commercial_close"
         ? await closeCommercialCycle(env.DB,principal,companyId,body)
-        : await reopenCommercialCycle(env.DB,principal,companyId,body);
+        : route==="commercial_reopen"
+        ? await reopenCommercialCycle(env.DB,principal,companyId,body)
+        : await reviewArchiveEligibility(env.DB,principal,companyId,body);
       return json(result,result.replayed?200:201);
     } catch(err) {
       const safe=err instanceof SecurityError||err instanceof DomainError;
