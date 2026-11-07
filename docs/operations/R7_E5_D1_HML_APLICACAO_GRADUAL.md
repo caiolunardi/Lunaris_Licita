@@ -181,3 +181,22 @@ npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_
 ```
 
 Esperado: `tabelas=43`, `tabelas_r6=3`, `foreign_key_check` sem linhas, `quick_check=ok`. Em qualquer erro: **não repetir automaticamente 0004**, consultar `sqlite_master` e registrar incidente. **Não executar 0005** sem validar e registrar o checkpoint.
+
+## Evidência de execução da 0004 no D1 HML (07/11/2026)
+
+## D1 HML — migration 0004 EXECUTADA, validação pós-migração PENDENTE (07/11/2026)
+
+Captura do responsável mostra que `git pull --ff-only` ocorreu e `git status --short` não apresentou alterações. Em seguida, `0004_ddl_v1r_r6.sql` foi aplicada remotamente no banco **`lunaris-licita-hml`**, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. Wrangler 4.158.0: **26 consultas SQL processadas e executadas com sucesso**, 14 rows read, 39 rows written (métricas DDL, não registros financeiros), novo bookmark. **Nenhum erro reportado na execução.** A `0004` adiciona 3 tabelas, 17 triggers, 5 índices e 1 view; esperamos **43 tabelas após a aplicação**, mas **a contagem posterior ainda não foi verificada**.
+
+**0001–0004 foram executadas no D1 HML; não repetir.** Antes de `0005`, exigir evidência remota somente leitura: 43 tabelas; 3 tabelas R6 (`licitacao_referencias_externas`, `licitacao_capturas_externas`, `documento_vinculos_extensao`); `PRAGMA foreign_key_check;` sem violações; `PRAGMA quick_check;` igual a `ok`. Se falha, parar e investigar sem repetir 0004. PR #19 draft, nenhuma migração de dados históricos, main/Worker público/produção intocados. `READY_PARA_D1_REMOTO=NO` permanece para liberação geral.
+
+Pós-validações somente leitura:
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT COUNT(*) AS tabelas_r6 FROM sqlite_master WHERE type='table' AND name IN ('licitacao_referencias_externas','licitacao_capturas_externas','documento_vinculos_extensao');"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
+```
+
+Critérios: `tabelas=43`; `tabelas_r6=3`; FK sem violações; `quick_check=ok`. **0005 não autorizada sem estes resultados.**

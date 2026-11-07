@@ -1,3 +1,9 @@
+## D1 HML — migration 0004 EXECUTADA, validação pós-migração PENDENTE (07/11/2026)
+
+Captura do responsável mostra que `git pull --ff-only` ocorreu e `git status --short` não apresentou alterações. Em seguida, `0004_ddl_v1r_r6.sql` foi aplicada remotamente no banco **`lunaris-licita-hml`**, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. Wrangler 4.158.0: **26 consultas SQL processadas e executadas com sucesso**, 14 rows read, 39 rows written (métricas DDL, não registros financeiros), novo bookmark. **Nenhum erro reportado na execução.** A `0004` adiciona 3 tabelas, 17 triggers, 5 índices e 1 view; esperamos **43 tabelas após a aplicação**, mas **a contagem posterior ainda não foi verificada**.
+
+**0001–0004 foram executadas no D1 HML; não repetir.** Antes de `0005`, exigir evidência remota somente leitura: 43 tabelas; 3 tabelas R6 (`licitacao_referencias_externas`, `licitacao_capturas_externas`, `documento_vinculos_extensao`); `PRAGMA foreign_key_check;` sem violações; `PRAGMA quick_check;` igual a `ok`. Se falha, parar e investigar sem repetir 0004. PR #19 draft, nenhuma migração de dados históricos, main/Worker público/produção intocados. `READY_PARA_D1_REMOTO=NO` permanece para liberação geral.
+
 ## D1 HML — 0003 VALIDADA, 0004 próxima (07/11/2026)
 
 Duas capturas do responsável confirmaram o D1 remoto `lunaris-licita-hml` (UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`) após a migration 0003: consulta `sqlite_master` retornou **40 tabelas**, **13 triggers com prefixo `trg_r5_`**, **2 views R5**; `PRAGMA foreign_key_check;` terminou com 1 comando sem violações retornadas; `PRAGMA quick_check;` retornou literalmente **`ok`**. **0001, 0002, 0003 aplicadas e validadas. Não repetir nenhuma.**
