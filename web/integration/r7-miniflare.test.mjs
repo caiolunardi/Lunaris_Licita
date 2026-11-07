@@ -1733,3 +1733,53 @@ test("Q06 duas notas fiscais simultâneas não faturam mais que o empenhado",asy
   "WHERE id IN ('invoiceConcurA','invoiceConcurB')").first();
  assert.equal(journal.n,1);
 });
+
+
+test("FIN03 OK03 estorno integral usa data civil do crédito original e preserva registro",async()=>{
+ const orig=await db.prepare("SELECT id,conta_receber_id,data_credito,"+
+  "valor_recebido_cent,retencao_confirmada_cent "+
+  "FROM recebimentos WHERE operacao_id='ok02-credit-a'").first();
+ assert.ok(orig);
+ const body={intentId:"revOk02",recebimentoOriginalId:orig.id,
+  motivo:"Reversão integral do crédito e da retenção"};
+ const r=await http("/r7/companies/e1/credits/reversal","POST",body);
+ assert.equal(r.status,201,await r.clone().text());
+ const data=await r.json();
+ const undo=await db.prepare("SELECT estorno_de_id,conta_receber_id,"+
+  "tipo_movimento,data_credito,valor_recebido_cent,retencao_confirmada_cent "+
+  "FROM recebimentos WHERE id=?").bind(data.reversalId).first();
+ assert.equal(undo.estorno_de_id,orig.id);
+ assert.equal(undo.conta_receber_id,orig.conta_receber_id);
+ assert.equal(undo.data_credito,orig.data_credito);
+ assert.equal(undo.valor_recebido_cent,orig.valor_recebido_cent);
+ assert.equal(undo.retencao_confirmada_cent,orig.retencao_confirmada_cent);
+ assert.equal(undo.tipo_movimento,"ESTORNO");
+ const still=await db.prepare("SELECT COUNT(*) AS n FROM recebimentos "+
+  "WHERE id=? AND tipo_movimento='RECEBIMENTO'").bind(orig.id).first();
+ assert.equal(still.n,1);
+ const replay=await http("/r7/companies/e1/credits/reversal","POST",body);
+ assert.equal(replay.status,200);
+ assert.equal((await replay.json()).replayed,true);
+});
+test("FIN03 estorno duplicado, estorno de estorno e id de outra empresa são recusados",async()=>{
+ const orig=await db.prepare("SELECT id FROM recebimentos "+
+  "WHERE operacao_id='ok02-credit-a'").first();
+ const already=await db.prepare("SELECT id FROM recebimentos "+
+  "WHERE operacao_id='revOk02' AND tipo_movimento='ESTORNO'").first();
+ for(const [id,original] of [
+  ["reverseAgain",orig.id],["reverseReversal",already.id]
+ ]){
+  const r=await http("/r7/companies/e1/credits/reversal","POST",{
+   intentId:id,recebimentoOriginalId:original,
+   motivo:"Proibido estorno adicional"
+  });
+  assert.equal(r.status,409);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM operacoes WHERE id=?")
+   .bind(id).first()).n,0);
+ }
+ const r=await http("/r7/companies/e2/credits/reversal","POST",{
+  intentId:"reverseOtherCompany",recebimentoOriginalId:orig.id,
+  motivo:"Tentativa entre empresas"
+ });
+ assert.equal(r.status,403);
+});
