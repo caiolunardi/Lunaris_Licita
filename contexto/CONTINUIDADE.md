@@ -1,3 +1,9 @@
+## D1 HML — 0006 aplicada e autovalidada via assistente no Windows (07/11/2026)
+
+Captura do PowerShell no ROG Ally comprova `node tools/d1-hml-assistido.mjs --apply` no commit `dc6d302`, banco **`lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`**, com confirmação humana exata **`APLICAR 0006 HML`**. O executor retornou `SUCESSO | 0006 | 43 tabelas | FK OK | quick_check OK`; comprovante local ignorado pelo Git em `.wrangler/d1-hml-comprovantes`. **Migrations 0001–0006 aplicadas e verificadas remotamente. Não repetir.**
+
+Próxima `0007_ddl_v1r_r7_etapa1.sql`: inspecionada no repositório, adiciona **2 tabelas** (`nf_conciliacoes`, `retencao_atestados`) e **17 gatilhos** de imutabilidade/conciliacao/retenção. Esperado após 0007: **45 tabelas de aplicação**, FK sem violações, quick_check=ok, esquema exato conferido pelo executor. A 0007 **não foi executada ainda**; para executar somente uma próxima migration: `node tools/d1-hml-assistido.mjs --apply`, frase literal `APLICAR 0007 HML`. Não aplicar 0008 antes do pós-gate. E5 homologação e E6 auditoria independentes ainda abertas, `READY_PARA_D1_REMOTO=NO` para release/prod. `main`, Worker publicado, banco de produção e migração histórica intactos.
+
 ## D1 HML — executor assistido: erro Windows EINVALIDTAGNAME diagnosticado e corrigido (07/11/2026)
 
 Captura do ROG Ally após `git pull --ff-only` e `node tools/d1-hml-assistido.mjs`: branch/checkout limpos, SHA local `590f8f6`, mas erro npm **EINVALIDTAGNAME** dizendo `Invalid tag name '"wrangler"'` antes de consulta ao D1. Causa comprovada na função `runWrangler` do commit original: `cmd.exe /c` recebeu `npx.cmd "wrangler" "d1" ...`, e o argumento de pacote incorretamente citado foi interpretado como parte do nome. **Nenhum SQL foi enviado ao Cloudflare por esta tentativa**; migrations `0001–0005` permanecem aplicadas, `0005` ainda não validada, `0006–0013` continuam NÃO aplicadas.
