@@ -1,3 +1,15 @@
+## E5 — infraestrutura HML inicial validada após os dois bindings (08/11/2026, São Paulo)
+
+**Duas novas capturas do operador** encerram o gate de segurança pós-vinculação, com evidência visual do Worker `lunaris-licita-hml`:
+
+1. Página real de `workers.dev` serviu exatamente `{"error":"hml_not_ready"}`. **Console do navegador registrou GET ... 503 (Service Unavailable)**. O erro HTTP 503 é **intencional**, como implementado no entrypoint bloqueado `web/src/hml/index.mjs`; não indica falha do D1 ou do R2.
+2. Aba `Workers & Pages > lunaris-licita-hml > Access` continuou exibindo **Worker Access: All traffic** e a política **Administradores HML / Allow**, exigindo login para todas as URLs de produção e preview do Worker.
+3. Na captura imediatamente anterior, a aba **Bindings / Production** do próprio Worker HML exibia `DB -> lunaris-licita-hml` (D1) e `R2 -> lunaris-licita-hml-anexos` (R2). `Production` aqui é o **ambiente do Worker HML**, não o Worker `lunaris-licita` de produção.
+
+**Gate `E5_HML_INFRA_BASICA_POS_BINDINGS=PASS` por screenshots:** Worker HML isolado, Access All traffic, bindings corretos e runtime bloqueado HTTP 503. D1 de homologação com migrations `0001–0013` já autovalidadas; bucket R2 HML privado conforme captura anterior. Nenhuma chamada real ao banco ou bucket é demonstrada pelo runtime bloqueado, e **não há autorização para habilitar API financeira ou operações de leitura/escrita**. Não declarar E5 funcional, Drive/backup/restauração ou E6 concluídas. Nada nesta etapa requer reaplicar migrations.
+
+**Próxima fase:** desenhar e validar uma implementação **canário de testes sintéticos**, com escopo mínimo, isolamento por ambiente, JWT do Access verificado no servidor, autorização por empresa/papel, negação explícita, logs sem dados confidenciais e rollback, antes de habilitar quaisquer rotas R7. Primeiro revisar os gates ainda abertos no [runbook E5](../docs/operations/R7_E5_HML_GATES.md) e os [58 contratos](../docs/architecture/MATRIZ_R7_58_CONTRATOS.md), sem deploy automático. O código HML publicado continua respondendo 503 enquanto esses gates não forem satisfeitos. O manifesto `wrangler.hml.jsonc` do Git tem placeholders fictícios intencionais e **não deve sobrescrever bindings reais do painel**. A PR #19 segue draft; `main` e Worker produtivo fora do escopo; `READY_PARA_D1_REMOTO=NO` para release/produção.
+
 ## R7 E5 — D1 e R2 vinculados ao Worker HML; infra de bindings concluída por captura (08/11/2026, São Paulo)
 
 O operador apresentou captura de **Workers & Pages > lunaris-licita-hml > Settings > Bindings > Production** com duas linhas:

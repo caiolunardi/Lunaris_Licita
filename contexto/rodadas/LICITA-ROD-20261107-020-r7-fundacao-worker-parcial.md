@@ -284,3 +284,7 @@ Captura do operador: `Worker lunaris-licita-hml > Bindings > Production` mostra 
 ## E5 — ambos bindings HML concluídos visualmente (08/11/2026)
 
 A captura de Settings/Bindings do Worker HML mostra `D1 database | DB | lunaris-licita-hml` e `R2 bucket | R2 | lunaris-licita-hml-anexos`; nenhuma runtime variable/secret listada. São **bindings no Worker de homologação**, não no Worker `lunaris-licita` de produção. Preservar 13/13 migrations HML, R2 privado, Google/Access All traffic e o runtime 503; confirmar os últimos dois **após a vinculação** antes de habilitar R7. O manifest Git HML ainda tem placeholders intencionais; nenhuma sincronização com painel foi feita. E5 externa permanece parcial e E6 não iniciada.
+
+## R7 E5 — gate de infraestrutura HML pós-binding aprovado por evidências (08/11/2026)
+
+O operador exibiu `workers.dev` retornando `{"error":"hml_not_ready"}`, com **GET 503 (Service Unavailable)** visível no Console, e outra captura da aba `Access` demonstrando **All traffic** + `Administradores HML` após D1/R2 vinculados. Somadas à captura de bindings, essas provas encerram **somente a infraestrutura básica de HML**: Worker segregado, D1 `DB`, R2 `R2`, Access e comportamento fail-closed. Nenhuma leitura/gravação D1/R2, Drive, backup, restore ou integração de rotas R7 ocorreu nessa prova. Gate `E5_HML_INFRA_BASICA_POS_BINDINGS=PASS`; **E5 funcional e E6 seguem abertas**. Planejar canário sintético fail-closed com validação independente de JWT/tenant, negativas e rollback; não reaplicar SQL nem alterar `main`.
