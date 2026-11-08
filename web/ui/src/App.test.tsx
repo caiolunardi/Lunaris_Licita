@@ -30,7 +30,10 @@ describe("Laboratório F0", () => {
     expect(screen.getByRole("link", { name: "Empenhos" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Compras" })).toBeTruthy();
     expect(screen.getByRole("link",{name:"Documentos"}).getAttribute("href")).toBe("/documentos");
-    expect(screen.getByText("Notificações").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("link",{name:"Avisos"}).getAttribute("href")).toBe("/notificacoes");
+    expect(screen.getByRole("link",{name:"Central de ajuda"}).getAttribute("href")).toBe("/ajuda");
+    expect(screen.getByRole("link",{name:"Calculadora e cotações"}).getAttribute("href")).toBe("/cotacoes");
+    expect(screen.getByRole("link",{name:"Equipe e acessos"}).getAttribute("href")).toBe("/equipe");
   });
   it("altera preferência visual sem armazenar dados comerciais", async () => {
     render(<App />);

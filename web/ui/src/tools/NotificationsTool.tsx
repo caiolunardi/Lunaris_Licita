@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useState,type FormEvent} from "react";
-import {Bell,CalendarClock,CheckCircle2,Mail,RefreshCcw,ShieldAlert} from "lucide-react";
+import {Bell,CalendarClock,Mail,RefreshCcw} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {apiGet,apiSend,baseUrl,newIntent,localDateLabel} from "./api";
 import {formatMoney,validatedNotifications,type Notifications,type ToolsProps} from "./types";

@@ -502,7 +502,7 @@ export function createF9Handler({fetchKeys}={}){
    if(["POST","PATCH"].includes(method))requireOrigin(request,env);
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
    await assertSessionActive(env.DB,principal);
-   const action=["saveQuote","pricing"].includes(r.kind)?"write":
+   const action=r.kind==="saveQuote"?"write":
      ["settingSave","notifSchedule","recipientAdd","recipientDisable","revoke","restrict"].includes(r.kind)?
      "approve":"read";
    await requireCompanyRole(env.DB,principal,r.company,action);

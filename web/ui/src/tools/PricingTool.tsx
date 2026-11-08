@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import {Calculator,FilePlus2,Info,Save,ShieldCheck,TrendingUp,WalletCards} from "lucide-react";
+import {Calculator,Info,Save,ShieldCheck,TrendingUp,WalletCards} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {formatMoney,formatPercent,formatQuantity,priceInputs,simulatePricing,
  type PriceInputs,type Pricing,type Quote,type ToolsProps,validatedQuoteList} from "./types";
