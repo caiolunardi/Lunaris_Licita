@@ -248,3 +248,7 @@ Captura fornecida do painel R2 Settings mostra `lunaris-licita-hml-anexos`, aus�
 ## E5 — Cloudflare Access HML criado (evidência por captura)
 
 Imagem do painel Zero Trust lista `licita-hml` como **Self-hosted**, com destino `licita-hml.lunaris.dev.br` e política `Administradores HML`. Aplicação de produção `lunaris-licita - Cloudflare Workers` aparece separada. **Não confundir registro da aplicação com autenticação comprovada em tráfego real**. Validar métodos de login e regra Allow/Emails; após existência do Worker HML, aplicar Access **All traffic** ao Worker para proteger workers.dev/preview/rotas além do hostname. Não provisionar DNS nem publicar Worker sem esse plano. R7 E5 aberta, E6 bloqueada; manter PR draft e `READY_PARA_D1_REMOTO=NO`.
+
+## E5 — Política HML verificada por captura; Policy tester como próximo gate
+
+Na aba `Policies` da aplicação `licita-hml`, o operador exibiu somente `Administradores HML`, `Allow`, ordem 1 e uma regra associada, sem outra política listada. Captura anterior de login methods mostrava Google como único IdP e autenticação instantânea habilitada. **Ainda não há teste de autenticação real**. O próximo passo supervisionado e sem deploy é `Policy tester` positivo e negativo usando identidades previamente autenticadas; ausência de identidade no tester não é prova de bloqueio. A futura proteção `All traffic` no Worker será gate separado. O Worker HML segue não publicado; PR #19 draft, D1/R2 preservados.
