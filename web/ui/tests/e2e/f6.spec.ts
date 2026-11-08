@@ -10,7 +10,7 @@ for(const width of [390,768,1280]){
    await page.getByRole("link",{name:label,exact:true}).click();
   };
   await nav("Envios");
-  await expect(page.getByRole("heading",{name:"Envios",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Envios",level:1})).toBeVisible();
   await expect(page.getByText(/Demonstração sintética; sem persistência/)).toBeVisible();
   await page.getByRole("button",{name:"Abrir ficha"}).first().click();
   await expect(page.getByText(/Transportadora fictícia/)).toBeVisible();
@@ -26,7 +26,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByText(/Registro criado apenas na demonstração sintética/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
   await nav("Notas fiscais");
-  await expect(page.getByRole("heading",{name:"Notas fiscais",exact:true})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Notas fiscais",level:1})).toBeVisible();
   await page.getByRole("button",{name:"Abrir ficha"}).first().click();
   await expect(page.getByText(/NF DEMO 001/)).toBeVisible();
   await expect(page.getByText(/A receber/)).toBeVisible();

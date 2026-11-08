@@ -93,7 +93,7 @@ test("F6 rejeita autenticação ausente, forjada e autorização interempresa",a
   assert.equal((await call(path(),"GET",null,{token})).status,401);
  }
  assert.equal((await call(path("commitments/ep1/available-to-ship"),"GET",null,{sub:"operator-b"})).status,403);
- assert.equal((await call(path(),"GET",null,{sub:"operator-b"})).status,200);
+ assert.equal((await call(path("shipments","e2"),"GET",null,{sub:"operator-b"})).status,200);
  assert.equal((await call(path(),"POST",shipment("r6-reader",500),{sub:"reader-a"})).status,403);
 });
 test("F6 available-to-ship deriva compra confirmada, saldo e fornecedor",async()=>{
