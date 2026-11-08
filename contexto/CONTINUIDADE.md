@@ -2,7 +2,7 @@
 
 F0 foi desenvolvida **somente na branch** `feat/frontend-f0-performance-foundation-20261108`, partindo do plano [PR #20](https://github.com/caiolunardi/Lunaris_Licita/pull/20). Source `web/ui/`: React, TS, Vite/Cloudflare plugin, Worker F0 separado, rotas SPA `/`, `/componentes`, `/desempenho`, fixtures locais, Gabi visual lazy, teste Vitest/jsdom, budget gzip; CI em `.github/workflows/f0-ui.yml`. Desenvolvimento futuro F1 usa os tokens/primitivas, mas API financeira R7 não foi montada. `web/src/index.js` e `web/src/hml/index.mjs` preservados. **NÃO trocar deploy do Cloudflare para `web/ui` nem executar `npm run deploy`** até gates independentes.
 
-Retomar checando PR F0 e CI no SHA final; `cd web/ui && npm install && npm run check && npm run dev`. Distinguir `VISUAL_COM_FIXTURES` de `API_LOCAL_VERIFICADA`; testar navegador 390/768/1280, teclado, foco, dark-mode, contraste, perf/memória antes do aceite. [ADR F0](../docs/frontend/ADR_F0_STACK_PERFORMANCE_V1.md) · [rodada 022](rodadas/LICITA-ROD-20261108-022-f0-visual.md). R7 E5/E6 continua em frente separada.
+Retomar checando PR F0 e CI no SHA final; `cd web/ui && npm install && npm run check && npm run dev`. Distinguir `VISUAL_COM_FIXTURES` de `API_LOCAL_VERIFICADA`; testar navegador 390/768/1280, teclado, foco, dark-mode, contraste, perf/memória antes do aceite. [Decisão de arquitetura F0](../docs/frontend/ADR_F0_STACK_PERFORMANCE_V1.md) · [rodada 022](rodadas/LICITA-ROD-20261108-022-f0-visual.md). R7 E5/E6 continua em frente separada.
 
 ## Planejamento F0–F10 documentado, sem implementar (08/11/2026)
 

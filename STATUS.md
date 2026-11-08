@@ -6,7 +6,7 @@
 
 **Desempenho:** CSS sem framework, sem fontes externas, lazy chunk da Gabi, sem chart library, filtros com `useDeferredValue`, orçamento de build <=120 KiB JS inicial gzip e <=32 KiB CSS gzip, teste responsivo/reduced motion. São metas de artefato; LCP, INP, CLS e renderização em hardware real NÃO foram medidos.
 
-**Veredito:** `F0_IMPLEMENTADA_EM_BRANCH`, aguardando CI, revisão adversarial e testes reais de navegador; sem merge, deploy, alteração de Cloudflare, autenticação, API R7 ou dados. [ADR](docs/frontend/ADR_F0_STACK_PERFORMANCE_V1.md) · [laboratório](web/ui/README.md) · [rodada 022](contexto/rodadas/LICITA-ROD-20261108-022-f0-visual.md). A homologação R7 E5/E6 é frente separada e segue ABERTA.
+**Veredito:** `F0_IMPLEMENTADA_EM_BRANCH`, aguardando CI, revisão adversarial e testes reais de navegador; sem merge, deploy, alteração de Cloudflare, autenticação, API R7 ou dados. [Decisão de arquitetura F0](docs/frontend/ADR_F0_STACK_PERFORMANCE_V1.md) · [laboratório](web/ui/README.md) · [rodada 022](contexto/rodadas/LICITA-ROD-20261108-022-f0-visual.md). A homologação R7 E5/E6 é frente separada e segue ABERTA.
 
 ## Novo plano de front-end F0–F10 preparado (08/11/2026) — NÃO implementado
 
@@ -334,7 +334,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-021`
+- **Última rodada reconhecida:** `LICITA-ROD-20261108-022`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
