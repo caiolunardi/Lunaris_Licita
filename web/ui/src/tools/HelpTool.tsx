@@ -1,6 +1,6 @@
 import {useDeferredValue,useState} from "react";
 import {BookOpen,Search} from "lucide-react";
-import {Button,Card,EmptyState,Notice,SectionHeading} from "../components/UI";
+import {Button,Card,EmptyState,Notice} from "../components/UI";
 import {helpTopics} from "./help";
 export default function HelpTool(){
  const [query,setQuery]=useState(""),[filter,setFilter]=useState("Tudo");

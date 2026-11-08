@@ -329,7 +329,7 @@ async function addRecipient(db,p,company,data){
   .bind(intent,company,hash,actor.userId);
  const insert=db.prepare("INSERT INTO notificacoes_destinatarios"+
   "(id,empresa_id,preferencia_id,email_normalizado,ativo,operacao_id,conferencia) "+
-  "SELECT ?,?,?,?,1,? WHERE EXISTS(SELECT 1 FROM operacoes WHERE id=? AND empresa_id=?)")
+  "SELECT ?,?,?,?,1,?,'VALIDADO' WHERE EXISTS(SELECT 1 FROM operacoes WHERE id=? AND empresa_id=?)")
   .bind(id,company,pref.id,email,intent,intent,company);
  const audit=db.prepare("INSERT INTO eventos_auditoria"+
   "(id,empresa_id,tipo_entidade,entidade_id_texto,acao,ator_id,resumo,operacao_id,"+
@@ -531,7 +531,7 @@ export function createF9Handler({fetchKeys}={}){
     const data=await body(request);
     result=await blockEntityForUser(db,principal,company,data);
    }else if(r.kind==="audit")result=await readAudit(db,principal,company,url);
-   return json(result,method==="POST"&&!result.replayed?201:200,method);
+   return json(result,method==="POST"&&r.kind!=="pricing"&&!result.replayed?201:200,method);
   }catch(e){
    if(e instanceof DomainError||e instanceof SecurityError){
     const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=503?e.status:400;
