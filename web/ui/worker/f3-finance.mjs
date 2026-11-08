@@ -33,7 +33,8 @@ const ERRORS=new Set(["f3_not_enabled","invalid_origin","app_origin_not_configur
  "payment_conflict","payment_not_allowed","undo_conflict","undo_not_allowed",
  "title_revision_conflict","title_cancel_conflict","title_revision_not_allowed",
  "title_reason_required","too_many_financial_lines","monthly_amount_overflow",
- "past_competence_disabled","recurrence_revisions_require_reconciliation"]);
+ "past_competence_disabled","recurrence_revisions_require_reconciliation",
+ "monthly_revision_requires_historical_reconciliation"]);
 function json(value,status=200,method="GET"){
  return new Response(method==="HEAD"?null:JSON.stringify(value),{status,headers:HEADERS});
 }
@@ -116,8 +117,8 @@ async function listTitles(db,actor,url){
    "AND s.empresa_id=t.empresa_id LEFT JOIN fornecedores f ON f.id=t.fornecedor_id AND f.empresa_id=t.empresa_id";
  const sort="coalesce(t.vencimento,'9999-12-31')";
  if(p.after){
-  const cur=await db.prepare("SELECT "+sort+" AS sort_date FROM titulos_pagar t "+
-    "WHERE t.id=? AND t.empresa_id=?").bind(p.after,actor.companyId).first();
+  const cur=await db.prepare("SELECT "+sort+" AS sort_date "+join+
+    " WHERE "+where.join(" AND ")+" AND t.id=?").bind(...vals,p.after).first();
   if(!cur)throw new DomainError("invalid_cursor",400);
   where.push("("+sort+">? OR ("+sort+"=? AND t.id>?))");
   vals.push(cur.sort_date,cur.sort_date,p.after);
@@ -141,8 +142,8 @@ async function listRecurrences(db,actor,url){
  if(p.q){where.push("lower(r.beneficiario) LIKE ? ESCAPE '\\'");
   vals.push("%"+escapeLike(p.q.toLocaleLowerCase("pt-BR"))+"%");}
  if(p.after){
-  const cur=await db.prepare("SELECT beneficiario FROM recorrencias WHERE empresa_id=? AND id=?")
-    .bind(actor.companyId,p.after).first();
+  const cur=await db.prepare("SELECT r.beneficiario FROM recorrencias r "+
+    "WHERE "+where.join(" AND ")+" AND r.id=?").bind(...vals,p.after).first();
   if(!cur)throw new DomainError("invalid_cursor");
   where.push("(r.beneficiario>? OR (r.beneficiario=? AND r.id>?))");
   vals.push(cur.beneficiario,cur.beneficiario,p.after);
@@ -374,6 +375,17 @@ export function createF3Handler({fetchKeys}={}){
    if(route.kind==="monthly"){
     const m=month(url.searchParams.get("month"));
     await assertAggregateAccess(env.DB,principal,route.company);
+    // R7 usa valor atual da regra. Reajuste futuro sem título anterior faria
+    // a prévia de mês antigo aparentar um valor falso: bloquear, não inventar.
+    const pending=await env.DB.prepare(
+      "SELECT 1 AS inconsistent FROM recorrencias r JOIN recorrencia_revisoes v "+
+      "ON v.recorrencia_id=r.id AND v.empresa_id=r.empresa_id "+
+      "WHERE r.empresa_id=? AND r.estado='ATIVA' AND v.tipo='VALOR' "+
+      "AND v.vigente_a_partir>? AND substr(r.primeiro_vencimento,1,7)<=? "+
+      "AND NOT EXISTS (SELECT 1 FROM titulos_pagar t WHERE t.empresa_id=r.empresa_id "+
+      "AND t.recorrencia_id=r.id AND t.competencia=?) LIMIT 1"
+    ).bind(route.company,m,m,m).first();
+    if(pending)throw new DomainError("monthly_revision_requires_historical_reconciliation",409);
     return json(await monthlyCommitmentPreview(env.DB,principal,route.company,{competencia:m}));
    }
    const body=await inputJSON(request);

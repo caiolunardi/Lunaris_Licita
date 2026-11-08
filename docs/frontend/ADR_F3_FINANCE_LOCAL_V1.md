@@ -15,3 +15,8 @@ F3 exige hostname `licita.local.test`/`localhost`/`127.0.0.1`, `F1_RUNTIME_ENABL
 
 ## Gates
 Testes Workerd/Miniflare com 13 migrations, autenticação/ACL multiempresa, criação/desfazimento, replay, alteração de regra e prévia mensal sem duplo lançamento; CI TypeScript + React + Playwright nos tamanhos 390/768/1280, budget gzip F0; revisão de contraste/foco e revisão independente de funções financeiras e plano de agendamento antes do aceite humano. A execução sintética não prova latência de produção.
+
+## Ressalva adicional de previsão temporal
+A R7 `monthlyCommitmentPreview` lê `valor_atual_cent` da regra, que pode representar reajuste futuro; para competência anterior à vigência com regra ainda não materializada, o valor calculado poderia ser enganoso. O F3 **recusa HTTP 409 `monthly_revision_requires_historical_reconciliation`**, após conferir ACL, em vez de produzir um total histórico potencialmente errado. Resolver a reconstrução pela vigência na frente de auditoria correspondente, sem reescrever a R7 silenciosamente.
+
+O cursor de listagem só aceita âncora elegível para **a mesma empresa, filtro de estado, busca e ACL**, impedindo paginação baseada em registro invisível.

@@ -25,3 +25,5 @@
 **Proteções de interpretação:** `totalConhecidoCent` representa compromissos nominais materializados ou previstos, não dinheiro pago, saldo bancário nem receitas. Se `completo=false`, o total conhecido **é parcial** e não deve ser exibido como total geral. Uma regra sem título é previsão; ao materializar, só o título é contabilizado. LEGADO inconferido aparece como pendência, não zero.
 
 **Diferido:** upload/vínculo de bytes PDF de boleto e comprovantes via R2; agendador de materialização automática; autenticação remota/SSO, créditos/receitas, saldo de caixa F7. E5/E6 permanecem frente independente.
+
+**Regra adicional:** cursor inacessível, de outro filtro ou com ACL negativa retorna 400 `invalid_cursor`. Com reajuste de recorrência vigente em mês posterior e título do mês anterior ainda não materializado, a prévia antiga poderia usar indevidamente o valor atual da regra. O BFF F3 responde **409 `monthly_revision_requires_historical_reconciliation`** até uma reconciliação temporal correta, nunca um total falso.

@@ -275,3 +275,25 @@ test("F3 API bloqueada em preview sem flags e sem migração nova",async()=>{
  const oversized=await req(title(),"POST",{...once("huge-f3"),observacoes:"a".repeat(9000)});
  assert.equal(oversized.status,413);
 });
+
+test("F3 cursor respeita filtros e ACL e não ancora em registro oculto",async()=>{
+ const id=(await db.prepare("SELECT id FROM titulos_pagar WHERE beneficiario='Conta Mensal'").first()).id;
+ const blocked=await req(title()+"?state=all&after="+id);
+ assert.equal(blocked.status,400);
+ assert.deepEqual(await blocked.json(),{error:"invalid_cursor"});
+ assert.equal((await req(title()+"?state=paid&after=legacy-bill")).status,400);
+});
+test("F3 prévia antiga falha fechado se reajuste futuro não materializado distorce valor",async()=>{
+ const created=await req(recurrence(),"POST",recurring("future-only-created","Contrato a reajustar"));
+ assert.equal(created.status,201,await created.clone().text());
+ const id=(await created.json()).id;
+ const changed=await req(recurrence(id)+"/revise-value","POST",
+  {intentId:"future-only-update",expectedVersion:1,vigenteAPartir:next,
+   valorNovoCent:25200,motivo:"Reajuste válido de mês futuro"});
+ assert.equal(changed.status,201,await changed.clone().text());
+ const result=await req(base()+"/monthly?month="+future,"GET",undefined,{sub:"person-admin"});
+ assert.equal(result.status,409);
+ assert.deepEqual(await result.json(),{error:"monthly_revision_requires_historical_reconciliation"});
+ const after=await req(base()+"/monthly?month="+next,"GET",undefined,{sub:"person-admin"});
+ assert.equal(after.status,200);
+});
