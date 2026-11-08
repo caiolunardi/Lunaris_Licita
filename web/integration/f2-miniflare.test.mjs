@@ -78,7 +78,7 @@ test("empresa cruzada é negada em lista, detalhe e alteração",async()=>{
 });
 test("criar órgão normaliza nome, gera auditoria+journal e mantém provenance",async()=>{
  const r=await call(path(),"POST",body("org-create","Órgão   Alfa",{uasg:"123456",email:"orgao@invalid.test",endereco_entrega_padrao:"Rua Teste"}));
- assert.equal(r.status,201,await r.text());
+ assert.equal(r.status,201,await r.clone().text());
  const a=await r.json();assert.equal(a.newVersion,1);
  const row=await db.prepare("SELECT * FROM orgaos WHERE id=?").bind(a.id).first();
  assert.equal(row.empresa_id,"e1");assert.equal(row.nome_normalizado,"orgao alfa");assert.equal(row.origem_dado,"NATIVO");
@@ -107,7 +107,7 @@ test("unicidade R4 de nome normalizado rejeita duplicação",async()=>{
 test("PATCH CAS válido persiste, stale CAS bloqueia e audit permanece",async()=>{
  const old=await db.prepare("SELECT id,versao FROM orgaos WHERE operacao_id='org-create'").first();
  const r=await call(path()+"/"+old.id,"PATCH",body("org-update","Órgão Alfa Novo",{expectedVersion:old.versao,contato:"Setor"}));
- assert.equal(r.status,200,await r.text());assert.equal((await r.json()).newVersion,2);
+ assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).newVersion,2);
  assert.equal((await call(path()+"/"+old.id,"PATCH",body("org-stale","Mudança",{expectedVersion:1}))).status,409);
  const item=(await(await call(path()+"/"+old.id)).json()).item;
  assert.equal(item.nome,"Órgão Alfa Novo");assert.equal(item.versao,2);
@@ -123,7 +123,7 @@ test("concorrência CAS permite uma atualização somente",async()=>{
 test("desativação lógica e filtro inactive; DELETE não autorizado",async()=>{
  const old=await db.prepare("SELECT id,versao FROM orgaos WHERE operacao_id IN ('org-race-a','org-race-b')").first();
  const r=await call(path()+"/"+old.id,"PATCH",{intentId:"org-disable",expectedVersion:old.versao,ativo:false});
- assert.equal(r.status,200,await r.text());
+ assert.equal(r.status,200,await r.clone().text());
  const inactive=(await(await call(path()+"?state=inactive")).json()).items;
  assert.ok(inactive.some(x=>x.id===old.id));
  const active=(await(await call(path()+"?state=active&q=primeira")).json()).items;
@@ -136,7 +136,7 @@ test("registro LEGADO não pode ser editado mesmo com vínculo OPERADOR",async()
 });
 test("fornecedor utiliza schema próprio; CNPJ alfanumérico sem gravar conteúdo estranho",async()=>{
  const r=await call(path("fornecedores"),"POST",body("supplier-create","Fornecedor Teste",{cnpj:"12ABC34501DE45"}));
- assert.equal(r.status,201,await r.text());
+ assert.equal(r.status,201,await r.clone().text());
  const id=(await r.json()).id;
  const item=(await(await call(path("fornecedores")+"/"+id)).json()).item;
  assert.equal(item.cnpj,"12ABC34501DE45");
