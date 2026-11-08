@@ -1,3 +1,7 @@
+## R7 E5 — homologação funcional em andamento: canário R2 isolado preparado (08/11/2026)
+
+Revisão confirmou os 58 contratos funcionais exercitados em Workerd/D1/R2 LOCAIS e D1 HML aprovado em estrutura/read-only com rollback, mas **0 contratos homologados E2E externamente**. Foi preparado um canário R2 de HML para operação real **limitada a um único objeto fictício e efêmero**: Cloudflare Access ctx.access obrigatório, POST same-origin iniciado por botão, verificação de leitura/bytes/SHA, exclusão apenas da própria chave e confirmação de ausência; rotas comuns permanecem 503. **Ainda NÃO publicado**; o Worker HML segue com código 503, bindings D1/R2 e Access preservados. CI validará testes adversariais e Wrangler dry-run com bucket fictício. Procedimento: docs/operations/R7_E5_R2_CANARIO_SINTETICO.md. Gatilhos adicionais: docs/operations/R7_E5_HOMOLOGACAO_FUNCIONAL_GATES.md. E5 global e E6 permanecem abertas; sem novas migrations, migração histórica, segredos ou deploy em produção.
+
 ## R7 E5 — HOMOLOGAÇÃO ESTRUTURAL E DE LEITURA D1 HML ENCERRADA (08/11/2026)
 
 **Gate `D1_HML_ESTRUTURA_E_LEITURA=PASS`** — escopo restrito ao banco HML; E5 funcional ainda aberta.

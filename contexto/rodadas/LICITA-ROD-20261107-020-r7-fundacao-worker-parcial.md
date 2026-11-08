@@ -304,3 +304,7 @@ Captura fornecida da rota `/__hml/d1-auditoria` no `workers.dev` do Worker HML m
 ## E5 — banco D1 HML estrutural/read-only encerrado com rollback (08/11/2026)
 
 A operação remota produziu payload esperado do canário de D1 (`0013`, 49 tabelas, `fk=ok`, `quick_check=ok`, `business_data=empty`, `mode=read_only`). A seguir, o operador restaurou o código fail-closed no Worker HML. Captura da **mesma rota temporária** mostra **HTTP 503 no Console** e `{"error":"hml_not_ready"}`. Aceite restrito `D1_HML_ESTRUTURA_E_LEITURA=PASS`, com canário removido do serviço. R7 E5 funcional, E6, 58 contratos, operações R2/Drive/backup e produção ainda não homologados. Nenhum SQL adicional nem migração executados.
+
+## E5 — ensaio R2 HML com objeto fictício preparado, sem deploy (08/11/2026)
+
+Canário isolado implementado para POST validado por Access, bytes e SHA, key exclusiva, delete/cleanup confirmada; GET oferece botão sem efeito. Testes de erros e dry-run offline, sem alteração no Worker, D1, R2 remoto ou produção. Falta CI, operação externa supervisionada e rollback; Drive/backup/IAM E2E e E6 ainda abertos.
