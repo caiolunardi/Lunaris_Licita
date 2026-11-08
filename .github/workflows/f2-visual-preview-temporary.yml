@@ -64,10 +64,10 @@ jobs:
         run: |
           set -euo pipefail
           npx wrangler deploy --temporary > "$RUNNER_TEMP/wrangler-f2-preview.log" 2>&1 || {
-            sed -E 's@https://dash\\.cloudflare\\.com/claim-preview[^ ]*@**CLAIM URL OMITIDA**@g' "$RUNNER_TEMP/wrangler-f2-preview.log"
+            sed -E 's@https://dash[.]cloudflare[.]com/claim-preview[^ ]*@**CLAIM URL OMITIDA**@g' "$RUNNER_TEMP/wrangler-f2-preview.log"
             exit 1
           }
-          PREVIEW_URL="$(grep -Eo 'https://[a-z0-9.-]+\\.workers\\.dev' "$RUNNER_TEMP/wrangler-f2-preview.log" | tail -n1)"
+          PREVIEW_URL="$(grep -Eo 'https://[a-z0-9.-]+[.]workers[.]dev' "$RUNNER_TEMP/wrangler-f2-preview.log" | tail -n1)"
           if [ -z "$PREVIEW_URL" ]; then
             echo "Deploy relatou sucesso, mas não forneceu URL workers.dev"
             exit 1
