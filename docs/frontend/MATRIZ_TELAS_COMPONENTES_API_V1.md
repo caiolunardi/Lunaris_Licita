@@ -82,3 +82,6 @@ Vistas 15–18 de remessas, aceite/recusa, NF e parcelas implementadas na [PR #2
 
 ## F7 — implementação local de caixa e recebíveis
 Visão geral com empresa ativa apresenta caixa intuitivo em 4 indicadores, agenda e guia de folga de gastos. A rota /contas-receber apresenta parcelas de NF da F6 com crédito parcial, estorno, vencimento e atestado protegido. [contrato](F7_API_CONTRACT_V1.md) · [decisão UX](ADR_F7_CAIXA_RECEBIVEIS_USABILIDADE_V1.md). O inventário antigo era proposto; F8 documentos permanece futura, E5/E6 abertas.
+
+## Registro F8 — biblioteca e contrato documental local
+Telas de biblioteca /documentos, busca, anexo guiado em 3 passos com dono/papel autorizado, ficha/versões e download com SHA-256, preview ADMIN de guarda. API local de D1/R2 e upload stream em [contrato F8](F8_API_CONTRACT_V1.md). [decisão F8](ADR_F8_DOCUMENTOS_ARQUIVO_V1.md) · [handoff F8→F9](../../contexto/HANDOFF_F8_F9_20261108.md). A matriz original de 36 vistas era planejamento, este registro F8 vale como implementação local; Drive/backup remoto não foi liberado. Próxima F9.
