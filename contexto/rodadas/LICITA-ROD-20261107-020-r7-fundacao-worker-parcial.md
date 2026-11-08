@@ -292,3 +292,7 @@ O operador exibiu `workers.dev` retornando `{"error":"hml_not_ready"}`, com **GE
 ## E5 — preparação de canário D1 HML read-only, sem deploy (08/11/2026)
 
 Para encerrar a homologação **do banco** rapidamente sem abrir API financeira, introduzido canário `d1-readonly-canary.mjs` isolado do runtime atual, acessível somente por `/__hml/d1-auditoria` e exigindo `ctx.access` assinado pelo Cloudflare. Consulta exclusivamente o schema remoto via binding DB (49, E4, FK, quick e dados vazios), sem mutações/R2. Demais URLs 503. Incluídas provas adversariais Node e config fictícia para dry-run CI. **Nenhum deployment HML foi feito nesta rodada**, nem migração, consulta remota ou alteração de bindings/produção. Após CI verde, aplicar temporariamente no Worker HML sob acompanhamento, registrar sucesso HTTP 200 e restaurar 503. E5 funcional/E6 continuam pendentes.
+
+## E5 — tentativa inicial da URL de auditoria retorna bloqueio 503, sem prova D1
+
+O usuário exibiu `/__hml/d1-auditoria` com HTTP 503 `hml_not_ready`, e Access All traffic ativo. Isso é coerente com o entrypoint fail-closed original ainda ativo; **não equivale à resposta 200 do canário read-only**. Verificar código/deployment no editor antes de publicar ou atribuir erro ao D1. CI do canário `42442706713` passou; remoto ainda não comprovado, rollback ainda pendente, D1 homologado = NO.
