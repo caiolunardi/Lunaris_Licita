@@ -45,7 +45,7 @@ describe("Laboratório F0", () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Abrir apresentação da Gabi" }));
     expect(await screen.findByRole("dialog", { name: "Gabi" })).toBeTruthy();
-    expect(screen.getByText(/Sem IA conectada, sem coleta de dados/)).toBeTruthy();
+    expect(screen.getByText(/Sem IA conectada/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Fechar Gabi" }));
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Gabi" })).toBeNull());
   });

@@ -27,7 +27,7 @@ for (const width of widths) {
 
     await page.getByRole("button", { name: "Abrir apresentação da Gabi" }).click();
     await expect(page.getByRole("dialog", { name: "Gabi" })).toBeVisible();
-    await expect(page.getByText(/Sem IA conectada/)).toBeVisible();
+    await expect(page.getByText(/Sem IA conectada/).first()).toBeVisible();
     await page.screenshot({ path: `test-results/f0-${width}px.png`, fullPage: true });
     await page.getByRole("button", { name: "Fechar Gabi" }).click();
   });

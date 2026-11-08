@@ -743,3 +743,50 @@ button.side-help:hover{background:rgba(255,255,255,.07)}
  .f9-day{padding:7px 8px}
 }
 @media(prefers-reduced-motion:reduce){.f9-page *{scroll-behavior:auto}}
+
+/* F10 Gabi: chat acessível com escopo, fontes e sem persistência. */
+.gabi-chat{width:min(440px,calc(100vw - 26px));height:min(665px,calc(100dvh - 110px));min-height:350px;
+ display:flex;flex-direction:column}
+.gabi-chat .gabi-panel__header{flex:none}
+.gabi-chat__state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+ padding:10px 15px;border-bottom:1px solid var(--line);font-size:10px;color:var(--muted)}
+.gabi-chat__state>span:last-child{display:flex;align-items:center;gap:5px}
+.gabi-chat__messages{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+ padding:17px;display:flex;flex-direction:column;gap:16px}
+.gabi-chat__intro{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px 0}
+.gabi-chat__intro>svg{color:var(--accent)}
+.gabi-chat__intro h2{font-size:21px;margin:0}
+.gabi-chat__intro p{color:var(--muted);font-size:13px;line-height:1.6;margin:0}
+.gabi-chat__blocked{display:flex;gap:8px;align-items:flex-start;padding:12px;
+ border:1px solid var(--line);border-radius:10px;font-size:12px;color:var(--muted)}
+.gabi-chat__blocked svg{flex:none}
+.gabi-chat__prompts{display:grid;gap:8px;width:100%;margin-top:6px}
+.gabi-chat__prompts button{padding:11px 13px;text-align:left;color:var(--ink);
+ background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;
+ font:inherit;font-size:12px;line-height:1.45}
+.gabi-chat__prompts button:hover{border-color:var(--accent)}
+.gabi-chat__message{padding:12px;border-radius:12px;max-width:94%;overflow-wrap:anywhere;
+ background:var(--surface-soft);border:1px solid var(--line)}
+.gabi-chat__message--user{align-self:flex-end;background:var(--accent-soft);border-color:var(--accent)}
+.gabi-chat__message--gabi{align-self:flex-start}
+.gabi-chat__message>span{display:block;font-weight:700;font-size:10px;color:var(--muted);margin-bottom:6px}
+.gabi-chat__message p{margin:0;white-space:pre-wrap;font-size:13px;line-height:1.6}
+.gabi-chat__evidence{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.gabi-chat__evidence small{color:var(--muted);font-size:10px}
+.gabi-chat__links{display:grid;gap:6px;margin-bottom:10px}
+.gabi-chat__links a{display:flex;align-items:center;gap:7px;
+ color:var(--accent);font-size:11px;font-weight:700;text-decoration:underline;text-underline-offset:2px}
+.gabi-chat__typing{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px}
+.gabi-chat__error{padding:10px 12px;border:1px solid var(--accent);border-radius:9px;
+ background:var(--accent-soft);font-size:12px}
+.gabi-chat__form{flex:none;border-top:1px solid var(--line);padding:13px 15px;display:grid;gap:7px}
+.gabi-chat__form label{font-size:11px;font-weight:750}
+.gabi-chat__form>div{display:flex;align-items:flex-end;gap:7px}
+.gabi-chat__form textarea{width:100%;max-height:100px;min-height:47px;resize:vertical;
+ border:1px solid var(--line);border-radius:10px;background:var(--surface-soft);
+ padding:10px 11px;color:var(--text);font:inherit;font-size:13px}
+.gabi-chat__form button{width:42px;height:42px;flex:none;border:0;border-radius:11px;
+ background:var(--navy);color:white;display:grid;place-items:center}
+.gabi-chat__form button:disabled{opacity:.5;cursor:not-allowed}
+.gabi-chat__form small{font-size:10px;color:var(--muted)}
+@media(max-width:670px){.gabi-chat{height:min(590px,calc(100dvh - 100px));right:12px;bottom:77px}}
