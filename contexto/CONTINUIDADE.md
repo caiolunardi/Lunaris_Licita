@@ -1,3 +1,16 @@
+## R7 E5 — D1 e R2 vinculados ao Worker HML; infra de bindings concluída por captura (08/11/2026, São Paulo)
+
+O operador apresentou captura de **Workers & Pages > lunaris-licita-hml > Settings > Bindings > Production** com duas linhas:
+
+- `D1 database | DB | lunaris-licita-hml`
+- `R2 bucket | R2 | lunaris-licita-hml-anexos`
+
+A seção **Runtime variables and secrets** aparece vazia nesta mesma captura. A aba `Production` refere-se ao **ambiente do Worker de homologação**, e **não** ao Worker produtivo `lunaris-licita`. A captura é evidência da **existência e identidade dos dois bindings**, não de execução SQL nem de operações reais de objetos. R2 já fora comprovado com custom domain ausente e `r2.dev` desativado. D1 HML já teve as 13 migrations autovalidadas e **não deve receber nova aplicação**.
+
+**Gate `E5_HML_BINDINGS_D1_R2=PASS` por inspeção visual. Próximo gate antes de qualquer habilitação funcional:** em sessão autorizada, recarregar a URL `workers.dev` e conferir corpo `{"error":"hml_not_ready"}` **e status HTTP 503** (pelo DevTools / Network); revisitar `Worker > Access` para constatar que `All traffic` e `Administradores HML` permanecem vigentes, e conferir que nenhum binding foi adicionado ao Worker de produção. Se a resposta mudar ou a proteção desaparecer, **não prosseguir**. Não ativar API R7, gravar dados, usar Drive/backup ou editar DNS neste gate. A configuração local `wrangler.hml.jsonc` continua deliberadamente com placeholders e deve ser tratada como **manifest offline**, sem sincronização cega nem deploy que possa remover bindings do painel. [Procedimento](../docs/operations/R7_E5_HML_BINDINGS_SUPERVISIONADOS.md).
+
+**Marco alcançado:** provisionamento inicial HML de Access/Worker/D1/R2 configurado; integração E5 de negócio, prova de segurança de ponta a ponta, Drive OAuth independente, backup/restore externos e auditoria E6 **ainda não concluídos**. PR #19 draft, `main` e Worker de produção preservados por escopo; `READY_PARA_D1_REMOTO=NO` para release/produção.
+
 ## R7 E5 — binding D1 real conectado somente ao Worker HML (08/11/2026, São Paulo)
 
 **Evidência visual recebida:** tela Cloudflare do Worker **`lunaris-licita-hml`**, seção **Bindings > Production**, com linha `Type: D1 database`, `Name: DB`, `Value: lunaris-licita-hml`. O painel sugeriu fragmento `d1_databases` com identificador do banco HML, mas **não é necessário nem adequado copiar essa sugestão ao `wrangler.jsonc` principal** (produção). O arquivo `wrangler.hml.jsonc` da PR segue com UUID fictício/guarda de CI, sem deploy automático. Este registro não contém identificador remoto nem segredo.

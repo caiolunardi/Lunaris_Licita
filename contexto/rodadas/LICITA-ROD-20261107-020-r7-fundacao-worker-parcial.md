@@ -280,3 +280,7 @@ O responsável enviou captura da página de `workers.dev` exibindo `{"error":"hm
 ## E5 — D1 HML binding conectado ao Worker HML (08/11/2026)
 
 Captura do operador: `Worker lunaris-licita-hml > Bindings > Production` mostra **D1 database**, variável **DB**, destino **lunaris-licita-hml**. É prova da configuração vinculada, **não** teste de acesso D1 pelo código, que permanece fail-closed. O aviso Wrangler não deve ser aplicado à configuração de produção; PR mantém placeholders locais. Próximo: revalidar `hml_not_ready`/HTTP 503 e Worker Access `All traffic`, e seguir ao binding exclusivo `R2 -> lunaris-licita-hml-anexos`. Nenhum SQL, deploy de R7, migração ou alteração `main` autorizado/realizado por este registro.
+
+## E5 — ambos bindings HML concluídos visualmente (08/11/2026)
+
+A captura de Settings/Bindings do Worker HML mostra `D1 database | DB | lunaris-licita-hml` e `R2 bucket | R2 | lunaris-licita-hml-anexos`; nenhuma runtime variable/secret listada. São **bindings no Worker de homologação**, não no Worker `lunaris-licita` de produção. Preservar 13/13 migrations HML, R2 privado, Google/Access All traffic e o runtime 503; confirmar os últimos dois **após a vinculação** antes de habilitar R7. O manifest Git HML ainda tem placeholders intencionais; nenhuma sincronização com painel foi feita. E5 externa permanece parcial e E6 não iniciada.
