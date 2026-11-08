@@ -4,7 +4,7 @@
 - **Protocolo:** `context/v1`.
 - **ID:** `LICITA-ROD-20261108-026`.
 - **Corte/fuso:** 2026-11-08, America/Sao_Paulo.
-- **Estado da rodada:** `VERIFICADA` — auditoria de estado GitHub/CI e registro de contexto, **não** auditoria independente do código nem aceite para produção.
+- **Estado da rodada:** `ENCERRADA` — auditoria de estado GitHub/CI e registro de contexto, **não** auditoria independente do código nem aceite para produção.
 - **Mandato:** usuário pediu expressamente verificar conclusão da F3 e atualização do contexto após aparente travamento do GitHub/chat.
 - **PR validada:** [#24](https://github.com/caiolunardi/Lunaris_Licita/pull/24) draft aberta e não mesclada, branch `feat/frontend-f3-contas-recorrencias-20261108`, base F2 PR #23, SHA de código final `2975933442da7e8d74592c77c522b2780acb6d34`.
 - **Âncora Git:** `Licita-Round: LICITA-ROD-20261108-026`.
@@ -13,7 +13,7 @@
 - **Remote readiness:** `NO`; `R7_E5_FUNCIONAL=OPEN`, `R7_E6=OPEN`.
 
 ## Constatação objetiva
-A última resposta foi interrompida enquanto o GitHub Actions ainda concluía no momento da checagem anterior. A consulta posterior à API GitHub confirmou todos os cinco workflows **SUCCESS no mesmo SHA** `2975933442da7e8d74592c77c522b2780acb6d34`: [F3 Workerd/D1 25/25](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723271), [UI 23 Vitest + 16 Chromium](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723301), [F1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723259), [F2](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723297) e [raiz/contexto](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723303) com 165 Node, 130 Workerd e validação estrutural de contexto (zero erros). Budget JS 90.034/122.880 gzip, CSS 6.752/32.768. Nenhum desses resultados prova comportamento remoto nem auditoria adversarial independente.
+A última resposta foi interrompida enquanto o GitHub Actions ainda concluía no momento da checagem anterior. A consulta posterior à API GitHub confirmou todos os cinco workflows **SUCCESS no mesmo SHA** `2975933442da7e8d74592c77c522b2780acb6d34`: [F3 Workerd/D1 25/25](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723271), [UI 23 Vitest + 16 Chromium](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723301), [regressão de identidade F1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723259), [regressão de cadastros F2](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723297) e [raiz/contexto](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723303) com 165 Node, 130 Workerd e validação estrutural de contexto (zero erros). Budget JS 90.034/122.880 gzip, CSS 6.752/32.768. Nenhum desses resultados prova comportamento remoto nem auditoria adversarial independente.
 
 **Veredito:** a F3 **terminou a implementação e os testes locais**, sem merge/deploy. A [rodada 025](LICITA-ROD-20261108-025-f3-finance.md) agora está marcada `VERIFICADA` somente no escopo local, não `ACEITA_NO_ESCOPO`. Para Cloudflare remota, resta homologação E5/E6 e autorização explícita.
 
