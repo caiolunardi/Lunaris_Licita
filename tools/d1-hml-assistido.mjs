@@ -1,6 +1,6 @@
 // R7 E5 D1 HML. Uma migration por execucao e confirmacao humana.
 // NUNCA toca main, deploy, D1 PROD ou dados legados; sem execucao em CI.
-import { readFileSync, readdirSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, readdirSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { resolve, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
@@ -136,13 +136,35 @@ function quoted(value) {
      "argumento_windows_inesperado");
   return '"'+value+'"';
 }
+export function buildWindowsWranglerCommand(args) {
+  // cmd.exe interpreta npx.cmd "wrangler" como pacote chamado literalmente
+  // '"wrangler"'. Palavras/flags confiaveis NAO recebem aspas; SQL recebe.
+  ensure(Array.isArray(args) && args[0]==="wrangler" && args[1]==="d1",
+    "comando_nao_permitido");
+  return "npx.cmd "+args.map(value =>
+    /^[a-zA-Z0-9_./:-]+$/.test(value)?value:quoted(value)).join(" ");
+}
+export function windowsWranglerInvocation(args,{
+  nodeExe=process.execPath,exists=existsSync
+}={}) {
+  ensure(Array.isArray(args) && args[0]==="wrangler" && args[1]==="d1",
+    "comando_nao_permitido");
+  // Primeiro usar o CLI npm diretamente via Node: nenhum shell, aspas
+  // transparentes e caracteres SQL preservados como argumentos distintos.
+  const cli=join(dirname(nodeExe),"node_modules","npm","bin","npx-cli.js");
+  if(exists(cli)) return {command:nodeExe,args:[cli,...args],via:"node-npx"};
+  // Node via nvm/scoop sem npm no mesmo diretorio: fallback cmd.exe.
+  return {command:"cmd.exe",args:["/d","/s","/c",
+    buildWindowsWranglerCommand(args)],via:"cmd-fallback"};
+}
 function runWrangler(args,{timeout=120000}={}) {
   // Todos os argumentos vem de lista fixa/versionada, nunca do input humano.
-  const win=process.platform==="win32";
-  const r=win
-    ?spawnSync("cmd.exe",["/d","/c","npx.cmd "+args.map(quoted).join(" ")],
-      {cwd:ROOT,encoding:"utf8",windowsHide:true,timeout,maxBuffer:8*1024*1024})
-    :spawnSync("npx",args,{cwd:ROOT,encoding:"utf8",timeout,maxBuffer:8*1024*1024});
+  const cmd=process.platform==="win32"
+    ? windowsWranglerInvocation(args)
+    : {command:"npx",args,via:"npx-posix"};
+  const r=spawnSync(cmd.command,cmd.args,{
+    cwd:ROOT,encoding:"utf8",windowsHide:true,timeout,maxBuffer:8*1024*1024
+  });
   ensure(!r.error && r.status===0,
     "WRANGLER FALHOU; ESTADO REMOTO PODE SER INCERTO; NAO REPETIR. "+
     String(r.stderr||r.stdout||r.error||"").slice(-500));
