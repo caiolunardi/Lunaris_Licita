@@ -27,3 +27,12 @@
 **D1_HML_HOMOLOGADO** apenas se: migrations 0001–0013 já verificadas, 49 tabelas, FK/quick_check OK, identidade D1 correta, acesso remoto read-only pelo binding DB com HTTP 200 de sucesso, negação de acesso indevido, e **rollback ao 503 concluído**. O canário não testa operações financeiras nem R2. Os contratos e testes E5 restantes (segurança por empresa, anexos R2, Drive, backup externo/restore e E6 independente) continuam abertos.
 
 A prova local é apenas teste offline + `wrangler deploy --dry-run`, não substitui as capturas do Worker real. Referências: [D1 Workers Binding API](https://developers.cloudflare.com/d1/worker-api/) e [Worker Access ctx.access](https://developers.cloudflare.com/workers/configuration/cloudflare-access/).
+
+## E5 — leitura real D1 HML comprovada com canário; rollback 503 PENDENTE (08/11/2026, São Paulo)
+
+Captura do operador no hostname `lunaris-licita-hml.lunarisgestaodetrafego.workers.dev`, rota `/__hml/d1-auditoria`, apresenta JSON **exatamente**: `{"database":"lunaris-licita-hml","schema":"0013","tables":49,"fk":"ok","quick_check":"ok","business_data":"empty","mode":"read_only"}`. É o payload esperado da rota canário somente-leitura `web/src/hml/d1-readonly-canary.mjs`, que consulta o binding `DB` no Worker HML sob Cloudflare Access. A captura comprova **resultado remoto da leitura/validação**, mas **não mostra explicitamente o código HTTP 200**; cabe confirmação pela aba Network se necessário. Não existem evidências de gravações, e a rotina foi construída exclusivamente com SELECT/PRAGMA de leitura. Migrations 0001–0013 permanecem finalizadas e não devem ser repetidas.
+
+**Gate `E5_D1_HML_REMOTE_READONLY_PAYLOAD=PASS` (evidência por captura)**. **Não declarar `D1_HML_HOMOLOGADO=YES` ainda**: falta reverter IMEDIATAMENTE o código temporário no Worker `lunaris-licita-hml` ao conteúdo do entrypoint versionado `web/src/hml/index.mjs`, publicar somente HML e demonstrar `/__hml/d1-auditoria` **HTTP 503** com `{"error":"hml_not_ready"}` (assim como `/`), preservando Access All traffic, `DB` e `R2`. A rota canário de banco **não deve permanecer habilitada** após a prova. [Runbook e rollback](R7_E5_D1_CANARIO_READONLY.md).
+
+Mesmo após o rollback, o aceite cobre **a fase estrutural e integração read-only do D1 HML**, e não testes de escrita financeira, contratos 58/58, autorização por empresa, R2, Drive/backup, restore, auditoria E6 nem deploy de produção. PR #19 draft; `READY_PARA_D1_REMOTO=NO` para release/produção.
+

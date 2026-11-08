@@ -296,3 +296,7 @@ Para encerrar a homologação **do banco** rapidamente sem abrir API financeira,
 ## E5 — tentativa inicial da URL de auditoria retorna bloqueio 503, sem prova D1
 
 O usuário exibiu `/__hml/d1-auditoria` com HTTP 503 `hml_not_ready`, e Access All traffic ativo. Isso é coerente com o entrypoint fail-closed original ainda ativo; **não equivale à resposta 200 do canário read-only**. Verificar código/deployment no editor antes de publicar ou atribuir erro ao D1. CI do canário `42442706713` passou; remoto ainda não comprovado, rollback ainda pendente, D1 homologado = NO.
+
+## E5 — canário D1 HML remoto respondeu payload esperado; rollback necessário (08/11/2026)
+
+Captura fornecida da rota `/__hml/d1-auditoria` no `workers.dev` do Worker HML mostra `{"database":"lunaris-licita-hml","schema":"0013","tables":49,"fk":"ok","quick_check":"ok","business_data":"empty","mode":"read_only"}`. **Gate de payload read-only remoto satisfatório**. Não afirmar status HTTP 200 sem captura de Network; não declarar homologação estrutural completa **antes da restauração do bloqueio**. O operador deverá substituir o canário pelo código original 503, republicar somente o Worker HML, comprovar a rota temporária e raiz bloqueadas, verificar Access All traffic e os bindings. Sem dados reais, migração, SQL adicional ou mudança de produção.
