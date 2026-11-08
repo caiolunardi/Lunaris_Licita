@@ -284,7 +284,7 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
               onChange={e=>editField("observacoes",e.target.value)} placeholder="Opcional"/></label>
           <div className="catalog-submit">
             <span>{editor.id?`Versão esperada: ${editor.versao}`:"Identificação gerada no servidor"}</span>
-            <Button disabled={saving||!canWrite} submit>{saving?"Salvando…":"Salvar cadastro"} <ArrowRight size={16}/></Button>
+            <Button disabled={saving||!canWrite} type="submit">{saving?"Salvando…":"Salvar cadastro"} <ArrowRight size={16}/></Button>
           </div>
         </form>
       </Card>}
