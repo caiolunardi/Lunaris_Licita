@@ -53,8 +53,11 @@ async function run(db,principal,companyId,body,kind,fields,prepare){
    throw new DomainError("invoice_amount_mismatch",409);
   }
  }
+ // Inclui fornecedor no hash de PURCHASE: a identidade do fornecedor nao
+ // pode ser omitida mesmo depois de uma revisao sobrescrever operacao_id.
  const hash=await hashIntent("CRIAR_"+kind,[
-  parentId,version,number??null,lines,installments
+  parentId,version,number??null,lines,installments,
+  ...(kind==="PURCHASE"?[body.fornecedorId??null]:[])
  ]);
  const prior=await replayOrConflict(db,companyId,intent,hash,"CRIAR_"+kind);
  if(prior)return prior;
