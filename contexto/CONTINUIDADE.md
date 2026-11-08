@@ -1,3 +1,11 @@
+## Continuidade vigente — F4 licitações e próxima F5 (08/11/2026)
+
+**F4:** [PR #25](https://github.com/caiolunardi/Lunaris_Licita/pull/25), branch `feat/frontend-f4-licitacoes-20261108` empilhada sobre F3 PR #24, draft sem merge/deploy. Código Worker: `web/ui/worker/f4-tenders.mjs`, frontend: `web/ui/src/tenders/`, rota React lazy `/licitacoes`. Lista de licitações com busca e cursor, ficha com itens/ciclos/documentos/empenhos, criação/edição CAS, ganho parcial/perda por item pela R7, encerramento/reabertura via R7. ACL negativa de licitação/item/documento/empenho, ficha falha fechada para filho restrito, ROLE ADMIN para reabrir. D1.batch transacional para novas escritas; nada em D1 remoto nem migrations novas. Resultado GANHO **não cria empenho**, conta a receber, compra, NF ou saldo. Documento apenas metadados tipados autorizados, **sem PDF/R2**.
+
+**Retomada a frio:** [handoff F4→F5](HANDOFF_F4_F5_20261108.md), [rodada 027](rodadas/LICITA-ROD-20261108-027-f4-licitacoes.md), [decisão F4](../docs/frontend/ADR_F4_LICITACOES_V1.md), [contrato](../docs/frontend/F4_API_CONTRACT_V1.md), [matriz de testes](../docs/frontend/F4_TEST_MATRIX_V1.md). Antes de assumir fase fechada conferir HEAD e **todas as CIs desse SHA**, além do verificador `context/v1`. Não confundir suíte local verde com auditoria E6 ou homologação E5.
+
+**Próxima etapa:** F5 Empenhos/Compras, nova branch a partir do HEAD **verificado** da PR #25, PR draft baseada na branch F4. Integrar itens parcialmente ganhos, unidade, quantidades e fornecedores autorizados sem inventar compra ou valor. F6 envios/notas, F7 recebíveis/saldo real; E5/E6 remotas seguem independentes no final. `F4_REMOTO=BLOCKED`, `R7_E5_FUNCIONAL=OPEN`, `R7_E6=OPEN`. Nada de merge/deploy/dados reais/Drive/R2/Access remoto por inferência.
+
 ## Continuidade vigente — F3 verificada e F4 próxima (08/11/2026)
 
 **Recuperação após chat interrompido:** [verificação formal 026](rodadas/LICITA-ROD-20261108-026-verificacao-f3.md) e [handoff de 1 página](HANDOFF_F3_F4_20261108.md). PR #24 em draft, base PR #23, código SHA `2975933442da7e8d74592c77c522b2780acb6d34`, todas as 5 CIs verdes **no mesmo SHA**, CI do registro documental deverá ser checada à parte. **F3_IMPLEMENTADA_E_VALIDADA_LOCALMENTE; F3_REMOTO=BLOCKED; R7_E5_FUNCIONAL=OPEN; R7_E6=OPEN; PR_MERGED=NO; DEPLOY=NO.**
