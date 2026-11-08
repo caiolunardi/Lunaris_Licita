@@ -1,0 +1,38 @@
+# R7 E5 — assistente do D1 HML: uma migration por confirmação
+
+O operador pediu menos comandos no ROG Ally. A ferramenta `tools/d1-hml-assistido.mjs` automatiza **as verificações**, mas **NÃO executa migrações em lote**: uma execução e confirmação humana só pode modificar **uma** migration, depois de conferir hash da árvore Git, banco e UUID, inventário exato de objetos, `foreign_key_check`, `quick_check` e ausência de dados comerciais. Ela interrompe em qualquer desvio e nunca repete SQL automaticamente.
+
+**Alvo único:** `lunaris-licita-hml`, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. O Worker público, `main`, R2 real, banco de produção e dados históricos não participam. As 0001–0004 foram executadas/validadas; **0005 aplicada** pelo responsável (2 comandos com sucesso), **pós-gates ainda pendentes**; **0006–0013 não executadas** até prova remota. `READY_PARA_D1_REMOTO=NO` permanece como gate de produção, e isto **não autoriza publicação de Worker**.
+
+## Uso
+
+No PowerShell dentro do clone do repositório, com Git limpo, autenticação Wrangler válida:
+
+```powershell
+git pull --ff-only
+node tools/d1-hml-assistido.mjs
+```
+
+Sem `--apply`, a ferramenta **só consulta** o D1 e mostra o estado e a próxima migration. Se disser BLOQUEADO, **não executar comandos --file manualmente** e encaminhar a mensagem para investigação. O script confere `sqlite_master` (nomes de todas as tabelas, views, indexes e triggers esperados, derivados das 13 migrations, incluindo substituições e DROP), nome/UUID, chaves estrangeiras e integridade por quick_check; exige ausência de registros em `empresas`, `usuarios`, `operacoes`.
+
+Quando o estado prévio estiver correto e o responsável concordar em aplicar **somente a próxima migration**:
+
+```powershell
+node tools/d1-hml-assistido.mjs --apply
+```
+
+Digitar o texto solicitado no terminal, por exemplo **`APLICAR 0006 HML`**. A ferramenta executará somente `0006` e, após o Wrangler terminar, fará todas as verificações novamente. Se aprovado, imprime `SUCESSO` e grava um pequeno comprovante **local, ignorado pelo Git** em `.wrangler/d1-hml-comprovantes/` (nunca salve credenciais no comprovante). Para a etapa seguinte, repetir **o mesmo comando**, com nova confirmação. Mesmo que o operador repita o comando por engano, o estado real no D1 é inspecionado e a migration já aplicada **não é repetida**.
+
+**Não executar enquanto a CI do assistente não estiver verde.** Arquivos de migrations 0006–0013 ainda possuem notas antigas de fase "somente local": isso reflete o mandato original e não deve ser confundido com aprovação automática para produção. O comando `--apply` representa consentimento específico do operador **somente para uma etapa no D1 HML isolado**, jamais para produção.
+
+## Critérios de parada
+
+- Branch errada, checkout com alterações, origem Git inesperada ou ancestral do checkpoint indisponível;
+- Falha de token OAuth/Cloudflare (`10000`), UUID diferente, resposta JSON inválida;
+- Qualquer objeto SQL adicional, ausente ou parcialmente criado; substituição temporal da 0011 só parcialmente executada;
+- `foreign_key_check` com qualquer linha, `quick_check` diferente de `ok`, ou registros comerciais na base;
+- Qualquer falha de processo/migration ou pós-check: estado torna-se incerto, **não reexecutar** até inspecionar.
+
+Ver [comandos oficiais Cloudflare](https://developers.cloudflare.com/d1/wrangler-commands/). `wrangler d1 execute --json` retorna resultados estruturados; nenhuma credencial é salva no repositório. O backup pré-schema e bookmark Time Travel registrados são apenas salvaguardas iniciais, não restauração independente comprovada. E5/E6 seguem abertas, sem merge/deploy/migração histórica.
+
+**Limite:** esta automação valida esquema/integridade, não demonstra comportamento E2E com Cloudflare Access/Drive/R2 nem substitui auditoria independente. Também não dispara rollback automático — `time-travel restore` exige decisão humana separada.
