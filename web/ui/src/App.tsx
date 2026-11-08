@@ -153,7 +153,7 @@ export default function App() {
         <footer className="page-footer"><span>Lunaris Licita · Fundação F0</span><span>Sem conexão com dados reais <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
       </div></main>
     </div>
-    <button className="gabi-launcher" type="button" aria-label={gabiOpen ? "Fechar Gabi" : "Abrir apresentação da Gabi"} aria-expanded={gabiOpen} onClick={() => setGabiOpen(o => !o)}><Sparkles size={20} aria-hidden="true"/><span>Gabi</span></button>
+    <button className="gabi-launcher" type="button" aria-label={gabiOpen ? "Ocultar painel da Gabi" : "Abrir apresentação da Gabi"} aria-expanded={gabiOpen} onClick={() => setGabiOpen(o => !o)}><Sparkles size={20} aria-hidden="true"/><span>Gabi</span></button>
     {gabiOpen && <Suspense fallback={<div className="gabi-panel gabi-loading" role="status">Preparando apresentação…</div>}><GabiPanel onClose={() => setGabiOpen(false)}/></Suspense>}
   </div>;
 }
