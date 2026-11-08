@@ -157,7 +157,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-start"><IconButton label="Abrir navegação" className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={21}/></IconButton><span className="topbar-breadcrumb">Espaço de trabalho <span>/</span> <strong>{page === "overview" ? "Visão geral" : page === "identity" ? "Identidade e acesso" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "components" ? "Componentes" : "Desempenho"}</strong></span></div>
         <div className="topbar-actions">
-          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? "Sessão local verificada" : "Laboratório F0/F1"}</span>
+          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? "Sessão local verificada" : "Laboratório F0–F2"}</span>
           <label className="theme-control"><span className="sr-only">Aparência</span><select aria-label="Aparência" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
           <IconButton label="Buscar (disponível nas próximas fases)" disabled><Search size={19}/></IconButton>
           <IconButton label="Notificações (disponíveis nas próximas fases)" disabled><Bell size={19}/></IconButton>
