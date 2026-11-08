@@ -1,6 +1,6 @@
 # Índice de rodadas — Licita
 
-| ID | Assunto | Estado na criação | Evidência |
+| ID | Assunto | Estado registrado | Evidência |
 | --- | --- | --- | --- |
 | [LICITA-ROD-20261106-001](rodadas/LICITA-ROD-20261106-001-bootstrap.md) | Bootstrap Worker e preservação de legado | EM_EXECUCAO | SHA-base `bb494f88d55224b294c3eeacef1848be5a2f5664` |
 
@@ -50,4 +50,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 
 | [LICITA-ROD-20261108-024](rodadas/LICITA-ROD-20261108-024-f2-cadastros.md) | F2 CRUD de órgãos e fornecedores com isolamento D1 e UI React | EM_EXECUCAO | [PR #23](https://github.com/caiolunardi/Lunaris_Licita/pull/23), Workerd/D1 17 cenários |
 
-| [LICITA-ROD-20261108-025](rodadas/LICITA-ROD-20261108-025-f3-finance.md) | F3 contas a pagar, recorrência e prévia mensal sem duplo lançamento | EM_EXECUCAO | [PR #24](https://github.com/caiolunardi/Lunaris_Licita/pull/24), Workerd/D1 25 cenários |
+| [LICITA-ROD-20261108-025](rodadas/LICITA-ROD-20261108-025-f3-finance.md) | F3 contas a pagar, recorrência e prévia mensal sem duplo lançamento | VERIFICADA (somente implementação local) | [PR #24](https://github.com/caiolunardi/Lunaris_Licita/pull/24), [25/25 Workerd](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723271) |
+| [LICITA-ROD-20261108-026](rodadas/LICITA-ROD-20261108-026-verificacao-f3.md) | Recuperação do chat, fechamento de CI e handoff F3→F4 | VERIFICADA (escopo local) | [5 CIs verdes em 29759334](https://github.com/caiolunardi/Lunaris_Licita/commit/2975933442da7e8d74592c77c522b2780acb6d34), [handoff](HANDOFF_F3_F4_20261108.md) |

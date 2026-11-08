@@ -30,3 +30,6 @@ A versão em produção continua com o Worker `web/src/index.js` e o website boo
 - A F0 permanece `VISUAL_COM_FIXTURES`; identidade F1 tem `API_LOCAL_VERIFICADA` apenas com JWT sintético/Workerd/D1 local, sem HML.
 
 Não importar componentes do Órbita diretamente sem auditoria de dependências/licenças e teste do bundle.
+
+## F3 — contrato e continuidade
+A implantação remota não está habilitada. Consulte [contrato de API financeiro](../../docs/frontend/F3_API_CONTRACT_V1.md), [decisão de arquitetura](../../docs/frontend/ADR_F3_FINANCE_LOCAL_V1.md), [handoff de desenvolvimento](../../contexto/HANDOFF_F3_F4_20261108.md). A implementação local F3 passou em [CI F3 25/25](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723271) e [UI 23 Vitest/16 Chromium](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723301) no commit `2975933442da7e8d74592c77c522b2780acb6d34`. Não usar `wrangler deploy` sem autorização e gates remotos específicos.
