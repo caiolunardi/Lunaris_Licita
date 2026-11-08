@@ -323,3 +323,7 @@ Resultado real positivo em `/__hml/r2-prova` devolveu `storage=lunaris-licita-hm
 ## R7 E5 — canário D1 de rollback de transações preparado (08/11/2026)
 
 Criado teste **não persistente** para D1 HML: dois lotes fictícios com falha FK entre empresas e duplicação de título, verificação posterior de zero resíduos, bloqueio se houver qualquer dado e Access/Origin obrigatório. Em CI, Python aplica 13 migrations SQLite e executa os mesmos padrões de SQL, Node verifica negações e dry-run do bundle com UUID fictício. **Não há deploy Cloudflare remoto nem prova financeira R7 concluída**; a API continua intencionalmente inoperante fora do modo local. Próximo: CI, teste controlado e restauração de 503. D1 e R2 já validados em gates anteriores sem alterar produção.
+
+## E5 — veredito da CI de transações sintéticas (08/11/2026)
+
+[Execução GitHub Actions aprovada](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42447902839) no último código funcional: 165 testes Node e 130 Workerd/Miniflare sem falhas, migrações SQLite, 2 testes Python de FK/anti-REPLACE com rollback sem resíduos, bundles Wrangler `--dry-run`. Uma expectativa inicial estrita por texto `UNIQUE` foi corrigida porque a proteção R4 anti-REPLACE intercepta a duplicidade antes da PK; **nenhum defeito de DDL nem escrita remota**. Outro endurecimento só aceita erro FK ou R4/UNIQUE para PASS, recusando falha genérica. **Canário remoto ainda NÃO instalado e E5 funcional/E6 não encerradas.**

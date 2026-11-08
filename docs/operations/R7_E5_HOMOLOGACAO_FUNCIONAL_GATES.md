@@ -1,3 +1,5 @@
+**Rodada automatizada aprovada (08/11/2026):** [CI do canário transacional HML](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42447902839) com 165 Node, 130 Workerd/Miniflare, migrações SQLite e ensaios de FK/duplicidade rollback. **Esse resultado é LOCAL; provas HML remotas e E5/E6 continuam pendentes.**
+
 **Checkpoint 08/11/2026:** gate `R2_HML_SINTETICO_WRITE_READ_DELETE=PASS` confirmado por payload e retorno à mesma rota com **GET 503 `hml_not_ready`**. A E5 funcional continua **ABERTA**; a linha R2 abaixo distingue prova sintética básica de uploads documentais completos.
 
 # R7 E5 — matriz de fechamento funcional (08/11/2026)
@@ -6,7 +8,7 @@
 
 | Gate | Comprovado | Ainda necessário |
 | --- | --- | --- |
-| D1 operacional | Schema e leitura remota + reversão | Escritas financeiras sintéticas, concorrência, idempotência e rollback em HML |
+| D1 operacional | D1 0013/49/read-only/rollback remoto PASS; transações FK/duplicidade/rollback **locais** PASS em CI | Prova de `D1.batch` sintético remoto e rollback; **operações financeiras reais do roteador R7**, idempotência/concorrência e IAM por empresa ainda não homologadas |
 | Access e IAM | Worker-level All traffic; conta permitida/negada | JWT interno, revogação, papéis, empresa, acesso cruzado e URLs alternativas em API real |
 | 58 contratos | Cobertura funcional 58/58 em ambiente local | Aprovação de casos end-to-end remotos, inclusive negativos e cross-tenant |
 | R2 | **PASS operacional sintético remoto:** put/get/bytes/SHA/delete + cleanup confirmado e rollback HTTP 503 | Fluxos documentais completos, ACL por empresa, limites de tamanho/tipo, falhas e concorrência ainda pendentes |

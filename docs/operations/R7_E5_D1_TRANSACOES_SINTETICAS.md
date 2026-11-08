@@ -33,3 +33,7 @@ O Worker lê antes e depois as contagens de empresas, usuários, títulos, baixa
 ## Precisão da classificação de falhas
 
 O canário só aceita como prova da FK erro do D1 contendo `FOREIGN KEY`, e só aceita como prova de duplicação a guarda R4 `REPLACE nao pode substituir historico` ou `UNIQUE constraint`. **Erros genéricos/timeout/indisponibilidade não são classificados como PASS**, mesmo que o rollback tenha ocorrido e deixado zero resíduos. As mensagens internas não aparecem no JSON; o erro de prova permanece genérico/503. Testes adversariais cobrem falha genérica para evitar falso positivo.
+
+## Verificação prévia da CI (08/11/2026)
+
+A [CI do canário D1 transacional](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42447902839) está **verde**, com dois ensaios SQL sobre todas as 13 migrations SQLite locais, os testes adversariais Node e o Wrangler dry-run. O canário rejeita erro genérico de batch e exige texto de causa FK ou duplicidade R4/UNIQUE, além de verificar zero resíduos; esse tratamento evita passar indevidamente em caso de indisponibilidade. **A aprovação NÃO autoriza declarar `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS` sem o ensaio remoto e rollback HTTP 503**, que dependem da intervenção no painel do Worker HML.
