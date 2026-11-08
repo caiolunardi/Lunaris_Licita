@@ -1,3 +1,7 @@
+## Planejamento F0–F10 documentado, sem implementar (08/11/2026)
+
+**Próxima frente:** plano de front-end **PROPOSTO**, [matriz](../docs/frontend/MATRIZ_TELAS_COMPONENTES_API_V1.md), [reuso Órbita/Gabi](../docs/frontend/REUSO_ORBITA_GABI_V1.md), [gates](../docs/frontend/CRITERIOS_ACEITE_FRONTEND_V1.md), [cronograma F0–F10](../docs/frontend/PLANO_FRONTEND_F0_F10_V1.md). 36 vistas funcionais e ~68 componentes **estimados**, não implementados; referência Órbita fixada em `7fd0d5864c0631874336d730260aefc2d8af3ca7`. Recomendação: implementar UI/API/D1/R2 por fatias verticais, com consultas autorizadas faltantes em R7 (38 routes = 35 POST/3 GET), e Gabi G0 visual → G1 read-only autenticada. **F0 inicia apenas em PR própria após aprovação do plano.** R7 PR #19 ainda draft, D1 transacional sintético/HML 503 aprovado, E5 funcional/E6 não concluídas; produção e dados reais intactos. Rodada `LICITA-ROD-20261108-021`.
+
 ## R7 E5 — D1 HML TRANSAÇÕES SINTÉTICAS E ROLLBACK CONFIRMADOS (08/11/2026, São Paulo)
 
 **GATE CONCLUÍDO: `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS` (escopo transacional sintético).** Evidências sequenciais por capturas do operador na **mesma URL** `https://lunaris-licita-hml.lunarisgestaodetrafego.workers.dev/__hml/d1-transacoes`:

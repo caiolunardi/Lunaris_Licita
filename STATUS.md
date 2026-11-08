@@ -1,3 +1,7 @@
+## Novo plano de front-end F0–F10 preparado (08/11/2026) — NÃO implementado
+
+O responsável autorizou usar o Órbita como referência e pediu documentação completa das etapas. Foi criado plano de **11 etapas F0–F10**, estimativa de **36 vistas / ~68 componentes / 22 semanas relativas**, com [arquitetura e cronograma](docs/frontend/PLANO_FRONTEND_F0_F10_V1.md), [inventário de telas e lacunas da API](docs/frontend/MATRIZ_TELAS_COMPONENTES_API_V1.md), [matriz Órbita e Gabi](docs/frontend/REUSO_ORBITA_GABI_V1.md) e [gates](docs/frontend/CRITERIOS_ACEITE_FRONTEND_V1.md). **Ainda não houve implementação, merge, deploy ou testes de UI.** Backend por fatia vertical, com D1/R2 via Worker, não acesso direto da UI; R7 segue `test_local_only` e E5/E6 funcionais abertas. A documentação está em branch/PR independentes da R7 e não autoriza produção.
+
 ## R7 E5 — D1 HML TRANSAÇÕES SINTÉTICAS E ROLLBACK CONFIRMADOS (08/11/2026, São Paulo)
 
 **GATE CONCLUÍDO: `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS` (escopo transacional sintético).** Evidências sequenciais por capturas do operador na **mesma URL** `https://lunaris-licita-hml.lunarisgestaodetrafego.workers.dev/__hml/d1-transacoes`:
@@ -316,11 +320,11 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Corte:** `2026-11-06`
+- **Corte:** `2026-11-08`
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261107-020`
+- **Última rodada reconhecida:** `LICITA-ROD-20261108-021`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
