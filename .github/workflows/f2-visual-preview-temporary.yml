@@ -1,0 +1,63 @@
+name: Prévia F2 — Cloudflare TEMPORÁRIA sem D1
+on:
+  push:
+    branches:
+      - preview/f2-visual-20261108
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Dependências fixadas
+        run: npm ci --no-audit --no-fund
+      - name: Verificar preview isolado e ausência de dados e domínios produtivos
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from "node:fs";
+          const v = JSON.parse(readFileSync("wrangler.preview.jsonc", "utf8"));
+          const o = JSON.parse(readFileSync("wrangler.jsonc", "utf8"));
+          if(v.name!=="lunaris-licita-visual-f2"||v.workers_dev!==true||v.preview_urls!==true
+            ||v.d1_databases||v.r2_buckets||v.routes||v.route||v.vars
+            ||o.workers_dev!==false||o.preview_urls!==false||o.d1_databases||o.r2_buckets) {
+            throw new Error("Preview não isolado; abortando");
+          }
+          console.log("PREVIEW_ISOLATED_PASS: Worker exclusivo, sem dados, sem domínio custom");
+          NODE
+      - name: Gerar assets e Worker com config de preview
+        env:
+          CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH: wrangler.preview.jsonc
+        run: npm run build
+      - name: Conferir configurações geradas e impedir deploy incorreto
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync,existsSync,readdirSync,statSync } from "node:fs";
+          import { join } from "node:path";
+          function find(folder){
+            if(!existsSync(folder))return [];
+            return readdirSync(folder).flatMap(n=>{
+              const p=join(folder,n);
+              return statSync(p).isDirectory()?find(p):[p];
+            });
+          }
+          const jsons = find("dist").filter(x=>/wrangler.*\.json$/.test(x));
+          if(!jsons.length)throw new Error("Build sem config Wrangler");
+          const configs=jsons.map(p=>({path:p,value:JSON.parse(readFileSync(p,"utf8"))}));
+          const chosen=configs.find(x=>x.value.name==="lunaris-licita-visual-f2");
+          if(!chosen||chosen.value.workers_dev!==true||chosen.value.preview_urls!==true
+             ||chosen.value.d1_databases||chosen.value.r2_buckets||chosen.value.vars
+             ||chosen.value.routes||chosen.value.route)
+             throw new Error("Config gerada não é a preview isolada");
+          console.log("PREVIEW_BUILD_PASS "+chosen.path);
+          NODE
+      - name: Deploy de prévia temporária Cloudflare, sem credenciais da conta principal
+        env:
+          CI: "true"
+        run: npx wrangler deploy --temporary
