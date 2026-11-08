@@ -17,7 +17,7 @@
 - `web/ui/worker/f10-gemini.mjs`: adaptador API Gemini 2.5 Flash seguro por `GEMINI_API_KEY` secreto, limite de 5 fatos estruturados, sem documentos/PII em texto livre, timeout e tokens/custo limitados por requisição; **desabilitado** sem flags locais.
 - Testes `web/integration/f10-gemini.test.mjs`, `f10-miniflare.test.mjs`, `web/ui/src/gabi/client.test.ts`, `web/ui/tests/e2e/f10.spec.ts`; CI F10 e visual-release, regressões F0–F9 e raiz.
 - Production `wrangler.jsonc` raiz preparado para assets React `web/ui/dist/client`, somente /api e /health pelo Worker; sem bindings reais. `npm run build:visual` e workflow CI de dry-run; comando Build da Cloudflare precisa ser alterado no painel antes de a UI entrar no domínio.
-- [decisão](../../docs/frontend/ADR_F10_GABI_READONLY_V1.md) · [API](../../docs/frontend/F10_API_CONTRACT_V1.md) · [matriz](../../docs/frontend/F10_TEST_MATRIX_V1.md) · [runbook](../../docs/operations/RELEASE_VISUAL_F10_V1.md) · [handoff auditorias](../HANDOFF_F10_AUDITORIAS_20261108.md).
+- [decisão](../../docs/frontend/ADR_F10_GABI_READONLY_V1.md) · [contrato](../../docs/frontend/F10_API_CONTRACT_V1.md) · [matriz](../../docs/frontend/F10_TEST_MATRIX_V1.md) · [runbook](../../docs/operations/RELEASE_VISUAL_F10_V1.md) · [handoff auditorias](../HANDOFF_F10_AUDITORIAS_20261108.md).
 
 ## Prova e continuidade
 - Critério local: **13/13 CIs SUCCESS no mesmo HEAD final da PR F10**, F0 testes React/Chromium 390/768/1280, F10 JWT+ACL+Gemini secret, root Node/D1/SQL, teste de bundle root visual e verificador context/v1 31 rodadas com 0 erros. Números e hashes exatos só podem ser afirmados depois de vistos no Actions.
