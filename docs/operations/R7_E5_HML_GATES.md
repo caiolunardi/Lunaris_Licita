@@ -60,3 +60,8 @@ Foi criada configuração `wrangler.hml.jsonc` com Worker `lunaris-licita-hml`, 
 ## Primeiro provisionamento externo E5 — R2 privado, sem Worker
 
 A operação inicial aprovada foi documentada em [R7_E5_R2_HML_PROVISIONAMENTO.md](R7_E5_R2_HML_PROVISIONAMENTO.md). **Nome proposto** `lunaris-licita-hml-anexos`; nenhum recurso foi criado diretamente por este agente por falta de acesso administrativo Cloudflare. O operador cria no painel e comprova o bucket **privado**, sem `r2.dev`, domínio, token ou dados reais. Se houver exigência de contratação/cobrança, interromper e revisar. Não alterar o R2 placeholder da config HML nem conectar o D1 HML ao Worker produtivo. Só depois da evidência R2 passar aos gates de Access/hostname/Worker HML.
+
+
+## Evidência posterior — bucket criado pelo operador (07/11/2026)
+
+A captura da aba **Settings** confirma o nome `lunaris-licita-hml-anexos`, **nenhum custom domain atribuído** e **Public Development URL disabled**. Portanto o gate de existência + ausência de exposição pública direta foi **comprovado visualmente**. Não há prova independente da quantidade de objetos, classe/placement, permissões ou custo; não presumir esses itens. **Não habilitar Enable**. O próximo passo é [Access de HML antes do Worker](R7_E5_ACCESS_HML_PREPARACAO.md), sem tocar em produção/legado ou modificar os placeholders de `wrangler.hml.jsonc`.

@@ -36,3 +36,7 @@
 **Referências:** https://developers.cloudflare.com/r2/get-started/workers-api/ ; https://developers.cloudflare.com/r2/buckets/create-buckets/ ; https://developers.cloudflare.com/workers/configuration/cloudflare-access/ .
 
 **Gates:** `R2_HML_PROVISIONAMENTO_PENDENTE_EVIDENCIA`, `WORKER_HML_NAO_PUBLICADO`, `E5_EXTERNA_BLOQUEADA`, `READY_PARA_D1_REMOTO=NO` para release/produção.
+
+## Evidência posterior — bucket criado pelo operador (07/11/2026)
+
+A captura da aba **Settings** confirma o nome `lunaris-licita-hml-anexos`, **nenhum custom domain atribuído** e **Public Development URL disabled**. Portanto o gate de existência + ausência de exposição pública direta foi **comprovado visualmente**. Não há prova independente da quantidade de objetos, classe/placement, permissões ou custo; não presumir esses itens. **Não habilitar Enable**. O próximo passo é [Access de HML antes do Worker](R7_E5_ACCESS_HML_PREPARACAO.md), sem tocar em produção/legado ou modificar os placeholders de `wrangler.hml.jsonc`.

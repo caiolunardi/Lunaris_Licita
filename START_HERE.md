@@ -1,3 +1,5 @@
+**E5 — bucket R2 de HML criado e privado (evidência visual).** `lunaris-licita-hml-anexos` sem domínio customizado, URL pública desativada. **Próximo gate:** [Cloudflare Access para HML](docs/operations/R7_E5_ACCESS_HML_PREPARACAO.md) antes de Worker/hostname. PR #19 draft, Worker HML não publicado, D1 HML 13/13 intacto.
+
 **E5 — provisionamento R2 HML, aguardando prova:** [runbook de criação supervisionada](docs/operations/R7_E5_R2_HML_PROVISIONAMENTO.md) para bucket privado `lunaris-licita-hml-anexos`. Nenhum recurso Cloudflare foi criado nesta sessão; próxima evidência é a captura do bucket e acesso público desligado. Sem domínio, token, upload ou deploy; a config do Worker HML continua com placeholders e resposta 503. E5/E6 permanecem abertas.
 
 **E5 HML (PREPARAÇÃO OFFLINE, sem deploy):** configuração separada `wrangler.hml.jsonc` com D1/R2 fictícios e Worker HML que responde somente 503; travas/CI dry-run na PR #19. [Procedimento e gates](docs/operations/R7_E5_HML_WORKER_OFFLINE.md). Nada publicado, `main` intacta, 13/13 migrations HML preservadas; E5/E6 externas pendentes.
