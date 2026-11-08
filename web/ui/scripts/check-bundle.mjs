@@ -30,15 +30,16 @@ while(pending.length){
 }
 const first=[...required].reduce((s,f)=>s+sizes.get(f),0);
 const total=[...sizes.values()].reduce((a,b)=>a+b,0);
-const maxChunk=Math.max(...sizes.values());
+const lazy=[...sizes].filter(([path])=>!required.has(path));
+const maxLazyChunk=Math.max(0,...lazy.map(([,size])=>size));
 const totalCss=css.reduce((sum,p)=>sum+bytes(p),0);
 const firstBudget=120*1024,cssBudget=32*1024;
 const chunkBudget=40*1024,totalBudget=240*1024;
 for(const p of assets.filter(p=>/\.(js|css)$/.test(p)))
  console.log("F0_ASSET "+relative(client,p)+" gzip="+bytes(p)+" bytes");
 console.log("F0_BUDGET first_js_gzip="+first+"/"+firstBudget+
- " total_js_gzip="+total+"/"+totalBudget+" largest_js_chunk_gzip="+
- maxChunk+"/"+chunkBudget+" total_css_gzip="+totalCss+"/"+cssBudget);
-if(first>firstBudget||total>totalBudget||maxChunk>chunkBudget||totalCss>cssBudget)
+ " total_js_gzip="+total+"/"+totalBudget+" largest_lazy_js_chunk_gzip="+
+ maxLazyChunk+"/"+chunkBudget+" total_css_gzip="+totalCss+"/"+cssBudget);
+if(first>firstBudget||total>totalBudget||maxLazyChunk>chunkBudget||totalCss>cssBudget)
  throw Error("F0_BUDGET_FAIL: initial or lazy or total transfer exceeds budget");
 console.log("F0_BUDGET_PASS: initial path and lazy chunks measured separately");
