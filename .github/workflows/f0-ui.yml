@@ -20,6 +20,18 @@ jobs:
         run: npm install --no-package-lock --no-audit --no-fund
       - name: TypeScript, testes, build Cloudflare/Vite e budgets gzip
         run: npm run check
+      - name: Instalar Chromium de teste (somente ambiente CI)
+        run: npx playwright install --with-deps chromium
+      - name: Navegação real Chromium 390/768/1280, rotas e API fechada
+        run: npm run test:e2e
+      - name: Guardar imagens do laboratório para revisão visual
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lunaris-f0-screenshots
+          path: web/ui/test-results/*.png
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Verificar configuração isolada e ausência de bindings reais
         run: |
           node --input-type=module -e "import{readFileSync}from'node:fs';const c=JSON.parse(readFileSync('wrangler.jsonc','utf8'));if(c.d1_databases||c.r2_buckets||c.name==='lunaris-licita'||c.workers_dev!==false||c.preview_urls!==false)process.exit(1);console.log('F0 ISOLATED PASS')"
