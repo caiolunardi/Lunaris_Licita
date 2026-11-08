@@ -1,3 +1,7 @@
+## R7 E5/E6 — pré-auditoria e inventário real de migração (08/11/2026)
+
+[PR draft #33](https://github.com/caiolunardi/Lunaris_Licita/pull/33), somente leitura e CI sobre a main visual `406c679d7fd61512172eb79a5ce6556e79a15508`. **355 linhas distribuídas em 21 abas e 350 campos**, 27 boletos (14 sem nome legado na primeira coluna, mas com ID estável na sétima), 228 eventos de notificação histórica, 16 links PDF metadata acessíveis (bytes ainda não comparados), fonte Google Sheets intacta. `wrangler.jsonc` oferece apenas ASSETS e **todas as F1–F10 exigem host local + flags test_local_only**, portanto é impossível habilitar o backend real por simples vinculação de DB. `migration-dry-run.mjs` apenas cria ledger sintético, não importador real. **E5 e E6 permanecem ABERTAS**, prod financeiro bloqueado. Próximo gate A1: IAM F1/F2 em HML isolado e prova remota, depois financeiro, documentos/backup, migrador reconciliável, auditoria independente e cutover. [Relatório](docs/auditorias/R7_E5_E6_PREAUDITORIA_OPERACIONAL_V1.md) · [inventário](docs/migration/INVENTARIO_LEGADO_AGREGADO_20261108.md) · [ordem A1–A6](docs/operations/R7_CAMINHO_CRITICO_ATIVACAO_V1.md) · [rodada 034](contexto/rodadas/LICITA-ROD-20261108-034-e5-preauditoria-migracao.md) · [handoff A1](contexto/HANDOFF_E5_A1_20261108.md).
+
 ## Estado atual — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
 **Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
@@ -425,7 +429,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-033`
+- **Última rodada reconhecida:** `LICITA-ROD-20261108-034`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
