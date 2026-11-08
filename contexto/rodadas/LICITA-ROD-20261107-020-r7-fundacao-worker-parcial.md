@@ -300,3 +300,7 @@ O usuário exibiu `/__hml/d1-auditoria` com HTTP 503 `hml_not_ready`, e Access A
 ## E5 — canário D1 HML remoto respondeu payload esperado; rollback necessário (08/11/2026)
 
 Captura fornecida da rota `/__hml/d1-auditoria` no `workers.dev` do Worker HML mostra `{"database":"lunaris-licita-hml","schema":"0013","tables":49,"fk":"ok","quick_check":"ok","business_data":"empty","mode":"read_only"}`. **Gate de payload read-only remoto satisfatório**. Não afirmar status HTTP 200 sem captura de Network; não declarar homologação estrutural completa **antes da restauração do bloqueio**. O operador deverá substituir o canário pelo código original 503, republicar somente o Worker HML, comprovar a rota temporária e raiz bloqueadas, verificar Access All traffic e os bindings. Sem dados reais, migração, SQL adicional ou mudança de produção.
+
+## E5 — banco D1 HML estrutural/read-only encerrado com rollback (08/11/2026)
+
+A operação remota produziu payload esperado do canário de D1 (`0013`, 49 tabelas, `fk=ok`, `quick_check=ok`, `business_data=empty`, `mode=read_only`). A seguir, o operador restaurou o código fail-closed no Worker HML. Captura da **mesma rota temporária** mostra **HTTP 503 no Console** e `{"error":"hml_not_ready"}`. Aceite restrito `D1_HML_ESTRUTURA_E_LEITURA=PASS`, com canário removido do serviço. R7 E5 funcional, E6, 58 contratos, operações R2/Drive/backup e produção ainda não homologados. Nenhum SQL adicional nem migração executados.

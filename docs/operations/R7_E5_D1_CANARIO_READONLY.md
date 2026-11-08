@@ -36,3 +36,6 @@ Captura do operador no hostname `lunaris-licita-hml.lunarisgestaodetrafego.worke
 
 Mesmo após o rollback, o aceite cobre **a fase estrutural e integração read-only do D1 HML**, e não testes de escrita financeira, contratos 58/58, autorização por empresa, R2, Drive/backup, restore, auditoria E6 nem deploy de produção. PR #19 draft; `READY_PARA_D1_REMOTO=NO` para release/produção.
 
+## Encerramento comprovado (08/11/2026)
+
+Prova remota read-only: JSON `database=lunaris-licita-hml`, `schema=0013`, `tables=49`, `fk=ok`, `quick_check=ok`, `business_data=empty`. **Rollback validado:** screenshot da mesma rota `/__hml/d1-auditoria` exibe `hml_not_ready` com HTTP **503** no Console após publicação do entrypoint bloqueado. Gate D1 estrutural/read-only **PASS**; isso não libera E5 funcional nem endpoints financeiros. O código de diagnóstico permanece versionado para auditoria, mas não deve permanecer ativo remotamente.

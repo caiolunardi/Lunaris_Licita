@@ -1,3 +1,16 @@
+## R7 E5 — HOMOLOGAÇÃO ESTRUTURAL E DE LEITURA D1 HML ENCERRADA (08/11/2026)
+
+**Gate `D1_HML_ESTRUTURA_E_LEITURA=PASS`** — escopo restrito ao banco HML; E5 funcional ainda aberta.
+
+**Evidências sequenciais da operação supervisionada:**
+1. Migrations `0001–0013` já aplicadas/autovalidadas no D1 `lunaris-licita-hml`; 49 tabelas, `foreign_key_check` sem violações, `quick_check=ok`, sem dados de negócio.
+2. Worker separado `lunaris-licita-hml` com `Access All traffic`, política `Administradores HML`; bindings `DB → lunaris-licita-hml` e `R2 → lunaris-licita-hml-anexos` anteriormente confirmados por capturas.
+3. Canário D1 temporário em `/__hml/d1-auditoria` respondeu JSON da leitura remota: `{"database":"lunaris-licita-hml","schema":"0013","tables":49,"fk":"ok","quick_check":"ok","business_data":"empty","mode":"read_only"}`. A imagem não mostra explicitamente o status HTTP 200, mas o conteúdo corresponde à única resposta de sucesso do canário.
+4. **Rollback obrigatório concluído:** captura final após restaurar o Worker bloqueado mostra na **mesma rota de auditoria** `{"error":"hml_not_ready"}` e Console com **GET 503 (Service Unavailable)**. A rota temporária deixou de expor o diagnóstico; o Worker voltou a falhar fechado.
+5. CI do canário offline [42442706713](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42442706713) passou; a CI do registro pré-rollback [42443187216](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42443187216) também passou.
+
+**Limite explícito:** esse aceite não é prova de escrita financeira, JWT/tenant por rota da API, execução de 58 contratos E2E, R2 operacional, Drive, backup externo/restore ou auditoria E6. **R7 E5 FUNCIONAL ABERTA**, E6 pendente, PR #19 draft; `READY_PARA_D1_REMOTO=NO` para produção/release. Não repetir migrations nem habilitar rotas de negócio. Próximo: planejar provas funcionais sintéticas com autorização e negações, mantendo o Worker 503 até o gate seguinte.
+
 ## E5 — leitura real D1 HML comprovada com canário; rollback 503 PENDENTE (08/11/2026, São Paulo)
 
 Captura do operador no hostname `lunaris-licita-hml.lunarisgestaodetrafego.workers.dev`, rota `/__hml/d1-auditoria`, apresenta JSON **exatamente**: `{"database":"lunaris-licita-hml","schema":"0013","tables":49,"fk":"ok","quick_check":"ok","business_data":"empty","mode":"read_only"}`. É o payload esperado da rota canário somente-leitura `web/src/hml/d1-readonly-canary.mjs`, que consulta o binding `DB` no Worker HML sob Cloudflare Access. A captura comprova **resultado remoto da leitura/validação**, mas **não mostra explicitamente o código HTTP 200**; cabe confirmação pela aba Network se necessário. Não existem evidências de gravações, e a rotina foi construída exclusivamente com SELECT/PRAGMA de leitura. Migrations 0001–0013 permanecem finalizadas e não devem ser repetidas.
