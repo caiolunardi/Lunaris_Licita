@@ -1,3 +1,11 @@
+## R7 E5 — redirecionamento anônimo direto ao Google comprovado (07/11/2026, São Paulo)
+
+O operador atualizou a aplicação Access do **próprio Worker HML** para aceitar exclusivamente Google, ativando autenticação instantânea e desativando Cloudflare One Client. Em **nova janela anônima**, após acessar a URL `workers.dev` de `lunaris-licita-hml`, a captura mostrou `accounts.google.com` com texto de continuação para `cloudflareaccess.com`, **sem exibir Hello World previamente**. Este é o gate **REDIRECT_ANONIMO_GOOGLE=PASS** por evidência visual, corroborando o Access `All traffic` previamente configurado.
+
+**Limite:** o screenshot não demonstra o resultado final desse novo fluxo de login, nem todas as rotas/URLs alternativas; os testes anteriores mostram acesso autorizado ao Hello World e mensagem de negação a uma conta distinta. A publicação atual do Worker permanece **template Hello World**, sem D1/R2 bindings. Não considerar a API R7 ou E5 como concluídas.
+
+**Próxima operação controlada:** substituir **somente no Worker `lunaris-licita-hml`** o template Hello World por cópia literal do entrypoint seguro e versionado [`web/src/hml/index.mjs`](../web/src/hml/index.mjs) (em caminhos de contexto, ajustar link relativo). Código deliberadamente sem importação de R7 e com HTTP **503** `{"error":"hml_not_ready"}` em todos os métodos; `HEAD` sem body. Fazer backup/captura do código atual e conferir nome do Worker e Access `All traffic` antes de qualquer edição/deploy; após publicação validar status 503 no login autorizado, negar acesso não autorizado e confirmar 0 bindings. Não usar `wrangler.hml.jsonc` para deploy: ele contém D1/R2 fictícios. **Não tocar `main`, Worker público, DNS, D1 13/13, R2 ou dados reais.** E5/E6 seguem abertas e `READY_PARA_D1_REMOTO=NO` para release/PROD.
+
 ## R7 E5 — testes reais de autorização HML positivo e negativo; ajuste do login do Worker pendente (07/11/2026, São Paulo)
 
 O operador apresentou **duas capturas distintas** da URL `workers.dev` do Worker `lunaris-licita-hml` após o primeiro deploy manual do template Hello World:
