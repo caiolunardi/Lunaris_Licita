@@ -36,3 +36,14 @@ Digitar o texto solicitado no terminal, por exemplo **`APLICAR 0006 HML`**. A fe
 Ver [comandos oficiais Cloudflare](https://developers.cloudflare.com/d1/wrangler-commands/). `wrangler d1 execute --json` retorna resultados estruturados; nenhuma credencial é salva no repositório. O backup pré-schema e bookmark Time Travel registrados são apenas salvaguardas iniciais, não restauração independente comprovada. E5/E6 seguem abertas, sem merge/deploy/migração histórica.
 
 **Limite:** esta automação valida esquema/integridade, não demonstra comportamento E2E com Cloudflare Access/Drive/R2 nem substitui auditoria independente. Também não dispara rollback automático — `time-travel restore` exige decisão humana separada.
+
+
+## Diagnóstico Windows e errata (07/11/2026)
+
+## D1 HML — executor assistido: erro Windows EINVALIDTAGNAME diagnosticado e corrigido (07/11/2026)
+
+Captura do ROG Ally após `git pull --ff-only` e `node tools/d1-hml-assistido.mjs`: branch/checkout limpos, SHA local `590f8f6`, mas erro npm **EINVALIDTAGNAME** dizendo `Invalid tag name '"wrangler"'` antes de consulta ao D1. Causa comprovada na função `runWrangler` do commit original: `cmd.exe /c` recebeu `npx.cmd "wrangler" "d1" ...`, e o argumento de pacote incorretamente citado foi interpretado como parte do nome. **Nenhum SQL foi enviado ao Cloudflare por esta tentativa**; migrations `0001–0005` permanecem aplicadas, `0005` ainda não validada, `0006–0013` continuam NÃO aplicadas.
+
+**Remediação:** `tools/d1-hml-assistido.mjs` agora localiza `node_modules/npm/bin/npx-cli.js` ao lado de `node.exe` e executa esse JS diretamente por `process.execPath`, preservando argumentos sem shell. Se CLI npm não estiver nesse diretório, fallback para `cmd.exe /d /s /c npx.cmd wrangler ...`, sem colocar aspas no token `wrangler`; SQL é quoted apenas quando necessário. `web/tests/r7-d1-hml-assistido.test.mjs` cobre ambos os caminhos e recusa metacaracteres. Alteração em `5307688a` + testes `d6e9a927`; CI da última versão a verificar. **Próximo gate:** no ROG Ally, após CI verde, `git pull --ff-only` e repetir somente `node tools/d1-hml-assistido.mjs` **sem --apply**. É o primeiro teste read-only da invocação Wrangler Windows; se falhar novamente, parar e mostrar erro, não gravar nada manualmente. PR #19 draft; `READY_PARA_D1_REMOTO=NO` para deploy/produção.
+
+Não é necessário repetir os comandos SQL manuais para recuperar o estado: a ferramenta, quando funcionando, consultará e validará a 0005 de uma vez. **O argumento `--apply` só deve ser usado após o primeiro diagnóstico sem escrita ter confirmado o D1 HML correto**.
