@@ -11,7 +11,7 @@ for(const width of [390,768,1280]){
      await page.getByRole("link",{name}).click();
    };
    await navigate("Órgãos");
-   await expect(page.getByRole("heading",{name:"Órgãos"})).toBeVisible();
+   await expect(page.getByRole("heading",{name:"Órgãos",exact:true})).toBeVisible();
    await expect(page.getByText("Instituto Aurora — fictício")).toBeVisible();
    await page.getByRole("button",{name:"Novo órgão"}).click();
    await page.getByRole("textbox",{name:"Nome *"}).fill("Órgão Demonstrativo Novo");
@@ -27,7 +27,7 @@ for(const width of [390,768,1280]){
    await page.getByRole("button",{name:/Confirmar desativação/}).click();
    await expect(edited).toHaveCount(0);
    await navigate("Fornecedores");
-   await expect(page.getByRole("heading",{name:"Fornecedores"})).toBeVisible();
+   await expect(page.getByRole("heading",{name:"Fornecedores",exact:true})).toBeVisible();
    await expect(page.getByText("Fornecedor Atlântico — fictício")).toBeVisible();
    expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
    expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>/tenant|company|orgao|fornecedor|cadastro|jwt/i.test(k)))).toEqual([]);
