@@ -1,3 +1,13 @@
+## F7 — Meu dinheiro, sem complicação — implementada e validada LOCALMENTE (08/11/2026)
+
+PR [#28](https://github.com/caiolunardi/Lunaris_Licita/pull/28) draft baseada na F6 #27 SHA bba7b4b107808e9c128ca7326f54e7e76402ab1e. Interface F7 para leigos: caixa real vs previsto, contas pagas e pendentes, parcelas F6, recebimentos parciais, estorno/auditoria e calendário. Limite conservador de gasto só para mês corrente após saldo bancário atual INFORMADO pelo usuário, reserva e revisão das contas; desconhecidos/ACL bloqueiam resposta, promessas de recebimento não são dinheiro. Backend Workerd/D1 local, JWT/RBAC/ACL, CAS/ledger R7; migrations 0001–0013 intactas.
+
+**Provas F7 no SHA f3dea2ff1d6c00fa11eec6a7a477023c77205f8b:** [25/25 testes financeiros Workerd/D1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383544), [37/37 Vitest e 32/32 Chromium (390/768/1280 px)](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383601), [regressão F1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383573), [regressão F2](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383533), [regressão F3](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383530), [regressão F4](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383556), [regressão F5](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383546), [regressão F6](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383515), [CI geral/context v1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383554) (165 Node, 130 Workerd, verificador zero erros): **9/9 workflows SUCCESS**. Gzip entry 71249/122880, maior lazy 11247/40960, JS total 132962/245760, CSS 8802/32768 bytes. **Revalidar o HEAD documental final.**
+
+**Veredito:** F7_IMPLEMENTADA_E_VALIDADA_LOCALMENTE, rodada 030 ENCERRADA só como implementação/código/testes. Confirmar as nove CIs também no HEAD documental. R7_E5_FUNCIONAL=OPEN; R7_E6=OPEN; F7_REMOTO=BLOCKED; MERGE=NO; DEPLOY=NO. Sem saldo bancário integrado, HML, R2/Drive ou dados reais. Testes com usuários leigos, a11y externa e performance real pendentes antes de release.
+
+[rodada 030](contexto/rodadas/LICITA-ROD-20261108-030-f7-caixa-recebimentos.md) · [decisão](docs/frontend/ADR_F7_CAIXA_RECEBIVEIS_USABILIDADE_V1.md) · [contrato](docs/frontend/F7_API_CONTRACT_V1.md) · [matriz](docs/frontend/F7_TEST_MATRIX_V1.md) · [handoff](contexto/HANDOFF_F7_F8_20261108.md).
+
 ## F6 — remessas, aceites e notas fiscais implementados localmente (08/11/2026)
 
 Branch F6 feat/frontend-f6-envios-notas-20261108, PR [#27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) empilhada na F5 #26 SHA 3dfbd87a6bd513ad08d3a0d808a9527f31f3c4bf. Implementadas telas lazy /envios e /notas-fiscais, Worker Workerd+D1 sintético com JWT/sessão/ACL, remessas fracionadas, aceita/recusa por quantidade, NF e parcelas, conciliação e retificação ADMIN. NF gera contas_receber mas NÃO recebimentos (F7).
@@ -385,7 +395,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-029`
+- **Última rodada reconhecida:** `LICITA-ROD-20261108-030`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 

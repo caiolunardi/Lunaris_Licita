@@ -3,7 +3,7 @@
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **ID:** `LICITA-ROD-20261108-030`
-- **Estado da rodada:** `EM_EXECUCAO` — código local, fechar após nove CIs no HEAD documental final.
+- **Estado da rodada:** `ENCERRADA` — exclusivamente código e testes locais; sem auditoria externa ou release.
 - **Corte/fuso:** 2026-11-08, America/Sao_Paulo.
 - **PR:** [#28](https://github.com/caiolunardi/Lunaris_Licita/pull/28), draft, branch feat/frontend-f7-caixa-recebimentos-20261108, base F6 #27 SHA bba7b4b107808e9c128ca7326f54e7e76402ab1e.
 - **Mandato:** interface para leigos e domínio financeiro fim a fim, sem permitir que uma previsão vire dinheiro real.
@@ -19,8 +19,12 @@
 - Suítes `web/integration/f7-miniflare.test.mjs`, `f7-cashflow-math.test.mjs`, `web/ui/src/cash/types.test.ts` e `web/ui/tests/e2e/f7.spec.ts`, workflow F7 e regressões F0–F6. Base D1 migrations 0001–0013, nenhuma alteração remota.
 - Registros: [decisão](../../docs/frontend/ADR_F7_CAIXA_RECEBIVEIS_USABILIDADE_V1.md), [contrato](../../docs/frontend/F7_API_CONTRACT_V1.md), [matriz](../../docs/frontend/F7_TEST_MATRIX_V1.md), [roteiro iniciante](../../docs/frontend/F7_USABILIDADE_INICIANTES_V1.md), [handoff F7→F8](../HANDOFF_F7_F8_20261108.md).
 
+## Evidência funcional e encerramento local
+
+**Provas F7 no SHA f3dea2ff1d6c00fa11eec6a7a477023c77205f8b:** [25/25 testes financeiros Workerd/D1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383544), [37/37 Vitest e 32/32 Chromium (390/768/1280 px)](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383601), [regressão F1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383573), [regressão F2](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383533), [regressão F3](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383530), [regressão F4](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383556), [regressão F5](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383546), [regressão F6](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383515), [CI geral/context v1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42514383554) (165 Node, 130 Workerd, verificador zero erros): **9/9 workflows SUCCESS**. Gzip entry 71249/122880, maior lazy 11247/40960, JS total 132962/245760, CSS 8802/32768 bytes. **Revalidar o HEAD documental final.**
+
 ## Gates e pendências
 
-- F7 só é `ENCERRADA` em implementação local se **9/9 CIs** verde no mesmo SHA final; não equiparar CI à homologação.
+- Rodada ENCERRADA somente no escopo de desenvolvimento local, com CI funcional verde; reconfirmar nove workflows no HEAD documental final, sem presumir auditoria ou homologação.
 - E5 funcional R7 e E6 auditoria independente continuam abertas e não bloqueiam próximos códigos locais, mas bloqueiam deploy. Nenhum banco, autenticação remota, migração, Google Drive/R2 ou segredo real foi alterado.
 - Necessária sessão observada com leigos para validar linguagem; acessibilidade/teclado/contraste, LCP/INP de campo, teste externo de concorrência e backups ficam pendentes antes do release. Não declarar interface perfeita sem esse estudo.

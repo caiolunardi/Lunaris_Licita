@@ -79,3 +79,6 @@ Radar/PNCP automático, Agenda operacional, Vigia, browser extension, disputa/la
 
 ## Registro F6 — implementação local
 Vistas 15–18 de remessas, aceite/recusa, NF e parcelas implementadas na [PR #27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) com BFF Workerd/D1 local. As lacunas indicadas na tabela inicial são históricas; consultar o [contrato F6](F6_API_CONTRACT_V1.md) para rotas realizadas. F7 é a próxima etapa. Sem serviço financeiro remoto liberado.
+
+## F7 — implementação local de caixa e recebíveis
+Visão geral com empresa ativa apresenta caixa intuitivo em 4 indicadores, agenda e guia de folga de gastos. A rota /contas-receber apresenta parcelas de NF da F6 com crédito parcial, estorno, vencimento e atestado protegido. [contrato](F7_API_CONTRACT_V1.md) · [decisão UX](ADR_F7_CAIXA_RECEBIVEIS_USABILIDADE_V1.md). O inventário antigo era proposto; F8 documentos permanece futura, E5/E6 abertas.
