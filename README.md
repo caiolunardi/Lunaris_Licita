@@ -1,3 +1,5 @@
+**Worker HML preparado OFFLINE (sem publicação):** [runbook R7 E5 HML](docs/operations/R7_E5_HML_WORKER_OFFLINE.md) · `wrangler.hml.jsonc` com UUID D1 fictício, R2 não provisionado e entrypoint 503. CI executa `--dry-run` com guards. Não usar esse arquivo para deploy: falta autorização e configuração real privada, Access, R2, Drive/backup; Worker de produção na `main` permanece intocado.
+
 # Lunaris Licita
 
 **Checkpoint vigente (07/11/2026, São Paulo):** as **13 migrations foram aplicadas e autovalidadas exclusivamente no D1 de homologação `lunaris-licita-hml`**, com resultado exibido `SUCESSO | 0013 | 49 tabelas | FK OK | quick_check OK`. Não repetir migrations. O Worker público segue como bootstrap e **não foi ligado ao D1 HML**; não houve migração operacional de dados e anexos históricos nem liberação da produção. **Próxima etapa: E5 homologação externa** (diagnóstico Workers Builds, isolamento HML, R2/Access, Drive e backup independente); E6 auditoria depois. PR #19 draft; `READY_PARA_D1_REMOTO=NO` para produção/release. [STATUS](STATUS.md) · [continuidade](contexto/CONTINUIDADE.md).

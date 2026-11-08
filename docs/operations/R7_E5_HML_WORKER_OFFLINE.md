@@ -1,0 +1,35 @@
+# R7 E5 — Worker de homologação preparado OFFLINE (não publicado)
+
+**Estado:** candidato HML com isolamento estático e bloqueio de runtime, submetido exclusivamente à PR #19. Não existe evidência de Worker HML implantado, R2 HML provisionado, bindings reais, hostname ou Access homologados. Não executar deploy deste candidato.
+
+## Artefatos e isolamento
+
+- `wrangler.jsonc`: **produção preservada**, Worker `lunaris-licita`, bootstrap e assets; a `main` é a única branch de deploy automático desse Worker, e os Preview Builds estão desativados conforme confirmação do responsável.
+- `wrangler.hml.jsonc`: configuração **diferente**, Worker `lunaris-licita-hml`, entrypoint `web/src/hml/index.mjs`, sem assets, routes, custom domain ou previews. `workers_dev=false` e `preview_urls=false` não substituem proteção Cloudflare Access do futuro hostname.
+- Binding D1 `DB` aponta somente para o **NOME** `lunaris-licita-hml`; seu `database_id` é UUID zerado deliberadamente fictício. Não versionar o UUID operacional, tokens ou dados. O schema remoto real de HML já teve 13/13 migrations autovalidadas e **não deve ser migrado outra vez**.
+- Binding R2 `R2` usa nome impossível/intencionalmente não provisionado `lunaris-licita-hml-r2-not-provisioned`. A existência real de R2, permissões e custos ainda não foi confirmada.
+- Entrypoint HML devolve **503 a qualquer rota/método**, sem acessar bindings ou importar o router financeiro R7. Não é um aplicativo funcional nem um candidato de publicação.
+- `tools/check-hml-isolation.mjs` e `web/tests/r7-hml-isolation.test.mjs`: travas positivas e negativas para impedir mistura de configuração e chamada à API. A CI também executa `wrangler deploy --dry-run --config wrangler.hml.jsonc` **sem Cloudflare API token** e sem modificar provedores.
+
+## Comprovação permitida, sem efeitos externos
+
+```sh
+npm run check
+node tools/check-hml-isolation.mjs
+npx wrangler deploy --dry-run --config wrangler.hml.jsonc --outdir .wrangler/hml-bundle-offline
+```
+
+Os comandos acima não publicam. A CI da PR deve concluir antes de considerar o preparo técnico aceito. `--dry-run` **não é deploy nem validação de Access/R2/Drive/backup reais**.
+
+## Próximos gates humanos obrigatórios
+
+1. Verificar leitura das configurações atuais de produção: branch `main`, Preview Builds desativados, `npx wrangler deploy`; confirmar ausência de publicação automática da PR.
+2. Planejar a criação de **Worker e hostname HML próprios**, sem roteamento público antes da política Cloudflare Access. Definir proteção de quaisquer URLs alternativas (Workers.dev/preview/version), plano de rollback e teste de permissão negada.
+3. Definir/provisionar bucket **R2 exclusivo de HML**; comprovar nome, isolamento da produção, permissões, políticas, custos, leitura/escrita e gestão de arquivos de **teste sintéticos**.
+4. Preparar **configuração real apenas local/privada**, substituindo placeholders depois da autorização, sem versionar identificadores operacionais, secrets ou dados. Binding D1 somente ao banco `lunaris-licita-hml` já validado; nunca ao banco de produção.
+5. Implantação isolada, se e quando especificamente autorizada, terá de passar primeiro por validação Access, JWT/IAM/tenant e testes com dados fictícios; depois OAuth Drive dedicado, backup independente, cópia+read-back+restore real e teste de falhas.
+6. Somente após E5 homologada, avançar a E6 (auditoria adversarial independente). A migração integral do legado permanece **fase final após o app concluído**.
+
+**Gates atuais:** `E5_HML_WORKER_OFFLINE_PREPARADO`, `E5_EXTERNA_BLOQUEADA`, `E6_NAO_INICIADA`, `READY_PARA_D1_REMOTO=NO` para release/produção. PR #19 continua draft, sem merge, sem deploy e sem novo SQL remoto.
+
+Fontes Cloudflare: https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/ e https://developers.cloudflare.com/workers/wrangler/configuration/ .

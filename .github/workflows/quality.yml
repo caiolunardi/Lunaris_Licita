@@ -102,3 +102,11 @@ jobs:
           unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
           mkdir -p "$RUNNER_TEMP/licita-e5-bundle"
           npx wrangler deploy --dry-run --config tests/wrangler-e5-dryrun.jsonc --outdir "$RUNNER_TEMP/licita-e5-bundle"
+      - name: R7 E5 HML - guarda de isolamento e bundle offline SEM DEPLOY
+        run: |
+          node --check web/src/hml/index.mjs
+          node --check tools/check-hml-isolation.mjs
+          node tools/check-hml-isolation.mjs
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          mkdir -p "$RUNNER_TEMP/licita-hml-bundle"
+          npx wrangler deploy --dry-run --config wrangler.hml.jsonc --outdir "$RUNNER_TEMP/licita-hml-bundle"
