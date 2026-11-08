@@ -80,3 +80,16 @@ Adotar **fatias verticais**: concluir cada módulo funcional com interface, leit
 - Aprovar escopo da Gabi F10 read-only e quais ferramentas ficam elegíveis, mantendo IA desligada até credenciais e testes.
 
 **Próximo passo:** revisar este documento/matrizes, aprovar a arquitetura para iniciar a F0 numa branch de implementação isolada. Esta PR de plano **não implementa** telas, não altera Worker, banco, R2, OAuth ou produção.
+
+## Registro de execução (08/11/2026)
+O plano original permanece como referência; o estado é atualizado por PRs e contexto, não por memória de chat. Nenhuma destas PRs F0–F4 está mesclada em `main`, nenhuma autoriza Cloudflare remoto:
+| Fase | Estado técnico | Fonte |
+| --- | --- | --- |
+| F0 | Implementação local em PR draft | [PR #21](https://github.com/caiolunardi/Lunaris_Licita/pull/21) |
+| F1 | Implementação local em PR draft | [PR #22](https://github.com/caiolunardi/Lunaris_Licita/pull/22) |
+| F2 | Implementação local em PR draft | [PR #23](https://github.com/caiolunardi/Lunaris_Licita/pull/23) |
+| F3 | Implementação e regressão locais concluídas | [PR #24](https://github.com/caiolunardi/Lunaris_Licita/pull/24), [handoff](../../contexto/HANDOFF_F3_F4_20261108.md) |
+| F4 | Código local e UI na PR draft; registrar prova final na rodada 027 | [PR #25](https://github.com/caiolunardi/Lunaris_Licita/pull/25), [decisão](ADR_F4_LICITACOES_V1.md), [handoff F4→F5](../../contexto/HANDOFF_F4_F5_20261108.md) |
+| F5–F10 | Planejadas, não implementadas neste checkpoint | Seções acima |
+
+**Ordem de retomada:** F5 Empenhos e Compras parte do HEAD validado da F4, com PR draft baseada na F4. R7 E5 funcional e E6 auditoria independente seguem como frente separada, sem bloquear desenvolvimento local e sem promoção implícita para HML/PROD.
