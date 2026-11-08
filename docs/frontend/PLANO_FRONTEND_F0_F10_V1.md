@@ -56,7 +56,7 @@ Adotar **fatias verticais**: concluir cada módulo funcional com interface, leit
 - **F6:** `envios`/`notas_fiscais` e itens, aceite parcial com motivos, NF pode anteceder envio, parcelas e retificações preservadoras. **Gate:** divergências bloqueadas e invariantes NF/itens/parcelas.
 - **F7:** `contas_receber`/`recebimentos`, retenção prevista x confirmada, estorno auditável, encerramento/reabertura; visão geral usa agregações autorizadas. **Gate:** saldo correto sem contar boletos como custo duplicado, dados incompletos sinalizados.
 - **F8:** `documentos`/`documento_versoes`/`documento_localizacoes` e arquivo R2/Drive; uploads, download e versões imutáveis, elegibilidade 24 meses + 30 dias. **Gate:** hash+ACL+recuperação externa E2E; sem excluir R2 prematuramente.
-- **F9:** `cotacoes_precos`, ``notificacoes_*`, ``configuracoes/usuarios_empresas/eventos_auditoria`; cálculos equivalentes e outbox sem duplicidade. **Gate:** provas de cálculo, identidade do remetente, autorização e relatório de erros.
+- **F9:** `cotacoes_precos`, `notificacoes_*`, `configuracoes/usuarios_empresas/eventos_auditoria`; cálculos equivalentes e outbox sem duplicidade. **Gate:** provas de cálculo, identidade do remetente, autorização e relatório de erros.
 - **F10:** Gabi em Worker com contexto autorizado e ferramentas SOMENTE LEITURA; navegação allowlist, evidências vinculadas a documentos e budget. **Gate:** sem acesso a outro tenant/arquivo, sem instruções injetadas executáveis, sem gravar ou executar ações críticas. Escritas assistidas futuras exigirão ADR e confirmação explícita, fora da F10 mínima.
 
 ## Estrutura sugerida (não criada ainda)
