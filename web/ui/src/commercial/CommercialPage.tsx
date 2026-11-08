@@ -379,9 +379,39 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
       <td>{moneyText(item.valor_unit_cent)}</td>
       <td>{moneyText(sumValue([item]))}</td>
      </tr>)}</tbody></table></div>
+     {kind==="purchases"&&<section className="f5-cost-summary" aria-label="Custos da compra">
+      <div className="f4-detail-grid">
+       <div><small>Frete</small><strong>{moneyText(chosen.frete_cent)}</strong></div>
+       <div><small>Outros custos</small><strong>{moneyText(chosen.outros_custos_cent)}</strong></div>
+       <div><small>Pagamento</small><strong>{chosen.condicao_pagamento||"Não informado"}</strong></div>
+       <div><small>Entrega prevista</small><strong>{chosen.previsao_entrega||"Não informada"}</strong></div>
+      </div>
+      {canWrite&&chosen.origem_dado==="NATIVO"&&<Button variant="secondary" onClick={beginCosts}>Editar custos e prazos</Button>}
+     </section>}
      <p className="f4-note">A confirmação comercial não emite boletos, notas fiscais nem recebíveis automaticamente. Entregas e faturamento entram na F6.</p>
      {chosen.origem_dado==="LEGADO"&&<p className="f4-warning">Dados históricos: sem alteração direta até reconciliação do legado.</p>}
     </Card>:<Card><EmptyState title="Documento indisponível" message="Confira sua autorização e atualize a ficha."/></Card>}</>}
+   {screen==="costs"&&kind==="purchases"&&<Card className="f4-form-card">
+    <SectionHeading eyebrow="F5 · Reavaliação auditável" title="Custos e prazos da compra"/>
+    <Notice title="Custo não é quitação">Estes campos não geram boleto, título a pagar, pagamento nem nota fiscal.</Notice>
+    <form className="f5-form" onSubmit={e=>void submitCosts(e)}>
+     <label className="f4-field"><span>Frete R$ *</span><input aria-label="Frete R$ *"
+      required value={costs.frete} onChange={e=>setCosts(v=>({...v,frete:e.target.value}))}/></label>
+     <label className="f4-field"><span>Outros custos R$ *</span><input aria-label="Outros custos R$ *"
+      required value={costs.outros} onChange={e=>setCosts(v=>({...v,outros:e.target.value}))}/></label>
+     <label className="f4-field"><span>Condição de pagamento</span><input aria-label="Condição de pagamento"
+      maxLength={300} value={costs.condicao} onChange={e=>setCosts(v=>({...v,condicao:e.target.value}))}/></label>
+     <label className="f4-field"><span>Data da compra</span><input aria-label="Data da compra" type="date"
+      value={costs.dataCompra} onChange={e=>setCosts(v=>({...v,dataCompra:e.target.value}))}/></label>
+     <label className="f4-field"><span>Previsão de despacho</span><input aria-label="Previsão de despacho" type="date"
+      value={costs.previsaoDespacho} onChange={e=>setCosts(v=>({...v,previsaoDespacho:e.target.value}))}/></label>
+     <label className="f4-field"><span>Previsão de entrega</span><input aria-label="Previsão de entrega" type="date"
+      value={costs.previsaoEntrega} onChange={e=>setCosts(v=>({...v,previsaoEntrega:e.target.value}))}/></label>
+     <div className="f4-submit f5-full"><span>Revisão CAS da versão {detail?.item.versao}. Não altera fornecedor nem quantidades.</span>
+      <Button type="submit" disabled={!canWrite||pending}>{pending?"Salvando…":"Salvar custos e prazos"}</Button>
+     </div>
+    </form>
+   </Card>}
    {screen==="new"&&<Card className="f4-form-card">
     <SectionHeading eyebrow={"Novo "+label.singular.toLowerCase()+" · registrado pela R7"}
      title={label.action}><Badge tone="info">Saldo validado no D1</Badge></SectionHeading>
