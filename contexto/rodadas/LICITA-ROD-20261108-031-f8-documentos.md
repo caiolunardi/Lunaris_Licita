@@ -1,9 +1,9 @@
 # LICITA-ROD-20261108-031 — F8 biblioteca e arquivos verificados
 
-- **Sistema:** licita
-- **Protocolo:** context/v1
-- **ID:** LICITA-ROD-20261108-031
-- **Estado da rodada:** ENCERRADA — exclusivamente código e testes locais; E5/E6, UX humana e release não homologados.
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **ID:** `LICITA-ROD-20261108-031`
+- **Estado da rodada:** `ENCERRADA` — exclusivamente código e testes locais; E5/E6, UX humana e release não homologados.
 - **Corte:** 08/11/2026, America/Sao_Paulo.
 - **Mandato:** entregar F8 com UI acessível a pessoas leigas, Worker, D1+R2 sintéticos, testes e handoff para F9. Nenhuma promoção remota.
 - **PR:** [#29](https://github.com/caiolunardi/Lunaris_Licita/pull/29) draft, branch feat/frontend-f8-documentos-arquivo-20261108, base F7 SHA 4efb028689b46dd933a5d023b93b19ca707594dc.
