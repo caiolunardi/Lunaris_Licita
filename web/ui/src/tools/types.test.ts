@@ -27,6 +27,12 @@ describe("F9 entradas leigas e cálculo de preços sem centavos perdidos",()=>{
   expect(p.minimumUnitCent).toBe(12858);
   expect(p.belowTargetMargin).toBe(false);
  });
+ it("não anuncia margem irreal após arredondar taxas em lotes pequenos",()=>{
+  const r=simulatePricing({quantityMil:1,costUnitCent:0,extraCostCent:1,
+   saleFeeBps:1,targetMarginBps:2000,saleUnitCent:null});
+  expect(r.minimumUnitCent).toBeGreaterThanOrEqual(3000);
+  expect(r.belowTargetMargin).toBe(false);
+ });
  it("rejeita taxas matematicamente inviáveis e não valida provedor falso",()=>{
   expect(priceInputs({qty:"1",cost:"80",extra:"0",
     fee:"90",margin:"20",sale:""})).toBeNull();

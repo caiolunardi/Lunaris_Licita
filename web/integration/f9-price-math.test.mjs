@@ -40,3 +40,20 @@ test("F9 sem margem alcançável, negativos, decimais, infinito e overflow bloqu
   assert.throws(()=>priceQuote({...baseline,...patch}));
  }
 });
+
+test("F9 segurança contra arredondamento de centavos em lotes de milésimos e taxas",()=>{
+ for(const q of [1,3,17,333,1000,1500,3333]){
+  for(const cost of [0,1,7,99,999]){
+   for(const extra of [0,1,7]){
+    for(const fee of [0,1,333,1000,3000]){
+     for(const target of [0,1,333,2000,4000]){
+      const x=priceQuote({quantityMil:q,costUnitCent:cost,extraCostCent:extra,
+       saleFeeBps:fee,targetMarginBps:target});
+      assert.equal(x.belowTargetMargin,false,
+       JSON.stringify({q,cost,extra,fee,target,x}));
+     }
+    }
+   }
+  }
+ }
+});

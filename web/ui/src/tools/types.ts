@@ -84,7 +84,15 @@ export function simulatePricing(p:PriceInputs):Pricing{
   extra=BigInt(p.extraCostCent),fee=BigInt(p.saleFeeBps),
   margin=BigInt(p.targetMarginBps);
  const base=ceil(cost*q,1000n),total=base+extra;
- const minimumUnit=ceil(ceil(total*10000n,10000n-fee-margin)*1000n,q);
+ const denominator=10000n-fee-margin;
+ let minimumUnit=ceil(ceil(total*10000n,denominator)*1000n,q);
+ const meetsTarget=(u:bigint)=>{
+  const rev=round(u*q,1000n),comm=ceil(rev*fee,10000n),profit=rev-total-comm;
+  return profit>=0n&&(rev>0n||margin===0n)&&profit*10000n>=rev*margin;
+ };
+ if(!meetsTarget(minimumUnit))
+  minimumUnit=ceil(ceil((total+1n)*10000n,denominator)*1000n,q);
+ if(!meetsTarget(minimumUnit))throw Error("Margem não alcançável.");
  const chosen=p.saleUnitCent===null?minimumUnit:BigInt(p.saleUnitCent);
  const revenue=round(chosen*q,1000n),fees=ceil(revenue*fee,10000n),profit=revenue-total-fees;
  return {formulaVersion:1,...p,baseCostCent:safe(base),totalCostCent:safe(total),
@@ -92,7 +100,7 @@ export function simulatePricing(p:PriceInputs):Pricing{
   saleUnitCent:safe(chosen),revenueCent:safe(revenue),saleFeesCent:safe(fees),
   profitCent:safe(profit),actualMarginBps:revenue===0n?null:safe(profit*10000n/revenue),
   markupOverCostBps:total===0n?null:safe(profit*10000n/total),
-  belowTargetMargin:profit<0n||revenue*margin>profit*10000n,
+  belowTargetMargin:profit<0n||(revenue===0n&&margin>0n)||revenue*margin>profit*10000n,
   isEstimate:true,realSaleConfirmed:false};
 }
 export function validatedNotifications(v:unknown):v is Notifications{
