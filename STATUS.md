@@ -1,3 +1,13 @@
+## F0 — laboratório React/Vite implementado em branch isolada (08/11/2026)
+
+**Checkpoint técnico:** branch `feat/frontend-f0-performance-foundation-20261108`, empilhada sobre a PR #20 (documentação F0–F10), que está empilhada sobre a PR #19 (R7). F0 contém projeto `web/ui/`, React 19 + TypeScript + Vite 8 + Cloudflare Vite plugin estável, Worker local específico e configuração sem bindings D1/R2/Drive. A `main`, `web/src/index.js`, `web/src/hml/index.mjs` e produção continuam intocados.
+
+**UX:** shell responsivo inspirado no Órbita, tema claro/escuro/sistema, três rotas de demonstração, 11 primitivas de UI, componentes compostos, estados vazio/loading, tabela com busca local, gráficos CSS, Gabi G0 visual lazy. Todos os números são FICTIONS rotuladas; módulos operacionais indisponíveis. Somente `VISUAL_COM_FIXTURES`, não `HML_REMOTA_VERIFICADA`.
+
+**Desempenho:** CSS sem framework, sem fontes externas, lazy chunk da Gabi, sem chart library, filtros com `useDeferredValue`, orçamento de build <=120 KiB JS inicial gzip e <=32 KiB CSS gzip, teste responsivo/reduced motion. São metas de artefato; LCP, INP, CLS e renderização em hardware real NÃO foram medidos.
+
+**Veredito:** `F0_IMPLEMENTADA_EM_BRANCH`, aguardando CI, revisão adversarial e testes reais de navegador; sem merge, deploy, alteração de Cloudflare, autenticação, API R7 ou dados. [ADR](docs/frontend/ADR_F0_STACK_PERFORMANCE_V1.md) · [laboratório](web/ui/README.md) · [rodada 022](contexto/rodadas/LICITA-ROD-20261108-022-f0-visual.md). A homologação R7 E5/E6 é frente separada e segue ABERTA.
+
 ## Novo plano de front-end F0–F10 preparado (08/11/2026) — NÃO implementado
 
 O responsável autorizou usar o Órbita como referência e pediu documentação completa das etapas. Foi criado plano de **11 etapas F0–F10**, estimativa de **36 vistas / ~68 componentes / 22 semanas relativas**, com [arquitetura e cronograma](docs/frontend/PLANO_FRONTEND_F0_F10_V1.md), [inventário de telas e lacunas da API](docs/frontend/MATRIZ_TELAS_COMPONENTES_API_V1.md), [matriz Órbita e Gabi](docs/frontend/REUSO_ORBITA_GABI_V1.md) e [gates](docs/frontend/CRITERIOS_ACEITE_FRONTEND_V1.md). **Ainda não houve implementação, merge, deploy ou testes de UI.** Backend por fatia vertical, com D1/R2 via Worker, não acesso direto da UI; R7 segue `test_local_only` e E5/E6 funcionais abertas. A documentação está em branch/PR independentes da R7 e não autoriza produção.
