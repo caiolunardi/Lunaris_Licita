@@ -1,6 +1,6 @@
 # Plano de implementação do front-end F0–F10 — Lunaris Licita V1
 
-- **Situação atualizada 08/11/2026:** plano documentado; **F0–F8 implementadas e validadas localmente em PRs draft, F9–F10 ainda não implementadas**. Nenhuma etapa aprovada como release ou mesclada na main. Detalhes e evidências no registro final desta página.
+- **Situação atualizada 08/11/2026:** plano documentado; **F0–F9 implementadas e validadas localmente em PRs draft, F10 ainda não implementada**. Nenhuma etapa aprovada como release ou mesclada na main. Detalhes e evidências no registro final desta página.
 - **Corte:** 2026-11-08, America/Sao_Paulo.
 - **Base de planejamento:** branch da [R7 PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) no commit `f1ee52fe684a8f38cf79105c4690e48467881e68`, sem merge nem deploy.
 - **Referências:** legado `historico/apps-script-v0.7.0`; banco `migrations/0001..0013` (49 tabelas); `docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md` e `MATRIZ_R7_58_CONTRATOS.md`; Órbita `caiolunardi/Licita@7fd0d5864c0631874336d730260aefc2d8af3ca7`. [Matriz de telas](MATRIZ_TELAS_COMPONENTES_API_V1.md), [reuso do Órbita e Gabi](REUSO_ORBITA_GABI_V1.md), [gates de aceite](CRITERIOS_ACEITE_FRONTEND_V1.md).
@@ -94,6 +94,7 @@ O plano original permanece como referência; o estado é atualizado por PRs e co
 | F6 | Implementada e validada localmente, sem deploy/merge | [PR #27](https://github.com/caiolunardi/Lunaris_Licita/pull/27), [decisão](ADR_F6_ENVIOS_NOTAS_V1.md), [handoff F6→F7](../../contexto/HANDOFF_F6_F7_20261108.md) |
 | F7 | Fluxo de caixa para leigos, receitas/saídas separadas, crédito e estorno locais | [PR #28](https://github.com/caiolunardi/Lunaris_Licita/pull/28), [decisão](ADR_F7_CAIXA_RECEBIVEIS_USABILIDADE_V1.md), [handoff F7→F8](../../contexto/HANDOFF_F7_F8_20261108.md) |
 | F8 | Biblioteca e anexação 8MiB, R2/D1 locais, versões imutáveis, ACL e análise de guarda (não exclui R2) | [PR #29](https://github.com/caiolunardi/Lunaris_Licita/pull/29), [decisão](ADR_F8_DOCUMENTOS_ARQUIVO_V1.md), [handoff F8→F9](../../contexto/HANDOFF_F8_F9_20261108.md) |
-| F9–F10 | Planejadas, sem implementação local neste checkpoint | Seções acima |
+| F9 | Calculadora BigInt e cotação salva; notificações com envio DESATIVADO; configurações, IAM, auditoria e ajuda | [PR #30](https://github.com/caiolunardi/Lunaris_Licita/pull/30) · [decisão](ADR_F9_FERRAMENTAS_ADMIN_V1.md) · [API](F9_API_CONTRACT_V1.md) · [handoff](../../contexto/HANDOFF_F9_F10_20261108.md) |
+| F10 | Gabi autenticada e estritamente consultiva, ainda não implementada | Planejada S20–S22 |
 
-**Ordem de retomada atualizada:** F9 Administração/notificações/ajuda deve partir do HEAD final verde da F8 PR #29 em nova PR draft; R7 E5/E6 seguem frentes separadas. R7 E5 funcional e E6 auditoria independente seguem como frente separada, sem bloquear desenvolvimento local e sem promoção implícita para HML/PROD.
+**Ordem de retomada atualizada:** F10 Gabi consultiva read-only deve partir do HEAD final verde da F9 PR #30 em nova PR draft; R7 E5/E6 seguem frentes separadas. R7 E5 funcional e E6 auditoria independente seguem como frente separada, sem bloquear desenvolvimento local e sem promoção implícita para HML/PROD.

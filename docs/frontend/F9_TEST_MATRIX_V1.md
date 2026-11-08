@@ -25,3 +25,9 @@
 **Pendências separadas:** R7 E5 funcional/E6 auditoria independente, operação real de e-mails e identidade do remetente, cron, controle de entrega INCERTO, pesquisa com usuários iniciantes, acessibilidade com teclado/leitor de tela, volumetria/concor­rência de D1, revisão adversarial externa. CI local verde não autoriza HML/PROD.
 
 [decisão](ADR_F9_FERRAMENTAS_ADMIN_V1.md) · [contratos](F9_API_CONTRACT_V1.md) · [handoff](../../contexto/HANDOFF_F9_F10_20261108.md).
+
+## Provas do checkpoint funcional
+
+**Checkpoint funcional F9 SHA `a3fe0002fc6d4ae4f2f772e847462360cd790e22`:** [F9 6/6 testes BigInt/margem + 17/17 Workerd/D1/JWT/ACL](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919225); [F1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919321), [F2](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919181), [F3](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919163), [F4](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919183), [F5](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919222), [F6](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919206), [F7](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919203), [F8](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919337) SUCCESS; [CI raiz 165/165 testes Node + 130/130 Workerd + verificador context/v1 zero erros no checkpoint pré-rodada](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919246). [F0/UI Chromium e orçamento](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42520919226) devem ser reconfirmados no HEAD final. **Para F10, exigir 11/11 workflows verdes no SHA documental definitivo, e não inferir de um checkpoint parcial.**
+
+Revalidar número total de testes, Chromium e contexto no SHA documental final; o preview de e-mails não é envio.

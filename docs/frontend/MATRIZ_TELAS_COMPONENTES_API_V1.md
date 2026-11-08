@@ -85,3 +85,6 @@ Visão geral com empresa ativa apresenta caixa intuitivo em 4 indicadores, agend
 
 ## Registro F8 — biblioteca e contrato documental local
 Telas de biblioteca /documentos, busca, anexo guiado em 3 passos com dono/papel autorizado, ficha/versões e download com SHA-256, preview ADMIN de guarda. API local de D1/R2 e upload stream em [contrato F8](F8_API_CONTRACT_V1.md). [decisão F8](ADR_F8_DOCUMENTOS_ARQUIVO_V1.md) · [handoff F8→F9](../../contexto/HANDOFF_F8_F9_20261108.md). A matriz original de 36 vistas era planejamento, este registro F8 vale como implementação local; Drive/backup remoto não foi liberado. Próxima F9.
+
+## Registro F9 — ferramentas, seis rotas e domínio local
+F9 da matriz 29–35: /cotacoes, /notificacoes, /ajuda, /configuracoes, /equipe e /auditoria. BFF local D1 [API F9](F9_API_CONTRACT_V1.md) + [ADR de regras financeiras, outbox e IAM](ADR_F9_FERRAMENTAS_ADMIN_V1.md). Cotações persistem como cenário auditado, calculadora não altera contas; notificações programadas/recipients sem envio real; revogação de OPERADOR/CONSULTA, restrições negativas e leitura de histórico ADMIN. Gabi F10 continua futura e estritamente read-only. [Handoff para F10](../../contexto/HANDOFF_F9_F10_20261108.md). R7 E5/E6 pendentes e runtime real bloqueado.
