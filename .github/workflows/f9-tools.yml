@@ -1,0 +1,34 @@
+name: F9 — Ferramentas, avisos e administração Workerd/D1 local
+on:
+  pull_request:
+  push:
+    branches: [feat/frontend-f9-tools-admin-20261108]
+permissions:
+  contents: read
+jobs:
+  tools-f9:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar Miniflare local (sem produção ou e-mail externo)
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Fórmula decimal auditável, margem, custos e overflow
+        run: node --test web/integration/f9-price-math.test.mjs
+      - name: Workerd JWT, D1, calculadora, IAM, avisos e auditoria
+        run: node --test web/integration/f9-miniflare.test.mjs
+      - name: Provar que não há email externo nem bindings/flags F9 remotos
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          const v=JSON.parse(readFileSync("web/ui/wrangler.jsonc","utf8"));
+          const worker=readFileSync("web/ui/worker/f9-tools.mjs","utf8");
+          if(v.workers_dev!==false||v.preview_urls!==false||
+             v.d1_databases||v.r2_buckets||v.routes||v.route||
+             v.vars?.F9_RUNTIME_ENABLED||v.vars?.F1_RUNTIME_ENABLED||
+             /sender\.send|fetch\(["']https:|R2\.delete|env\.R2\.delete/.test(worker))
+            throw new Error("F9 remote/email dispatch must remain denied");
+          console.log("F9_REMOTE_AND_EMAIL_DENIED_BY_DEFAULT");
+          NODE
