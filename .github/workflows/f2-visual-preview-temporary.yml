@@ -61,4 +61,32 @@ jobs:
       - name: Deploy de prévia temporária Cloudflare, sem credenciais da conta principal
         env:
           CI: "true"
-        run: npx wrangler deploy --temporary
+        run: |
+          set -euo pipefail
+          npx wrangler deploy --temporary > "$RUNNER_TEMP/wrangler-f2-preview.log" 2>&1 || {
+            sed -E 's@https://dash\\.cloudflare\\.com/claim-preview[^ ]*@**CLAIM URL OMITIDA**@g' "$RUNNER_TEMP/wrangler-f2-preview.log"
+            exit 1
+          }
+          PREVIEW_URL="$(grep -Eo 'https://[a-z0-9.-]+\\.workers\\.dev' "$RUNNER_TEMP/wrangler-f2-preview.log" | tail -n1)"
+          if [ -z "$PREVIEW_URL" ]; then
+            echo "Deploy relatou sucesso, mas não forneceu URL workers.dev"
+            exit 1
+          fi
+          echo "PREVIEW_URL=$PREVIEW_URL" >> "$GITHUB_ENV"
+          echo "Preview visual F2: $PREVIEW_URL"
+          rm -f "$RUNNER_TEMP/wrangler-f2-preview.log"
+      - name: Smoke HTTP público da SPA e API fail-closed
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 5 --retry-delay 3 --max-time 25 "$PREVIEW_URL/" -o "$RUNNER_TEMP/f2-index.html"
+          grep -Eq '<div id="root">' "$RUNNER_TEMP/f2-index.html"
+          curl --fail --silent --show-error --max-time 25 "$PREVIEW_URL/orgaos" -o "$RUNNER_TEMP/f2-orgaos.html"
+          grep -Eq '<div id="root">' "$RUNNER_TEMP/f2-orgaos.html"
+          curl --fail --silent --show-error --max-time 25 "$PREVIEW_URL/fornecedores" -o "$RUNNER_TEMP/f2-fornecedores.html"
+          grep -Eq '<div id="root">' "$RUNNER_TEMP/f2-fornecedores.html"
+          curl --fail --silent --show-error --max-time 25 "$PREVIEW_URL/health" -o "$RUNNER_TEMP/f2-health.json"
+          grep -q '"connected":false' "$RUNNER_TEMP/f2-health.json"
+          HTTP_CODE="$(curl --silent --show-error --max-time 25 -o "$RUNNER_TEMP/f2-api.json" -w '%{http_code}' "$PREVIEW_URL/api/v1/companies/e1/orgaos")"
+          test "$HTTP_CODE" = "503"
+          grep -q '"f2_not_enabled"' "$RUNNER_TEMP/f2-api.json"
+          echo "PREVIEW_SMOKE_PASS: 3 páginas SPA + health disconnected + API 503"
