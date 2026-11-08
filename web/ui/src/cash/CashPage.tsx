@@ -1,9 +1,9 @@
 import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from "react";
 import {ArrowLeft,ArrowRight,CalendarClock,CheckCircle2,ChevronRight,
- CircleHelp,Clock3,Landmark,RefreshCcw,ShieldAlert,WalletCards} from "lucide-react";
+ CircleHelp,Clock3,Landmark,RefreshCcw,WalletCards} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {demoAccounts,demoCredit,demoReversal,demoSummary,fictitiousBalanceHint} from "./fixtures";
-import {dayLabel,localDate,localMonth,money,moneyInput,monthLabel,parseBRL,
+import {dayLabel,localDate,localMonth,money,monthLabel,parseBRL,
  planSpending,validDetail,validList,validSummary,
  type Account,type AccountDetail,type PageProps,type Summary} from "./types";
 
