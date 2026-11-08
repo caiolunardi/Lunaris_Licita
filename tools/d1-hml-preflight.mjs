@@ -1,0 +1,109 @@
+// LICITA R7 E5/D1 HML - inventario E PLANO 100% OFFLINE.
+// NUNCA conecta ao Cloudflare. Nao executa SQL ou Wrangler remotamente.
+// Lê apenas migrations versionadas e, opcionalmente, um resultado exportado
+// DE consulta somente-leitura executada pelo responsavel no painel/terminal.
+import {readFileSync,readdirSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {fileURLToPath} from "node:url";
+import {resolve,dirname} from "node:path";
+const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),"..");
+export const HML_NAME="lunaris-licita-hml";
+export const MIGRATIONS=Object.freeze([
+ "0001_ddl_v1.sql",
+ "0002_ddl_v1r_r4.sql",
+ "0003_ddl_v1r_r5.sql",
+ "0004_ddl_v1r_r6.sql",
+ "0005_ddl_v1r_r7_w1.sql",
+ "0006_ddl_v1r_r7_quantidades.sql",
+ "0007_ddl_v1r_r7_etapa1.sql",
+ "0008_ddl_v1r_r7_etapa2_guardas.sql",
+ "0009_ddl_v1r_r7_etapa2_retificacoes.sql",
+ "0010_ddl_v1r_r7_etapa2_retencao_strict.sql",
+ "0011_ddl_v1r_r7_etapa2_ciclos_workerd.sql",
+ "0012_ddl_v1r_r7_etapa3_iam.sql",
+ "0013_ddl_v1r_r7_etapa4_backup_ledger.sql"
+]);
+export const INVENTORY_SQL=
+ "SELECT type,name FROM sqlite_master "+
+ "WHERE type IN ('table','index','trigger','view') "+
+ "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' "+
+ "ORDER BY type,name;";
+export const EXPECTED_TABLES=49;
+function sha(s){return createHash("sha256").update(s,"utf8").digest("hex");}
+export function buildMigrationManifest({list,read}={}){
+ if(typeof list!=="function"||typeof read!=="function")
+  throw Error("offline_readers_required");
+ const names=list().filter(n=>/^[0-9]{4}_[a-z0-9_]+\.sql$/.test(n)).sort();
+ if(JSON.stringify(names)!==JSON.stringify([...MIGRATIONS].sort()))
+  throw Error("migration_list_changed_manual_review_required");
+ const files=MIGRATIONS.map(name=>{
+  const sql=read(name);
+  if(typeof sql!=="string"||sql.length<40||!/\bCREATE\s+(?:TABLE|TRIGGER|INDEX|VIEW)\b/i.test(sql)||
+     /(\bATTACH\s+DATABASE\b|\bVACUUM\s+INTO\b)/i.test(sql))
+   throw Error("migration_sql_unexpected_"+name);
+  return {name,sha256:sha(sql),bytes:Buffer.byteLength(sql,"utf8")};
+ });
+ const digest=sha(files.map(f=>f.name+":"+f.sha256).join("\n"));
+ return Object.freeze({database:HML_NAME,migrations:files,
+  migrationCount:files.length,manifestSha256:digest,
+  // Não confundir inventário offline com estado do D1 remoto.
+  readyForRemoteApply:false});
+}
+function unwrapRows(payload){
+ // Wrangler --json retorna array de resultados; console pode exportar rows.
+ const x=typeof payload==="string"?JSON.parse(payload):payload;
+ const item=Array.isArray(x)&&x[0]?.results?x[0]:x;
+ const rows=Array.isArray(item)?item:item?.results;
+ if(!Array.isArray(rows))throw Error("inventory_rows_missing");
+ if(item?.success===false)throw Error("inventory_query_failed");
+ return rows;
+}
+export function assessReadOnlyInventory(input,{database=HML_NAME}={}){
+ if(database!==HML_NAME)throw Error("wrong_target_database");
+ const rows=unwrapRows(input);
+ const seen=new Set(),types=new Set(["table","index","trigger","view"]);
+ const normalized=[];
+ for(const row of rows){
+  if(!row||typeof row!=="object"||Array.isArray(row)||
+     !types.has(row.type)||
+     typeof row.name!=="string"||row.name.length>180||
+     !/^[A-Za-z0-9_]+$/.test(row.name)||
+     row.name.startsWith("_cf_")||row.name.startsWith("sqlite_"))
+   throw Error("inventory_has_unexpected_format");
+  const key=row.type+":"+row.name;
+  if(seen.has(key))throw Error("inventory_has_duplicate_entry");
+  seen.add(key);normalized.push({type:row.type,name:row.name});
+ }
+ const tables=normalized.filter(x=>x.type==="table").length;
+ const status=normalized.length===0?"EMPTY_SCHEMA_CANDIDATE":
+  "BLOCKED_EXISTING_SCHEMA";
+ return Object.freeze({
+  database:HML_NAME,status,objectCount:normalized.length,tableCount:tables,
+  // Resultado exportado pode ser forjado/desatualizado: exige prova humana
+  // contemporânea no Cloudflare e bookmark antes de qualquer gravação.
+  source:"user_supplied_read_only_inventory",
+  liveEvidenceVerified:false,backupVerified:false,
+  readyForRemoteApply:false
+ });
+}
+function run(){
+ const manifest=buildMigrationManifest({
+  list:()=>readdirSync(resolve(ROOT,"migrations")),
+  read:name=>readFileSync(resolve(ROOT,"migrations",name),"utf8")
+ });
+ const args=process.argv.slice(2);
+ if(args.length!==0&&!(args.length===2&&args[0]==="--inventory-file"))
+  throw Error("usage: node tools/d1-hml-preflight.mjs [--inventory-file read-only.json]");
+ const out={...manifest,status:"REMOTE_NOT_INSPECTED"};
+ if(args.length===2){
+  const file=resolve(args[1]);
+  const txt=readFileSync(file,"utf8");
+  if(Buffer.byteLength(txt,"utf8")>256000)throw Error("inventory_file_too_large");
+  out.inventory=assessReadOnlyInventory(txt);
+  out.status=out.inventory.status;
+ }
+ process.stdout.write(JSON.stringify(out,null,2)+"\n");
+}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ try{run();}catch(e){process.stderr.write("d1_hml_plan_blocked: "+e.message+"\n");process.exitCode=1;}
+}

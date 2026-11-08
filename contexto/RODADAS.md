@@ -1,6 +1,6 @@
 # Índice de rodadas — Licita
 
-| ID | Assunto | Estado na criação | Evidência |
+| ID | Assunto | Estado registrado | Evidência |
 | --- | --- | --- | --- |
 | [LICITA-ROD-20261106-001](rodadas/LICITA-ROD-20261106-001-bootstrap.md) | Bootstrap Worker e preservação de legado | EM_EXECUCAO | SHA-base `bb494f88d55224b294c3eeacef1848be5a2f5664` |
 
@@ -12,4 +12,55 @@
 
 | [LICITA-ROD-20261106-005](rodadas/LICITA-ROD-20261106-005-smoke-endpoints.md) | Smoke de respostas de endpoints na aplicação publicada | RELATORIO_RECEBIDO | Duas capturas do responsável com JSON; códigos HTTP não exibidos |
 
+| [LICITA-ROD-20261106-006](rodadas/LICITA-ROD-20261106-006-proposta-modelo-d1-r2.md) | Proposta lógica D1/R2 com temporalidade 24 meses | PREPARADA | [Modelo v0.1](../docs/architecture/PROPOSTA_MODELO_D1_R2_V0_1.md) — aguardando revisão |
+
+| [LICITA-ROD-20261106-007](rodadas/LICITA-ROD-20261106-007-requisito-migracao-integral.md) | Decisão: migrar integralmente dados/anexos do legado somente na fase final | RELATORIO_RECEBIDO | [Plano de migração integral](../docs/migration/PLANO_MIGRACAO_INTEGRAL_LEGADO_V0_1.md) — execução futura |
+
+| [LICITA-ROD-20261106-008](rodadas/LICITA-ROD-20261106-008-d1-hml-vazio.md) | Banco D1 de homologação criado vazio pelo responsável | RELATORIO_RECEBIDO | Captura com 0 tabelas/consultas e nenhum registro de produção |
+
+| [LICITA-ROD-20261106-009](rodadas/LICITA-ROD-20261106-009-modelo-relacional-v1.md) | Modelo relacional candidato V1, cobertura de 350 campos e contratos de integridade | PREPARADA | [Modelo](../docs/architecture/MODELO_RELACIONAL_CANDIDATO_V1.md), [Matriz](../docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md), [Testes](../docs/architecture/CONTRATOS_TESTES_RELACIONAIS_V1.md) |
+
+| [LICITA-ROD-20261106-010](rodadas/LICITA-ROD-20261106-010-ddl-v1-local.md) | DDL física V1 no SQLite/ D1 local, testes 84/84 e matriz 350/350 | PREPARADA | [evidências locais](../docs/architecture/DDL_V1_VALIDACAO_LOCAL.md) · [PR de implementação](https://github.com/caiolunardi/Lunaris_Licita/pull/7) |
+
+| [LICITA-ROD-20261106-011](rodadas/LICITA-ROD-20261106-011-remediacao-ddl.md) | Contrato histórico de boletos e remediação dos 12 achados de DDL | PREPARADA | [Contrato V1-R](../docs/architecture/CONTRATO_NEGOCIO_V1_R.md) · [Regressões](../docs/architecture/REMEDIACAO_AUDITORIA_DDL_V1_R.md) · [PR #9](https://github.com/caiolunardi/Lunaris_Licita/pull/9) |
+
+| [LICITA-ROD-20261106-012](https://github.com/caiolunardi/Lunaris_Licita/pull/10) | Decisão de convergência Órbita (branch documental paralela) | PREPARADA | [PR #10](https://github.com/caiolunardi/Lunaris_Licita/pull/10), não presente neste ramo |
+| [LICITA-ROD-20261107-013](https://github.com/caiolunardi/Lunaris_Licita/pull/11) | Parecer externo da PR #9 reprovada (branch de auditoria paralela) | BLOQUEADA | [PR #11](https://github.com/caiolunardi/Lunaris_Licita/pull/11) |
+| [LICITA-ROD-20261107-014](rodadas/LICITA-ROD-20261107-014-remediacao-r1-documentos.md) | R1: documentos e retenção; 122 testes SQLite + D1 local | PREPARADA | [relatório R1](../docs/architecture/REMEDIACAO_R1_DOCUMENTOS_V1R.md) · [PR #12](https://github.com/caiolunardi/Lunaris_Licita/pull/12) |
+
+| [LICITA-ROD-20261107-015](rodadas/LICITA-ROD-20261107-015-remediacao-r2-fidelidade-legado.md) | R2: N01/N02/N14, parcelas substituídas, títulos cancelados e conciliação aditiva | PREPARADA | [relatório R2](../docs/architecture/REMEDIACAO_R2_FIDELIDADE_LEGADO_V1R.md) · [PR #13](https://github.com/caiolunardi/Lunaris_Licita/pull/13) |
+
+| [LICITA-ROD-20261107-016](rodadas/LICITA-ROD-20261107-016-remediacao-r3-integridade-nativa.md) | R3: N03, N15 e A08 parcial, guardas de NATIVO e regressão parental | PREPARADA | [relatório R3](../docs/architecture/REMEDIACAO_R3_INTEGRIDADE_NATIVA_V1R.md) · [PR #15](https://github.com/caiolunardi/Lunaris_Licita/pull/15) |
+
 Transições posteriores são eventos novos, não edições retroativas de estados históricos.
+
+| [LICITA-ROD-20261107-017](rodadas/LICITA-ROD-20261107-017-remediacao-r4-propriedade-proveniencia.md) | R4: N07–N11, isolamento, origem e histórico financeiro | PREPARADA | [relatório R4](../docs/architecture/REMEDIACAO_R4_PROPRIEDADE_PROVENIENCIA_V1R.md) · [PR #16](https://github.com/caiolunardi/Lunaris_Licita/pull/16) · [execução 42373660712](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42373660712) |
+
+| [LICITA-ROD-20261107-018](rodadas/LICITA-ROD-20261107-018-remediacao-r5-consultas-ciclos.md) | R5: N12/N13/N16–N19, consultas financeiras, ciclos e autoria documental | PREPARADA | [relatório R5](../docs/architecture/REMEDIACAO_R5_CONSULTAS_CICLOS_HIGIENE_V1R.md) · [PR #17](https://github.com/caiolunardi/Lunaris_Licita/pull/17) · [execução técnica](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42376047723) |
+
+| [LICITA-ROD-20261107-019](rodadas/LICITA-ROD-20261107-019-remediacao-r6-portas-extensao.md) | R6: portas aditivas Órbita/PNCP, identidade externa, snapshots, anexos tipados | PREPARADA | [relatório R6](../docs/architecture/REMEDIACAO_R6_PORTAS_EXTENSAO_V1R.md) · [PR #18](https://github.com/caiolunardi/Lunaris_Licita/pull/18) · [execução técnica 42377469553](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42377469553) |
+
+| [LICITA-ROD-20261107-020](rodadas/LICITA-ROD-20261107-020-r7-fundacao-worker-parcial.md) | R7 E2/E3/E4 locais concluídas no escopo delimitado: IAM e arquivamento com backup/teste, 0 E2E real; E5 local aprovada + D1 HML planejado offline, HML remota ainda não inspecionada; E6 final não iniciada, R7 aberta | PREPARADA | [fechamento E2](../docs/architecture/ENCERRAMENTO_R7_ETAPA2_LOCAL_58_CONTRATOS.md) · [relatório E3](../docs/architecture/REMEDIACAO_R7_ETAPA3_IAM_LOCAL.md) · [CI da E3: execução 42412122405](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42412122405) · [relatório E4](../docs/architecture/REMEDIACAO_R7_ETAPA4_ARQUIVAMENTO_LOCAL.md) · [relatório E5](../docs/architecture/REMEDIACAO_R7_ETAPA5_INFRA_LOCAL.md) · [PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) |
+
+| [LICITA-ROD-20261108-021](rodadas/LICITA-ROD-20261108-021-plano-frontend-f0-f10.md) | Plano de front-end F0–F10, inventário 36 vistas/~68 componentes, backends por fatia, fontes Órbita e Gabi | PREPARADA (somente documentação) | [Plano](../docs/frontend/PLANO_FRONTEND_F0_F10_V1.md), [matriz](../docs/frontend/MATRIZ_TELAS_COMPONENTES_API_V1.md), [Gabi](../docs/frontend/REUSO_ORBITA_GABI_V1.md) |
+
+| [LICITA-ROD-20261108-022](rodadas/LICITA-ROD-20261108-022-f0-visual.md) | F0 React/Vite isolado, UI responsiva, performance e testes | EM_VALIDACAO (branch apenas) | PR F0 draft, CI e orçamento a conferir |
+
+| [LICITA-ROD-20261108-023](rodadas/LICITA-ROD-20261108-023-f1-identity.md) | F1 identidade JWT, empresas, sessão/ACL local e UI visual | EM_EXECUCAO | [PR #22](https://github.com/caiolunardi/Lunaris_Licita/pull/22), [Workerd local](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42487287565) |
+
+| [LICITA-ROD-20261108-024](rodadas/LICITA-ROD-20261108-024-f2-cadastros.md) | F2 CRUD de órgãos e fornecedores com isolamento D1 e UI React | EM_EXECUCAO | [PR #23](https://github.com/caiolunardi/Lunaris_Licita/pull/23), Workerd/D1 17 cenários |
+
+| [LICITA-ROD-20261108-025](rodadas/LICITA-ROD-20261108-025-f3-finance.md) | F3 contas a pagar, recorrência e prévia mensal sem duplo lançamento | ENCERRADA (implementação local; revisão independente pendente) | [PR #24](https://github.com/caiolunardi/Lunaris_Licita/pull/24), [25/25 Workerd](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42495723271) |
+| [LICITA-ROD-20261108-026](rodadas/LICITA-ROD-20261108-026-verificacao-f3.md) | Recuperação do chat, fechamento de CI e handoff F3→F4 | ENCERRADA (checagem de estado e handoff, sem auditoria independente) | [5 CIs verdes em 29759334](https://github.com/caiolunardi/Lunaris_Licita/commit/2975933442da7e8d74592c77c522b2780acb6d34), [handoff](HANDOFF_F3_F4_20261108.md) |
+| [LICITA-ROD-20261108-027](rodadas/LICITA-ROD-20261108-027-f4-licitacoes.md) | F4 licitações, itens, ganho parcial, ciclo comercial e documentos tipados em laboratório | ENCERRADA (implementação local; auditoria independente pendente) | [PR #25](https://github.com/caiolunardi/Lunaris_Licita/pull/25), [Workerd 18/18](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42500470189), [testes visuais 20 E2E](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42500470260) |
+| [LICITA-ROD-20261108-028](rodadas/LICITA-ROD-20261108-028-f5-empenhos-compras.md) | F5 empenhos/compras, saldo quantitativo e correção do replay fornecedor R7 | ENCERRADA (implementação e regressão locais, auditoria independente pendente) | [PR #26](https://github.com/caiolunardi/Lunaris_Licita/pull/26), [integração F5 21/21](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656679), [Chromium 24/24](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656779) |
+
+| [LICITA-ROD-20261108-029](rodadas/LICITA-ROD-20261108-029-f6-envios-notas.md) | F6 remessas, entregas, NF/parcelas e reconciliação local | ENCERRADA (validação local, CI documental final a conferir) | [PR #27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) · [decisão F6](../docs/frontend/ADR_F6_ENVIOS_NOTAS_V1.md) |
+
+| [LICITA-ROD-20261108-030](rodadas/LICITA-ROD-20261108-030-f7-caixa-recebimentos.md) | F7 caixa para leigos, recebíveis, crédito/estorno e limite conservador | ENCERRADA (código e testes locais; auditoria independente pendente) | [PR #28](https://github.com/caiolunardi/Lunaris_Licita/pull/28) · [decisão](../docs/frontend/ADR_F7_CAIXA_RECEBIVEIS_USABILIDADE_V1.md) · [handoff](HANDOFF_F7_F8_20261108.md) |
+
+| [LICITA-ROD-20261108-031](rodadas/LICITA-ROD-20261108-031-f8-documentos.md) | F8 biblioteca documental, R2+D1 local, versões, ACL e guarda conservadora | ENCERRADA (implementação local/CI; sem auditoria externa ou usuários reais) | [PR #29](https://github.com/caiolunardi/Lunaris_Licita/pull/29) · [decisão](../docs/frontend/ADR_F8_DOCUMENTOS_ARQUIVO_V1.md) · [handoff](HANDOFF_F8_F9_20261108.md) |
+
+| [LICITA-ROD-20261108-032](rodadas/LICITA-ROD-20261108-032-f9-ferramentas-admin.md) | F9 calculadora/cotações, aviso desativado, IAM/admin, configurações, auditoria e ajuda | ENCERRADA (implementação local; E5/E6/auditoria externa/UX real pendentes) | [PR #30](https://github.com/caiolunardi/Lunaris_Licita/pull/30) · [decisão](../docs/frontend/ADR_F9_FERRAMENTAS_ADMIN_V1.md) · [handoff](HANDOFF_F9_F10_20261108.md) |
+
+| [LICITA-ROD-20261108-033](rodadas/LICITA-ROD-20261108-033-f10-gabi-visual.md) | F10 Gabi read-only, Gemini seguro por secret, preparação de release visual Cloudflare | ENCERRADA (implementação local e gate visual; deploy externo e auditorias pendentes) | [PR #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) · [decisão](../docs/frontend/ADR_F10_GABI_READONLY_V1.md) · [runbook](../docs/operations/RELEASE_VISUAL_F10_V1.md) |

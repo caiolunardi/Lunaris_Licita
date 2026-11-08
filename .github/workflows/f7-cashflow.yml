@@ -1,0 +1,29 @@
+name: F7 — Caixa e recebíveis Workerd D1 local
+on:
+  push:
+    branches: [feat/frontend-f7-caixa-recebimentos-20261108]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  cashflow-f7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar Miniflare D1 sintético sem deploy
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: F7 matemática conservadora, regressões e comandos financeiros R7 locais
+        run: node --test web/integration/f7-cashflow-math.test.mjs web/integration/f7-miniflare.test.mjs
+      - name: Garantir bloqueio de deploy F7 sem flags ou binds
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          const x=JSON.parse(readFileSync("web/ui/wrangler.jsonc","utf8"));
+          if(x.workers_dev!==false||x.preview_urls!==false||x.d1_databases||
+             x.r2_buckets||x.routes||x.route||x.vars?.F7_RUNTIME_ENABLED||
+             x.vars?.F1_RUNTIME_ENABLED)throw new Error("F7 remoto proibido");
+          console.log("F7_REMOTE_DENIED_BY_DEFAULT");
+          NODE

@@ -14,3 +14,120 @@ jobs:
         with:
           node-version: '22'
       - run: npm run check
+      - name: Ensaios SQLite locais da modelagem (sem D1 remoto)
+        run: python3 -m unittest discover -s tests -p 'test_modelo_sqlite_v1.py' -v
+      - name: DDL V1 integral - testes SQLite STRICT locais (sem D1 remoto)
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1.py' -v
+      - name: DDL V1 - guardas financeiras e cobertura de 350 campos
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_guardas.py' -v
+      - name: Regressões de auditoria - 12 achados + boletos avulsos
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_regressoes_auditoria.py' -v
+      - name: R1 - guardas documentais e provas LEGADO/retencao
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r1_documentos.py' -v
+      - name: R2 - parcelas substituidas e fatos bancarios historicos
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r2_legado.py' -v
+      - name: R3 - invariantes NATIVO e alteracoes de pais
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r3_integridade.py' -v
+      - name: R4 - propriedade e proveniencia, preservacao de historico
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r4_propriedade.py' -v
+      - name: R5 - consultas, ciclos e higiene com dados sinteticos
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r5_consultas_ciclos.py' -v
+      - name: R6 - portas externas PNCP, snapshots e documentos tipados
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r6_extensibilidade.py' -v
+      - name: R7 - unicidade bancaria NATIVO e fidelidade LEGADO no SQLite
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_worker.py' -v
+      - name: R7 - executar SQL gerado pelos servicos Worker no SQLite local
+        run: |
+          node tools/emit-r7-sql-fixtures.mjs "$RUNNER_TEMP/r7_statements.json"
+          R7_SQL_FIXTURE="$RUNNER_TEMP/r7_statements.json" python3 -m unittest discover -s tests -p 'test_r7_worker_statements.py' -v
+      - name: R7 - limites quantitativos transacionais Q02-Q07
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_quantidades.py' -v
+      - name: R7 etapa 1 - Q08 e FIN05 negativos no SQLite
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_etapa1.py' -v
+      - name: R7 etapa 2 - Q07 e FIN05 identidade documental no SQLite
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_etapa2.py' -v
+      - name: R7 etapa 2 - FIN05 atestado obrigatório em SQLite sem journal
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_e2_retencao_strict.py' -v
+      - name: R7 etapa 3 - IAM e negativas SQL locais
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_etapa3_iam.py' -v
+      - name: R7 etapa 4 - ledger de copia externa e auditoria SQL
+        run: python3 -m unittest discover -s tests -p 'test_ddl_v1_r7_etapa4_archive.py' -v
+      - name: R7 - Workerd HTTP com D1 e R2 locais, token assinado e corrida CAS
+        run: |
+          npm install --no-save --no-package-lock miniflare@4.20260730.0
+          npm ls miniflare --depth=0
+          node --test web/integration/r7-miniflare.test.mjs
+      - name: Wrangler D1 local descartavel - SEM --remote
+        run: |
+          npm install --no-save --no-package-lock
+          mkdir -p "$RUNNER_TEMP/licita-d1-local"
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0001_ddl_v1.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0002_ddl_v1r_r4.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0003_ddl_v1r_r5.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0004_ddl_v1r_r6.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0005_ddl_v1r_r7_w1.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0006_ddl_v1r_r7_quantidades.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0007_ddl_v1r_r7_etapa1.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0008_ddl_v1r_r7_etapa2_guardas.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0009_ddl_v1r_r7_etapa2_retificacoes.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0010_ddl_v1r_r7_etapa2_retencao_strict.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0011_ddl_v1r_r7_etapa2_ciclos_workerd.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0012_ddl_v1r_r7_etapa3_iam.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --file migrations/0013_ddl_v1r_r7_etapa4_backup_ledger.sql
+          npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "PRAGMA foreign_key_check;"
+          COUNT_OUTPUT=$(npx wrangler d1 execute DB --config tests/wrangler-d1-local.jsonc --local --persist-to "$RUNNER_TEMP/licita-d1-local" --command "SELECT COUNT(*) AS tabelas FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%';" --json)
+          echo "$COUNT_OUTPUT"
+          printf '%s' "$COUNT_OUTPUT" | grep -Eq '"tabelas"[[:space:]]*:[[:space:]]*49([,}]|$)'
+
+      - name: R7 E5 - guardas offline do bootstrap e bindings sintéticos
+        run: node tools/check-e5-static.mjs
+      - name: R7 E5 D1 HML - manifest de 13 migrations SOMENTE OFFLINE
+        run: node tools/d1-hml-preflight.mjs
+      - name: R7 E5 D1 HML - primeiro estágio offline e 40 tabelas na 0001
+        run: |
+          node tools/d1-hml-first-stage.mjs
+          python3 - <<'PY'
+          import sqlite3
+          from pathlib import Path
+          con = sqlite3.connect(':memory:')
+          con.executescript(Path('migrations/0001_ddl_v1.sql').read_text(encoding='utf8'))
+          count = con.execute("SELECT count(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%'").fetchone()[0]
+          assert count == 40, f"0001 - esperado 40 tabelas, atual {count}"
+          assert con.execute('PRAGMA foreign_key_check').fetchall() == []
+          assert con.execute('PRAGMA integrity_check').fetchone() == ('ok',)
+          print('primeira migration: 40 tabelas, FK e integridade OK - SOMENTE SQLite LOCAL')
+          PY
+      - name: R7 E5 - compilar Worker candidato via Wrangler dry-run, sem credencial/remoto
+        run: |
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          mkdir -p "$RUNNER_TEMP/licita-e5-bundle"
+          npx wrangler deploy --dry-run --config tests/wrangler-e5-dryrun.jsonc --outdir "$RUNNER_TEMP/licita-e5-bundle"
+      - name: R7 E5 HML - guarda de isolamento e bundle offline SEM DEPLOY
+        run: |
+          node --check web/src/hml/index.mjs
+          node --check tools/check-hml-isolation.mjs
+          node tools/check-hml-isolation.mjs
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          mkdir -p "$RUNNER_TEMP/licita-hml-bundle"
+          npx wrangler deploy --dry-run --config wrangler.hml.jsonc --outdir "$RUNNER_TEMP/licita-hml-bundle"
+
+      - name: R7 E5 D1 HML - canario somente-leitura dry-run SEM DEPLOY
+        run: |
+          node --check web/src/hml/d1-readonly-canary.mjs
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          mkdir -p "$RUNNER_TEMP/licita-hml-d1-canary-offline"
+          npx wrangler deploy --dry-run --config tests/wrangler-hml-d1-canary.jsonc --outdir "$RUNNER_TEMP/licita-hml-d1-canary-offline"
+      - name: R7 E5 HML - canario R2 sintetico dry-run SEM DEPLOY
+        run: |
+          node --check web/src/hml/r2-synthetic-canary.mjs
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          mkdir -p "$RUNNER_TEMP/licita-hml-r2-canary-offline"
+          npx wrangler deploy --dry-run --config tests/wrangler-hml-r2-canary.jsonc --outdir "$RUNNER_TEMP/licita-hml-r2-canary-offline"
+      - name: R7 E5 D1 HML - transacoes sinteticas com rollback local
+        run: python3 -m unittest discover -s tests -p 'test_r7_hml_transaction_canary.py' -v
+      - name: R7 E5 HML - canario D1 transacional dry-run SEM DEPLOY
+        run: |
+          node --check web/src/hml/d1-transaction-canary.mjs
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          mkdir -p "$RUNNER_TEMP/licita-hml-tx-canary-offline"
+          npx wrangler deploy --dry-run --config tests/wrangler-hml-transaction-canary.jsonc --outdir "$RUNNER_TEMP/licita-hml-tx-canary-offline"

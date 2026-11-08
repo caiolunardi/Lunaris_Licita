@@ -26,7 +26,10 @@ test("deploy mantém workers.dev e preview desativados, sem banco", () => {
   assert.equal(cfg.name, "lunaris-licita");
   assert.equal(cfg.workers_dev, false);
   assert.equal(cfg.preview_urls, false);
-  assert.equal(cfg.assets.run_worker_first, true);
+  assert.deepEqual(cfg.assets.run_worker_first, ["/api","/api/*","/health"]);
+  assert.equal(cfg.main,"./web/ui/worker/index.mjs");
+  assert.equal(cfg.assets.directory,"./web/ui/dist/client");
+  assert.equal(cfg.vars,undefined);
   assert.equal(cfg.d1_databases, undefined);
   assert.equal(cfg.r2_buckets, undefined);
 });

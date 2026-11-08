@@ -1,0 +1,22 @@
+name: F2 — Cadastros Workerd/D1 local
+on:
+  pull_request:
+  push:
+    branches: [feat/frontend-f2-cadastros-20261108]
+permissions:
+  contents: read
+jobs:
+  f2-cadastros:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar Workerd/Miniflare descartável
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: CRUD, CAS, sessão, cross-tenant, auditoria em D1 local
+        run: node --test web/integration/f2-miniflare.test.mjs
+      - name: Guardas de flags e bindings no manifest isolado
+        run: |
+          node --input-type=module -e "import{readFileSync}from'node:fs';const c=JSON.parse(readFileSync('web/ui/wrangler.jsonc','utf8'));if(c.d1_databases||c.r2_buckets||c.vars?.F2_RUNTIME_ENABLED||c.vars?.F1_RUNTIME_ENABLED||c.workers_dev!==false||c.preview_urls!==false)process.exit(1);console.log('F2_ISOLATED_PASS')"
