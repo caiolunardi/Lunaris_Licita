@@ -208,10 +208,11 @@ async function main() {
   finally {rl.close();}
   ensure(answer===phrase,"confirmacao_nao_corresponde; nenhuma_escrita");
   console.log("Aplicando "+filename+" no D1 HML somente. Nao interrompa manualmente.");
-  const output=runWrangler(["wrangler","d1","execute",HML_NAME,"--remote",
+  runWrangler(["wrangler","d1","execute",HML_NAME,"--remote",
     "--file","./migrations/"+filename,"--json"],{timeout:180000});
-  // Apenas exit code 0 nao basta; obter provas remotas novas.
-  parseJsonRows(output);
+  // O formato JSON do import pode variar entre versões do Wrangler.
+  // Aceitar apenas exit=0 MAIS nova prova remota completa do schema/saude.
+  // Se a leitura falhar, NAO repetir automaticamente o SQL.
   const after=inspect();
   ensure(after.stage===next,
     "POSTCHECK INCONCLUSIVO; NAO REPETIR migration; investigar estado remoto");
