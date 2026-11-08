@@ -1,3 +1,7 @@
+## R7 E5 — prova transacional D1 sintética pronta para CI; sem deploy (08/11/2026)
+
+Após concluir D1 estrutural/read-only e R2 put/get/SHA/delete com rollback remoto, a revisão dos serviços da R7 confirmou que o roteador HTTP financeiro está **desabilitado fora de `test_local_only`**, sendo incorreto declarar E5 funcional homologada no Worker HML. Para avançar sem abrir APIs financeiras, preparado **canário temporário de transações** `web/src/hml/d1-transaction-canary.mjs`, que testa em HML duas falhas deliberadas de FK cross-tenant e duplicação de título em `D1.batch`, exigindo reversão atômica e ausência de dados reais/fictícios persistentes. Access e POST same-origin obrigatórios; rotas comuns respondem 503. São provas de constraints transacionais, **não da API financeira R7**. Adicionados testes Node negativos, teste de compatibilidade SQLite com as 13 migrations e `wrangler deploy --dry-run` usando UUID inexistente. **Nada publicado remotamente; não executar `--remote` nem migrations**, preservar `main`. Próximo gate é CI verde e prova manual com rollback conforme [runbook](../docs/operations/R7_E5_D1_TRANSACOES_SINTETICAS.md). R7 E5 e E6 ainda abertas.
+
 ## R7 E5 — gate operacional básico R2 HML FECHADO com rollback HTTP 503 (08/11/2026, São Paulo)
 
 **Veredito restrito: `R2_HML_SINTETICO_WRITE_READ_DELETE=PASS`.** Duas capturas reais do operador comprovam o ciclo completo do canário sintético em `lunaris-licita-hml`:

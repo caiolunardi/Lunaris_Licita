@@ -319,3 +319,7 @@ Na URL real do Worker HML, o operador enviou captura com `storage=lunaris-licita
 ## R7 E5 — fechamento da prova operacional sintética R2 com rollback (08/11/2026)
 
 Resultado real positivo em `/__hml/r2-prova` devolveu `storage=lunaris-licita-hml-anexos`, `synthetic_ephemeral_write_read_delete`, `bytes_verified=true`, `sha256_verified=true`, `cleanup=confirmed`; em seguida o operador restaurou o runtime original. A captura final da mesma rota mostra **GET 503 (Service Unavailable)** e `{"error":"hml_not_ready"}`, comprovando que o canário foi retirado do serviço. **Gate `R2_HML_SINTETICO_WRITE_READ_DELETE=PASS` no escopo sintético**, sem alegar teste de upload documental, tenant, Drive/backup, escritura financeira ou E6. Não repetir POST. Worker de produção e D1 mantidos fora do teste.
+
+## R7 E5 — canário D1 de rollback de transações preparado (08/11/2026)
+
+Criado teste **não persistente** para D1 HML: dois lotes fictícios com falha FK entre empresas e duplicação de título, verificação posterior de zero resíduos, bloqueio se houver qualquer dado e Access/Origin obrigatório. Em CI, Python aplica 13 migrations SQLite e executa os mesmos padrões de SQL, Node verifica negações e dry-run do bundle com UUID fictício. **Não há deploy Cloudflare remoto nem prova financeira R7 concluída**; a API continua intencionalmente inoperante fora do modo local. Próximo: CI, teste controlado e restauração de 503. D1 e R2 já validados em gates anteriores sem alterar produção.

@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "check": "node --check web/src/index.js && node --check web/src/hml/index.mjs && node --check web/src/hml/d1-readonly-canary.mjs && node --check web/src/hml/r2-synthetic-canary.mjs && node --check tools/check-hml-isolation.mjs && for f in web/src/r7/*.mjs; do node --check \"$f\" || exit 1; done && node --test web/tests/*.test.mjs && node tools/verify-context.mjs . context.config.json",
+    "check": "node --check web/src/index.js && node --check web/src/hml/index.mjs && node --check web/src/hml/d1-readonly-canary.mjs && node --check web/src/hml/r2-synthetic-canary.mjs && node --check web/src/hml/d1-transaction-canary.mjs && node --check tools/check-hml-isolation.mjs && for f in web/src/r7/*.mjs; do node --check \"$f\" || exit 1; done && node --test web/tests/*.test.mjs && node tools/verify-context.mjs . context.config.json",
     "test": "node --test web/tests/*.test.mjs",
     "dev": "wrangler dev",
     "deploy": "wrangler deploy"

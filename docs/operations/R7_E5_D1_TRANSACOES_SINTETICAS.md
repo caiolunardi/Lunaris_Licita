@@ -1,0 +1,31 @@
+# R7 E5 — ensaio de transações D1 sem persistência (canário HML)
+
+**Estado inicial: preparado apenas no Git e na CI; não publicado.** Esta prova não substitui operações financeiras R7 end-to-end, JWT interno por empresa, concorrência e contratos.
+
+## Objetivo seguro
+
+No **Worker `lunaris-licita-hml`**, sob `Cloudflare Access: All traffic`, exercitar duas transações `D1.batch` com **identificadores aleatórios e dados 100% fictícios**:
+
+1. Criar duas empresas temporárias A/B, usuário fictício e título de A na mesma transação; tentar uma quitação associada à empresa B para o título de A. **O FK composto deve rejeitar e a transação deve reverter tudo**.
+2. Criar novamente os mesmos objetos temporários em nova transação e tentar inserir o título de id duplicado. **A PK/UNIQUE deve rejeitar e a transação deve reverter tudo**.
+
+O Worker lê antes e depois as contagens de empresas, usuários, títulos, baixas e operações; **recusa executar se HML não estiver vazia**, se faltar integridade de FK, se o batch inesperadamente confirmar, se falhar a consulta posterior ou se qualquer linha sintética persistir. Não há DELETE/UPDATE, integração R2/Drive ou migration. **Erro exige inspeção e parada, nunca repetição automática.**
+
+## Pré-condições
+
+- CI do SHA da PR #19 aprovada, incluindo Python SQLite 13 migrations e 49 tabelas, testes negativos Node e Wrangler dry-run com UUID D1 fictício.
+- Cloudflare Worker exato `lunaris-licita-hml` (não o Worker `lunaris-licita`), com Access `All traffic`, política `Administradores HML`, apenas Google; bindings `DB -> lunaris-licita-hml` e `R2 -> lunaris-licita-hml-anexos`. Provas anteriores existem; conferir em tela antes do deploy manual.
+- Ter cópia do entrypoint original [`web/src/hml/index.mjs`](../../web/src/hml/index.mjs), que deve voltar a **503** após o ensaio. Jamais executar `wrangler deploy` com `tests/wrangler-hml-transaction-canary.jsonc` (UUID fictício).
+- Nenhuma conta, nota fiscal, boleto ou anexo real. Não desativar Access, não configurar domínio novo e não executar migrations novamente.
+
+## Procedimento supervisionado
+
+1. No Worker HML, copiar integralmente o código de [`web/src/hml/d1-transaction-canary.mjs`](../../web/src/hml/d1-transaction-canary.mjs) para **Edit code**, conferir nome e Access e publicar temporariamente.
+2. Em navegador Google autorizado, abrir `https://lunaris-licita-hml.lunarisgestaodetrafego.workers.dev/__hml/d1-transacoes`; GET deve exibir um botão sem consultar ou gravar no D1.
+3. Clicar **uma única vez** para executar POST `same-origin`; resultado de sucesso:
+   `{"database":"lunaris-licita-hml","mode":"synthetic_rollback_only","tenant_fk":"rejected","duplicate_key":"rejected","atomic_rollback":"verified","business_data":"empty"}` (HTTP 200). Sem registros restantes.
+4. Se qualquer erro 503, **não repetir**. Verificar eventual resíduo por identificadores no logs do Cloudflare, mas não executar exclusão indiscriminada, nem ampliar Access. Resultado inesperado obriga investigação/backup.
+5. Restaurar no Worker HML o [entrypoint original 503](../../web/src/hml/index.mjs), publicar e conferir que `/__hml/d1-transacoes` e `/` respondem **503 `hml_not_ready`**. Conferir que Access e os bindings permaneceram inalterados.
+
+**Aceite limitado:** `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS` apenas após as capturas de retorno e rollback. **Não declarar E5 operacional aprovada** por essa prova; a API real continua restrita a `test_local_only`. As operações reais de R7, Drive/backup e auditoria E6 precisam de processos separados e provas externas.
+
