@@ -2,7 +2,7 @@
 
 **Checkpoint técnico:** branch `feat/frontend-f0-performance-foundation-20261108`, empilhada sobre a PR #20 (documentação F0–F10), que está empilhada sobre a PR #19 (R7). F0 contém projeto `web/ui/`, React 19 + TypeScript + Vite 8 + Cloudflare Vite plugin estável, Worker local específico e configuração sem bindings D1/R2/Drive. A `main`, `web/src/index.js`, `web/src/hml/index.mjs` e produção continuam intocados.
 
-**UX:** shell responsivo inspirado no Órbita, tema claro/escuro/sistema, três rotas de demonstração, 11 primitivas de UI, componentes compostos, estados vazio/loading, tabela com busca local, gráficos CSS, Gabi G0 visual lazy. Todos os números são FICTIONS rotuladas; módulos operacionais indisponíveis. Somente `VISUAL_COM_FIXTURES`, não `HML_REMOTA_VERIFICADA`.
+**UX:** shell responsivo inspirado no Órbita, tema claro/escuro/sistema, três rotas de demonstração, 11 primitivas de UI, componentes compostos, estados vazio/loading, tabela com busca local, gráficos CSS, Gabi G0 visual lazy. Todos os números são ficções rotuladas; módulos operacionais indisponíveis. Somente `VISUAL_COM_FIXTURES`, não `HML_REMOTA_VERIFICADA`.
 
 **Desempenho:** CSS sem framework, sem fontes externas, lazy chunk da Gabi, sem chart library, filtros com `useDeferredValue`, orçamento de build <=120 KiB JS inicial gzip e <=32 KiB CSS gzip, teste responsivo/reduced motion. São metas de artefato; LCP, INP, CLS e renderização em hardware real NÃO foram medidos.
 
