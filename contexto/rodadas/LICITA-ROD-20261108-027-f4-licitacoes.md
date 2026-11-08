@@ -4,7 +4,7 @@
 - **Protocolo:** `context/v1`.
 - **ID:** `LICITA-ROD-20261108-027`.
 - **Corte/fuso:** 2026-11-08, America/Sao_Paulo.
-- **Estado da rodada:** `EM_EXECUCAO` — UI, Worker, suíte local e documentação em PR #25; fechar somente após provas verdes no HEAD.
+- **Estado da rodada:** `ENCERRADA` — **implementação e regressão locais encerradas** no SHA `ade48cc3cbbcc0b8e3f1b80378c73e9a0d06d5ff`; CI verde. Isso NÃO é auditoria independente, aceite do usuário, homologação E5/E6 nem release remoto.
 - **Mandato:** desenvolver F4 após F3 e **documentar integralmente** para retomada independente de conversas.
 - **PR:** [#25](https://github.com/caiolunardi/Lunaris_Licita/pull/25) draft, branch `feat/frontend-f4-licitacoes-20261108`, base F3 PR #24.
 - **Âncora Git:** `Licita-Round: LICITA-ROD-20261108-027`.
@@ -23,4 +23,13 @@
 - Sem alteração de schema, migração de legado, acesso remoto Cloudflare, credenciais ou cron. Regras granularizadas de segurança dependem de auditoria independente antes de publicar.
 
 ## Próxima etapa
-Concluir CI no SHA final, obter evidência do status correto, registrar encerramento técnico local **sem inventar auditoria independente**. Depois seguir F5 (empenhos e compras) a partir da PR #25, nova branch + PR draft, com D1/testes por fatia. Não integrar as PRs empilhadas nem publicar sem consentimento.
+CI no SHA de código `ade48cc3cbbcc0b8e3f1b80378c73e9a0d06d5ff` concluída e verde. Após a gravação deste encerramento documental, **conferir os checks no novo HEAD**, que mudará apenas por atualização de documentação. Próximo desenvolvimento F5 Empenhos/Compras, nova branch sobre PR #25, PR draft, D1 sintético e testes. Não integrar PRs empilhadas nem publicar sem autorização.
+
+## Evidências finais de validação local
+- Código e contexto do checkpoint de testes: `ade48cc3cbbcc0b8e3f1b80378c73e9a0d06d5ff`.
+- [F4 Workerd/D1 — 18/18](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42500470189): resultado GANHO parcial e PERDIDO em dois itens, idempotência, ausência de empenho e recebível, ACL, documentos autorizados e ciclo de encerramento/reabertura.
+- [UI TypeScript/Vitest e Chromium — 20 E2E](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42500470260), 390/768/1280, dados fictícios com zero persistência. Gzip JS inicial 101.220 de 122.880 bytes; CSS 7.410 de 32.768 bytes.
+- [F1 identidade](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42500470180), [F2 cadastros](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42500470207), [F3 financeiro](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42500470217) todos verdes no mesmo SHA.
+- [CI geral](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42500470266): 165 testes Node, 130 integrados e verificador `context/v1` com 25 rodadas, 0 erros (estado antes deste commit documental). A revisão independente permanece pendente.
+
+**Veredito estrito:** `F4_IMPLEMENTADA_E_VALIDADA_LOCALMENTE`. `F4_REMOTO=BLOCKED`, `R7_E5_FUNCIONAL=OPEN`, `R7_E6=OPEN`, `PR_MERGED=NO`, `DEPLOY=NO`. Registro `ENCERRADA` indica somente fim dos trabalhos locais de implementação.
