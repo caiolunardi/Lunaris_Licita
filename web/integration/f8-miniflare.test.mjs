@@ -140,7 +140,7 @@ test("F8 stream >8KiB R2 put/read-back SHA, document+link+version D1 atomic",asy
  assert.equal((await bucket.get(key)).size,bytesA.length);
 });
 test("F8 list/details expose no private R2 key and show verified versions",async()=>{
- const r=await call(path()+"?limit=25);
+ const r=await call(path()+"?limit=25");
  assert.equal(r.status,200,await r.clone().text());
  const listing=await r.json();
  assert.equal(listing.items[0].id,fileId);assert.equal(listing.nextCursor,null);
