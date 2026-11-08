@@ -16,11 +16,19 @@ export function inspectHmlIsolation({ productionConfig, hmlConfig, hmlCode, ci, 
     return { ok: false, issues: ["invalid_json_config"] };
   }
   if (prod?.name !== "lunaris-licita" ||
-      prod?.main !== "./web/src/index.js" ||
+      ![
+        "./web/src/index.js",
+        "./web/ui/worker/index.mjs"
+      ].includes(prod?.main) ||
       prod?.workers_dev !== false || prod?.preview_urls !== false ||
       (prod?.d1_databases?.length ?? 0) !== 0 ||
       (prod?.r2_buckets?.length ?? 0) !== 0 ||
-      prod?.assets?.binding !== "ASSETS") {
+      prod?.assets?.binding !== "ASSETS" ||
+      (prod?.main === "./web/ui/worker/index.mjs" &&
+       (prod?.assets?.directory !== "./web/ui/dist/client" ||
+        !Array.isArray(prod?.assets?.run_worker_first) ||
+        prod.assets.run_worker_first.join(",") !== "/api,/api/*,/health" ||
+        Object.hasOwn(prod,"vars")))) {
     issues.push("production_bootstrap_modified");
   }
   if (hml?.name !== "lunaris-licita-hml" ||

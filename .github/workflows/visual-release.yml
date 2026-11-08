@@ -1,0 +1,31 @@
+name: F10 — gate de publicação visual sem dados
+on:
+  pull_request:
+  push:
+    branches: [main, feat/frontend-f10-gabi-readonly-20261108]
+permissions:
+  contents: read
+jobs:
+  visual-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Manifest de produção sem bindings/flags/segredos
+        run: npm run check:visual-manifest
+      - name: Compilar UI React e bundle Worker em ambiente isolado
+        run: npm run build:visual
+      - name: Verificar artefatos e ausência de envs reais
+        run: |
+          test -f web/ui/dist/client/index.html
+          node --input-type=module <<'NODE'
+          import {existsSync} from "node:fs";
+          if(!existsSync("web/ui/dist/client/index.html"))throw Error("missing React index");
+          console.log("F10_VISUAL_ASSETS_BUILT");
+          NODE
+      - name: Verificar bundle final com Wrangler dry-run (SEM REMOTE)
+        run: |
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/visual-release"

@@ -8,9 +8,14 @@ export function inspectE5StaticFiles({productionConfig,productionCode,
  let pub,probe;
  try{pub=JSON.parse(productionConfig);probe=JSON.parse(candidateConfig);}
  catch{return {ok:false,issues:["wrangler_config_invalid"]};}
- if(pub?.name!=="lunaris-licita"||pub?.main!=="./web/src/index.js"||
+ if(pub?.name!=="lunaris-licita"||
+    !["./web/src/index.js","./web/ui/worker/index.mjs"].includes(pub?.main)||
     pub?.workers_dev!==false||pub?.preview_urls!==false||
-    pub?.d1_databases?.length||pub?.r2_buckets?.length||pub?.vars?.R7_RUNTIME_ENABLED)
+    pub?.d1_databases?.length||pub?.r2_buckets?.length||
+    pub?.vars||pub?.env||pub?.routes||pub?.route||
+    (pub?.main==="./web/ui/worker/index.mjs"&&
+     (pub?.assets?.directory!=="./web/ui/dist/client"||
+      !Array.isArray(pub?.assets?.run_worker_first))))
   issues.push("production_entrypoint_or_bindings_changed");
  if(/\b(?:import|export)\b[^\n;]*["'][^"']*r7(?:\/|["'])|import\s*\([^)]*r7/.test(productionCode)||
     productionCode.includes("R7_RUNTIME_ENABLED")||
