@@ -199,3 +199,39 @@ tbody tr:last-child td{border-bottom:0}
 @media(max-width:670px){.stats-grid,.performance-grid,.gallery-grid{grid-template-columns:1fr}.stat-card{min-height:140px}.intro-decoration{display:none}.topbar-actions{gap:6px}.topbar-actions>.icon-button{display:none}.topbar-breadcrumb{font-size:11px}.main-inner{padding:22px 16px}.topbar{padding:0 16px}.dashboard-grid{gap:16px}.phase-list{grid-template-columns:repeat(2,1fr)}.chart-card{min-height:315px}.bar-chart{height:178px}.notice{flex-direction:column;gap:2px}.notice strong{white-space:normal}.page-footer{flex-direction:column;align-items:flex-start}.gabi-launcher{bottom:18px;right:17px}.gabi-panel{right:14px;bottom:78px}.table-card{padding:19px}.card{padding:19px}}
 @media(max-width:390px){.topbar-breadcrumb{display:none}.page-intro h1{font-size:26px}.stat-card{padding:16px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}}
+
+/* F1: perfil e empresas. Elementos leves, sem fontes remotas nem animações custosas. */
+.identity-page{max-width:1100px}
+.identity-actions{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 20px;flex-wrap:wrap}
+.identity-grid{display:grid;grid-template-columns:minmax(260px,1fr) minmax(320px,1.25fr);gap:18px;margin-bottom:20px}
+.identity-profile,.identity-companies{min-height:270px}
+.identity-user{display:flex;align-items:center;gap:13px;padding:18px 0;border-top:1px solid var(--line)}
+.identity-user__avatar{display:grid;place-items:center;border-radius:14px;width:52px;height:52px;background:var(--accent-soft);color:var(--accent);flex:none}
+.identity-user strong,.identity-active strong{display:block;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.identity-user p{color:var(--muted);font-size:12px;overflow-wrap:anywhere;margin:3px 0 0}
+.identity-note{display:flex;gap:8px;align-items:center;color:var(--muted);font-size:12px;margin-top:17px}
+.identity-note svg{flex:none}
+.identity-active{display:flex;align-items:flex-start;gap:9px;border:1px solid #c9decf;border-radius:12px;background:#e8f5eb;color:#1c6845;padding:12px;margin-top:18px}
+.identity-active small,.identity-active span{display:block;font-size:11px}
+.identity-active strong{color:#1c6845;font-size:13px}
+.identity-warning{border-radius:10px;padding:10px 12px;background:var(--accent-soft);font-size:12px;color:var(--text);margin:16px 0 0}
+.company-list{display:grid;gap:10px}
+.company-choice{width:100%;display:flex;align-items:center;gap:13px;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft);text-align:left;color:var(--text);min-width:0}
+.company-choice:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+.company-choice--active{border-color:#c8a080;background:var(--accent-soft)}
+.company-choice__icon{width:38px;height:38px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.company-choice__text{flex:1;min-width:0}
+.company-choice__text strong{display:block;color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+.company-choice__text small{display:block;color:var(--muted);font-size:11px}
+.identity-state{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-height:260px;max-width:760px}
+.identity-state>svg{color:var(--accent)}
+.identity-state h2{font-size:19px;margin:4px 0}
+.identity-state p{font-size:12px;color:var(--muted);margin:0}
+.identity-state .preview-controls{margin-top:10px}
+.permissions-card{margin-bottom:18px}
+.permission-list{display:flex;flex-wrap:wrap;gap:9px;margin:16px 0}
+.permissions-card>p{color:var(--muted);font-size:12px;max-width:670px;margin:15px 0}
+.preview-controls{display:flex;gap:9px;flex-wrap:wrap}
+.identity-previews{margin:0 0 18px}
+@media(max-width:920px){.identity-grid{grid-template-columns:1fr}}
+@media(max-width:670px){.identity-actions{align-items:flex-start}.identity-actions .button{width:100%}.company-choice{padding:12px}.preview-controls .button{flex:1;min-width:130px}}
