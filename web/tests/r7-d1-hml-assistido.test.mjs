@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {snapshotAfter,inventoryFromRows,detectStage,parseJsonRows,
- validateRemoteInfo,validateHealth} from "../../tools/d1-hml-assistido.mjs";
+ validateRemoteInfo,validateHealth,buildWindowsWranglerCommand,windowsWranglerInvocation} from "../../tools/d1-hml-assistido.mjs";
 
 const read=name=>readFileSync(resolve("migrations",name),"utf8");
 function synthetic(stage,{newTemporal}={}) {
@@ -61,4 +61,28 @@ test("D1 HML: schema de origem 0005 inclui 43 tabelas e 2 triggers bancarios",()
  assert.ok(state.get("trigger").has("trg_r7_recebimento_referencia_nativa_valida"));
  assert.ok(state.get("trigger").has("trg_r7_recebimento_referencia_ativa_unica"));
  assert.equal(snapshotAfter(read,13).get("table").size,49);
+});
+
+test("D1 HML Windows: npx.cmd recebe wrangler sem aspas, SQL como um argumento",()=>{
+ const args=["wrangler","d1","execute","lunaris-licita-hml","--remote",
+  "--command","SELECT COUNT(*) AS tabelas FROM sqlite_master;","--json"];
+ const command=buildWindowsWranglerCommand(args);
+ assert.match(command,/^npx\.cmd wrangler d1 execute lunaris-licita-hml --remote --command /);
+ assert.match(command,/--command "SELECT COUNT\(\*\) AS tabelas FROM sqlite_master;" --json$/);
+ assert.ok(!command.includes('"wrangler"'));
+ const native=windowsWranglerInvocation(args,{nodeExe:"C:\\Program Files\\nodejs\\node.exe",
+  exists:()=>true});
+ assert.equal(native.command,"C:\\Program Files\\nodejs\\node.exe");
+ assert.equal(native.via,"node-npx");
+ assert.deepEqual(native.args.slice(1),args);
+ const fallback=windowsWranglerInvocation(args,{nodeExe:"C:\\Node\\node.exe",
+  exists:()=>false});
+ assert.equal(fallback.command,"cmd.exe");
+ assert.deepEqual(fallback.args.slice(0,3),["/d","/s","/c"]);
+ assert.equal(fallback.args[3],command);
+});
+test("D1 HML Windows: rejeita argumentos com metacaracteres e comandos fora do D1",()=>{
+ assert.throws(()=>buildWindowsWranglerCommand(["wrangler","d1","execute",
+  "lunaris-licita-hml","--command","SELECT 1 & echo PWN"]),/argumento_windows_inesperado/);
+ assert.throws(()=>windowsWranglerInvocation(["wrangler","deploy"]),/comando_nao_permitido/);
 });
