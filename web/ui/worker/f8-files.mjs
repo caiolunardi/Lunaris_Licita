@@ -47,6 +47,7 @@ function schema(p,method){
  const [,company,a,b,c,d]=p;
  if(!a&&["GET","HEAD"].includes(method))return {kind:"list",company};
  if(a==="upload"&&!b&&method==="POST")return {kind:"upload",company};
+ if(a==="owners"&&!b&&["GET","HEAD"].includes(method))return {kind:"owners",company};
  if(a&&a!=="upload"&&!b&&["GET","HEAD"].includes(method))return {kind:"detail",company,doc:a};
  if(a&&b==="content"&&!c&&method==="GET")return {kind:"content",company,doc:a};
  if(a&&b==="versions"&&c==="stream"&&!d&&method==="POST")
@@ -132,6 +133,31 @@ async function uploadGate(db,p,company,req){
   throw new DomainError("invalid_stream_document_metadata",400);
  await parentGate(db,p,company,type,id,"WRITE");
 }
+// F8 owner picker: somente IDs já autorizados; nenhuma busca cruzada ou valor inventado.
+const LABELS=Object.freeze({licitacao:"numero",empenho:"numero",compra:"numero_pedido",
+ envio:"codigo_rastreio",nota_fiscal:"numero",titulo_pagar:"beneficiario",
+ titulo_baixa:"id",conta_receber:"parcela",recebimento:"data_credito"});
+async function owners(db,p,company,url){
+ if([...url.searchParams.keys()].some(k=>k!=="type"||url.searchParams.getAll(k).length!==1))
+  throw new DomainError("invalid_list",400);
+ const type=url.searchParams.get("type");
+ if(!Object.hasOwn(ownerSpecs,type))throw new DomainError("invalid_list",400);
+ const label=LABELS[type],table=ownerSpecs[type].table;
+ const records=(await db.prepare("SELECT id,coalesce(nullif(trim(CAST("+label+
+  " AS TEXT)),''),id) AS label FROM "+table+" WHERE empresa_id=? ORDER BY id LIMIT 501")
+  .bind(company).all())?.results||[];
+ if(records.length>500)throw new DomainError("invalid_list",409);
+ const items=[];
+ for(const item of records){
+  try{await parentGate(db,p,company,type,item.id,"READ");items.push(item);}
+  catch(e){
+   if(!(e instanceof SecurityError||e instanceof DomainError))throw e;
+   if(e.status===401)throw e;
+  }
+ }
+ return {items};
+}
+
 async function list(db,p,company,url){
  const allow=new Set(["q","limit","after","type"]);
  for(const key of url.searchParams.keys())
@@ -217,7 +243,7 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
    if(!HOSTS.has(url.hostname)||env?.F1_RUNTIME_ENABLED!=="test_local_only"||
     env?.F8_RUNTIME_ENABLED!=="test_local_only"||!env.DB?.prepare||!env.DB?.batch||
     !env.R2?.get||!env.R2?.put)throw new SecurityError("f8_not_enabled",503);
-   if(route.kind!=="list")noSearch(url);
+   if(route.kind!=="list"&&route.kind!=="owners")noSearch(url);
    if(method==="POST")origin(request,env);
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
    await assertSessionActive(env.DB,principal);
@@ -225,6 +251,7 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
    const db=env.DB,company=route.company;
    let result;
    if(route.kind==="list")result=await list(db,principal,company,url);
+   else if(route.kind==="owners")result=await owners(db,principal,company,url);
    else if(route.kind==="detail")result=await detail(db,principal,company,route.doc);
    else if(route.kind==="version_detail"){
     await versionGate(db,principal,company,route.doc,route.version,"READ");
