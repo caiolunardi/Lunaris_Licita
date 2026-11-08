@@ -1,3 +1,5 @@
+**Checkpoint final do D1 sintético (08/11/2026):** `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS`; canário remoto retornou `tenant_fk=rejected`, `duplicate_key=rejected`, `atomic_rollback=verified`, `business_data=empty`; **rollback final GET 503/`hml_not_ready`** comprovado na mesma rota. **Não representa E5 funcional completa. Front-end visual com fixtures autorizado como frente independente**, sem integrar ou ativar operações financeiras reais.
+
 **Novo checkpoint HML (08/11/2026):** canário de transações D1 sintéticas retornou `tenant_fk=rejected`, `duplicate_key=rejected`, `atomic_rollback=verified`, `business_data=empty` em `workers.dev`. **Rollback da rota `/__hml/d1-transacoes` ainda pendente**; não liberar a API financeira.
 
 **Rodada automatizada aprovada (08/11/2026):** [CI do canário transacional HML](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42447902839) com 165 Node, 130 Workerd/Miniflare, migrações SQLite e ensaios de FK/duplicidade rollback. **Esse resultado é LOCAL; provas HML remotas e E5/E6 continuam pendentes.**
@@ -10,7 +12,7 @@
 
 | Gate | Comprovado | Ainda necessário |
 | --- | --- | --- |
-| D1 operacional | D1 0013/49/read-only/rollback remoto PASS; FK/duplicidade/rollback locais PASS em CI; **payload transacional sintético remoto PASS** | **Restaurar canário HML a HTTP 503**, depois homologar operações financeiras reais do roteador R7, idempotência/concorrência e IAM por empresa |
+| D1 operacional | **PASS estrutural/leitura/rollback remoto e transações sintéticas FK cross-tenant/duplicidade/atomicidade**, com rollback final da rota HTTP 503 | **API financeira real R7** ainda `test_local_only`; validar operações financeiras remotas, idempotência/concorrência e IAM por empresa antes de liberar backend |
 | Access e IAM | Worker-level All traffic; conta permitida/negada | JWT interno, revogação, papéis, empresa, acesso cruzado e URLs alternativas em API real |
 | 58 contratos | Cobertura funcional 58/58 em ambiente local | Aprovação de casos end-to-end remotos, inclusive negativos e cross-tenant |
 | R2 | **PASS operacional sintético remoto:** put/get/bytes/SHA/delete + cleanup confirmado e rollback HTTP 503 | Fluxos documentais completos, ACL por empresa, limites de tamanho/tipo, falhas e concorrência ainda pendentes |

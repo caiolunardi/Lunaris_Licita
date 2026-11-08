@@ -1,3 +1,14 @@
+## R7 E5 — D1 HML TRANSAÇÕES SINTÉTICAS E ROLLBACK CONFIRMADOS (08/11/2026, São Paulo)
+
+**GATE CONCLUÍDO: `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS` (escopo transacional sintético).** Evidências sequenciais por capturas do operador na **mesma URL** `https://lunaris-licita-hml.lunarisgestaodetrafego.workers.dev/__hml/d1-transacoes`:
+1. Canário real de D1 retornou `database=lunaris-licita-hml`, `mode=synthetic_rollback_only`, `tenant_fk=rejected`, `duplicate_key=rejected`, `atomic_rollback=verified`, `business_data=empty`. Pelo código do canário, isso indica `D1.batch` com falhas de FK cross-tenant e duplicidade R4/UNIQUE, revertidas sem resíduos; HTTP 200 é o status previsto, porém a captura do sucesso não mostrou diretamente o status.
+2. **Rollback operacional concluído**: após restaurar manualmente o entrypoint fail-closed `web/src/hml/index.mjs`, a nova captura da mesma rota mostra **GET 503 (Service Unavailable)** no Console e corpo `{"error":"hml_not_ready"}`. Assim, o endpoint de prova deixou de estar ativo. Não repetir POST.
+3. A CI aprovada no código do canário [execução 42447902839](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42447902839) cobriu testes negativos, 165 testes Node, 130 Workerd/D1/R2 integrados, duas transações SQLite e `wrangler --dry-run`; [execução 42448116486](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42448116486) aprovou a consolidação documental anterior. A última documentação de payload foi aprovada por [execução 42478109519](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42478109519).
+
+**Aceites HML concluídos:** D1 migrations `0001–0013`, 49 tabelas, integridade FK/quick, leitura real e rollback 503; R2 prova sintética put/get/SHA/delete com limpeza e rollback; D1 transações sintéticas com rejeição entre empresas/duplicidade, atomicidade/ausência de registros e rollback da rota. A confirmação final limita-se à rota de prova: não houve nova captura de Access All traffic ou bindings após este rollback.
+
+**Fronteira NÃO homologada:** API financeira R7 real ainda `test_local_only`; pendentes autorização JWT/RBAC por empresa em endpoints reais, idempotência/concorrência financeira remota, anexos documentais ACL, Drive OAuth, backup independente/restore, 58 contratos E2E remotos e E6 adversarial. **`R7_E5_FUNCIONAL=OPEN`, `R7_E6=OPEN`, `READY_PARA_D1_REMOTO=NO` para produção/release.** PR #19 continua draft; sem mudanças de migrations, dados reais, `main` ou produção. **Front-end visual já pode ser iniciado com fixtures e operações reais desabilitadas**. [Runbook](docs/operations/R7_E5_D1_TRANSACOES_SINTETICAS.md); [gates restantes](docs/operations/R7_E5_HOMOLOGACAO_FUNCIONAL_GATES.md).
+
 ## R7 E5 — prova transacional no D1 HML REAL aprovou payload; rollback HTTP 503 PENDENTE (08/11/2026, São Paulo)
 
 **Captura do operador, URL `lunaris-licita-hml.lunarisgestaodetrafego.workers.dev/__hml/d1-transacoes`:** o canário remoto devolveu o JSON exato:
