@@ -12,7 +12,8 @@ const GabiPanel = lazy(() => import("./components/GabiPanel"));
 const IdentityPage = lazy(() => import("./identity/IdentityPage"));
 const CatalogPage = lazy(() => import("./catalog/CatalogPage"));
 const FinancePage = lazy(() => import("./finance/FinancePage"));
-type Page = "overview" | "identity" | "orgaos" | "fornecedores" | "finance" | "titles" | "recurrences" | "components" | "performance";
+const TenderPage = lazy(() => import("./tenders/TenderPage"));
+type Page = "overview" | "identity" | "orgaos" | "fornecedores" | "tenders" | "finance" | "titles" | "recurrences" | "components" | "performance";
 type Theme = "system" | "light" | "dark";
 
 const nav = [
@@ -20,6 +21,7 @@ const nav = [
   { page: "identity" as const, label: "Identidade e acesso", icon: UserRound },
   { page: "orgaos" as const, label: "Órgãos", icon: Building2 },
   { page: "fornecedores" as const, label: "Fornecedores", icon: Truck },
+  { page: "tenders" as const, label: "Licitações", icon: BriefcaseBusiness },
   { page: "finance" as const, label: "Fluxo mensal", icon: BarChart3 },
   { page: "titles" as const, label: "Contas a pagar", icon: WalletCards },
   { page: "recurrences" as const, label: "Recorrências", icon: CalendarDays },
@@ -27,17 +29,17 @@ const nav = [
   { page: "performance" as const, label: "Desempenho", icon: Gauge }
 ];
 const future = [
-  { label: "Licitações", icon: BriefcaseBusiness },
   { label: "Recebimentos (F7)", icon: WalletCards },
   { label: "Documentos", icon: FileText },
   { label: "Notificações", icon: Bell },
   { label: "Configurações", icon: Settings2 }
 ];
-const links: Record<Page, string> = { overview: "/", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
+const links: Record<Page, string> = { overview: "/", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", tenders: "/licitacoes", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
 function getPage(path: string): Page {
   if (path === "/identidade" || path === "/identidade/") return "identity";
   if (path === "/orgaos" || path === "/orgaos/") return "orgaos";
   if (path === "/fornecedores" || path === "/fornecedores/") return "fornecedores";
+  if (path === "/licitacoes" || path === "/licitacoes/") return "tenders";
   if (path === "/financeiro" || path === "/financeiro/") return "finance";
   if (path === "/contas-pagar" || path === "/contas-pagar/") return "titles";
   if (path === "/recorrencias" || path === "/recorrencias/") return "recurrences";
@@ -129,14 +131,14 @@ export default function App() {
   const [gabiOpen, setGabiOpen] = useState(false);
   const identity = useIdentity();
   useEffect(() => {
-    if (["orgaos","fornecedores","finance","titles","recurrences"].includes(page) && identity.state.stage === "idle") void identity.load();
+    if (["orgaos","fornecedores","tenders","finance","titles","recurrences"].includes(page) && identity.state.stage === "idle") void identity.load();
   }, [page, identity.state.stage, identity.load]);
   useEffect(() => { const callback = () => setPage(getPage(window.location.pathname)); window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("licita-f0-theme", theme); } catch { /* preferência opcional */ }
   }, [theme]);
-  useEffect(() => { document.title = `${page === "overview" ? "Visão geral" : page === "identity" ? "Identidade" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "finance" ? "Fluxo mensal" : page === "titles" ? "Contas a pagar" : page === "recurrences" ? "Recorrências" : page === "components" ? "Componentes" : "Desempenho"} · Lunaris Licita`; }, [page]);
+  useEffect(() => { document.title = `${page === "overview" ? "Visão geral" : page === "identity" ? "Identidade" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "tenders" ? "Licitações" : page === "finance" ? "Fluxo mensal" : page === "titles" ? "Contas a pagar" : page === "recurrences" ? "Recorrências" : page === "components" ? "Componentes" : "Desempenho"} · Lunaris Licita`; }, [page]);
   function goTo(destination: Page) {
     if (window.location.pathname !== links[destination]) window.history.pushState(null, "", links[destination]);
     setPage(destination); setMenuOpen(false);
@@ -151,20 +153,20 @@ export default function App() {
     {isMenuOpen && <button className="mobile-scrim" aria-label="Fechar navegação" onClick={() => setMenuOpen(false)}/>}
     <aside className={`sidebar ${isMenuOpen ? "sidebar--open" : ""}`} aria-label="Navegação principal">
       <div className="brand-line"><div className="brand-mark" aria-hidden="true"><span/></div><div><span className="brand-overline">LUNARIS</span><strong>Licita<span className="brand-dot">.</span></strong></div><IconButton label="Fechar menu" className="sidebar-close" onClick={() => setMenuOpen(false)}><X size={18}/></IconButton></div>
-      <div className="workspace-select"><span className="workspace-symbol">L</span><div><small>Espaço de trabalho</small><strong>{identity.state.active?.name ?? "Laboratório F0–F3"}</strong></div><ChevronDown size={16} aria-hidden="true"/></div>
+      <div className="workspace-select"><span className="workspace-symbol">L</span><div><small>Espaço de trabalho</small><strong>{identity.state.active?.name ?? "Laboratório F0–F4"}</strong></div><ChevronDown size={16} aria-hidden="true"/></div>
       <div className="sidebar-scroll">
         <p className="nav-heading">EXPERIÊNCIA</p>
         <nav aria-label="Laboratório">{nav.map(item => <a key={item.page} href={links[item.page]} onClick={e => navigate(e, item.page)} aria-current={page === item.page ? "page" : undefined} className={`nav-link ${page === item.page ? "nav-link--active" : ""}`}><item.icon size={19} aria-hidden="true"/>{item.label}{page === item.page && <span className="nav-marker"/>}</a>)}</nav>
         <p className="nav-heading nav-heading--later">PRÓXIMAS ETAPAS</p>
         <div aria-label="Módulos ainda indisponíveis">{future.map(item => <span key={item.label} className="nav-link nav-link--disabled" aria-disabled="true"><item.icon size={18} aria-hidden="true"/>{item.label}<span className="soon-dot" aria-hidden="true"/></span>)}</div>
       </div>
-      <div className="sidebar-bottom"><div className="side-help"><BookOpen size={18} aria-hidden="true"/><div><strong>Central de ajuda</strong><span>Em desenvolvimento</span></div></div><div className="sidebar-version"><span className="alive-dot"/> F3 • Financeiro local</div></div>
+      <div className="sidebar-bottom"><div className="side-help"><BookOpen size={18} aria-hidden="true"/><div><strong>Central de ajuda</strong><span>Em desenvolvimento</span></div></div><div className="sidebar-version"><span className="alive-dot"/> F4 • Licitações locais</div></div>
     </aside>
     <div className="main-column">
       <header className="topbar">
         <div className="topbar-start"><IconButton label="Abrir navegação" className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={21}/></IconButton><span className="topbar-breadcrumb">Espaço de trabalho <span>/</span> <strong>{page === "overview" ? "Visão geral" : page === "identity" ? "Identidade e acesso" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "finance" ? "Fluxo mensal" : page === "titles" ? "Contas a pagar" : page === "recurrences" ? "Recorrências" : page === "components" ? "Componentes" : "Desempenho"}</strong></span></div>
         <div className="topbar-actions">
-          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? "Sessão local verificada" : "Laboratório F0–F2"}</span>
+          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? "Sessão local verificada" : "Laboratório F0–F4"}</span>
           <label className="theme-control"><span className="sr-only">Aparência</span><select aria-label="Aparência" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
           <IconButton label="Buscar (disponível nas próximas fases)" disabled><Search size={19}/></IconButton>
           <IconButton label="Notificações (disponíveis nas próximas fases)" disabled><Bell size={19}/></IconButton>
@@ -177,6 +179,11 @@ export default function App() {
           page === "orgaos" || page === "fornecedores" ?
             <Suspense fallback={<Skeleton lines={3}/>}><CatalogPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
               kind={page} identity={identity.state} onIdentity={()=>goTo("identity")}/></Suspense> :
+          page === "tenders" ?
+            <Suspense fallback={<Skeleton lines={3}/>}>
+              <TenderPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
+                identity={identity.state} onIdentity={()=>goTo("identity")}/>
+            </Suspense> :
           page === "finance" || page === "titles" || page === "recurrences" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <FinancePage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
@@ -185,7 +192,7 @@ export default function App() {
                 onNavigate={mode=>goTo(mode === "overview" ? "finance" : mode)}/>
             </Suspense> :
           page === "components" ? <ComponentGallery/> : <Performance/>}
-        <footer className="page-footer"><span>Lunaris Licita · Fundação F0/F1/F2/F3</span><span>Sem conexão com dados reais <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
+        <footer className="page-footer"><span>Lunaris Licita · Fundação F0/F1/F2/F3/F4</span><span>Sem conexão com dados reais <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
       </div></main>
     </div>
     <button className="gabi-launcher" type="button" aria-label={gabiOpen ? "Ocultar painel da Gabi" : "Abrir apresentação da Gabi"} aria-expanded={gabiOpen} onClick={() => setGabiOpen(o => !o)}><Sparkles size={20} aria-hidden="true"/><span>Gabi</span></button>

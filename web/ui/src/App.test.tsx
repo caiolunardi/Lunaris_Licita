@@ -24,10 +24,10 @@ describe("Laboratório F0", () => {
     fireEvent.click(screen.getByRole("link", { name: "Desempenho" }));
     expect(screen.getByText("Rápida por arquitetura.")).toBeTruthy();
   });
-  it("mantém módulos não implementados indisponíveis", () => {
+  it("habilita Licitações F4, mas mantém módulos futuros indisponíveis", () => {
     render(<App />);
-    expect(screen.getByText("Licitações").getAttribute("aria-disabled")).toBe("true");
-    expect(screen.queryByRole("link", { name: "Licitações" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Licitações" })).toBeTruthy();
+    expect(screen.getByText("Documentos").getAttribute("aria-disabled")).toBe("true");
   });
   it("altera preferência visual sem armazenar dados comerciais", async () => {
     render(<App />);
