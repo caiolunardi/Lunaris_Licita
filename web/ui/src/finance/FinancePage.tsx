@@ -272,7 +272,6 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
   setError(null);setSaving(true);
   if(demo){
    if(isTitle){
-    const item=action.item as Payable;
     setTitles(old=>old.map(t=>{
      if(t.id!==id)return t;
      if(action.kind==="pay")return {...t,situacao:"PAGO",versao:t.versao+1};
