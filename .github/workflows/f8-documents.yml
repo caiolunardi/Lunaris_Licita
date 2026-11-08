@@ -1,0 +1,30 @@
+name: F8 — Documentos R2/D1 Workerd local
+on:
+  pull_request:
+  push:
+    branches: [feat/frontend-f8-documentos-arquivo-20261108]
+permissions:
+  contents: read
+jobs:
+  documents-f8:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar Miniflare local (sem deploy remoto)
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: F8 upload e nova versão 8 MB, D1/R2, hash, ACL, retenção, regressões
+        run: node --test web/integration/f8-miniflare.test.mjs
+      - name: Provar que Wrangler remoto não contém bindings R2/D1, nem flag F8
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          const v=JSON.parse(readFileSync("web/ui/wrangler.jsonc","utf8"));
+          if(v.workers_dev!==false||v.preview_urls!==false||
+             v.d1_databases||v.r2_buckets||v.routes||v.route||
+             v.vars?.F8_RUNTIME_ENABLED||v.vars?.F1_RUNTIME_ENABLED)
+            throw new Error("F8 public runtime must remain disabled");
+          console.log("F8_REMOTE_DENIED_BY_DEFAULT");
+          NODE
