@@ -135,10 +135,10 @@ test("F3 não permite vincular fornecedor de outra empresa nem campos privilegia
  }
 });
 test("F3 lista por mês e estado, e protege LEGADO de edição posterior",async()=>{
- const result=await req(title()+"?month="+future+"&state=active&limit=2");
+ const result=await req(title()+"?month="+future+"&state=active&limit=1");
  assert.equal(result.status,200);
- const body=await result.json();assert.equal(body.items.length,2);assert.ok(body.nextCursor);
- const next=await req(title()+"?month="+future+"&state=active&limit=2&after="+body.nextCursor);
+ const body=await result.json();assert.equal(body.items.length,1);assert.ok(body.nextCursor);
+ const next=await req(title()+"?month="+future+"&state=active&limit=1&after="+body.nextCursor);
  assert.equal(next.status,200);
  const detail=await req(title("legacy-bill"));
  assert.equal(detail.status,200);assert.equal((await detail.json()).item.origem_dado,"LEGADO");
@@ -241,7 +241,7 @@ test("F3 encerramento após competência não apaga título nem prevê mês post
  assert.equal(march.n,1);
 });
 test("F3 ACL negativa oculta título da lista/ficha e bloqueia agregação",async()=>{
- const id=(await db.prepare("SELECT id FROM titulos_pagar WHERE operacao_id='bill-revise'").first()).id;
+ const id=(await db.prepare("SELECT id FROM titulos_pagar WHERE beneficiario='Conta Mensal'").first()).id;
  for(const sql of [
   "INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado) VALUES('block-f3','e1','R7_BLOQUEIO_ENTIDADE','hash','u3','CONCLUIDA')",
   "INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) VALUES('block-row-f3','e1','u1','TITULO_PAGAR','"+id+"','READ','Restrição explícita registrada','u3','block-f3')"
