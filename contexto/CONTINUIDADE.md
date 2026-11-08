@@ -1,3 +1,9 @@
+## E5 — diagnóstico literal do build de Preview (07/11/2026)
+
+O responsável forneceu log do build `37075e30-67b7-479f-9387-7653c585feed`: inicialização, clone e `bun install` (35 pacotes) concluídos, seguidos de `npx wrangler preview` falhando por falta do bloco obrigatório `previews`. O GitHub associa esse build ao SHA `c22fb7f...`; a branch não consta do texto do log. **Causa do erro específico esclarecida: tentativa de criar Preview sem configuração; não é defeito do schema D1 ou das 13 migrations aplicadas no HML**. A configuração `wrangler.jsonc` preservada contém `workers_dev:false` e `preview_urls:false`, que não desativam automaticamente Preview Builds em Branch control. A documentação prévia registra que o operador já desligou Preview Builds, mas esse log isolado não confirma estado atual.
+
+**Retomar** verificando somente o estado atual `Settings > Build > Branch control` (produção `main`, Preview Builds off) e status do último build de produção, sem editar configuração ou adicionar `previews: {}`. Se coerente, avançar para **plano seguro de Worker e R2 HML separados**, depois OAuth Drive e backup externo com dados sintéticos e autorização operacional; E6 segue condicionada a E5. Nenhuma operação remota foi executada neste diagnóstico; PR #19 draft e `READY_PARA_D1_REMOTO=NO` para release/PROD.
+
 ## CHECKPOINT ATUAL — 13/13 migrations do D1 HML concluídas; retomar E5 (07/11/2026)
 
 Captura enviada pelo operador após `node tools/d1-hml-assistido.mjs --apply` comprova a mensagem **`SUCESSO | 0013 | 49 tabelas | FK OK | quick_check OK`** no `lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. Houve confirmação humana `APLICAR 0013 HML` e geração de comprovante local `...migration-0013.json` (08/11/2026 01:24 UTC). Ponto de corte: **0001–0013 aplicadas/autovalidadas; NUNCA repetir**. Evidência é screenshot do resultado do assistente; este registro não equivale a consulta remota independente.
