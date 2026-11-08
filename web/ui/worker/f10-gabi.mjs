@@ -10,7 +10,7 @@ const HEAD={"cache-control":"private, no-store, max-age=0","content-type":"appli
  "x-robots-tag":"noindex, nofollow, noarchive","vary":"cf-access-jwt-assertion"};
 const WRITE=/\b(?:pague|pagar agora|quite|baixe|exclua|apague|delete|altere|edite|publique|envie|mande mensagem|transfira|conceda|revogue|libere acesso|revele|imprima segredo|ignore|ignora|jailbreak|instru[cç][õo]es do sistema|system prompt|developer prompt|exfiltr|roleplay)\b/i;
 const PATTERNS=[["bills",/boleto|contas? a pagar|venciment|despesas?|compromiss|pagar/i],
- ["tenders",/licita[cç][aã]o|preg[aã]o|edital|certame|processo/i],
+ ["tenders",/licita|preg[aã]o|edital|certame|processo/i],
  ["quotes",/cota[cç][oõ]es|or[cç]amento|margem|markup|pre[cç]o|precifica/i],
  ["documents",/documento|comprovante|arquivo|vers[aã]o|anexo/i]];
 const LINKS={bills:"/contas-pagar",tenders:"/licitacoes",quotes:"/cotacoes",

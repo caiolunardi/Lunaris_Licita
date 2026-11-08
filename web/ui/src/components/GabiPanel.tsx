@@ -14,7 +14,7 @@ export default function GabiPanel({onClose,identity,onIdentity}:{
  const mounted=useRef(true);
  useEffect(()=>{mounted.current=true;return ()=>{
   mounted.current=false;controller.current?.abort();};},[]);
- useEffect(()=>{view.current?.scrollTo({top:view.current.scrollHeight,behavior:"smooth"});},[messages]);
+ useEffect(()=>{view.current?.scrollTo?.({top:view.current.scrollHeight,behavior:"smooth"});},[messages]);
  const ask=async(value:string)=>{
   const q=value.trim();
   if(!q||q.length>400||sending||messages.length>=12)return;

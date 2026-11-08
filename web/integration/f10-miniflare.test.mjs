@@ -5,7 +5,7 @@ import {readFileSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {generateKeyPairSync,sign,webcrypto} from "node:crypto";
 import {Miniflare} from "miniflare";
-import {createF9Handler} from "../ui/worker/f9-tools.mjs";
+import {createF10Handler} from "../ui/worker/f10-gabi.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const origin="https://licita.local.test",issuer="https://f5-local.cloudflareaccess.com",aud="f5-workerd-local-only";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
@@ -153,10 +153,10 @@ test("F10 D1 financial preview excludes unvalidated/legacy, never books or pays"
  assert.equal((await db.prepare("SELECT count(*) n FROM titulo_baixas").first()).n,0);
 });
 test("F10 read negative ACL denies financial aggregate rather than omitting a restricted bill",async()=>{
- await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,"+
-  "entidade_id,acao,motivo,ator_id) VALUES"+
-  "('f10deny','e1','u3','TITULO_PAGAR','f10bill','READ','Negativa local','u4')")
-  .run();
+ const acl=await call("/api/v1/companies/e1/tools/restrictions","POST",{
+  intentId:"f10-block-bill",targetUserId:"u3",tipoEntidade:"TITULO_PAGAR",
+  entidadeId:"f10bill",acao:"READ",motivo:"Negativa em teste sintético"},{sub:"admin-a"});
+ assert.equal(acl.status,201,await acl.clone().text());
  const r=await call(path("ask"),"POST",{question:"Quais boletos estão vencendo?"},{sub:"reader-a"});
  assert.equal(r.status,403,await r.clone().text());
  assert.equal((await r.json()).error,"aggregate_with_restricted_rows");
@@ -164,10 +164,10 @@ test("F10 read negative ACL denies financial aggregate rather than omitting a re
  assert.equal(operator.status,200);assert.equal((await operator.json()).records.length,1);
 });
 test("F10 blocked tender is excluded from permitted source list",async()=>{
- await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,"+
-  "entidade_id,acao,motivo,ator_id) VALUES"+
-  "('f10deny2','e1','u1','LICITACAO','l1','ALL','Negativa local','u4')")
-  .run();
+ const acl=await call("/api/v1/companies/e1/tools/restrictions","POST",{
+  intentId:"f10-block-tender",targetUserId:"u1",tipoEntidade:"LICITACAO",
+  entidadeId:"l1",acao:"ALL",motivo:"Negativa em teste sintético"},{sub:"admin-a"});
+ assert.equal(acl.status,201,await acl.clone().text());
  const r=await call(path("ask"),"POST",{question:"Mostre meus processos"});
  assert.equal(r.status,200);assert.equal((await r.json()).sources.length,0);
 });
