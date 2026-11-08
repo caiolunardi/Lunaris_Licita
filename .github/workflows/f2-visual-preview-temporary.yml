@@ -51,6 +51,7 @@ jobs:
           if(!jsons.length)throw new Error("Build sem config Wrangler");
           const configs=jsons.map(p=>({path:p,value:JSON.parse(readFileSync(p,"utf8"))}));
           const chosen=configs.find(x=>x.value.name==="lunaris-licita-visual-f2");
+          console.log("Generated configs (safe fields): "+JSON.stringify(configs.map(x=>({path:x.path,name:x.value.name,workers_dev:x.value.workers_dev,preview_urls:x.value.preview_urls,route:x.value.route,routes:x.value.routes,hasD1:Boolean(x.value.d1_databases),hasR2:Boolean(x.value.r2_buckets),hasVars:Boolean(x.value.vars)}))));
           if(!chosen||chosen.value.workers_dev!==true||chosen.value.preview_urls!==true
              ||chosen.value.d1_databases||chosen.value.r2_buckets||chosen.value.vars
              ||chosen.value.routes||chosen.value.route)
