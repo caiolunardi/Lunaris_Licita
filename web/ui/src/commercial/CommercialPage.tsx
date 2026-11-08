@@ -6,7 +6,7 @@ import {parseMoneyBRL} from "../finance/types";
 import {integerMil,milToText} from "../tenders/types";
 import {blankLine,moneyText,sumValue,type CommercialProps,type Kind,
  type Detail,type RecordRow,type ParentAvailable,type ParentOption,
- type Supplier,type DraftLine,type AvailableLine} from "./types";
+ type Supplier,type DraftLine} from "./types";
 import {demoCommercial,demoSuppliers,demoParents,demoAvailable,type DemoState} from "./fixtures";
 
 const isRecord=(x:unknown):x is RecordRow=>{
