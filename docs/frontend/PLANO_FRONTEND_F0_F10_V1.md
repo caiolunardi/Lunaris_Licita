@@ -1,6 +1,6 @@
 # Plano de implementação do front-end F0–F10 — Lunaris Licita V1
 
-- **Situação atualizada 08/11/2026:** plano documentado; **F0–F4 implementadas em PRs draft locais, F5–F10 ainda não implementadas**. Nenhuma etapa aprovada como release ou mesclada na main. Detalhes e evidências no registro final desta página.
+- **Situação atualizada 08/11/2026:** plano documentado; **F0–F5 implementadas em PRs draft locais, F6–F10 ainda não implementadas**. Nenhuma etapa aprovada como release ou mesclada na main. Detalhes e evidências no registro final desta página.
 - **Corte:** 2026-11-08, America/Sao_Paulo.
 - **Base de planejamento:** branch da [R7 PR #19](https://github.com/caiolunardi/Lunaris_Licita/pull/19) no commit `f1ee52fe684a8f38cf79105c4690e48467881e68`, sem merge nem deploy.
 - **Referências:** legado `historico/apps-script-v0.7.0`; banco `migrations/0001..0013` (49 tabelas); `docs/architecture/MATRIZ_COBERTURA_LEGADO_V1.md` e `MATRIZ_R7_58_CONTRATOS.md`; Órbita `caiolunardi/Licita@7fd0d5864c0631874336d730260aefc2d8af3ca7`. [Matriz de telas](MATRIZ_TELAS_COMPONENTES_API_V1.md), [reuso do Órbita e Gabi](REUSO_ORBITA_GABI_V1.md), [gates de aceite](CRITERIOS_ACEITE_FRONTEND_V1.md).
@@ -90,6 +90,7 @@ O plano original permanece como referência; o estado é atualizado por PRs e co
 | F2 | Implementação local em PR draft | [PR #23](https://github.com/caiolunardi/Lunaris_Licita/pull/23) |
 | F3 | Implementação e regressão locais concluídas | [PR #24](https://github.com/caiolunardi/Lunaris_Licita/pull/24), [handoff](../../contexto/HANDOFF_F3_F4_20261108.md) |
 | F4 | Implementação local e CI encerradas (18 Workerd, 20 Chromium), sem aceite remoto | [PR #25](https://github.com/caiolunardi/Lunaris_Licita/pull/25), [decisão](ADR_F4_LICITACOES_V1.md), [handoff F4→F5](../../contexto/HANDOFF_F4_F5_20261108.md) |
-| F5–F10 | Planejadas, não implementadas neste checkpoint | Seções acima |
+| F5 | Implementação em PR draft local, 21 testes Workerd/D1 e 24 browser no checkpoint; sem release remoto | [PR #26](https://github.com/caiolunardi/Lunaris_Licita/pull/26), [ADR F5](ADR_F5_EMPENHOS_COMPRAS_V1.md), [handoff F5→F6](../../contexto/HANDOFF_F5_F6_20261108.md) |
+| F6–F10 | Planejadas, não implementadas neste checkpoint | Seções acima |
 
-**Ordem de retomada:** F5 Empenhos e Compras parte do HEAD validado da F4, com PR draft baseada na F4. R7 E5 funcional e E6 auditoria independente seguem como frente separada, sem bloquear desenvolvimento local e sem promoção implícita para HML/PROD.
+**Ordem de retomada atualizada:** F6 Remessas, Entregas e Notas deve partir do HEAD validado da F5 PR #26, em nova PR draft baseada na F5. R7 E5 funcional e E6 auditoria independente seguem como frente separada, sem bloquear desenvolvimento local e sem promoção implícita para HML/PROD.
