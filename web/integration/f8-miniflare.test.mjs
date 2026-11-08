@@ -140,7 +140,7 @@ test("F8 stream >8KiB R2 put/read-back SHA, document+link+version D1 atomic",asy
  assert.equal((await bucket.get(key)).size,bytesA.length);
 });
 test("F8 list/details expose no private R2 key and show verified versions",async()=>{
- const r=await call(path("?limit=25"));
+ const r=await call(path()+"?limit=25);
  assert.equal(r.status,200,await r.clone().text());
  const listing=await r.json();
  assert.equal(listing.items[0].id,fileId);assert.equal(listing.nextCursor,null);
@@ -173,7 +173,7 @@ test("F8 rejects malformed upload/origin/bad mime/wrong owner/overlong",async()=
  assert.equal((await upload(bytesA,"f8-over",{ "x-doc-role":"COMPROVANTE_RETENCAO"})).status,400);
  assert.equal((await upload(bytesA,"f8-cross",{ "x-doc-owner-id":"l2"})).status,404);
  assert.equal((await upload(bytesA,"f8-badhash",{"x-content-sha256":"0".repeat(64)})).status,409);
- assert.equal((await upload(bytesA,"f8-invalid-size",{"content-length":"99999999"})).status,413);
+ assert.equal((await upload(new Uint8Array(8*1024*1024+1),"f8-invalid-size")).status,413);
  assert.equal((await upload(bytesA,"f8-reader",{"cf-access-jwt-assertion":jwt("reader-a")})).status,403);
 });
 test("F8 new 74 KiB version atomic, exact old bytes intact",async()=>{
@@ -223,7 +223,7 @@ test("F8 link ACL and parent negative ACL fail closed in list/details/download",
   "entidade_id,acao,motivo,ator_id,operacao_id) "+
   "VALUES('f8-acl-1','e1','u3','LICITACAO','l1','READ','Restrição local','u4',?)")
   .bind(journal).run();
- const r=await call(path("?limit=25"),"GET",null,{sub:"reader-a"});
+ const r=await call(path()+"?limit=25,"GET",null,{sub:"reader-a"});
  assert.equal(r.status,200);assert.equal((await r.json()).items.length,0);
  assert.equal((await call(path(fileId),"GET",null,{sub:"reader-a"})).status,404);
  assert.equal((await call(path(fileId+"/content"),"GET",null,{sub:"reader-a"})).status,404);
