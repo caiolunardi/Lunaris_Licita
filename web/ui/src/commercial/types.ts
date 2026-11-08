@@ -6,6 +6,9 @@ export type RecordRow={
  licitacao_id?:string;licitacao_numero?:string;orgao_nome?:string;
  empenho_id?:string;empenho_numero?:string;fornecedor_id?:string;fornecedor_nome?:string;
  versao:number;origem_dado:"NATIVO"|"LEGADO";conferencia:string;
+ frete_cent?:number|null;outros_custos_cent?:number|null;
+ condicao_pagamento?:string|null;data_compra?:string|null;
+ previsao_despacho?:string|null;previsao_entrega?:string|null;
 };
 export type CommitmentLine={id:string;empenho_id:string;licitacao_item_id:string;quantidade_mil:number;
  valor_unit_cent:number;versao:number;origem_dado:string;numero_item:string;descricao_exigida:string;
