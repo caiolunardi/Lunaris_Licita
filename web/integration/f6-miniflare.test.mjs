@@ -173,7 +173,7 @@ test("F6 cria remessas parciais dentro de compra confirmada",async()=>{
  assert.equal(r.status,201,await r.clone().text());sh1=(await r.json()).envioId;
  assert.equal((await db.prepare("SELECT situacao FROM envios WHERE id=?").bind(sh1).first()).situacao,"DESPACHADO");
  assert.equal((await call(path(),"POST",shipment("f6-ship-2",2000))).status,201);
- const av=(await(await call(path("commitments/ep1/available-to-ship"))).json();
+ const av=await (await call(path("commitments/ep1/available-to-ship"))).json();
  assert.equal(av.items[0].remaining_mil,500);
  assert.equal((await call(path(),"POST",shipment("f6-ship-over",501))).status,409);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM envios").first()).n,2);
