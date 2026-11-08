@@ -21,7 +21,7 @@ const DATA_ERROR=(status?:number)=>{
 };
 const STATUS=["EM_ANALISE","EM_PREPARACAO","AGUARDANDO_DISPUTA","RESULTADO_PENDENTE","CANCELADA"] as const;
 const DECISIONS=["PENDENTE","PARTICIPAR","NAO_PARTICIPAR"] as const;
-const normalize=s=>s.normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
+const normalize=(s:string)=>s.normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
 const isTender=(v:unknown):v is Tender=>{
  const t=v as Partial<Tender>|null;
  return !!t&&typeof t.id==="string"&&typeof t.versao==="number"&&
