@@ -64,7 +64,7 @@ class R7RemoteTransactionSyntax(unittest.TestCase):
   self.assert_empty()
 
  def test_duplicate_title_aborts_full_transaction(self):
-  with self.assertRaisesRegex(sqlite3.IntegrityError,"UNIQUE"):
+  with self.assertRaisesRegex(sqlite3.IntegrityError, "REPLACE nao pode substituir historico|UNIQUE"):
    with self.db:
     self.seed_uncommitted()
     self.db.execute(TITLE_SQL,(TITLE,COMPANY,"DIVERSO","TESTE NAO REAL","HML",123,

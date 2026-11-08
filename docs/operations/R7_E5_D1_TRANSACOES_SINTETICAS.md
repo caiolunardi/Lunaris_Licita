@@ -7,7 +7,7 @@
 No **Worker `lunaris-licita-hml`**, sob `Cloudflare Access: All traffic`, exercitar duas transações `D1.batch` com **identificadores aleatórios e dados 100% fictícios**:
 
 1. Criar duas empresas temporárias A/B, usuário fictício e título de A na mesma transação; tentar uma quitação associada à empresa B para o título de A. **O FK composto deve rejeitar e a transação deve reverter tudo**.
-2. Criar novamente os mesmos objetos temporários em nova transação e tentar inserir o título de id duplicado. **A PK/UNIQUE deve rejeitar e a transação deve reverter tudo**.
+2. Criar novamente os mesmos objetos temporários em nova transação e tentar inserir o título de id duplicado. **A proteção R4 anti-REPLACE ou a restrição UNIQUE deve rejeitar e a transação deve reverter tudo**.
 
 O Worker lê antes e depois as contagens de empresas, usuários, títulos, baixas e operações; **recusa executar se HML não estiver vazia**, se faltar integridade de FK, se o batch inesperadamente confirmar, se falhar a consulta posterior ou se qualquer linha sintética persistir. Não há DELETE/UPDATE, integração R2/Drive ou migration. **Erro exige inspeção e parada, nunca repetição automática.**
 
