@@ -29,7 +29,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByRole("heading",{name:"Notas fiscais",level:1})).toBeVisible();
   await page.getByRole("button",{name:"Abrir ficha"}).first().click();
   await expect(page.getByText(/NF DEMO 001/)).toBeVisible();
-  await expect(page.getByText(/A receber/)).toBeVisible();
+  await expect(page.getByRole("cell",{name:"A receber"})).toBeVisible();
   await page.getByRole("button",{name:"Conciliar nota"}).click();
   await expect(page.getByText(/Conciliação demonstrativa/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();

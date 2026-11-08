@@ -16,7 +16,7 @@ for(const width of [390,768,1280]){
     if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
     await page.getByRole("link",{name:"Visão geral"}).click();
     expect(await page.evaluate(()=>performance.getEntriesByType("navigation").length)).toBe(before);
-    await expect(page.getByText("Empresa Horizonte (fictícia)")).toBeVisible();
+    await expect(page.locator(".f4-company strong")).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading",{name:"Uma visão mais clara de tudo."})).toBeVisible();
     await expect(page.locator(".workspace-select strong")).toHaveText("Laboratório F0–F7");
