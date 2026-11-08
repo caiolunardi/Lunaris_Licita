@@ -200,3 +200,29 @@ npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_
 ```
 
 Critérios: `tabelas=43`; `tabelas_r6=3`; FK sem violações; `quick_check=ok`. **0005 não autorizada sem estes resultados.**
+
+## Gate pós-0004 aprovado; próxima 0005 (07/11/2026)
+
+## D1 HML — 0004 VALIDADA, 0005 próxima (07/11/2026)
+
+O responsável apresentou quatro capturas do D1 remoto `lunaris-licita-hml`, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`: após a `0004` (26 comandos SQL executados), o `sqlite_master` retornou **43 tabelas**; a consulta às três estruturas novas R6 retornou **3** (`licitacao_referencias_externas`, `licitacao_capturas_externas` e `documento_vinculos_extensao`); `PRAGMA foreign_key_check;` terminou sem linhas de violação; `PRAGMA quick_check;` retornou **`ok`**. Portanto **0001, 0002, 0003 e 0004 foram aplicadas e verificadas**; **NÃO repetir nenhuma**.
+
+Próxima migration versionada: `0005_ddl_v1r_r7_w1.sql`, lida na branch PR #19; contém **2 CREATE TRIGGER** (`trg_r7_recebimento_referencia_nativa_valida` e `trg_r7_recebimento_referencia_ativa_unica`), sem novas tabelas. Implementa defesa de duplicidade de referência bancária NATIVA com conta de destino e estado de estorno. **Esperado após 0005: 43 tabelas e 2 triggers com esses nomes**, FK sem violações e quick_check=ok. Antes da execução no HML, verificar `git pull --ff-only`, `git status --short` limpo e destino correto. A `0005` **NÃO foi aplicada**; não executar `0006` até as provas. A CI do checkpoint `91a5113985f6f3623c7834a760130fe97365683f` (execução 42427535418) passou, CI do novo registro pendente. PR #19 draft, main/Worker público/D1 produção intocados, gate geral `READY_PARA_D1_REMOTO=NO` para release.
+
+Executar **somente uma migration**, após atualizar checkout e conferir limpeza:
+
+```powershell
+git pull --ff-only
+git status --short
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --file ".\migrations\0005_ddl_v1r_r7_w1.sql"
+```
+
+Se a execução for concluída sem erros, consultar (somente leitura):
+
+```powershell
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%') AS tabelas, (SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('trg_r7_recebimento_referencia_nativa_valida','trg_r7_recebimento_referencia_ativa_unica')) AS gatilhos_w1;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA foreign_key_check;"
+npx.cmd wrangler d1 execute lunaris-licita-hml --remote --command "PRAGMA quick_check;"
+```
+
+**Esperado:** `tabelas=43`, `gatilhos_w1=2`, sem linhas FK, `quick_check=ok`. Se ocorrer erro, timeout ou token 10000, **PARAR; não repetir a 0005 até inspecionar schema e autenticação**. A 0005 não deve ser interpretada como validação de fluxo de recebimento real: ainda são exigidos testes E2E, sem dados de produção.
