@@ -59,7 +59,7 @@ test("HML bloqueia acidentalmente dados reais, rota publica e habilitacao da API
     c => c.workers_dev = true,
     c => c.preview_urls = true,
     c => c.routes = [{pattern:"*.example.com/*",zone_name:"example.com"}],
-    c => c.d1_databases[0].database_id = "27baeb94-1561-4737-85b0-96c86c92e4bd",
+    c => c.d1_databases[0].database_id = "11111111-2222-4333-8444-555555555555",
     c => c.r2_buckets[0].bucket_name = "real-bucket",
     c => c.vars = {R7_RUNTIME_ENABLED:"true"},
     c => c.assets = {directory:"./web/public"}
