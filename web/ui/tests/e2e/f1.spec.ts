@@ -19,7 +19,7 @@ for(const width of [390,768,1280]){
     await expect(page.locator(".f4-company strong")).toBeVisible();
     await page.reload();
     await expect(page.getByRole("heading",{name:"Uma visão mais clara de tudo."})).toBeVisible();
-    await expect(page.locator(".workspace-select strong")).toHaveText("Laboratório F0–F8");
+    await expect(page.locator(".workspace-select strong")).toHaveText("Laboratório F0–F9");
     expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>/empresa|company|tenant|session|jwt/i.test(k)))).toEqual([]);
     expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   });
