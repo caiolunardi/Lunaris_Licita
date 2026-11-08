@@ -116,7 +116,7 @@ export function summarizeCashflow({month,today,bills=[],rules=[],ruleEnds={},rev
  }
  for(const event of credits){
   if(event.origem_dado==="LEGADO"&&event.conferencia!=="VALIDADO"||
-   !validDate(event.data_credito)||!isMoney(event.valor_recebido_cent)||
+   !validDate(event.data_credito)||event.data_credito>today||!isMoney(event.valor_recebido_cent)||
    !isMoney(event.retencao_confirmada_cent)){
    inputWarnings.add("Há créditos ou retenções não conferidos");continue;
   }

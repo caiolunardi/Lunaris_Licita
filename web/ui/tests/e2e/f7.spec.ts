@@ -28,7 +28,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByText("R$ 3.000,00",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Corrigir lançamento"}).click();
   await page.getByRole("textbox",{name:"Motivo do estorno"}).fill("Lançamento incorreto para demonstração");
-  await page.getByRole("checkbox").check();
+  await page.getByRole("checkbox",{name:/Entendi: o estorno/}).check();
   await page.getByRole("button",{name:"Confirmar correção"}).click();
   await expect(page.getByText(/Registro estornado apenas na demonstração/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar às parcelas"}).click();

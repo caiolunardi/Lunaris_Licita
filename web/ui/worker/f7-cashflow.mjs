@@ -20,7 +20,7 @@ const CODES=new Set(["f7_not_enabled","access_token_required","invalid_token","i
  "session_revoked","entity_unavailable","forbidden","aggregate_with_restricted_rows",
  "invalid_origin","app_origin_not_configured","invalid_json","invalid_fields","invalid_month",
  "invalid_id","invalid_list","invalid_cursor","json_content_type_required","payload_too_large",
- "invalid_schedule","schedule_conflict","credit_conflict","credit_not_allowed_or_insufficient_balance",
+ "invalid_schedule","schedule_conflict","invalid_credit_date","credit_conflict","credit_not_allowed_or_insufficient_balance",
  "invalid_credit","invalid_reference","retention_attestation_required","retention_attestation_conflict",
  "retention_attestation_not_allowed","reversal_conflict","reversal_not_allowed",
  "idempotency_conflict","reason_required","aggregate_too_large","unreconciled_amount",
@@ -193,7 +193,7 @@ async function scheduled(db,p,company,id,body){
   throw new DomainError("invalid_schedule");
  const record=await ancestors(db,p,company,id,"WRITE");
  if(record.origem_dado!=="NATIVO"||record.conferencia!=="VALIDADO"||
-  record.nf_situacao==="CANCELADA")throw new DomainError("schedule_conflict",409);
+  !["EMITIDA","APRESENTADA"].includes(record.nf_situacao))throw new DomainError("schedule_conflict",409);
  const actor=await requireCompanyRole(db,p,company,"write");
  const hash=await hashIntent("F7_AJUSTAR_VENCIMENTO",[
   id,version,body.vencimento,body.motivo.trim()]);
@@ -267,6 +267,8 @@ export function createF7Handler({fetchKeys}={}){
      strictlyObject(body,new Set(["intentId","valorRecebidoCent","retencaoConfirmadaCent",
       "dataCredito","contaDestino","referenciaExterna","retencaoAtestadoId"]));
      await ancestors(env.DB,principal,r.company,r.id,"WRITE");
+     if(!dateCivil(body.dataCredito)||body.dataCredito>todaySP())
+      throw new DomainError("invalid_credit_date");
      result=await registerCredit(env.DB,principal,r.company,{...body,contaReceberId:r.id});
     }else if(r.kind==="reverse"){
      strictlyObject(body,new Set(["intentId","motivo"]));
@@ -282,6 +284,7 @@ export function createF7Handler({fetchKeys}={}){
      strictlyObject(body,new Set(["intentId","documentoVersaoId","valorConfirmadoCent"]));
      await requireCompanyRole(env.DB,principal,r.company,"approve");
      await ancestors(env.DB,principal,r.company,r.id,"WRITE");
+     identifier(body.documentoVersaoId);
      const doc=await env.DB.prepare("SELECT documento_id FROM documento_versoes "+
       "WHERE id=? AND empresa_id=? AND estado_integridade='VERIFICADO'")
       .bind(body.documentoVersaoId,r.company).first();

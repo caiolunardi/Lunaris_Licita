@@ -84,7 +84,7 @@ export function planSpending(summary:Summary,balanceRaw:string,reserveRaw:string
 const value=(x:unknown)=>Number.isSafeInteger(x)&&typeof x==="number"&&x>=0;
 export function validSummary(x:unknown):x is Summary{
  const s=x as Partial<Summary>|null;
- if(!s||!typeof s)return false;
+ if(!s||typeof s!=="object")return false;
  return typeof s.month==="string"&&typeof s.today==="string"&&
   typeof s.currentMonth==="string"&&typeof s.eligibleForSpendEstimate==="boolean"&&
   !!s.payable&&!!s.receivable&&!!s.warnings&&

@@ -161,6 +161,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
   const received=parseBRL(amount),discount=retention.trim()?parseBRL(retention):0;
   const pending=detail.item.saldo_cent;
   if(!creditConfirmed){setError("Marque a confirmação de que o dinheiro realmente entrou na conta.");return;}
+  if(date>localDate()){setError("Data de crédito futura não confirma dinheiro que já entrou.");return;}
   if(received===null||discount===null||received<0||discount<0||
    received+discount<=0||pending===null||received+discount>pending||
    (discount>0&&!attestationId.trim())||

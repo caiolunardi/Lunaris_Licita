@@ -83,6 +83,8 @@ const y=month.find(x=>x.type==="year").value,m=month.find(x=>x.type==="month").v
 const current=y+"-"+m,monthEnd=new Date(Date.UTC(Number(y),Number(m),0)).getUTCDate();
 const due=current+"-"+String(Math.min(monthEnd,22)).padStart(2,"0");
 const prior=y+"-"+String(Number(m)===1?12:Number(m)-1).padStart(2,"0")+"-01";
+const today=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+const todaySP=today.find(x=>x.type==="year").value+"-"+today.find(x=>x.type==="month").value+"-"+today.find(x=>x.type==="day").value;
 const f6url="/api/v1/companies/e1/fulfillment/invoices";
 let accountId=null, nfId=null,creditId=null;
 async function f6Invoice(){
@@ -94,7 +96,7 @@ async function f6Invoice(){
  return res;
 }
 const income=(intentId,value=20000,extra={})=>({intentId,
- valorRecebidoCent:value,retencaoConfirmadaCent:0,dataCredito:due,
+ valorRecebidoCent:value,retencaoConfirmadaCent:0,dataCredito:todaySP,
  contaDestino:null,referenciaExterna:null,retencaoAtestadoId:null,...extra});
 const schedule=(intentId,version=1,date=due)=>({intentId,expectedVersion:version,
  vencimento:date,motivo:"Prazo combinado com órgão sintético"});
@@ -175,6 +177,8 @@ test("F7 credit idempotence, conflicting intent and excess fail closed",async()=
  assert.equal((await call(path("receivables/"+accountId+"/credits"),"POST",income("f7-credit-1"))).status,200);
  assert.equal((await call(path("receivables/"+accountId+"/credits"),"POST",income("f7-credit-1",19999))).status,409);
  assert.equal((await call(path("receivables/"+accountId+"/credits"),"POST",income("f7-credit-over",80001))).status,409);
+ assert.equal((await call(path("receivables/"+accountId+"/credits"),"POST",
+  income("f7-credit-future",1000,{dataCredito:"2099-12-31"}))).status,400);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM recebimentos WHERE tipo_movimento='RECEBIMENTO'").first()).n,1);
 });
 test("F7 retentions cannot become imaginary cash, require verified attestation",async()=>{
@@ -246,8 +250,10 @@ test("F7 aggregate denied if any financial item blocked; no misleading partial t
 });
 test("F7 blocked receipt prevents detail and list residual disclosure",async()=>{
  const r=await db.prepare("SELECT id FROM recebimentos WHERE conta_receber_id=? LIMIT 1").bind(accountId).first();
+ await db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado) "+
+  "VALUES('f7-acl-op-2','e1','R7_BLOQUEIO_ENTIDADE','synthetic','u4','CONCLUIDA')").run();
  await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) "+
-  "VALUES('f7-acl-2','e1','u3','RECEBIMENTO',?,'READ','Restrito','u4','f7-acl-op')").bind(r.id).run();
+  "VALUES('f7-acl-2','e1','u3','RECEBIMENTO',?,'READ','Restrito','u4','f7-acl-op-2')").bind(r.id).run();
  assert.equal((await call(path("receivables/"+accountId),"GET",null,{sub:"reader-a"})).status,404);
  const list=await(await call(path("receivables")+"?state=all","GET",null,{sub:"reader-a"})).json();
  assert.equal(list.items.some(x=>x.id===accountId),false);
