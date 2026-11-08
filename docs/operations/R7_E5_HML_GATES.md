@@ -46,3 +46,9 @@ O operador apresentou captura de `SUCESSO | 0013 | 49 tabelas | FK OK | quick_ch
 
 **E5 não está concluída; E6 ainda bloqueada.** `READY_PARA_D1_REMOTO=NO` continua valendo para release/produção; `0 APROVADO_E2E` externos. As seções originais abaixo preservam o planejamento histórico anterior às migrations HML.
 
+
+## Diagnóstico do log de preview (07/11/2026) — erro identificado
+
+Log enviado pelo operador para o build `37075e30-67b7-479f-9387-7653c585feed`: `bun install` instalou 35 pacotes, executou `npx wrangler preview` (21:14:05Z) e encerrou às 21:14:13Z por **ausência de `previews` em `wrangler.jsonc`**. GitHub associou esse build ao SHA `c22fb7f...`; o próprio log não mostra branch/SHA. É erro de execução de Preview, **não falha de SQL ou do D1**, nem evidência de falha do deploy de produção.
+
+No projeto a configuração versionada deliberadamente tem `workers_dev:false` e `preview_urls:false`, mas **isso não altera por si só a opção Cloudflare > Settings > Build > Branch control > Enable Preview Builds**. A captura anterior já indicava Preview Builds desligado; conferir **estado atual** por nova leitura no dashboard, produção=`main`, comando produtivo `npx wrangler deploy` e build mais recente (sem clicar em Retry/Deploy). Referências: https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/ e https://developers.cloudflare.com/workers/previews/configuration/ . **Não adicionar `previews: {}`, não ativar Preview Builds e não alterar Workers Builds por inferência.** Se Preview Builds continuar desligado e o erro for de um build anterior, o diagnóstico fica resolvido e não exige correção de código. Em seguida, E5 avança ao planejamento isolado de Worker/hostname HML e R2, ainda sem publicar, editar bindings ou reutilizar recursos produtivos. Seguem pendentes testes reais E2E, Drive OAuth próprio, backup independente e E6.
