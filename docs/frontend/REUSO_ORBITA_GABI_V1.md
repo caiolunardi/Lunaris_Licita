@@ -42,3 +42,6 @@ O inventário do Órbita contém mais de uma centena de componentes React e múl
 ## Decisão de tecnologia ainda sujeita a F0
 
 Órbita usa Next.js/React, Vercel/Supabase e padrões de Server Actions; Lunaris Licita visa React/Vite + Cloudflare Workers/D1/R2. Portar UX e contratos é prioridade; **não há autorização para copiar automaticamente arquitetura de banco, auth, API ou tokens do antigo runtime**.
+
+## Implementação Lunaris F10 (08/11/2026)
+A partir do inventário visual Órbita foi construído código próprio React em `web/ui/src/components/GabiPanel.tsx` e serviço read-only `web/ui/worker/f10-gabi.mjs`. Sem copiar dependências Next/Supabase, credenciais ou ferramentas que alterem dados. Gemini `gemini-2.5-flash` com `GEMINI_API_KEY` só por secret, não ativado remotamente. A camada de consulta limita campos SQL e verifica JWT/sessão/tenant/ACL antes de expor qualquer fonte; documentações [decisão](ADR_F10_GABI_READONLY_V1.md), [contrato](F10_API_CONTRACT_V1.md), [provas](F10_TEST_MATRIX_V1.md). G2 supervisionado segue fora da F10.

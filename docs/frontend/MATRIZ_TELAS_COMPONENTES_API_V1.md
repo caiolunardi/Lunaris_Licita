@@ -88,3 +88,6 @@ Telas de biblioteca /documentos, busca, anexo guiado em 3 passos com dono/papel 
 
 ## Registro F9 — ferramentas, seis rotas e domínio local
 F9 da matriz 29–35: /cotacoes, /notificacoes, /ajuda, /configuracoes, /equipe e /auditoria. BFF local D1 [API F9](F9_API_CONTRACT_V1.md) + [ADR de regras financeiras, outbox e IAM](ADR_F9_FERRAMENTAS_ADMIN_V1.md). Cotações persistem como cenário auditado, calculadora não altera contas; notificações programadas/recipients sem envio real; revogação de OPERADOR/CONSULTA, restrições negativas e leitura de histórico ADMIN. Gabi F10 continua futura e estritamente read-only. [Handoff para F10](../../contexto/HANDOFF_F9_F10_20261108.md). R7 E5/E6 pendentes e runtime real bloqueado.
+
+## Registro F10 — Gabi read-only e liberação visual
+Componente `GabiPanel` no shell, cliente `web/ui/src/gabi/client.ts`, rotas `/gabi/capabilities` e `/gabi/ask` (somente local e com JWT/R7 ACL). Respostas com fonte/URL interna controlada e prova de demo fictícia. O adaptador Gemini lê `GEMINI_API_KEY` somente no Worker sob flags locais, ausente de deploy visual. [ADR](ADR_F10_GABI_READONLY_V1.md), [contrato](F10_API_CONTRACT_V1.md), [matriz](F10_TEST_MATRIX_V1.md), [runbook](../operations/RELEASE_VISUAL_F10_V1.md). A F10 atende à infraestrutura UI/API local, mas não valida IA real, D1 remoto nem auditoria E6.
