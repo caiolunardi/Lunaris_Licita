@@ -272,3 +272,7 @@ O responsável forneceu duas capturas: `Hello World!` no endpoint HML como resul
 ## E5 — IdP do Worker restrito a Google e teste anônimo de redirecionamento aprovado
 
 Imagem de janela anônima mostra tela `accounts.google.com` em redirecionamento para Access ao abrir o Worker HML. Confirma exigência de autenticação Google antes do conteúdo; não comprova login final do novo fluxo nem cobertura de rotas alternativas. Próximo gate é instalar somente o entrypoint fail-closed `web/src/hml/index.mjs` (503) no Worker **HML**, com proteção All traffic preservada e zero bindings. Não executar Wrangler HML com placeholders nem merge na main.
+
+## R7 E5 — resposta fail-closed HML recebida (08/11/2026)
+
+O responsável enviou captura da página de `workers.dev` exibindo `{"error":"hml_not_ready"}` após trocar Hello World pelo entrypoint 503 no editor do Worker **HML**. Corpo observado, **status 503 não visível no screenshot**; previsto e implementado no código versionado. Nenhum binding de D1/R2 foi confirmado após a edição e nenhum SQL/Drive/backup foi executado. A próxima etapa é [binding supervisionado D1 e R2](../../docs/operations/R7_E5_HML_BINDINGS_SUPERVISIONADOS.md), mantendo Worker-level Access All traffic e runtime 503; sem deploy da PR na produção. E5 funcional E2E ainda aberta, E6 pendente.
