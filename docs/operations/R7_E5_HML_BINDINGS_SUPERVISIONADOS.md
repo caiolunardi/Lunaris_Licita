@@ -31,3 +31,12 @@
 **Aprovar apenas bindings isolados**, não a API funcional, quando: `DB -> lunaris-licita-hml`, `R2 -> lunaris-licita-hml-anexos`, Worker-level Access All traffic, runtime 503 e ausência de bindings em produção estiverem documentados. E5 real permanece pendente de autorização funcional, Drive OAuth separado, backup externo independente, recuperação/restore e testes E2E/negativos. E6 auditoria independente ainda não começou.
 
 Referências oficiais: https://developers.cloudflare.com/d1/best-practices/remote-development/ ; https://developers.cloudflare.com/r2/api/workers/workers-api-reference/ ; https://developers.cloudflare.com/workers/configuration/cloudflare-access/ .
+
+## R7 E5 — binding D1 real conectado somente ao Worker HML (08/11/2026, São Paulo)
+
+**Evidência visual recebida:** tela Cloudflare do Worker **`lunaris-licita-hml`**, seção **Bindings > Production**, com linha `Type: D1 database`, `Name: DB`, `Value: lunaris-licita-hml`. O painel sugeriu fragmento `d1_databases` com identificador do banco HML, mas **não é necessário nem adequado copiar essa sugestão ao `wrangler.jsonc` principal** (produção). O arquivo `wrangler.hml.jsonc` da PR segue com UUID fictício/guarda de CI, sem deploy automático. Este registro não contém identificador remoto nem segredo.
+
+**Gate D1 binding = PASS por screenshot de configuração**, sem validação independente de consultas. As 13 migrations D1 HML **não foram repetidas**; nenhum SQL, seed, migração de dados ou publicação da API R7 decorre do binding. O Worker HML continua com entrypoint fail-closed que foi observado servindo `{"error":"hml_not_ready"}` antes do binding; **a persistência da resposta HTTP 503 após o binding ainda precisa ser testada**, assim como a proteção Worker Access `All traffic` após a mudança.
+
+**Próximo gate:** confirmar que a URL autorizada do Worker HML continua devolvendo o corpo `hml_not_ready` (e inspecionar o código HTTP 503 em Network), Access `All traffic` ainda associado, e então adicionar no **mesmo Worker HML** um binding de **R2 bucket** com variável **`R2`** apontando exclusivamente a **`lunaris-licita-hml-anexos`**, sem tornar o bucket público. Conferir o destino da seleção antes de concluir, depois validar de novo 503, Access e ambos os bindings. [Runbook](R7_E5_HML_BINDINGS_SUPERVISIONADOS.md). Worker de produção, `main` e legado permanecem fora do escopo; **E5/E6 seguem abertas** e `READY_PARA_D1_REMOTO=NO` para release.
+

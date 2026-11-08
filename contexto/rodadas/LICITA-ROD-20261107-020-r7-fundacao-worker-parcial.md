@@ -276,3 +276,7 @@ Imagem de janela anônima mostra tela `accounts.google.com` em redirecionamento 
 ## R7 E5 — resposta fail-closed HML recebida (08/11/2026)
 
 O responsável enviou captura da página de `workers.dev` exibindo `{"error":"hml_not_ready"}` após trocar Hello World pelo entrypoint 503 no editor do Worker **HML**. Corpo observado, **status 503 não visível no screenshot**; previsto e implementado no código versionado. Nenhum binding de D1/R2 foi confirmado após a edição e nenhum SQL/Drive/backup foi executado. A próxima etapa é [binding supervisionado D1 e R2](../../docs/operations/R7_E5_HML_BINDINGS_SUPERVISIONADOS.md), mantendo Worker-level Access All traffic e runtime 503; sem deploy da PR na produção. E5 funcional E2E ainda aberta, E6 pendente.
+
+## E5 — D1 HML binding conectado ao Worker HML (08/11/2026)
+
+Captura do operador: `Worker lunaris-licita-hml > Bindings > Production` mostra **D1 database**, variável **DB**, destino **lunaris-licita-hml**. É prova da configuração vinculada, **não** teste de acesso D1 pelo código, que permanece fail-closed. O aviso Wrangler não deve ser aplicado à configuração de produção; PR mantém placeholders locais. Próximo: revalidar `hml_not_ready`/HTTP 503 e Worker Access `All traffic`, e seguir ao binding exclusivo `R2 -> lunaris-licita-hml-anexos`. Nenhum SQL, deploy de R7, migração ou alteração `main` autorizado/realizado por este registro.
