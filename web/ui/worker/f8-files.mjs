@@ -88,6 +88,7 @@ function noDomainLeak(error){
 }
 async function docGate(db,p,company,doc,action){
  await requireDocumentPermission(db,p,company,identifier(doc),action);
+ await documentParents(db,p,company,doc,action);
  const row=await db.prepare("SELECT "+FIELDS+JOIN+" WHERE d.empresa_id=? AND d.id=?")
   .bind(company,doc).first();
  if(!row)throw new DomainError("entity_unavailable",404);
@@ -101,6 +102,24 @@ async function versionGate(db,p,company,doc,version,action){
  if(!v)throw new DomainError("entity_unavailable",404);
  return row;
 }
+// ACL do documento inclui TODOS os seus vínculos e ancestrais comerciais.
+// Sem isso, uma negativa em LICITACAO poderia vazar documento de seu EMPENHO.
+async function documentParents(db,p,company,doc,action){
+ const links=(await db.prepare("SELECT licitacao_id,empenho_id,compra_id,envio_id,"+
+  "nota_fiscal_id,titulo_pagar_id,titulo_baixa_id,conta_receber_id,recebimento_id "+
+  "FROM documento_vinculos WHERE empresa_id=? AND documento_id=? AND ativo=1 "+
+  "ORDER BY id LIMIT 101").bind(company,doc).all())?.results||[];
+ if(links.length===0||links.length>100)throw new DomainError("entity_unavailable",404);
+ for(const link of links){
+  let count=0;
+  for(const [type,spec] of Object.entries(ownerSpecs)){
+   const id=link[spec.field];
+   if(id!==null&&id!==undefined){count++;await parentGate(db,p,company,type,id,action);}
+  }
+  if(count!==1)throw new DomainError("entity_unavailable",404);
+ }
+}
+
 const ownerSpecs={
  licitacao:{table:"licitacoes",field:"licitacao_id",parents:[]},
  empenho:{table:"empenhos",field:"empenho_id",parents:[["LICITACAO","licitacao_id"]]},
@@ -180,7 +199,7 @@ async function list(db,p,company,url){
  const items=[];
  for(const record of raw){
   try{
-   await requireDocumentPermission(db,p,company,record.id,"READ");
+   await docGate(db,p,company,record.id,"READ");
    await requireEntityPermission(db,p,company,"DOCUMENTO_VERSAO",
     record.versao_corrente_id,"READ");
    items.push(record);
