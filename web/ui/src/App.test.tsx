@@ -29,7 +29,8 @@ describe("Laboratório F0", () => {
     expect(screen.getByRole("link", { name: "Licitações" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Empenhos" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Compras" })).toBeTruthy();
-    expect(screen.getByText("Documentos").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("link",{name:"Documentos"}).getAttribute("href")).toBe("/documentos");
+    expect(screen.getByText("Notificações").getAttribute("aria-disabled")).toBe("true");
   });
   it("altera preferência visual sem armazenar dados comerciais", async () => {
     render(<App />);
