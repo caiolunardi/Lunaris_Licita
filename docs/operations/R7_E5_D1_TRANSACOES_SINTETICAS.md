@@ -29,3 +29,7 @@ O Worker lê antes e depois as contagens de empresas, usuários, títulos, baixa
 
 **Aceite limitado:** `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS` apenas após as capturas de retorno e rollback. **Não declarar E5 operacional aprovada** por essa prova; a API real continua restrita a `test_local_only`. As operações reais de R7, Drive/backup e auditoria E6 precisam de processos separados e provas externas.
 
+
+## Precisão da classificação de falhas
+
+O canário só aceita como prova da FK erro do D1 contendo `FOREIGN KEY`, e só aceita como prova de duplicação a guarda R4 `REPLACE nao pode substituir historico` ou `UNIQUE constraint`. **Erros genéricos/timeout/indisponibilidade não são classificados como PASS**, mesmo que o rollback tenha ocorrido e deixado zero resíduos. As mensagens internas não aparecem no JSON; o erro de prova permanece genérico/503. Testes adversariais cobrem falha genérica para evitar falso positivo.

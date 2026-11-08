@@ -74,15 +74,22 @@ function statements(db,i,caseName){
 const clean=row=>row&&ZERO_KEYS.slice(0,4).every(k=>Number.isInteger(row[k])&&row[k]===0);
 async function probe(db,kind){
  const key=ids();
- let failed=false;
+ let expectedFailure=false;
  try { await db.batch(statements(db,key,kind)); }
- catch { failed=true; }
+ catch(error) {
+  // Apenas a violacao esperada pode contar como prova. Nao reportar
+  // "FK/duplicidade OK" quando houve timeout, indisponibilidade ou drift.
+  const message=String(error?.message||"");
+  expectedFailure=kind==="tenant"
+   ? /FOREIGN KEY/i.test(message)
+   : /R4: REPLACE nao pode substituir historico|UNIQUE constraint/i.test(message);
+ }
  // A prova exige rollback atomico, sem nenhum DELETE ou UPDATE manual.
  let remains;
  try {
   remains=await db.prepare(REMAINS).bind(key.a,key.b,key.u,key.t,key.p).first();
  } catch { return {ok:false,error:"verification_unavailable"}; }
- return {ok:failed&&clean(remains),error:failed?"rollback_unverified":"unexpected_commit"};
+ return {ok:expectedFailure&&clean(remains),error:expectedFailure?"rollback_unverified":"unexpected_or_missing_constraint"};
 }
 async function run(db){
  if(!db||typeof db.prepare!=="function"||typeof db.batch!=="function")

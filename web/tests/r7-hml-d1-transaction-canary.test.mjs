@@ -7,7 +7,7 @@ const ctx={access:{async getIdentity(){return {email:"tester@example.invalid"}}}
 const req=(path=url,method="GET",from=origin)=>new Request(path,{
  method,headers:method==="POST"?{origin:from}:{}
 });
-function mock({empty=true,rollback=true,integrity=true,leftover=false}={}){
+function mock({empty=true,rollback=true,integrity=true,leftover=false,wrongError=false}={}){
  const sent=[],queries=[],calls=[];
  const db={
   prepare(sql){
@@ -40,7 +40,10 @@ function mock({empty=true,rollback=true,integrity=true,leftover=false}={}){
   },
   async batch(stmts){
    sent.push(stmts);
-   if(rollback)throw Error("synthetic forced rollback");
+   if(rollback)throw Error(wrongError?"D1_ERROR: service unavailable":(
+     stmts.at(-1).sql.includes("titulo_baixas")
+      ?"D1_ERROR: FOREIGN KEY constraint failed"
+      :"D1_ERROR: R4: REPLACE nao pode substituir historico"));
    return stmts.map(()=>({meta:{changes:1}}));
   }
  };
@@ -97,7 +100,7 @@ test("transacoes HML: duas falhas deliberadas e rollback sem resíduos",async()=
 });
 test("transacoes HML: respostas fail-closed se banco sujo, drift ou rollback falho",async()=>{
  for(const flags of [
-  {empty:false},{integrity:false},{rollback:false},{leftover:true}
+  {empty:false},{integrity:false},{rollback:false},{leftover:true},{wrongError:true}
  ]){
   const m=mock(flags);
   const r=await worker.fetch(req(url,"POST"),m.env,ctx);
