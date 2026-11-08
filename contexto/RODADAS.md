@@ -50,4 +50,4 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 
 | [LICITA-ROD-20261108-024](rodadas/LICITA-ROD-20261108-024-f2-cadastros.md) | F2 CRUD de órgãos e fornecedores com isolamento D1 e UI React | EM_EXECUCAO | [PR #23](https://github.com/caiolunardi/Lunaris_Licita/pull/23), Workerd/D1 17 cenários |
 
-| [LICITA-ROD-20261108-025](rodadas/LICITA-ROD-20261108-025-f3-finance.md) | F3 contas a pagar, recorrência e prévia mensal sem duplo lançamento | EM_EXECUCAO | [PR #24](https://github.com/caiolunardi/Lunaris_Licita/pull/24), Workerd/D1 23 cenários |
+| [LICITA-ROD-20261108-025](rodadas/LICITA-ROD-20261108-025-f3-finance.md) | F3 contas a pagar, recorrência e prévia mensal sem duplo lançamento | EM_EXECUCAO | [PR #24](https://github.com/caiolunardi/Lunaris_Licita/pull/24), Workerd/D1 25 cenários |
