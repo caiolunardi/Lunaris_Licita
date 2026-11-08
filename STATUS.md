@@ -1,10 +1,10 @@
-## F6 — remessas, aceites e notas fiscais; PR draft local (08/11/2026)
+## F6 — remessas, aceites e notas fiscais implementados localmente (08/11/2026)
 
 Branch F6 feat/frontend-f6-envios-notas-20261108, PR [#27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) empilhada na F5 #26 SHA 3dfbd87a6bd513ad08d3a0d808a9527f31f3c4bf. Implementadas telas lazy /envios e /notas-fiscais, Worker Workerd+D1 sintético com JWT/sessão/ACL, remessas fracionadas, aceita/recusa por quantidade, NF e parcelas, conciliação e retificação ADMIN. NF gera contas_receber mas NÃO recebimentos (F7).
 
-CI final ainda precisa ser observada no HEAD após documentação; o veredito neste registro é F6_EM_VALIDACAO_LOCAL, não homologação/aceite. Permanecem R7_E5_FUNCIONAL=OPEN, R7_E6=OPEN, F6_REMOTO=BLOCKED, MERGE=NO, DEPLOY=NO. Não há mudanças em D1/R2 remoto, migrations, Access, Google/Drive, main nem produção.
+Checkpoint funcional c86d32a2a52697c98ddcab4792b754f153403955 com oito workflows SUCCESS, incluindo F6 18/18 Workerd, UI 28/28 Chromium e regressões F0–F5; JS 120939/122880 bytes gzip, CSS 7718/32768. Encerramento apenas local; reconferir o HEAD final após documentação. Não há homologação, revisão adversarial ou aceite. Permanecem R7_E5_FUNCIONAL=OPEN, R7_E6=OPEN, F6_REMOTO=BLOCKED, MERGE=NO, DEPLOY=NO. Não há mudanças em D1/R2 remoto, migrations, Access, Google/Drive, main nem produção.
 
-[Rodada 029](contexto/rodadas/LICITA-ROD-20261108-029-f6-envios-notas.md) · [ADR F6](docs/frontend/ADR_F6_ENVIOS_NOTAS_V1.md) · [API F6](docs/frontend/F6_API_CONTRACT_V1.md) · [matriz F6](docs/frontend/F6_TEST_MATRIX_V1.md) · [handoff F6→F7](contexto/HANDOFF_F6_F7_20261108.md).
+[Rodada 029](contexto/rodadas/LICITA-ROD-20261108-029-f6-envios-notas.md) · [decisão F6](docs/frontend/ADR_F6_ENVIOS_NOTAS_V1.md) · [contrato F6](docs/frontend/F6_API_CONTRACT_V1.md) · [matriz F6](docs/frontend/F6_TEST_MATRIX_V1.md) · [handoff F6→F7](contexto/HANDOFF_F6_F7_20261108.md).
 ## F5 — empenhos, compras, custos e saldos quantitativos (08/11/2026)
 
 **Checkpoint atual:** [PR #26](https://github.com/caiolunardi/Lunaris_Licita/pull/26), branch `feat/frontend-f5-empenhos-compras-20261108`, draft, base [F4 PR #25](https://github.com/caiolunardi/Lunaris_Licita/pull/25) no SHA `63149c0dacde8994e77f7b7035f6a3b27893dc49`. **Estado:** `F5_IMPLEMENTADA_E_VALIDADA_LOCALMENTE`; rodada 028 encerrada somente para implementação local, sem aprovação de release. As telas `/empenhos` e `/compras` oferecem lista/ficha com itens, saldos `ganho-empenhado` e `empenhado-comprado`, criação de documentos pelo R7, seleção de fornecedor ativo do tenant, frete, custos adicionais, condição de pagamento e datas da compra. Demo sintética segregada em memória.

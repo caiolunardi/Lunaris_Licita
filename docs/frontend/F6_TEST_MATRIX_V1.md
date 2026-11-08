@@ -18,3 +18,6 @@ Fontes: web/integration/f6-miniflare.test.mjs, web/ui/src/fulfillment/types.test
 | Regressão | Todos F0–F5, bundle gzip JS 122880 / CSS 32768, CI geral e contexto 0 erros |
 
 E5 funcional remota e E6 auditoria independente continuam em aberto. Pendente obter evidências de execução no SHA final, revisão de segurança/a11y externa, EXPLAIN volume e testes de concorrência entre Workers reais.
+
+## Evidências locais
+SHA funcional c86d32a2a52697c98ddcab4792b754f153403955: [F6 Workerd 18/18](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42510104343), [UI Chromium 28/28, TypeScript e orçamento](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42510104394), [CI raiz/contexto](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42510104327), regressões F1–F5, todos SUCCESS. JS inicial 120939/122880 bytes gzip (margem pequena para F7), CSS 7718/32768. Validar também o HEAD documental final.

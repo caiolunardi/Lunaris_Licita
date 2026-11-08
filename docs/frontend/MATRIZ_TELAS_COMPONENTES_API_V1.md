@@ -76,3 +76,6 @@ Contrato candidato para F0/F1 (todos os caminhos abaixo **propostos, não dispon
 ## Fora do baseline F0–F10
 
 Radar/PNCP automático, Agenda operacional, Vigia, browser extension, disputa/lances, emissão fiscal, pagamentos bancários, Open Finance, OCR geral autônomo, escrita financeira pela IA, migração histórica antecipada. São candidatos pós-V1 por ADR, sem perder a convergência de longo prazo.
+
+## Registro F6 — implementação local
+Vistas 15–18 de remessas, aceite/recusa, NF e parcelas implementadas na [PR #27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) com BFF Workerd/D1 local. As lacunas indicadas na tabela inicial são históricas; consultar o [contrato F6](F6_API_CONTRACT_V1.md) para rotas realizadas. F7 é a próxima etapa. Sem serviço financeiro remoto liberado.

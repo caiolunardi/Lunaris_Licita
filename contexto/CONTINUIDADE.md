@@ -1,8 +1,8 @@
-## Continuidade vigente — F6 em PR draft, próxima F7 após CI final (08/11/2026)
+## Continuidade vigente — F6 implementada localmente, próxima F7 (08/11/2026)
 
-F6: [PR #27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) branch feat/frontend-f6-envios-notas-20261108 sobre F5 PR #26 SHA 3dfbd87a6bd513ad08d3a0d808a9527f31f3c4bf. React lazy /envios e /notas-fiscais e BFF Workerd/D1 local com remessa, entrega parcial e recusas, NF de venda/parcelas, conciliação e retificação ADMIN. Conferir oito workflows no HEAD documental final antes de ENCERRADA; nenhuma liberação remota.
+F6: [PR #27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) branch feat/frontend-f6-envios-notas-20261108 sobre F5 PR #26 SHA 3dfbd87a6bd513ad08d3a0d808a9527f31f3c4bf. React lazy /envios e /notas-fiscais e BFF Workerd/D1 local com remessa, entrega parcial e recusas, NF de venda/parcelas, conciliação e retificação ADMIN. Oito workflows SUCCESS no SHA funcional c86d32a2a52697c98ddcab4792b754f153403955, F6 Workerd 18/18 e UI Chromium 28/28; rodada 029 encerrada localmente. Reconferir CI no HEAD documental final antes de iniciar F7; nenhuma liberação remota.
 
-F7: fluxo de caixa, créditos, retenções, estornos e recebíveis; NÃO criar contas_receber de novo, pois a F6/R7 já cria parcelas na NF. Valor faturado não significa dinheiro em caixa. [Handoff F6→F7](HANDOFF_F6_F7_20261108.md) · [rodada 029](rodadas/LICITA-ROD-20261108-029-f6-envios-notas.md) · [ADR F6](../docs/frontend/ADR_F6_ENVIOS_NOTAS_V1.md).
+F7: fluxo de caixa, créditos, retenções, estornos e recebíveis; NÃO criar contas_receber de novo, pois a F6/R7 já cria parcelas na NF. Valor faturado não significa dinheiro em caixa. [Handoff F6→F7](HANDOFF_F6_F7_20261108.md) · [rodada 029](rodadas/LICITA-ROD-20261108-029-f6-envios-notas.md) · [decisão F6](../docs/frontend/ADR_F6_ENVIOS_NOTAS_V1.md).
 
 R7 E5/E6 ainda OPEN, não bloqueiam desenvolvimento local mas impedem deploy/produção. Achado de ACL shipment antigo no router R7 (pai COMPRA no mapa vs EMPENHO no comando) deve ser corrigido/auditado antes de E5; BFF F6 valida pai real e itens.
 ## Continuidade vigente — F5 concluída localmente, próxima F6 (08/11/2026)
