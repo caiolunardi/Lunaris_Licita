@@ -1,3 +1,9 @@
+## Checkpoint posterior — 0013 concluída; NÃO usar mais --apply (07/11/2026)
+
+A captura fornecida pelo operador mostra `SUCESSO | 0013 | 49 tabelas | FK OK | quick_check OK` após aplicação supervisionada, com comprovante `...migration-0013.json` de 08/11/2026 01:24 UTC. O D1 `lunaris-licita-hml` alcançou **13/13 migrations aplicadas e autovalidadas**. **Proibido repetir 0001–0013**; para diagnóstico adicional, somente `node tools/d1-hml-assistido.mjs` **SEM `--apply`**. A saída do executor e a captura são a prova disponível; não houve inspeção remota independente nesta atualização.
+
+Este marco encerra **apenas implantação de schema no D1 HML**, não E5 nem E6. A próxima atividade é [E5 homologação](R7_E5_HML_GATES.md): obter o erro literal do Cloudflare Workers Builds e conferir isolamento da produção. As instruções de aplicação abaixo permanecem como histórico de execução e **não autorizam novas migrations**.
+
 # R7 E5 — assistente do D1 HML: uma migration por confirmação
 
 O operador pediu menos comandos no ROG Ally. A ferramenta `tools/d1-hml-assistido.mjs` automatiza **as verificações**, mas **NÃO executa migrações em lote**: uma execução e confirmação humana só pode modificar **uma** migration, depois de conferir hash da árvore Git, banco e UUID, inventário exato de objetos, `foreign_key_check`, `quick_check` e ausência de dados comerciais. Ela interrompe em qualquer desvio e nunca repete SQL automaticamente.
