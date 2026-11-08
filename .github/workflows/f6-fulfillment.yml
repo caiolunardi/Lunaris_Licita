@@ -1,0 +1,29 @@
+name: F6 — Remessas e notas Workerd D1 local
+on:
+  push:
+    branches: [feat/frontend-f6-envios-notas-20261108]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  fulfillment-f6:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar Miniflare isolado
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: F6 Workerd D1 — contratos funcionais e negativos
+        run: node --test web/integration/f6-miniflare.test.mjs
+      - name: Manifest sem flags, recursos ou rotas de produção
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          const c=JSON.parse(readFileSync("web/ui/wrangler.jsonc","utf8"));
+          if(c.workers_dev!==false||c.preview_urls!==false||c.d1_databases||
+            c.r2_buckets||c.routes||c.route||c.vars?.F6_RUNTIME_ENABLED||
+            c.vars?.F1_RUNTIME_ENABLED)throw Error("F6 remoto proibido");
+          console.log("F6_REMOTE_DENIED_BY_DEFAULT");
+          NODE
