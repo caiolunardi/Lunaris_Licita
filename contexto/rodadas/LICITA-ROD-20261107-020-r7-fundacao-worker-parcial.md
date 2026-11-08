@@ -260,3 +260,7 @@ O operador exibiu screenshot do Policy tester da app Access `licita-hml`, com re
 ## R7 E5 — provisionamento do Worker HML no Cloudflare (07/11/2026)
 
 Screenshot de `Workers & Pages/lunaris-licita-hml/Overview` mostra Worker de homologação separado, deploy manual do **Hello World** em estado Ready, com 1 domínio `workers.dev`, 0 bindings e sem custom domain/route. Tela de criação anterior mostrava `Access=ON`, `All traffic`, `Administradores HML`; **o estado pós-deploy de Access não está provado**. Não foi executado deployment do arquivo versionado `web/src/hml/index.mjs` (503). Próximos gates: conferir aba Access do Worker, depois testar login positivo/negativo em `workers.dev`; não realizar novas escritas remotas ou conectar D1/R2 ainda. Mantidas 13/13 migrations, `main`, produção e legado.
+
+## R7 E5 — Access All traffic confirmado no Worker HML (07/11/2026)
+
+Captura do operador na aba `Access` de `lunaris-licita-hml` mostra Worker Access `All traffic`, política `Administradores HML` Allow e aplicação AUD/JWKS identificada (valores não versionados). **Proteção de Worker no dashboard comprovada**; pendente teste real de navegação Google autorizada/negada sem sessão. Worker segue Hello World, 0 bindings e sem R7/503; código/produção/DB não alterados. Em caso de exposição sem login interromper a homologação.
