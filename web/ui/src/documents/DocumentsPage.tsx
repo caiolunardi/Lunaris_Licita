@@ -1,9 +1,9 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import {Archive,ArrowLeft,CheckCircle2,Download,FileArchive,FileCheck2,
+import {Archive,ArrowLeft,Download,FileArchive,FileCheck2,
  FilePlus2,FolderOpen,Info,LockKeyhole,RefreshCcw,ShieldCheck,UploadCloud} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {demoDocuments,demoOwners,demoPreview} from "./fixtures";
-import {acceptedMimes,explainReason,fileError,maxFileSize,mimeName,ownerInfo,
+import {explainReason,fileError,mimeName,ownerInfo,
  safeFilename,shaHex,sizeText,validDetail,validList,validOwners,validPreview,
  type Props,type OwnerType,type FileRecord,type DocumentDetail,type Preview,
  type Owner, type Version} from "./types";
