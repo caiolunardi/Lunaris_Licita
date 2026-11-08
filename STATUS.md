@@ -1,3 +1,9 @@
+## R7 E5 — canário D1 remoto SOMENTE LEITURA preparado, ainda não publicado (08/11/2026)
+
+A infraestrutura HML anterior foi validada com HTTP 503, Access All traffic e bindings DB/R2 corretos. Para encerrar **a fase do banco, sem confundi-la com E5 funcional**, foi preparado o **canário temporário** `web/src/hml/d1-readonly-canary.mjs`. Ele exige identidade autenticada via `ctx.access` (não confia em headers de cliente), responde 503 a todas as rotas exceto `GET /__hml/d1-auditoria` e, nesse único endpoint, faz consultas **estáticas, somente leitura** ao binding DB: 49 tabelas, existência da tabela e guarda da 0013, `PRAGMA foreign_key_check`, `PRAGMA quick_check`, zero registros de empresas/usuários/operações. Sem SQL mutante, dados de negócio em resposta, R2, Drive ou rede. Falhas encerram em 503 sem detalhes.
+
+**O canário não está publicado!** Primeiro exigir CI verde e revisão da PR #19; em seguida usar [runbook supervisionado](docs/operations/R7_E5_D1_CANARIO_READONLY.md), copiar o arquivo no editor **somente do Worker HML**, comprovar GET 200 + JSON sem dados, negações, e **reverter ao entrypoint 503 original**. A CI usa config D1 com UUID fictício para `--dry-run`; **jamais executar deploy dessa config** e nunca aplicar novas migrations. Apenas com prova externa + rollback é que `D1_HML_HOMOLOGADO` poderá ser marcado; E5 global e E6 continuam abertas; `READY_PARA_D1_REMOTO=NO` para release/PROD.
+
 ## E5 — infraestrutura HML inicial validada após os dois bindings (08/11/2026, São Paulo)
 
 **Duas novas capturas do operador** encerram o gate de segurança pós-vinculação, com evidência visual do Worker `lunaris-licita-hml`:

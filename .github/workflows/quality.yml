@@ -110,3 +110,10 @@ jobs:
           unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
           mkdir -p "$RUNNER_TEMP/licita-hml-bundle"
           npx wrangler deploy --dry-run --config wrangler.hml.jsonc --outdir "$RUNNER_TEMP/licita-hml-bundle"
+
+      - name: R7 E5 D1 HML - canario somente-leitura dry-run SEM DEPLOY
+        run: |
+          node --check web/src/hml/d1-readonly-canary.mjs
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          mkdir -p "$RUNNER_TEMP/licita-hml-d1-canary-offline"
+          npx wrangler deploy --dry-run --config tests/wrangler-hml-d1-canary.jsonc --outdir "$RUNNER_TEMP/licita-hml-d1-canary-offline"
