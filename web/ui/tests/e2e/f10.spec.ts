@@ -26,7 +26,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByRole("textbox",{name:"Sua pergunta para a Gabi"})).toHaveValue("");
   await page.reload();
   await page.getByRole("button",{name:"Abrir apresentação da Gabi"}).click();
-  await expect(page.getByText("Sem IA conectada")).toBeVisible();
+  await expect(page.getByText("Sem IA conectada",{exact:true})).toBeVisible();
  });
 }
 test("F10 release API disabled without Gemini key and D1 bindings",async({request})=>{
