@@ -33,3 +33,8 @@ Os comandos acima não publicam. A CI da PR deve concluir antes de considerar o 
 **Gates atuais:** `E5_HML_WORKER_OFFLINE_PREPARADO`, `E5_EXTERNA_BLOQUEADA`, `E6_NAO_INICIADA`, `READY_PARA_D1_REMOTO=NO` para release/produção. PR #19 continua draft, sem merge, sem deploy e sem novo SQL remoto.
 
 Fontes Cloudflare: https://developers.cloudflare.com/workers/ci-cd/builds/build-branches/ e https://developers.cloudflare.com/workers/wrangler/configuration/ .
+
+
+## Primeiro provisionamento externo E5 — R2 privado, sem Worker
+
+A operação inicial aprovada foi documentada em [R7_E5_R2_HML_PROVISIONAMENTO.md](R7_E5_R2_HML_PROVISIONAMENTO.md). **Nome proposto** `lunaris-licita-hml-anexos`; nenhum recurso foi criado diretamente por este agente por falta de acesso administrativo Cloudflare. O operador cria no painel e comprova o bucket **privado**, sem `r2.dev`, domínio, token ou dados reais. Se houver exigência de contratação/cobrança, interromper e revisar. Não alterar o R2 placeholder da config HML nem conectar o D1 HML ao Worker produtivo. Só depois da evidência R2 passar aos gates de Access/hostname/Worker HML.

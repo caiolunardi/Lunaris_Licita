@@ -1,3 +1,9 @@
+## E5 — provisionamento R2 HML supervisionado: roteiro pronto, criação ainda pendente (07/11/2026)
+
+O usuário autorizou prosseguir com o provisionamento externo. A conexão atual com Cloudflare é apenas documental, **sem ferramenta autenticada de administração**: não foi possível criar/verificar recursos reais. Foi preparada a operação **inicial de menor risco**: criar via painel um bucket R2 privado chamado `lunaris-licita-hml-anexos`, sem domínio público, tokens, anexos ou bindings. [Runbook R2](docs/operations/R7_E5_R2_HML_PROVISIONAMENTO.md). **Nome proposto, não provisionado**. Confirmar a criação por captura do painel, contendo o nome e o estado de acesso público. Se pedir assinatura/billing, aguardar revisão.
+
+A PR #19 mantém `wrangler.hml.jsonc` com binding R2 **fictício** e o Worker 503, e **não deve receber o nome do bucket real por simples edição antes de autorização de deploy isolado/Access**. O D1 HML segue com 13/13 migrations, Worker público e `main` intactos. Depois do R2, planejar proteção Access de hostname HML e somente então avaliar a publicação do Worker fail-closed. **E5 externa e E6 continuam pendentes; `READY_PARA_D1_REMOTO=NO` para produção/release.**
+
 ## R7 E5 — configuração isolada do Worker HML preparada OFFLINE (07/11/2026)
 
 Com a produção ligada apenas à `main` e Preview Builds desativados conforme confirmação do operador, foi preparada **na branch da PR #19**, sem execução remota, uma configuração separada `wrangler.hml.jsonc` (Worker `lunaris-licita-hml`) com **UUID D1 inteiramente fictício e R2 deliberadamente não provisionado**. Novo `web/src/hml/index.mjs` devolve 503 a todos os métodos, não conecta à API R7 e não lê DB/R2/OAuth. Não há rotas, assets nem hostname neste candidato. `wrangler.jsonc` e `web/src/index.js` produtivos permanecem intocados.

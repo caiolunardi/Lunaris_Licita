@@ -56,3 +56,7 @@ No projeto a configuração versionada deliberadamente tem `workers_dev:false` e
 ## Continuação E5 — candidato Worker HML separado, somente offline
 
 Foi criada configuração `wrangler.hml.jsonc` com Worker `lunaris-licita-hml`, D1 UUID fictício e R2 não provisionado; entrypoint devolve 503 sem conectar serviços; CI inclui testes adversariais e `--dry-run`, sem deploy. **Nenhuma alteração foi feita nas configurações Cloudflare, domínio, secrets ou bindings reais.** Procedimento e critérios em [R7_E5_HML_WORKER_OFFLINE.md](R7_E5_HML_WORKER_OFFLINE.md). Após CI verde, próximo trabalho é preparar provisionamento **separado** do Worker HML e R2 HML, com proteção Access antes de qualquer rota pública; isso requer uma autorização operacional própria. Não repetir migrations, não integrar PR na main nem adicionar previews.
+
+## Primeiro provisionamento externo E5 — R2 privado, sem Worker
+
+A operação inicial aprovada foi documentada em [R7_E5_R2_HML_PROVISIONAMENTO.md](R7_E5_R2_HML_PROVISIONAMENTO.md). **Nome proposto** `lunaris-licita-hml-anexos`; nenhum recurso foi criado diretamente por este agente por falta de acesso administrativo Cloudflare. O operador cria no painel e comprova o bucket **privado**, sem `r2.dev`, domínio, token ou dados reais. Se houver exigência de contratação/cobrança, interromper e revisar. Não alterar o R2 placeholder da config HML nem conectar o D1 HML ao Worker produtivo. Só depois da evidência R2 passar aos gates de Access/hostname/Worker HML.
