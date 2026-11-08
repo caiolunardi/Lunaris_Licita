@@ -1,3 +1,13 @@
+## F2 — cadastros de órgãos e fornecedores implementados LOCALMENTE (08/11/2026)
+
+**Checkpoint:** [PR #23](https://github.com/caiolunardi/Lunaris_Licita/pull/23) draft, `feat/frontend-f2-cadastros-20261108`, empilhada sobre a PR #22 F1. Backend `web/ui/worker/f2-cadastros.mjs` disponibiliza `GET /api/v1/companies/:id/orgaos|fornecedores`, `GET .../:recordId`, `POST` criação e `PATCH` edição com versão/desativação lógica; **sem DELETE**. JWT RS256/JWKS, R7 `assertSessionActive` e `requireCompanyRole`, empresa no path sempre validada no D1. Escrita com whitelist, origem `NATIVO`, normalização/índice R4, `D1.batch` registro+journal+auditoria, CAS e replay de intent. Limite de 25 por página por padrão (máximo 50), cursor de registro do mesmo tenant e busca prefixada.
+
+**UI:** React lazy `/orgaos` e `/fornecedores`, ficha, filtro ativo/inativo, busca com debounce, formulário com validação, confirmação para desativar, erro 401/403/409 e estado incerto; perfil `CONSULTA` só lê, registro LEGADO protegido. Contexto reinicia por chave de empresa e AbortController; demo fictícia em memória separada do backend. F0/F1 permanecem intactas na navegação; Gabi segue só visual.
+
+**Prova parcial:** [17 testes em Workerd/D1 local](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42489488862) aprovados no schema 0001–0013 (sem migration adicional): autorização por tenant e papel, CRUD, journal, repetição de intenção, duplicação R4, conflito e concorrência CAS, desativação sem exclusão, LEGADO imutável, CSRF, JWT e hostname remoto. Build do front-end já passou com 19 testes Vitest, JS contabilizado 79.156 bytes gzip / limite 122.880, CSS 5.660 / limite 32.768. Testes Chromium F2 e CI final do SHA ainda em validação.
+
+**Fronteiras:** Worker F2 requer hostname de laboratório + `F1_RUNTIME_ENABLED=test_local_only` + `F2_RUNTIME_ENABLED=test_local_only` + D1 local; manifest padrão não concede bindings/flags. PR draft, sem merge, deploy, cloudflare remoto, alteração de migration, API financeira R7, dados reais ou legado. A ACL granular da R7 **não tem tipos ORGAO/FORNECEDOR**; F2 aplica papel por empresa, não deve alegar bloqueio por entidade. Ver [ADR F2](docs/frontend/ADR_F2_CADASTROS_V1.md), [contrato](docs/frontend/F2_API_CONTRACT_V1.md) e [rodada 024](contexto/rodadas/LICITA-ROD-20261108-024-f2-cadastros.md). `R7_E5_FUNCIONAL=OPEN`, `R7_E6=OPEN`, `F2_REMOTO=BLOCKED`.
+
 ## F1 — identidade, sessão e empresa ativa implementadas LOCALMENTE (08/11/2026)
 
 **Checkpoint:** [PR #22](https://github.com/caiolunardi/Lunaris_Licita/pull/22) em draft, branch `feat/frontend-f1-identity-shell-20261108`, empilhada sobre F0 PR #21. Novo `web/ui/worker/f1-identity.mjs` reutiliza segurança JWT RS256/JWKS e IAM/revogação da R7 sem alterar os arquivos R7. Endpoints `GET /api/v1/me`, `GET /api/v1/companies`, `GET /api/v1/companies/:id/context`, `POST /api/v1/session/logout`. Roteador **fail-closed HTTP 503** sem hostname local (`licita.local.test`/localhost), `F1_RUNTIME_ENABLED=test_local_only` e D1 local, não presente no Wrangler versionado. Nenhum deploy, ligação HML/PROD, migração ou alteração do banco.
@@ -344,7 +354,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-023`
+- **Última rodada reconhecida:** `LICITA-ROD-20261108-024`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 

@@ -47,3 +47,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261108-022](rodadas/LICITA-ROD-20261108-022-f0-visual.md) | F0 React/Vite isolado, UI responsiva, performance e testes | EM_VALIDACAO (branch apenas) | PR F0 draft, CI e orçamento a conferir |
 
 | [LICITA-ROD-20261108-023](rodadas/LICITA-ROD-20261108-023-f1-identity.md) | F1 identidade JWT, empresas, sessão/ACL local e UI visual | EM_EXECUCAO | [PR #22](https://github.com/caiolunardi/Lunaris_Licita/pull/22), [Workerd local](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42487287565) |
+
+| [LICITA-ROD-20261108-024](rodadas/LICITA-ROD-20261108-024-f2-cadastros.md) | F2 CRUD de órgãos e fornecedores com isolamento D1 e UI React | EM_EXECUCAO | [PR #23](https://github.com/caiolunardi/Lunaris_Licita/pull/23), Workerd/D1 17 cenários |
