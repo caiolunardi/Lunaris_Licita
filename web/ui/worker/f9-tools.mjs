@@ -450,22 +450,31 @@ async function revokeMember(db,p,company,id,data){
  const target=await db.prepare("SELECT papel,ativo FROM usuarios_empresas "+
   "WHERE usuario_id=? AND empresa_id=?").bind(id,company).first();
  if(!target||target.ativo!==1)throw new DomainError("entity_unavailable",404);
- if(target.papel==="ADMIN"){
-  const count=await db.prepare("SELECT count(*) AS n FROM usuarios_empresas "+
-   "WHERE empresa_id=? AND papel='ADMIN' AND ativo=1").bind(company).first();
-  if((count?.n||0)<=1)throw new DomainError("last_admin_protected",409);
- }
+ // Revogar ADMIN sem prova de quorum transacional pode deixar zero admins
+ // sob duas revogações concorrentes. F9 nunca faz isso; requer workflow
+ // institucional separado, com quorum e auditoria independente.
+ if(target.papel==="ADMIN")throw new DomainError("last_admin_protected",409);
  return revokeCompanyMembership(db,p,company,{
   intentId:data.intentId,targetUserId:id,expectedVersion:data.expectedVersion,
   motivo:data.motivo});
 }
-async function listRestrictions(db,company,url){
+async function listRestrictions(db,p,company,url){
  query(url,["limit","after"]);const limit=asLimit(url);
  const after=url.searchParams.get("after");if(after!==null)identifier(after);
  const r=(await db.prepare("SELECT id,usuario_id,tipo_entidade,entidade_id,acao,motivo,criado_em "+
   "FROM r7_acl_bloqueios WHERE empresa_id=?"+(after?" AND id>?":"")+
   " ORDER BY id LIMIT ?").bind(...(after?[company,after,limit+1]:[company,limit+1])).all())?.results||[];
- return {items:r.slice(0,limit),nextCursor:r.length>limit?r[limit-1].id:null};
+ const visible=[];
+ for(const item of r.slice(0,limit)){
+  try{
+   await requireEntityPermission(db,p,company,item.tipo_entidade,item.entidade_id,"READ");
+   visible.push(item);
+  }catch(e){
+   if(!(e instanceof DomainError||e instanceof SecurityError))throw e;
+   if(e.status===401)throw e;
+  }
+ }
+ return {items:visible,nextCursor:r.length>limit?r[limit-1].id:null};
 }
 async function readAudit(db,p,company,url){
  query(url,["limit","before","scope"]);
@@ -525,7 +534,7 @@ export function createF9Handler({fetchKeys}={}){
    else if(r.kind==="recipientDisable")result=await disableRecipient(db,principal,company,r.recipient,await body(request));
    else if(r.kind==="members")result=await listMembers(db,company);
    else if(r.kind==="revoke")result=await revokeMember(db,principal,company,r.id,await body(request));
-   else if(r.kind==="restrictions")result=await listRestrictions(db,company,url);
+   else if(r.kind==="restrictions")result=await listRestrictions(db,principal,company,url);
    else if(r.kind==="restrictionTargets")result=await restrictionTargets(db,principal,company,url);
    else if(r.kind==="restrict"){
     const data=await body(request);

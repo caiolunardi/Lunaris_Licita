@@ -44,8 +44,7 @@ export default function TeamTool({identity}:ToolsProps){
  useEffect(()=>{void load();},[load]);
  useEffect(()=>{void loadTargets();},[loadTargets]);
  const selected=members.find(x=>x.id===revokeId),
-  active=members.filter(x=>x.ativo===1),
-  activeAdmins=active.filter(x=>x.papel==="ADMIN");
+  active=members.filter(x=>x.ativo===1);
  async function revoke(){
   if(!selected||confirm!=="REVOGAR"||revokeReason.trim().length<8||busy)return;
   setBusy(true);setError(null);setSuccess(null);
@@ -98,7 +97,7 @@ export default function TeamTool({identity}:ToolsProps){
     <div><Badge tone={m.ativo===1?"success":"warning"}>
      {m.ativo===1?"Acesso ativo":"Revogado"}</Badge>
      {m.ativo===1&&m.id!==identity.profile?.id&&
-      !(m.papel==="ADMIN"&&activeAdmins.length<=1)&&
+      m.papel!=="ADMIN"&&
       <Button variant="secondary" disabled={busy}
        onClick={()=>{setRevokeId(m.id);setConfirm("");setRevokeReason("");}}>
        <UserRoundX size={16}/>Revogar acesso</Button>}

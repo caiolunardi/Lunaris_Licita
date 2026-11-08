@@ -242,6 +242,17 @@ test("F9 TEAM member list ADMIN only, deny-only target list via ACL",async()=>{
   intentId:"f9-self",expectedVersion:1,motivo:"Auto revogação proibida",
   confirmUserId:"u4"},{sub:"admin-a"})).status,409);
 });
+test("F9 outra conta ADMIN nunca pode ser revogada por corrida entre dois admins",async()=>{
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) "+
+  "VALUES('u5','"+issuer+"','admin-second','second@invalid.test')").run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel,ativo) "+
+  "VALUES('u5','e1','ADMIN',1)").run();
+ const r=await call(path("members/u5/revoke"),"POST",{
+  intentId:"f9-other-admin",expectedVersion:1,motivo:"Retirada com quorum inseguro",
+  confirmUserId:"u5"},{sub:"admin-a"});
+ assert.equal(r.status,409);assert.equal((await db.prepare(
+  "SELECT ativo FROM usuarios_empresas WHERE usuario_id='u5' AND empresa_id='e1'").first()).ativo,1);
+});
 test("F9 block exact tender for specific user and audit action locally",async()=>{
  const r=await call(path("restrictions"),"POST",{
   intentId:"f9-block-u3",targetUserId:"u3",tipoEntidade:"LICITACAO",
