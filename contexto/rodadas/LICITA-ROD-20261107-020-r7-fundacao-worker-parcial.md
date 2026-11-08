@@ -311,3 +311,7 @@ Canário isolado implementado para POST validado por Access, bytes e SHA, key ex
 ## E5 — diagnóstico de POST nativo bloqueado na prova R2 (08/11/2026)
 
 Captura de GET bem-sucedido da página `/__hml/r2-prova` no Worker HML, seguida de 403 `same_origin_required` no POST do botão. Segurança impede toda chamada ao bucket nesse caminho; **nenhuma prova put/get/delete executada**. Revisão da compatibilidade do navegador identificou o conflito entre `Referrer-Policy: no-referrer` no HTML e expectativa de Origin exato. Ajustado somente para `same-origin`, mantendo Origin estrito; testes agora bloqueiam origem ausente, null e externa e checam o header. Próximo: CI, atualização supervisionada do canário em HML, uma prova real e restauração do bloqueio 503. E5/E6 ainda abertas.
+
+## R7 E5 — R2 real: prova put/get/sha/delete aprovada; rollback em aberto (08/11/2026)
+
+Na URL real do Worker HML, o operador enviou captura com `storage=lunaris-licita-hml-anexos`, `mode=synthetic_ephemeral_write_read_delete`, `bytes_verified=true`, `sha256_verified=true` e `cleanup=confirmed`, consistente com o caminho de sucesso do canário que grava, lê, confere e remove o objeto fictício. **Prova operacional R2 = positivo; status HTTP 200 inferido do código, não visível na captura.** Rota temporária ainda ativa; não considerar gate completamente fechado até o operador restaurar 503 e evidenciar bloqueio. Nenhum dado de negócio deve ter sido gravado; D1, produção e migrations intocados.
