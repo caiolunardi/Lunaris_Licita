@@ -1,0 +1,22 @@
+name: F1 — Identidade e ACL Workerd local
+on:
+  pull_request:
+  push:
+    branches: [feat/frontend-f1-identity-shell-20261108]
+permissions:
+  contents: read
+jobs:
+  identity-f1:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar Miniflare para D1 descartável local
+        run: npm install --no-save --no-package-lock miniflare@4.20260730.0
+      - name: JWT RS256 + membership + troca + logout e ACL reais em Workerd local
+        run: node --test web/integration/f1-miniflare.test.mjs
+      - name: Verificar ausência de bindings remotos na UI
+        run: |
+          node --input-type=module -e "import{readFileSync}from'node:fs';const c=JSON.parse(readFileSync('web/ui/wrangler.jsonc','utf8'));if(c.d1_databases||c.r2_buckets||c.vars?.F1_RUNTIME_ENABLED||c.name==='lunaris-licita'||!c.workers_dev===false)process.exit(1);console.log('F1_ISOLATED_OK')"
