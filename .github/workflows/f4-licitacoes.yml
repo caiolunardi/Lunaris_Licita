@@ -1,0 +1,29 @@
+name: F4 — Licitações, itens e resultado Workerd/D1 local
+on:
+  push:
+    branches: [feat/frontend-f4-licitacoes-20261108]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tenders-f4:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar Miniflare somente na CI local
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Rodar migrations 0001–0013 e testar fluxos comerciais sintéticos
+        run: node --test web/integration/f4-miniflare.test.mjs
+      - name: Não publicar ou vincular D1/R2 remoto
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          const c=JSON.parse(readFileSync("web/ui/wrangler.jsonc","utf8"));
+          if(c.workers_dev!==false||c.preview_urls!==false||c.d1_databases||
+             c.r2_buckets||c.routes||c.route||c.vars?.F4_RUNTIME_ENABLED||
+             c.vars?.F1_RUNTIME_ENABLED)throw Error("F4 runtime publicado sem gate");
+          console.log("F4_REMOTE_DENIED_BY_DEFAULT");
+          NODE
