@@ -6,7 +6,7 @@ Frontend `web/ui/src/catalog/{CatalogPage.tsx,types.ts}` lazy em `/orgaos` e `/f
 
 **Importante:** `r7_acl_bloqueios` permite apenas tipos de entidade financeiros/documentais, **não** `ORGAO` nem `FORNECEDOR`; no F2 só os papéis e empresas são autorizados, sem filtro ACL granular por cadastro. Para restrição individual futura, abrir projeto DDL específico com migração/auditoria, não fingir ACL positiva nesta etapa. Dados LEGADO não são alterados. CNPJ alfanumérico recebe validação estrutural, não ainda confirmação externa ou algoritmo de dígito verificador.
 
-Prosseguir após CI verde e revisão adversarial: catálogo em navegador (390/768/1280), contraste/teclado/atenção ao foco, performance em catálogo volumoso e licenças; aceitação `API_LOCAL_VERIFICADA` não é homologação remota. Documentos [ADR F2](../docs/frontend/ADR_F2_CADASTROS_V1.md), [API](../docs/frontend/F2_API_CONTRACT_V1.md) e [rodada 024](rodadas/LICITA-ROD-20261108-024-f2-cadastros.md). R7 E5/E6 segue frente separada.
+Prosseguir após CI verde e revisão adversarial: catálogo em navegador (390/768/1280), contraste/teclado/atenção ao foco, performance em catálogo volumoso e licenças; aceitação `API_LOCAL_VERIFICADA` não é homologação remota. Documentos [decisão de arquitetura F2](../docs/frontend/ADR_F2_CADASTROS_V1.md), [contrato de API F2](../docs/frontend/F2_API_CONTRACT_V1.md) e [rodada 024](rodadas/LICITA-ROD-20261108-024-f2-cadastros.md). R7 E5/E6 segue frente separada.
 
 ## Continuidade F1 — Shell autenticado e multiempresa (08/11/2026)
 
