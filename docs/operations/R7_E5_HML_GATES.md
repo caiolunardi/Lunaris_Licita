@@ -1,4 +1,4 @@
-# E5 — Runbook de homologação, sem operações remotas executadas
+# E5 — Runbook de homologação, sem operações externas da E5 executadas
 
 Estado atual: PREPARADA LOCAL / HOMOLOGAÇÃO EXTERNA BLOQUEADA. Todos os passos seguintes dependem de autorização humana específica; nenhum foi executado em provedores reais nesta etapa.
 
@@ -37,3 +37,12 @@ Antes do aceite E6: logs Workers Builds diagnosticados e build aplicável verde;
 ## 7. D1 HML — desdobramento de inventário (07/11)
 
 Novo [runbook específico D1](R7_E5_D1_HML_PREPARACAO.md), ferramenta `node tools/d1-hml-preflight.mjs` e regressões com drift/erro/objeto inesperado. Em tela fornecida pelo responsável, Preview Builds foram desativados e produção permaneceu na branch main com `npx wrangler deploy`; log histórico de preview identificou bloco `previews` ausente (não é erro do schema). O estado remoto `lunaris-licita-hml` continua pendente de leitura atual. Consultar somente metadata e validar backup/bookmark antes de solicitar autorização para executar migrations remotas; CI e Worker público continuam sem bindings reais.
+
+## Atualização vigente — esquema D1 HML 13/13 pronto, E5 externa PENDENTE (07/11/2026)
+
+O operador apresentou captura de `SUCESSO | 0013 | 49 tabelas | FK OK | quick_check OK` no `lunaris-licita-hml`, encerrando **0001–0013**. Não executar novamente `--apply`, `wrangler d1 execute --remote --file`, reset ou seed com dados reais. O estado pós-check veio do próprio executor, documentado por screenshot; ainda não é uma auditoria externa do banco.
+
+**Primeiro passo executável de E5 agora:** no painel Cloudflare, examinar somente em leitura o histórico de **Workers Builds** e obter **mensagem de erro integral, branch, SHA, comando, status e horário**. Não mudar branches, preview, bindings, variables, tokens ou políticas sem diagnóstico e autorização específica. A branch `main` e o Worker público devem ficar intocados. Depois, em fase separada e aprovada, preparar **Worker/hostname HML próprio**, Access sem bypass, bindings D1 HML e R2 HML isolados, OAuth Drive independente do Access e provedor de backup realmente independente, seguidos por teste de gravação/leitura/restore de **dados exclusivamente sintéticos** e evidências de revogação/concorrência/rollback. Nenhuma credencial nem dado real deve ser colado em chat/commit.
+
+**E5 não está concluída; E6 ainda bloqueada.** `READY_PARA_D1_REMOTO=NO` continua valendo para release/produção; `0 APROVADO_E2E` externos. As seções originais abaixo preservam o planejamento histórico anterior às migrations HML.
+
