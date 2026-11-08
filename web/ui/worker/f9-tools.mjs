@@ -72,10 +72,11 @@ function route(parts,method){
   return {kind:"notifSchedule",company};
  if(r==="notifications"&&id==="recipients"&&!verb&&post)
   return {kind:"recipientAdd",company};
- if(r==="notifications"&&id==="recipients"&&verb&&post)return null;
+ if(r==="notifications"&&id==="recipients"&&verb&&post)return {kind:"recipientDisable",company,recipient:verb};
  if(r==="members"&&!id&&get)return {kind:"members",company};
  if(r==="members"&&id&&verb==="revoke"&&post)return {kind:"revoke",company,id};
  if(r==="restrictions"&&!id&&get)return {kind:"restrictions",company};
+ if(r==="restrictions"&&id==="targets"&&!verb&&get)return {kind:"restrictionTargets",company};
  if(r==="restrictions"&&!id&&post)return {kind:"restrict",company};
  if(r==="audit"&&!id&&get)return {kind:"audit",company};
  return null;
@@ -342,6 +343,64 @@ async function addRecipient(db,p,company,data){
   throw new DomainError("recipient_conflict",409);
  return {replayed:false,intentId:intent,destinatarioId:id,dispatchEnabled:false};
 }
+async function disableRecipient(db,p,company,id,data){
+ strictlyObject(data,new Set(["intentId","expectedVersion","motivo"]));
+ const intent=identifier(data.intentId),r=identifier(id),expected=data.expectedVersion;
+ const reason=cleanText(data.motivo,200,true);
+ if(!Number.isSafeInteger(expected)||expected<1||reason.length<8)
+  throw new DomainError("invalid_recipient",400);
+ const actor=await requireCompanyRole(db,p,company,"approve");
+ await requireEntityPermission(db,p,company,"DESTINATARIO_NOTIFICACAO",r,"WRITE");
+ const hash=await hashIntent("F9_DESATIVAR_DESTINATARIO",[r,expected,reason]);
+ const prior=await replayOrConflict(db,company,intent,hash,"F9_DESATIVAR_DESTINATARIO");
+ if(prior)return prior;
+ const row=await db.prepare("SELECT id,ativo,versao,origem_dado FROM notificacoes_destinatarios "+
+  "WHERE id=? AND empresa_id=?").bind(r,company).first();
+ if(!row||row.ativo!==1||row.versao!==expected||row.origem_dado!=="NATIVO")
+  throw new DomainError("recipient_version_conflict",409);
+ const op=db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
+  "origem_dado,conferencia) VALUES(?,?,'F9_DESATIVAR_DESTINATARIO',?,?,"+
+  "'CONCLUIDA','NATIVO','VALIDADO')").bind(intent,company,hash,actor.userId);
+ const update=db.prepare("UPDATE notificacoes_destinatarios SET ativo=0,versao=versao+1,"+
+  "atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now'),operacao_id=? "+
+  "WHERE id=? AND empresa_id=? AND ativo=1 AND versao=? "+
+  "AND EXISTS(SELECT 1 FROM operacoes WHERE id=? AND empresa_id=?)")
+  .bind(intent,r,company,expected,intent,company);
+ const audit=db.prepare("INSERT INTO eventos_auditoria"+
+  "(id,empresa_id,tipo_entidade,entidade_id_texto,acao,ator_id,resumo,operacao_id,"+
+  "origem_dado,conferencia) SELECT ?,?,'DESTINATARIO_NOTIFICACAO',?,"+
+  "'DESATIVAR_DESTINATARIO',?,? ,?,'NATIVO','VALIDADO' "+
+  "FROM operacoes WHERE id=? AND empresa_id=?")
+  .bind(crypto.randomUUID(),company,r,actor.userId,reason,intent,intent,company);
+ let res;try{res=await db.batch([op,update,audit]);}
+ catch{throw new DomainError("recipient_version_conflict",409);}
+ if(res?.length!==3||res.some(x=>!Number.isInteger(x?.meta?.changes)||x.meta.changes<1))
+  throw new DomainError("recipient_version_conflict",409);
+ return {replayed:false,intentId:intent,recipientId:r,disabled:true};
+}
+const ALLOWED_TARGETS=Object.freeze({
+ LICITACAO:["licitacoes","numero"],
+ TITULO_PAGAR:["titulos_pagar","beneficiario"]
+});
+async function restrictionTargets(db,p,company,url){
+ query(url,["type"]);const type=url.searchParams.get("type");
+ if(!Object.hasOwn(ALLOWED_TARGETS,type))throw new DomainError("invalid_list");
+ const [table,label]=ALLOWED_TARGETS[type];
+ const records=(await db.prepare("SELECT id,coalesce(nullif(trim("+label+"),''),id) AS label "+
+  "FROM "+table+" WHERE empresa_id=? ORDER BY id LIMIT 201")
+  .bind(company).all())?.results||[];
+ if(records.length>200)throw new DomainError("invalid_list",409);
+ const items=[];
+ for(const r of records){
+  try{await requireEntityPermission(db,p,company,type,r.id,"READ");
+   items.push(r);}catch(e){
+    if(!(e instanceof DomainError||e instanceof SecurityError))throw e;
+    if(e.status===401)throw e;
+   }
+ }
+ return {items,type};
+}
+
 async function previewNotifications(db,p,company,url){
  query(url,[]);
  await assertAggregateAccess(db,p,company);
@@ -438,13 +497,13 @@ export function createF9Handler({fetchKeys}={}){
    if(!HOSTS.has(url.hostname)||env?.F1_RUNTIME_ENABLED!=="test_local_only"||
     env?.F9_RUNTIME_ENABLED!=="test_local_only"||!env.DB?.prepare||!env.DB?.batch)
     throw new SecurityError("f9_not_enabled",503);
-   if(!["quotes","audit","restrictions"].includes(r.kind)&&
+   if(!["quotes","audit","restrictions","restrictionTargets"].includes(r.kind)&&
     r.kind!=="notifPreview")noQuery(url);
    if(["POST","PATCH"].includes(method))requireOrigin(request,env);
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
    await assertSessionActive(env.DB,principal);
    const action=["saveQuote","pricing"].includes(r.kind)?"write":
-     ["settingSave","notifSchedule","recipientAdd","revoke","restrict"].includes(r.kind)?
+     ["settingSave","notifSchedule","recipientAdd","recipientDisable","revoke","restrict"].includes(r.kind)?
      "approve":"read";
    await requireCompanyRole(env.DB,principal,r.company,action);
    const db=env.DB,company=r.company;
@@ -463,9 +522,11 @@ export function createF9Handler({fetchKeys}={}){
    else if(r.kind==="notifPreview")result=await previewNotifications(db,principal,company,url);
    else if(r.kind==="notifSchedule")result=await saveSchedule(db,principal,company,await body(request));
    else if(r.kind==="recipientAdd")result=await addRecipient(db,principal,company,await body(request));
+   else if(r.kind==="recipientDisable")result=await disableRecipient(db,principal,company,r.recipient,await body(request));
    else if(r.kind==="members")result=await listMembers(db,company);
    else if(r.kind==="revoke")result=await revokeMember(db,principal,company,r.id,await body(request));
    else if(r.kind==="restrictions")result=await listRestrictions(db,company,url);
+   else if(r.kind==="restrictionTargets")result=await restrictionTargets(db,principal,company,url);
    else if(r.kind==="restrict"){
     const data=await body(request);
     result=await blockEntityForUser(db,principal,company,data);
