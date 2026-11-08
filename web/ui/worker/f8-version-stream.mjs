@@ -86,13 +86,11 @@ export async function uploadDocumentVersionStream(db,r2,principal,company,docume
   "WHERE v.id=? AND v.documento_id=documentos.id "+
   "AND v.empresa_id=documentos.empresa_id AND v.estado_integridade='VERIFICADO')",
   version,doc,company,m.expectedVersion,row.versao_corrente_id,version);
- let result;try{result=await db.batch(cmds);}catch(e){
-  // Diagnóstico restrito ao laboratório: somente classe/código de falha, sem dados do arquivo.
-  console.error("F8_VERSION_BATCH_DIAGNOSTIC",String(e?.message||"unknown").slice(0,160));
+ let result;try{result=await db.batch(cmds);}catch{
   throw new DomainError("document_version_db_conflict_requires_reconciliation",409);
  }
  if(!Array.isArray(result)||result.length!==cmds.length||
-  result.some(x=>x?.meta?.changes!==1))
+  result.some(x=>!Number.isInteger(x?.meta?.changes)||x.meta.changes<1))
   throw new DomainError("document_version_db_conflict_requires_reconciliation",409);
  return {replayed:false,intentId:m.intentId,documentoId:doc,versaoId:version,
   numeroVersao:no,tamanhoBytes:m.size,sha256:m.digest,
