@@ -16,7 +16,7 @@ export function fictionalFinance(companyId:string,month=monthLocal()):{
   vencimento:dueForMonth(month,day),recorrencia_id:null,competencia:null,observacoes:"Lançamento fictício.",
   cancelado:0,pago_legado_status:null,origem_dado:"NATIVO",conferencia:"VALIDADO",versao:1,situacao:status
  });
- const items=variant?[
+ const items:Payable[]=variant?[
   base("energia","Energia Horizonte — fictícia",22750,17,"ABERTO","Despesas fixas"),
   base("servico","Serviço fictício já quitado",18200,7,"PAGO","Serviços")
  ]:[

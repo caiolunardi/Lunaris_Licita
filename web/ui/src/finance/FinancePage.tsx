@@ -1,6 +1,6 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
-import {ArrowDownLeft,ArrowRight,CalendarDays,CheckCircle2,ChevronRight,
- Clock3,FileText,Landmark,Plus,RefreshCcw,Repeat2,Search,ShieldAlert,
+import {ArrowRight,CalendarDays,CheckCircle2,ChevronRight,
+ Landmark,Plus,RefreshCcw,Repeat2,Search,ShieldAlert,
  Undo2,WalletCards} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {fictionalFinance,fictionalMonthly} from "./fixtures";
@@ -420,7 +420,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
          <th>Valor</th><th>Situação</th><th>Ações</th></tr></thead>
         <tbody>{mode==="titles"?displayedTitles.map(t=><tr key={t.id}>
          <td className="f3-primary-cell"><strong>{titleName(t)}</strong>
-          <small>{t.categoria_despesa||t.tipo==="FORNECEDOR"?"Fornecedor":t.categoria_despesa||"Despesas diversas"}</small></td>
+          <small>{t.tipo==="FORNECEDOR"?"Fornecedor":t.categoria_despesa||"Despesas diversas"}</small></td>
          <td>{t.vencimento||"Sem data"}</td>
          <td className="f3-money">{formatMoney(t.valor_nominal_cent)}</td>
          <td><Badge tone={statusTone(t.situacao)}>{statusText(t.situacao)}</Badge>
