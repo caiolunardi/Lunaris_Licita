@@ -1,0 +1,77 @@
+// Pré-auditoria REPRODUZÍVEL de código/manifest de ativação, sem rede ou segredos.
+// Não atesta configuração Cloudflare; não lê planilhas, arquivos nem D1 remoto.
+// Exit 0 em --expect-visual-only indica isolamento correto, NÃO prontidão financeira.
+import {readFileSync} from "node:fs";
+import {resolve} from "node:path";
+import {fileURLToPath} from "node:url";
+const FILES=Object.freeze([
+ ["F1","web/ui/worker/f1-identity.mjs"],
+ ["F2","web/ui/worker/f2-cadastros.mjs"],
+ ["F3","web/ui/worker/f3-finance.mjs"],
+ ["F4","web/ui/worker/f4-tenders.mjs"],
+ ["F5","web/ui/worker/f5-commercial.mjs"],
+ ["F6","web/ui/worker/f6-fulfillment.mjs"],
+ ["F7","web/ui/worker/f7-cashflow.mjs"],
+ ["F8","web/ui/worker/f8-files.mjs"],
+ ["F9","web/ui/worker/f9-tools.mjs"],
+ ["F10","web/ui/worker/f10-gabi.mjs"]
+]);
+const read=(root,path)=>readFileSync(resolve(root,path),"utf8");
+export function inspectActivationSource(root,{reader=read}={}){
+ const manifest=JSON.parse(reader(root,"wrangler.jsonc"));
+ const hml=JSON.parse(reader(root,"wrangler.hml.jsonc"));
+ const migration=reader(root,"web/src/r7/migration-dry-run.mjs");
+ const moduleGates=FILES.map(([phase,path])=>{
+  const s=reader(root,path);
+  return Object.freeze({phase,
+   localOnly:s.includes('"test_local_only"')&&/localhost|licita\.local\.test/.test(s),
+   needsD1:s.includes("DB"),
+   path});
+ });
+ const visualOnly=manifest.name==="lunaris-licita"&&
+  manifest.main==="./web/ui/worker/index.mjs"&&
+  manifest.assets?.binding==="ASSETS"&&
+  manifest.assets?.directory==="./web/ui/dist/client"&&
+  manifest.workers_dev===false&&manifest.preview_urls===false&&
+  !["d1_databases","r2_buckets","vars","env","routes","route","durable_objects","services"]
+   .some(key=>Object.hasOwn(manifest,key));
+ const hmlPlaceholder=hml.d1_databases?.[0]?.database_id===
+  "00000000-0000-4000-8000-000000000000"&&
+  hml.r2_buckets?.[0]?.bucket_name==="lunaris-licita-hml-r2-not-provisioned";
+ const importerSyntheticOnly=migration.includes('snapshot.startsWith("synthetic-")')&&
+  migration.includes("synthetic_snapshot_row_count_invalid")&&
+  migration.includes("synthetic_document_count_invalid")&&
+  migration.includes("migrationExecuted:false");
+ const blockers=[];
+ if(visualOnly)blockers.push("PROD_SEM_D1_R2_COMO_ESPERADO_VISUAL");
+ else blockers.push("MANIFEST_PRODUCAO_PRECISA_AUDITORIA");
+ if(moduleGates.some(x=>x.localOnly))
+  blockers.push("BFF_F1_F10_HOST_LOCAL_ONLY");
+ if(hmlPlaceholder)blockers.push("HML_MANIFEST_APENAS_PLACEHOLDER_GIT");
+ if(importerSyntheticOnly)blockers.push("MIGRADOR_REAL_NAO_IMPLEMENTADO");
+ // Os gates externos não podem ser inferidos do código. Permanecem manuais.
+ blockers.push("E5_E2E_REMOTO_NAO_ATTESTADO");
+ blockers.push("E6_INDEPENDENTE_NAO_ATTESTADA");
+ blockers.push("BACKUP_RESTORE_E_DOCUMENTOS_NAO_ATTESTADOS");
+ return Object.freeze({
+  version:1,source:"local_repository_only",
+  operationalReady:false,releaseMode:visualOnly?"visual_only":"unverified",
+  visualIsolationVerified:visualOnly,
+  allTenPhasesLocalOnly:moduleGates.every(x=>x.localOnly),
+  hmlTemplateStillPlaceholder:hmlPlaceholder,
+  realLegacyImporterPresent:false,
+  syntheticDryRunOnly:importerSyntheticOnly,
+  externalCloudflareChecked:false,sourceDataCopied:false,
+  blockerCodes:Object.freeze(blockers)
+ });
+}
+const isMain=process.argv[1]&&
+ resolve(process.argv[1])===fileURLToPath(import.meta.url);
+if(isMain){
+ const report=inspectActivationSource(process.cwd());
+ console.log(JSON.stringify(report,null,2));
+ if(process.argv.includes("--require-operational"))process.exitCode=report.operationalReady?0:1;
+ else if(process.argv.includes("--expect-visual-only"))
+  process.exitCode=report.visualIsolationVerified&&report.allTenPhasesLocalOnly&&
+   report.syntheticDryRunOnly&&report.hmlTemplateStillPlaceholder?0:1;
+}
