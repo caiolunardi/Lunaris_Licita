@@ -1,3 +1,9 @@
+## D1 HML — 0008 aplicada e autovalidada; próxima 0009 (07/11/2026)
+
+Captura do responsável no ROG Ally mostra o assistente `node tools/d1-hml-assistido.mjs --apply` no checkout `dc6d302`, destino remoto exclusivo `lunaris-licita-hml` (UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`), etapa anterior 0007 e confirmação `APLICAR 0008 HML`. Resposta do executor **`SUCESSO | 0008 | 45 tabelas | FK OK | quick_check OK`**, com comprovante local ignorado pelo Git. **0001–0008 aplicadas e verificadas no HML, não repetir.**
+
+A próxima `migrations/0009_ddl_v1r_r7_etapa2_retificacoes.sql` foi examinada: **1 nova tabela** (`nf_retificacoes`), gatilhos de imutabilidade e operação de retificação, com **DROP+CREATE** de 2 triggers da NF selada (`trg_r7_nf_selada_header` e `trg_r7_nf_selada_parcela_update`). **Estado esperado após 0009: 46 tabelas**, inventário de objetos exato, FK/quick_check OK. A 0009 **ainda não está aplicada**; somente operador humano pode executar o assistente `--apply` e confirmar `APLICAR 0009 HML`. O executor aplica no máximo UMA migration e comprova esquema depois, sem repetição automática em erro. Não executar 0010 antes de confirmar 0009. PR #19 draft, E5/E6 abertas e `READY_PARA_D1_REMOTO=NO` para release/produção. Nenhum deploy, Worker publicado, D1 PROD, histórico ou `main` alterado.
+
 ## D1 HML — 0007 concluída e autovalidada; próxima 0008 (07/11/2026)
 
 O responsável apresentou captura do ROG Ally com `node tools/d1-hml-assistido.mjs --apply`, no checkout `dc6d302`, banco `lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. A ferramenta identificou `0006` instalada, recebeu a confirmação exata `APLICAR 0007 HML`, aplicou exclusivamente `0007_ddl_v1r_r7_etapa1.sql` e confirmou `SUCESSO | 0007 | 45 tabelas | FK OK | quick_check OK`. Salvou comprovante local ignorado pelo Git. **0001–0007 aplicadas e verificadas; não repetir.**
