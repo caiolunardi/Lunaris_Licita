@@ -1,3 +1,5 @@
+**D1 HML R7 E5 (07/11):** [assistente supervisionado](docs/operations/R7_E5_D1_HML_ASSISTIDO.md) em modo inicial somente leitura `node tools/d1-hml-assistido.mjs`. `0001–0004` verificadas; `0005` aplicada, pós-check pendente; `0006–0013` NÃO executadas. CI de testes locais aprovada; modo remoto/Windows ainda não comprovado. Não repetir migrations; antes de qualquer `--apply`, verificar identidade/schemas. `READY_PARA_D1_REMOTO=NO` para release.
+
 **R7 E5/D1 HML (07/11):** [runbook de primeira migration supervisionada](docs/operations/R7_E5_D1_HML_APLICACAO_GRADUAL.md) e `node tools/d1-hml-first-stage.mjs` (apenas gera comandos). Banco de homologação vazio com bookmark/export observados; **0001 é a próxima etapa, não executada remotamente**, com 40 tabelas iniciais, 49 ao final das 13 migrations. READY_PARA_D1_REMOTO=NO; produção/legado intocados.
 
 # Comece aqui — Lunaris Licita
