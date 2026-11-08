@@ -78,7 +78,12 @@ jobs:
       - name: Smoke HTTP público da SPA e API fail-closed
         run: |
           set -euo pipefail
-          curl --fail --silent --show-error --retry 5 --retry-delay 3 --max-time 25 "$PREVIEW_URL/" -o "$RUNNER_TEMP/f2-index.html"
+          echo "Verificando propagação do worker temporário (HTTP 404 inicial pode ser transitório)"
+          curl --fail --silent --show-error --retry-all-errors --retry 12 --retry-delay 3 --max-time 25 "$PREVIEW_URL/" -o "$RUNNER_TEMP/f2-index.html" || {
+            curl --silent --show-error --max-time 20 -o "$RUNNER_TEMP/f2-debug.html" -w "HTTP root: %{http_code}\n" "$PREVIEW_URL/" || true
+            head -c 350 "$RUNNER_TEMP/f2-debug.html" || true
+            exit 1
+          }
           grep -Eq '<div id="root">' "$RUNNER_TEMP/f2-index.html"
           curl --fail --silent --show-error --max-time 25 "$PREVIEW_URL/orgaos" -o "$RUNNER_TEMP/f2-orgaos.html"
           grep -Eq '<div id="root">' "$RUNNER_TEMP/f2-orgaos.html"
