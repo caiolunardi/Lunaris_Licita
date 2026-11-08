@@ -1,3 +1,10 @@
+## Continuidade vigente — F6 em PR draft, próxima F7 após CI final (08/11/2026)
+
+F6: [PR #27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) branch feat/frontend-f6-envios-notas-20261108 sobre F5 PR #26 SHA 3dfbd87a6bd513ad08d3a0d808a9527f31f3c4bf. React lazy /envios e /notas-fiscais e BFF Workerd/D1 local com remessa, entrega parcial e recusas, NF de venda/parcelas, conciliação e retificação ADMIN. Conferir oito workflows no HEAD documental final antes de ENCERRADA; nenhuma liberação remota.
+
+F7: fluxo de caixa, créditos, retenções, estornos e recebíveis; NÃO criar contas_receber de novo, pois a F6/R7 já cria parcelas na NF. Valor faturado não significa dinheiro em caixa. [Handoff F6→F7](HANDOFF_F6_F7_20261108.md) · [rodada 029](rodadas/LICITA-ROD-20261108-029-f6-envios-notas.md) · [ADR F6](../docs/frontend/ADR_F6_ENVIOS_NOTAS_V1.md).
+
+R7 E5/E6 ainda OPEN, não bloqueiam desenvolvimento local mas impedem deploy/produção. Achado de ACL shipment antigo no router R7 (pai COMPRA no mapa vs EMPENHO no comando) deve ser corrigido/auditado antes de E5; BFF F6 valida pai real e itens.
 ## Continuidade vigente — F5 concluída localmente, próxima F6 (08/11/2026)
 
 **Evidências locais no SHA `5e3dbaf7e61e2b2c7a703f68f7fb17340521a1e1`:** [F5 Workerd 21/21](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656679), [Vitest 29/29 e Chromium 24/24](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656779) em 390/768/1280 px, [regressão F1](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656651), [regressão F2](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656640), [regressão F3](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656787) e [regressão F4](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656652) todas verdes. JS inicial gzip 110.860/122.880 bytes, CSS 7.630/32.768. A [CI geral anterior](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42504656696) passou 165 testes Node, mas falhou no verificador de contexto por 6 erros documentais; estes são corrigidos neste commit. **O novo HEAD deve passar por toda a CI.**

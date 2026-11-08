@@ -1,3 +1,10 @@
+## F6 — remessas, aceites e notas fiscais; PR draft local (08/11/2026)
+
+Branch F6 feat/frontend-f6-envios-notas-20261108, PR [#27](https://github.com/caiolunardi/Lunaris_Licita/pull/27) empilhada na F5 #26 SHA 3dfbd87a6bd513ad08d3a0d808a9527f31f3c4bf. Implementadas telas lazy /envios e /notas-fiscais, Worker Workerd+D1 sintético com JWT/sessão/ACL, remessas fracionadas, aceita/recusa por quantidade, NF e parcelas, conciliação e retificação ADMIN. NF gera contas_receber mas NÃO recebimentos (F7).
+
+CI final ainda precisa ser observada no HEAD após documentação; o veredito neste registro é F6_EM_VALIDACAO_LOCAL, não homologação/aceite. Permanecem R7_E5_FUNCIONAL=OPEN, R7_E6=OPEN, F6_REMOTO=BLOCKED, MERGE=NO, DEPLOY=NO. Não há mudanças em D1/R2 remoto, migrations, Access, Google/Drive, main nem produção.
+
+[Rodada 029](contexto/rodadas/LICITA-ROD-20261108-029-f6-envios-notas.md) · [ADR F6](docs/frontend/ADR_F6_ENVIOS_NOTAS_V1.md) · [API F6](docs/frontend/F6_API_CONTRACT_V1.md) · [matriz F6](docs/frontend/F6_TEST_MATRIX_V1.md) · [handoff F6→F7](contexto/HANDOFF_F6_F7_20261108.md).
 ## F5 — empenhos, compras, custos e saldos quantitativos (08/11/2026)
 
 **Checkpoint atual:** [PR #26](https://github.com/caiolunardi/Lunaris_Licita/pull/26), branch `feat/frontend-f5-empenhos-compras-20261108`, draft, base [F4 PR #25](https://github.com/caiolunardi/Lunaris_Licita/pull/25) no SHA `63149c0dacde8994e77f7b7035f6a3b27893dc49`. **Estado:** `F5_IMPLEMENTADA_E_VALIDADA_LOCALMENTE`; rodada 028 encerrada somente para implementação local, sem aprovação de release. As telas `/empenhos` e `/compras` oferecem lista/ficha com itens, saldos `ganho-empenhado` e `empenhado-comprado`, criação de documentos pelo R7, seleção de fornecedor ativo do tenant, frete, custos adicionais, condição de pagamento e datas da compra. Demo sintética segregada em memória.
@@ -378,7 +385,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-028`
+- **Última rodada reconhecida:** `LICITA-ROD-20261108-029`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 
