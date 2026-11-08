@@ -10,7 +10,7 @@ for(const width of [390,768,1280]){
    await page.getByRole("link",{name,exact:true}).click();
   };
   await nav("Licitações");
-  await expect(page.getByRole("heading",{name:"Licitações"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Licitações",exact:true})).toBeVisible();
   await expect(page.getByText(/Dados fictícios — somente nesta sessão/)).toBeVisible();
   const seedRow=page.getByRole("row",{name:/Pregão 042\/2027/});
   await seedRow.getByRole("button",{name:"Abrir ficha"}).click();
