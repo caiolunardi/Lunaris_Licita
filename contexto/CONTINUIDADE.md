@@ -4,7 +4,7 @@ F1 foi implementada na [PR #22](https://github.com/caiolunardi/Lunaris_Licita/pu
 
 A integração Workerd/D1 local prova 12 cenários no [Actions #42487287565](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42487287565), incluindo JWT RS256, usuário ativo, empresa cruzada, papéis, token adulterado/expirado e revogação SQL. As provas de UI e Chromium devem ser verificadas no **SHA final** após mudanças. `cd web/ui && npm ci && npm run check && npm run test:e2e`; em raiz o teste Miniflare está em `web/integration/f1-miniflare.test.mjs` (workflow `.github/workflows/f1-identity.yml`). Recomendações de F2: API de GET/CRUD com empresa derivada, CAS, ACL por entidade, paginação e cache isolado por tenant, sem perder resultado incerto.
 
-**Gate:** F1 local não conclui E5 funcional/E6, Cloudflare Access remoto, login ou logout completo no provedor. HML Worker 503, `main` e serviços financeiros preservados. Revisar [contrato](../docs/frontend/F1_API_CONTRACT_V1.md) e [ADR](../docs/frontend/ADR_F1_IDENTIDADE_SHELL_V1.md), auditar UI real e realizar aceite antes de promover.
+**Gate:** F1 local não conclui E5 funcional/E6, Cloudflare Access remoto, login ou logout completo no provedor. HML Worker 503, `main` e serviços financeiros preservados. Revisar [contrato](../docs/frontend/F1_API_CONTRACT_V1.md) e [decisão de arquitetura](../docs/frontend/ADR_F1_IDENTIDADE_SHELL_V1.md), auditar UI real e realizar aceite antes de promover.
 
 ## Handoff F0 — implementação visual isolada (08/11/2026)
 
