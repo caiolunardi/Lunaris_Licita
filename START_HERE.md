@@ -1,3 +1,5 @@
+**E5 ACCESS HML:** aplicativo self-hosted `licita-hml` criado, hostname `licita-hml.lunaris.dev.br`, política `Administradores HML` associada (evidência visual). Falta validar Google IdP e regra efetiva; Worker HML segue **não publicado** e deverá receber proteção **All traffic** além do hostname. [Runbook Access](docs/operations/R7_E5_ACCESS_HML_PREPARACAO.md). Sem alteração da produção.
+
 **E5 — bucket R2 de HML criado e privado (evidência visual).** `lunaris-licita-hml-anexos` sem domínio customizado, URL pública desativada. **Próximo gate:** [Cloudflare Access para HML](docs/operations/R7_E5_ACCESS_HML_PREPARACAO.md) antes de Worker/hostname. PR #19 draft, Worker HML não publicado, D1 HML 13/13 intacto.
 
 **E5 — provisionamento R2 HML, aguardando prova:** [runbook de criação supervisionada](docs/operations/R7_E5_R2_HML_PROVISIONAMENTO.md) para bucket privado `lunaris-licita-hml-anexos`. Nenhum recurso Cloudflare foi criado nesta sessão; próxima evidência é a captura do bucket e acesso público desligado. Sem domínio, token, upload ou deploy; a config do Worker HML continua com placeholders e resposta 503. E5/E6 permanecem abertas.

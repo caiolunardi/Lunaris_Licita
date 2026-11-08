@@ -32,3 +32,7 @@ Nenhum token/credential em commits; sem migração, SQL remoto, upload de docume
 **Estado:** `R2_HML_PRIVADO_OBSERVADO`; `ACCESS_HML_AGUARDA_CAPTURA`; `WORKER_HML_NAO_PUBLICADO`; `E5/E6_ABERTAS`; `READY_PARA_D1_REMOTO=NO` para produção.
 
 Referências: https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/ e https://developers.cloudflare.com/workers/configuration/cloudflare-access/ .
+
+## Evidência recebida — aplicação criada, autenticação E2E não comprovada (07/11/2026)
+
+Captura de `Applications` mostra app `licita-hml` com destino `licita-hml.lunaris.dev.br`, política `Administradores HML` e tipo Self-hosted. É prova de configuração **criada**, não de login Google funcionando ou bloqueio de acesso não autorizado. A aplicação de produção está listada separadamente. Antes de qualquer deploy, inspecionar os detalhes da aplicação/política e o IdP; para um futuro Worker, proteger **All traffic no nível do Worker**, cobrindo todos os domínios, rotas e previews, além da política por hostname. A Cloudflare documenta a diferença: https://developers.cloudflare.com/workers/configuration/cloudflare-access/ . Não adicionar Worker ao Access até existir e ser revisado; não criar DNS ou acesso público antecipadamente.
