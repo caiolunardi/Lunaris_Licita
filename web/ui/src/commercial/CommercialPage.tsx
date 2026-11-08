@@ -422,8 +422,8 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
        <option value="">Selecione {kind==="commitments"?"a licitação":"o empenho"}</option>
        {parents.map(p=><option value={p.id} key={p.id}>{p.label}</option>)}</select>
      </label>
-     <label className="f4-field"><span>Número do {label.singular.toLowerCase()} *</span>
-      <input aria-label={"Número do "+label.singular.toLowerCase()+" *"} value={numero} required
+     <label className="f4-field"><span>Número {kind==="purchases"?"da compra":"do empenho"} *</span>
+      <input aria-label={"Número "+(kind==="purchases"?"da compra":"do empenho")+" *"} value={numero} required
        onChange={e=>setNumero(e.target.value)} maxLength={100} autoComplete="off"
        placeholder={kind==="commitments"?"Ex.: NE 2027/041":"Ex.: PED 2027/015"}/>
      </label>
