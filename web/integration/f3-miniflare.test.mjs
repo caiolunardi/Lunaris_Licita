@@ -182,7 +182,8 @@ test("F3 desfazimento R7 preserva evento original e reabre título",async()=>{
  assert.equal(res.status,201,await res.clone().text());
  const detail=(await(await req(title(rec.id))).json());
  assert.equal(detail.item.situacao,"ABERTO");assert.equal(detail.payments.length,2);
- assert.equal(detail.payments[1].tipo,"DESFAZIMENTO");
+ assert.equal(detail.payments.filter(x=>x.tipo==="QUITACAO").length,1);
+ assert.equal(detail.payments.filter(x=>x.tipo==="DESFAZIMENTO").length,1);
 });
 test("F3 cria regra recorrente sem boleto, com auditoria e sem materializar automaticamente",async()=>{
  const res=await req(recurrence(),"POST",recurring("rec-create"));
