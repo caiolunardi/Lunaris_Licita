@@ -252,3 +252,7 @@ Imagem do painel Zero Trust lista `licita-hml` como **Self-hosted**, com destino
 ## E5 — Política HML verificada por captura; Policy tester como próximo gate
 
 Na aba `Policies` da aplicação `licita-hml`, o operador exibiu somente `Administradores HML`, `Allow`, ordem 1 e uma regra associada, sem outra política listada. Captura anterior de login methods mostrava Google como único IdP e autenticação instantânea habilitada. **Ainda não há teste de autenticação real**. O próximo passo supervisionado e sem deploy é `Policy tester` positivo e negativo usando identidades previamente autenticadas; ausência de identidade no tester não é prova de bloqueio. A futura proteção `All traffic` no Worker será gate separado. O Worker HML segue não publicado; PR #19 draft, D1/R2 preservados.
+
+## R7 E5 — Policy tester 1 Allow / 1 Block confirmado
+
+O operador exibiu screenshot do Policy tester da app Access `licita-hml`, com resultado concluído em duas identidades previamente conhecidas: **uma permitida e uma bloqueada**. Sem registrar identidades/e-mails no repositório. Encerrado apenas o gate da **simulação de regra**; testes ponta a ponta de Google, múltiplas rotas, URL alternativa e proteção Worker-level ainda não executados. Worker HML ainda não publicado; não tocar `main`, D1 HML 13/13 ou R2. Próximo gate de E5 é planejar criação de Worker privado fail-closed e aplicar `All traffic` ao próprio Worker, preservando o hostname já protegido.

@@ -1,3 +1,11 @@
+## R7 E5 — Cloudflare Access Policy Tester passou (07/11/2026, São Paulo)
+
+Captura do operador na aplicação `licita-hml` > `Policy tester` mostra a execução concluída para **2 identidades conhecidas pelo Cloudflare**: **1 allowed (50%)** e **1 blocked (50%)**, correspondendo à distinção entre uma identidade permitida pela política `Administradores HML` e outra fora da allow-list. **Não registrar e-mails ou identificadores pessoais** no repositório. O gate **`E5_ACCESS_POLICY_TESTER_POSITIVO_NEGATIVO=PASS`** está comprovado por screenshot do simulador.
+
+**Limites:** é simulação da política baseada na última identidade conhecida, **não** teste ponta a ponta de autenticação Google no hostname, não comprovação de JWT no Worker e não validação de URLs alternativas. Worker `lunaris-licita-hml` **não foi publicado**; `wrangler.hml.jsonc` permanece com D1 e R2 fictícios, runtime 503, `workers_dev:false`, `preview_urls:false`, sem domínio configurado. Não publicar a R7 na `main`; nenhuma migration D1 deve ser repetida.
+
+**Próximo gate:** preparar provisionamento do Worker **isolado, fail-closed e sem endpoints públicos**, e após sua existência **aplicar Access ao Worker inteiro (All traffic)**, em adição à política de hostname. Só então testar login real autorizado/negado e rotas alternativas, sem dados reais. **E5 externa continua PARCIAL; E6 bloqueada; `READY_PARA_D1_REMOTO=NO` para release.**
+
 ## R7 E5 — política Access HML vinculada, confirmação visual (07/11/2026, São Paulo)
 
 A captura enviada pelo responsável da aba `Policies` em `licita-hml` demonstra **uma única política associada**, `Administradores HML`, ordem 1, ação **Allow**, com **1 regra** e sem outras políticas listadas para essa aplicação. Em captura imediatamente anterior da edição foram selecionados **somente Google**, `Accept all available identity providers` desligado, `Apply instant authentication` ligado e `Cloudflare One Client` desligado. A tela atual é indício do salvamento e associação, mas **não é teste E2E de login nem prova independente das regras internas efetivas**.
