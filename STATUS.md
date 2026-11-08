@@ -1,3 +1,13 @@
+## F1 — identidade, sessão e empresa ativa implementadas LOCALMENTE (08/11/2026)
+
+**Checkpoint:** [PR #22](https://github.com/caiolunardi/Lunaris_Licita/pull/22) em draft, branch `feat/frontend-f1-identity-shell-20261108`, empilhada sobre F0 PR #21. Novo `web/ui/worker/f1-identity.mjs` reutiliza segurança JWT RS256/JWKS e IAM/revogação da R7 sem alterar os arquivos R7. Endpoints `GET /api/v1/me`, `GET /api/v1/companies`, `GET /api/v1/companies/:id/context`, `POST /api/v1/session/logout`. Roteador **fail-closed HTTP 503** sem `F1_RUNTIME_ENABLED=test_local_only` e D1 local, não presente no Wrangler versionado. Nenhum deploy, ligação HML/PROD, migração ou alteração do banco.
+
+**UX:** página `/identidade` em chunk lazy, perfil, seletor de empresa e papéis ADMIN/OPERADOR/CONSULTA; 401/403/503, ausência de membership, troca fail-closed com limpeza imediata do contexto anterior, logout via R7 e simulações separadas/etiquetadas, sem cliente JWT nem dados de empresa em localStorage. A página inicial permanece com dados fictícios e não dispara APIs financeiras. Estado de identidade real somente quando confirmado pelo Worker local.
+
+**Evidências:** [12 cenários de JWT, multiempresa e revogação Workerd/D1 local](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42487287565) aprovados com schema 0001–0013 (49 tabelas) e JWT assinado; CI de interface/browser do SHA de F1 em andamento. Ver [contrato API](docs/frontend/F1_API_CONTRACT_V1.md) e [decisão de segurança](docs/frontend/ADR_F1_IDENTIDADE_SHELL_V1.md).
+
+**Veredito:** `F1_IMPLEMENTADA_EM_BRANCH` — validação UI/CI final, auditoria independente, acessibilidade e aceite humano pendentes. **`F1_REMOTO=BLOCKED`; `R7_E5_FUNCIONAL=OPEN`; `R7_E6=OPEN`.** Não mesclar PRs empilhadas nem publicar código só porque CI local passou.
+
 ## F0 — laboratório React/Vite implementado em branch isolada (08/11/2026)
 
 **Checkpoint técnico:** branch `feat/frontend-f0-performance-foundation-20261108`, empilhada sobre a PR #20 (documentação F0–F10), que está empilhada sobre a PR #19 (R7). F0 contém projeto `web/ui/`, React 19 + TypeScript + Vite 8 + Cloudflare Vite plugin estável, Worker local específico e configuração sem bindings D1/R2/Drive. A `main`, `web/src/index.js`, `web/src/hml/index.mjs` e produção continuam intocados.
@@ -334,7 +344,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-022`
+- **Última rodada reconhecida:** `LICITA-ROD-20261108-023`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 

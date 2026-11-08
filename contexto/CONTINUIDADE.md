@@ -1,3 +1,11 @@
+## Continuidade F1 — Shell autenticado e multiempresa (08/11/2026)
+
+F1 foi implementada na [PR #22](https://github.com/caiolunardi/Lunaris_Licita/pull/22) **somente em branch**, sobre a F0 PR #21, plano PR #20 e R7 PR #19. `web/ui/worker/f1-identity.mjs` fornece contrato de identidade local com JWKS Access e revogação R7; `web/ui/src/identity/session.ts` guarda sessão/empresa apenas em memória, com `AbortController` e descarte de respostas antigas; `IdentityPage.tsx` fica lazy. Sem configuração `F1_RUNTIME_ENABLED=test_local_only` e D1, as rotas retornam 503. Nunca transportar `test-local-entry.mjs` para deploy remoto.
+
+A integração Workerd/D1 local prova 12 cenários no [Actions #42487287565](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42487287565), incluindo JWT RS256, usuário ativo, empresa cruzada, papéis, token adulterado/expirado e revogação SQL. As provas de UI e Chromium devem ser verificadas no **SHA final** após mudanças. `cd web/ui && npm ci && npm run check && npm run test:e2e`; em raiz o teste Miniflare está em `web/integration/f1-miniflare.test.mjs` (workflow `.github/workflows/f1-identity.yml`). Recomendações de F2: API de GET/CRUD com empresa derivada, CAS, ACL por entidade, paginação e cache isolado por tenant, sem perder resultado incerto.
+
+**Gate:** F1 local não conclui E5 funcional/E6, Cloudflare Access remoto, login ou logout completo no provedor. HML Worker 503, `main` e serviços financeiros preservados. Revisar [contrato](../docs/frontend/F1_API_CONTRACT_V1.md) e [ADR](../docs/frontend/ADR_F1_IDENTIDADE_SHELL_V1.md), auditar UI real e realizar aceite antes de promover.
+
 ## Handoff F0 — implementação visual isolada (08/11/2026)
 
 F0 foi desenvolvida **somente na branch** `feat/frontend-f0-performance-foundation-20261108`, partindo do plano [PR #20](https://github.com/caiolunardi/Lunaris_Licita/pull/20). Source `web/ui/`: React, TS, Vite/Cloudflare plugin, Worker F0 separado, rotas SPA `/`, `/componentes`, `/desempenho`, fixtures locais, Gabi visual lazy, teste Vitest/jsdom, budget gzip; CI em `.github/workflows/f0-ui.yml`. Desenvolvimento futuro F1 usa os tokens/primitivas, mas API financeira R7 não foi montada. `web/src/index.js` e `web/src/hml/index.mjs` preservados. **NÃO trocar deploy do Cloudflare para `web/ui` nem executar `npm run deploy`** até gates independentes.

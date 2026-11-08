@@ -169,3 +169,8 @@
 - **LICITA-P097 (PERFORMANCE/A11Y PENDENTES DE MEDIÇÃO REAL):** build deve reprovar bundle JS inicial gzip >120 KiB ou CSS >32 KiB; validar p95 de INP, LCP, CLS, interação longa, memória, teclado/foco e telas 390/768/1280 em navegação real. CI estática e jsdom não provam desempenho no navegador/Cloudflare.
 - **LICITA-P098 (DEPENDÊNCIAS E PROMOÇÃO):** PR F0 empilhada sobre docs PR #20 e R7 PR #19; antes de merge definir sequência/base, lockfile npm v3 versionado e CI usando `npm ci`; revisar audit/licenças, autenticação e preservação de Worker produtivo/HML 503. E5/E6 ficam em chat/fluxo separado, nunca apagar seus gates.
 
+
+- **LICITA-P099 (F1 EM BRANCH / REMOTO BLOQUEADO):** PR #22 adiciona API identidade GET /me, /companies, /companies/:id/context e logout revogando JWT (R7) somente Workerd/D1 local; falta revisão independente e autorização de deployment/Access externo após E5/E6. No Wrangler padrão não há binding D1 nem flag de execução; HTTP 503 fail-closed.
+- **LICITA-P100 (UX F1):** perfil, estado sem empresas, acesso negado/indisponível e troca de empresa com limpeza/cancelamento e preview fictício em `/identidade`. Faltam CI final no SHA, avaliação acessibilidade real, testes de expiração durante navegação, revisão de erros/foco e aceite humano; nunca guardar JWT ou empresa comercial em storage.
+- **LICITA-P101 (CONTRATO LOGIN/LOGOUT DO PROVEDOR):** logout local revoga token SHA-256 na R7, mas não encerra automaticamente a sessão Google/Cloudflare Access; procedimento final precisa ser integrado e homologado com a política Access, revogação e rotas alternativas sob E5/E6. Não prometer logout SSO completo antes dessa prova.
+

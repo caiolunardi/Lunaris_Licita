@@ -21,3 +21,7 @@ Adotar React 19 + TypeScript 5.9 + Vite 8 com plugin Cloudflare Vite estável, c
 `npm run check` dentro de `web/ui`: typecheck, Vitest/jsdom, build Vite com plugin Cloudflare, budget gzip. `.github/workflows/f0-ui.yml` roda somente local no GitHub Actions sem Cloudflare secrets. Testes jsdom verificam navegação client-side, busca de fixtures, identidade dos dados, tema e Gabi; **não medem** LCP/INP nem integração D1. No mínimo revisar funcionalmente em navegador e fazer auditoria de a11y antes de dar `ACEITA_NO_ESCOPO`.
 
 **Concluído:** `package-lock.json` v3 gerado e versionado, CI passa a instalar com `npm ci`. **Pendências:** validar npm audit/licenças; eventualmente validar built Worker via `vite preview` sob Access real somente quando autorizado. Nenhuma alteração automática do Cloudflare Builds/produção, ou merge de PRs empilhadas. `READY_PARA_D1_REMOTO=NO` para release.
+
+## Atualização de continuidade após F1 (08/11/2026)
+
+Na PR #22, o entrypoint de laboratório F0 `worker/index.ts` foi substituído por `worker/index.mjs` para reutilizar módulos MJS da R7, **sem ativá-los remotamente**. Esta atualização não reclassifica a F0 retroativamente nem altera seu gate de produção. Ver [Decisão de segurança F1](ADR_F1_IDENTIDADE_SHELL_V1.md).
