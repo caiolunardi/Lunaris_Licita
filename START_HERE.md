@@ -1,3 +1,5 @@
+**R7 E5 — CANÁRIO TRANSACIONAL D1 REMOTO COM PAYLOAD APROVADO; ROLLBACK ABERTO (08/11/2026):** dois cenários sintéticos FK entre empresas/duplicidade rejeitados, rollback verificado e banco sem dados, segundo resposta do Worker HML. **Restaurar `web/src/hml/index.mjs` e comprovar HTTP 503** na mesma rota antes de dar o gate por encerrado. [Runbook](docs/operations/R7_E5_D1_TRANSACOES_SINTETICAS.md). E5 financeira real/Drive/backup/E6 permanecem abertas.
+
 **R7 E5 — TESTES LOCAIS AMPLIADOS E VERDES (08/11/2026):** [CI do canário transacional](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42447902839) aprovou 165 testes Node, 130 integrados Workerd e as verificações SQLite; FK cross-tenant/duplicidade reverteram integralmente sem resíduos em banco local. **Canário transacional NÃO publicado remotamente**. [Procedimento HML](docs/operations/R7_E5_D1_TRANSACOES_SINTETICAS.md). D1 estrutural e R2 sintético remotos já concluídos com rollback; E5 funcional, Drive/backup e E6 continuam abertos. Worker HML observado em HTTP 503, produção preservada.
 
 ## R7 E5 — prova transacional D1 sintética pronta para CI; sem deploy (08/11/2026)

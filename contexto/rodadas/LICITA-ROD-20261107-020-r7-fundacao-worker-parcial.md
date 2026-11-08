@@ -327,3 +327,7 @@ Criado teste **não persistente** para D1 HML: dois lotes fictícios com falha F
 ## E5 — veredito da CI de transações sintéticas (08/11/2026)
 
 [Execução GitHub Actions aprovada](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42447902839) no último código funcional: 165 testes Node e 130 Workerd/Miniflare sem falhas, migrações SQLite, 2 testes Python de FK/anti-REPLACE com rollback sem resíduos, bundles Wrangler `--dry-run`. Uma expectativa inicial estrita por texto `UNIQUE` foi corrigida porque a proteção R4 anti-REPLACE intercepta a duplicidade antes da PK; **nenhum defeito de DDL nem escrita remota**. Outro endurecimento só aceita erro FK ou R4/UNIQUE para PASS, recusando falha genérica. **Canário remoto ainda NÃO instalado e E5 funcional/E6 não encerradas.**
+
+## E5 — canário transacional D1 REMOTO aprovou payload; rollback ainda aberto (08/11/2026)
+
+Captura do operador em `workers.dev/__hml/d1-transacoes`: `{"database":"lunaris-licita-hml","mode":"synthetic_rollback_only","tenant_fk":"rejected","duplicate_key":"rejected","atomic_rollback":"verified","business_data":"empty"}`. Corresponde ao caminho de sucesso do canário com falhas esperadas FK entre empresas e duplicação R4/UNIQUE, bateladas sintéticas revertidas e nenhuma linha persistida. HTTP 200 é o previsto mas não aparece no screenshot. **Não declarar encerrado `D1_HML_SYNTHETIC_TX_ROLLBACK` sem captura final de retorno HTTP 503 e `hml_not_ready` na mesma rota**. Produção e migrations não alteradas; R7 API financeira real, OAuth Drive, backup externo e E6 permanecem pendentes.

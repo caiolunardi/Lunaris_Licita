@@ -37,3 +37,9 @@ O canário só aceita como prova da FK erro do D1 contendo `FOREIGN KEY`, e só 
 ## Verificação prévia da CI (08/11/2026)
 
 A [CI do canário D1 transacional](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42447902839) está **verde**, com dois ensaios SQL sobre todas as 13 migrations SQLite locais, os testes adversariais Node e o Wrangler dry-run. O canário rejeita erro genérico de batch e exige texto de causa FK ou duplicidade R4/UNIQUE, além de verificar zero resíduos; esse tratamento evita passar indevidamente em caso de indisponibilidade. **A aprovação NÃO autoriza declarar `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS` sem o ensaio remoto e rollback HTTP 503**, que dependem da intervenção no painel do Worker HML.
+
+## Resultado remoto positivo; reversão obrigatória ainda pendente (08/11/2026)
+
+Captura fornecida da URL da prova no Worker `lunaris-licita-hml` mostra o JSON `database=lunaris-licita-hml`, `mode=synthetic_rollback_only`, `tenant_fk=rejected`, `duplicate_key=rejected`, `atomic_rollback=verified`, `business_data=empty`. Esse é o resultado de sucesso do canário de testes sintéticos, não de endpoints financeiros do aplicativo; código HTTP 200 não demonstrado diretamente na imagem.
+
+**Antes de prosseguir:** substituir o código temporário pelo conteúdo íntegro de `web/src/hml/index.mjs` no Worker HML, publicar somente lá e conferir `/__hml/d1-transacoes` devolvendo **HTTP 503** e `hml_not_ready`, além da rota `/`. Conferir Access All traffic e bindings `DB`/`R2` após o rollback. **Não repetir POST.** Apenas após evidência do rollback marcar `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS`. O aceite permanecerá limitado às constraints e atomicidade do banco; E5 funcional completa ainda aberta.
