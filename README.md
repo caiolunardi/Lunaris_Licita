@@ -1,6 +1,7 @@
 # Lunaris Licita
 
-**Estado:** bootstrap Cloudflare implantado e página acessível em `https://licita.lunaris.dev.br`; autenticação permitida e bloqueio de conta não autorizada observados por capturas do responsável em 06/11/2026. **Sem migração operacional**. Existe apenas o banco **D1 de homologação vazio** `lunaris-licita-hml`, criado pelo responsável, ainda sem tabelas ou vinculação ao Worker; R2 ainda não foi comprovado. O SHA exato do deploy e a rotação do segredo OAuth seguem pendentes de confirmação.
+**Checkpoint vigente (07/11/2026, São Paulo):** as **13 migrations foram aplicadas e autovalidadas exclusivamente no D1 de homologação `lunaris-licita-hml`**, com resultado exibido `SUCESSO | 0013 | 49 tabelas | FK OK | quick_check OK`. Não repetir migrations. O Worker público segue como bootstrap e **não foi ligado ao D1 HML**; não houve migração operacional de dados e anexos históricos nem liberação da produção. **Próxima etapa: E5 homologação externa** (diagnóstico Workers Builds, isolamento HML, R2/Access, Drive e backup independente); E6 auditoria depois. PR #19 draft; `READY_PARA_D1_REMOTO=NO` para produção/release. [STATUS](STATUS.md) · [continuidade](contexto/CONTINUIDADE.md).
+
 
 - [START_HERE](START_HERE.md): mapa do aplicativo e histórico.
 - [STATUS](STATUS.md): checkpoint vigente.
