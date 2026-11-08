@@ -27,7 +27,7 @@ test("R2 HML: GET sem mutacao; outras rotas 503",async()=>{
   const page=await worker.fetch(req(),x.env,ctx);
   assert.equal(page.status,200);assert.match(await page.text(),/method="post"/);
   assert.equal(x.ops.length,0);
-  const head=await worker.fetch(req(base+"/",{method:"HEAD"}),x.env,ctx);
+  const head=await worker.fetch(req(base+"/","HEAD"),x.env,ctx);
   assert.equal(head.status,503);assert.equal(await head.text(),"");
 });
 test("R2 HML: acesso forjado e Origin externa sem escrita",async()=>{
