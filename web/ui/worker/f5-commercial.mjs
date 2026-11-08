@@ -73,7 +73,7 @@ async function list(db,company,actor,kind,url){
  const where=[...cfg.where],args=[company,...cfg.args];
  if(p.q){where.push("lower("+cfg.name+") LIKE ? ESCAPE '\\'");args.push("%"+p.q+"%");}
  if(p.after){
-  const row=await db.prepare("SELECT "+cfg.name+" AS sort FROM "+cfg.from+
+  const row=await db.prepare("SELECT "+cfg.name+" AS sort "+cfg.from+
     " WHERE "+where.join(" AND ")+" AND "+alias+".id=?")
    .bind(...args,p.after).first();
   if(!row)throw new DomainError("invalid_cursor");
