@@ -46,7 +46,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByText("NE Nova F5 "+width)).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Registrar empenho"})).toBeDisabled();
   await page.reload();
-  await expect(page.getByText("Selecione uma empresa autorizada")).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Selecione uma empresa autorizada",exact:true})).toBeVisible();
  });
 }
 test("F5 Worker remoto sem flags não abre APIs de empenho, compra ou saldo",async({request})=>{
