@@ -19,4 +19,4 @@ jobs:
         run: node --test web/integration/f1-miniflare.test.mjs
       - name: Verificar ausência de bindings remotos na UI
         run: |
-          node --input-type=module -e "import{readFileSync}from'node:fs';const c=JSON.parse(readFileSync('web/ui/wrangler.jsonc','utf8'));if(c.d1_databases||c.r2_buckets||c.vars?.F1_RUNTIME_ENABLED||c.name==='lunaris-licita'||!c.workers_dev===false)process.exit(1);console.log('F1_ISOLATED_OK')"
+          node --input-type=module -e "import{readFileSync}from'node:fs';const c=JSON.parse(readFileSync('web/ui/wrangler.jsonc','utf8'));if(c.d1_databases||c.r2_buckets||c.vars?.F1_RUNTIME_ENABLED||c.name==='lunaris-licita'||c.workers_dev!==false)process.exit(1);console.log('F1_ISOLATED_OK')"
