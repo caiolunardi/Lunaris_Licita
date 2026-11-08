@@ -62,7 +62,7 @@ before(async()=>{
   mf=new Miniflare({
     scriptPath:"web/ui/worker/test-local-entry.mjs",modules:true,
     modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],
-    compatibilityDate:"2026-11-08",cf:false,
+    compatibilityDate:"2026-08-06",cf:false,
     d1Databases:{DB:localUuid},
     bindings:{
       F1_RUNTIME_ENABLED:"test_local_only", F1_TEST_JWKS_PUBLIC:JSON.stringify({keys:[jwk]}),
