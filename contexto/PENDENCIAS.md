@@ -167,5 +167,5 @@
 
 - **LICITA-P096 (F0 EM BRANCH, ACEITE PENDENTE):** projeto `web/ui/` com React+TypeScript+Vite, Worker de laboratório separado, shell responsivo, tokens, três rotas, UI kit, temas, Gabi G0 visual e fixtures; teste CI específico/medição de bundle e browser lab precisam confirmar entrega. Não publicar ou integrar sem aceite.
 - **LICITA-P097 (PERFORMANCE/A11Y PENDENTES DE MEDIÇÃO REAL):** build deve reprovar bundle JS inicial gzip >120 KiB ou CSS >32 KiB; validar p95 de INP, LCP, CLS, interação longa, memória, teclado/foco e telas 390/768/1280 em navegação real. CI estática e jsdom não provam desempenho no navegador/Cloudflare.
-- **LICITA-P098 (DEPENDÊNCIAS E PROMOÇÃO):** PR F0 empilhada sobre docs PR #20 e R7 PR #19; antes de merge definir sequência/base, fixar lockfile npm auditado (F0 usa versões exatas e CI sem lock), revisar licenças, autenticação e preservação de Worker produtivo/HML 503. E5/E6 ficam em chat/fluxo separado, nunca apagar seus gates.
+- **LICITA-P098 (DEPENDÊNCIAS E PROMOÇÃO):** PR F0 empilhada sobre docs PR #20 e R7 PR #19; antes de merge definir sequência/base, lockfile npm v3 versionado e CI usando `npm ci`; revisar audit/licenças, autenticação e preservação de Worker produtivo/HML 503. E5/E6 ficam em chat/fluxo separado, nunca apagar seus gates.
 

@@ -6,11 +6,13 @@ F0 é um **protótipo visual**, não o app financeiro. Contém React + TypeScrip
 
 ```bash
 cd web/ui
-npm install
+npm ci
 npm run dev
 npm run check
 npm run preview
 ```
+
+O `package-lock.json` foi gerado com npm no GitHub Actions e está versionado; use `npm ci` para instalações reproduzíveis.
 
 **Não usar `npm run deploy` nem substituir o `wrangler.jsonc` da raiz.** O build é local e nenhum CI desta pasta publica recursos Cloudflare. Para ver os fluxos de navegação: `/`, `/componentes`, `/desempenho`.
 

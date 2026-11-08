@@ -6,7 +6,7 @@
 
 **Desempenho:** CSS sem framework, sem fontes externas, lazy chunk da Gabi, sem chart library, filtros com `useDeferredValue`, orçamento de build <=120 KiB JS inicial gzip e <=32 KiB CSS gzip, teste responsivo/reduced motion. São metas de artefato; LCP, INP, CLS e renderização em hardware real NÃO foram medidos.
 
-**Veredito:** `F0_IMPLEMENTADA_EM_BRANCH`, aguardando CI, revisão adversarial e testes reais de navegador; sem merge, deploy, alteração de Cloudflare, autenticação, API R7 ou dados. [Decisão de arquitetura F0](docs/frontend/ADR_F0_STACK_PERFORMANCE_V1.md) · [laboratório](web/ui/README.md) · [rodada 022](contexto/rodadas/LICITA-ROD-20261108-022-f0-visual.md). A homologação R7 E5/E6 é frente separada e segue ABERTA.
+**Veredito:** `F0_IMPLEMENTADA_EM_BRANCH`; CI React/Vite e CI geral aprovadas em SHA `bda71845`, com 10 Vitest + 4 Chromium (390/768/1280) e budgets gzip aprovados. Lockfile npm versionado; aguarda CI final do novo SHA, revisão adversarial e aceite humano; sem merge, deploy, alteração de Cloudflare, autenticação, API R7 ou dados. [Decisão de arquitetura F0](docs/frontend/ADR_F0_STACK_PERFORMANCE_V1.md) · [laboratório](web/ui/README.md) · [rodada 022](contexto/rodadas/LICITA-ROD-20261108-022-f0-visual.md). A homologação R7 E5/E6 é frente separada e segue ABERTA.
 
 ## Novo plano de front-end F0–F10 preparado (08/11/2026) — NÃO implementado
 
