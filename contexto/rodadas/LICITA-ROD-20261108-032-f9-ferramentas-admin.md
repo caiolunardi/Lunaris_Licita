@@ -19,7 +19,7 @@
 - Equipe ADMIN lê papéis autorizados, revoga operadores/consultores via IAM R7 CAS com justificativa e confirmação, impede self e outros ADMIN (sem quorum transacional seguro). Restrições negativas READ/WRITE/ALL e seleção de registro autorizado, auditoria sem expor payload ou segredo. ACL negativa sobre listagens também preservada.
 - `web/ui/worker/f9-tools.mjs`, `f9-price-math.mjs` e suite Workerd com migrations `0001..0013`, JWT Access RS256/JWKS, sessão ativa e company role, Origin estrita POST/PATCH, flags `F1_RUNTIME_ENABLED=F9_RUNTIME_ENABLED=test_local_only` e hostname local; nenhuma alteração na base ou cloud real.
 - Central de ajuda `help.ts` cobre acesso, dinheiro, recebimentos, pagamentos, versão documental, preços, avisos, segurança e auditoria com português simples; sem IA.
-- Matriz e decisão: [ADR F9](../../docs/frontend/ADR_F9_FERRAMENTAS_ADMIN_V1.md), [API](../../docs/frontend/F9_API_CONTRACT_V1.md), [testes](../../docs/frontend/F9_TEST_MATRIX_V1.md), [roteiro UX](../../docs/frontend/F9_USABILIDADE_INICIANTES_V1.md), [handoff F9→F10](../HANDOFF_F9_F10_20261108.md).
+- Matriz e decisão: [decisão F9](../../docs/frontend/ADR_F9_FERRAMENTAS_ADMIN_V1.md), [api](../../docs/frontend/F9_API_CONTRACT_V1.md), [testes](../../docs/frontend/F9_TEST_MATRIX_V1.md), [roteiro UX](../../docs/frontend/F9_USABILIDADE_INICIANTES_V1.md), [handoff F9→F10](../HANDOFF_F9_F10_20261108.md).
 
 ## Evidências e separação de gates
 

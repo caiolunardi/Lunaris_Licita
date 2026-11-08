@@ -6,7 +6,7 @@
 
 **Veredito:** F9_IMPLEMENTADA_LOCALMENTE, rodada 032 ENCERRADA para implementação e validação local. Conferir 11 workflows no HEAD definitivo da F9 antes de trabalhar na F10, sem extrapolar os testes de um SHA intermediário. R7_E5_FUNCIONAL=OPEN, R7_E6=OPEN, F9_REMOTE=BLOCKED, MERGE=NO, DEPLOY=NO, MIGRACAO_LEGADO=NO. Não existe SMTP/identidade de remetente/cron real, quota de entrega/backup, OAuth Drive, LLM Gabi operacional, dados reais ou autorização de deploy. Testes observados com pessoas leigas, testes externos com fornecedores, gestão de ADMIN com quorum, acessibilidade e revisão adversarial independente continuam pendentes.
 
-**Documentação:** [rodada F9](contexto/rodadas/LICITA-ROD-20261108-032-f9-ferramentas-admin.md), [ADR](docs/frontend/ADR_F9_FERRAMENTAS_ADMIN_V1.md), [API](docs/frontend/F9_API_CONTRACT_V1.md), [matriz de testes](docs/frontend/F9_TEST_MATRIX_V1.md), [roteiro UX](docs/frontend/F9_USABILIDADE_INICIANTES_V1.md), [handoff F9→F10](contexto/HANDOFF_F9_F10_20261108.md).
+**Documentação:** [rodada F9](contexto/rodadas/LICITA-ROD-20261108-032-f9-ferramentas-admin.md), [decisão](docs/frontend/ADR_F9_FERRAMENTAS_ADMIN_V1.md), [api](docs/frontend/F9_API_CONTRACT_V1.md), [matriz de testes](docs/frontend/F9_TEST_MATRIX_V1.md), [roteiro UX](docs/frontend/F9_USABILIDADE_INICIANTES_V1.md), [handoff F9→F10](contexto/HANDOFF_F9_F10_20261108.md).
 
 ## F8 — Arquivos e biblioteca VALIDADA LOCALMENTE (08/11/2026)
 
