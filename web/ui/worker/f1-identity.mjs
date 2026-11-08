@@ -75,7 +75,8 @@ export function createF1Handler({fetchKeys}={}) {
       return json({error:"method_not_allowed"},405,method);
     try {
       // Sem F1_RUNTIME_ENABLED no manifest: bloqueio mesmo que alguém publique o código por engano.
-      if(env?.F1_RUNTIME_ENABLED!=="test_local_only"||!env?.DB?.prepare||!env.DB.batch)
+      if(!["licita.local.test","localhost","127.0.0.1"].includes(url.hostname)||
+        env?.F1_RUNTIME_ENABLED!=="test_local_only"||!env?.DB?.prepare||!env.DB.batch)
         throw new SecurityError("f1_not_enabled",503);
       if(isLogout) sameOrigin(request,env);
       const principal=await authenticateAccess(request,env,fetchKeys||fetch);

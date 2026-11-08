@@ -29,8 +29,8 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
       <p>As permissões são verificadas pelo Worker em cada empresa; a interface nunca determina direitos por conta própria.</p></div>
       <span className="intro-decoration"><LockKeyhole size={34} aria-hidden="true"/></span>
     </div>
-    <Notice title={preview?"Simulação explícita":"Backend operacional indisponível"}>
-      {preview?"Perfis e empresas nesta página são totalmente fictícios; nenhuma permissão simulada autoriza operações.":"A F1 só utiliza D1 e JWT em testes locais. HML e produção continuam bloqueados até os gates R7 E5/E6."}
+    <Notice title={preview?"Simulação explícita":verified?"Identidade local validada":"Backend operacional indisponível"}>
+      {preview?"Perfis e empresas nesta página são totalmente fictícios; nenhuma permissão simulada autoriza operações.":verified?"Perfil e permissões verificados no Worker/D1 local. Isso não libera homologação remota.":"A F1 só utiliza D1 e JWT em testes locais. HML e produção continuam bloqueados até os gates R7 E5/E6."}
     </Notice>
     <div className="identity-actions">
       <Badge tone={verified?"success":preview?"warning":"info"}>{verified?"Identidade validada no Worker local":preview?"Cenário fictício":"Aguardando identidade"}</Badge>

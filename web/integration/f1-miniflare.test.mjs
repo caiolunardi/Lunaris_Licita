@@ -91,6 +91,13 @@ test("F1 fail-closed quando backend remoto não está autorizado",async()=>{
   assert.equal(r.status,503);
   assert.deepEqual(await r.json(),{error:"f1_not_enabled"});
 });
+test("F1 bloqueia hostname remoto mesmo que alguém injete flag local",async()=>{
+  const r=await mf.dispatchFetch("https://licita.lunaris.dev.br/api/v1/me",{
+    method:"GET",headers:{"cf-access-jwt-assertion":signedToken()}
+  });
+  assert.equal(r.status,503);
+  assert.deepEqual(await r.json(),{error:"f1_not_enabled"});
+});
 test("F1 health não declara conexão operacional",async()=>{
   const r=await call("/health");
   assert.equal(r.status,200);
