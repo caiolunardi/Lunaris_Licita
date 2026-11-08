@@ -1,0 +1,25 @@
+name: F0 UI — qualidade e orçamento
+on:
+  pull_request:
+  push:
+    branches: [feat/frontend-f0-performance-foundation-20261108]
+permissions:
+  contents: read
+jobs:
+  frontend-f0:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar dependências da UI (sem deploy)
+        run: npm install --no-package-lock --no-audit --no-fund
+      - name: TypeScript, testes, build Cloudflare/Vite e budgets gzip
+        run: npm run check
+      - name: Verificar configuração isolada e ausência de bindings reais
+        run: |
+          node --input-type=module -e "import{readFileSync}from'node:fs';const c=JSON.parse(readFileSync('wrangler.jsonc','utf8'));if(c.d1_databases||c.r2_buckets||c.name==='lunaris-licita'||c.workers_dev!==false||c.preview_urls!==false)process.exit(1);console.log('F0 ISOLATED PASS')"
