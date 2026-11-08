@@ -4,7 +4,7 @@
 - **Protocolo:** `context/v1`.
 - **ID:** `LICITA-ROD-20261108-024`.
 - **Corte/fuso:** 2026-11-08, America/Sao_Paulo.
-- **Estado da rodada:** `EM_EXECUCAO` — Workerd backend validado, testes de UI/CI e aceite em andamento.
+- **Estado da rodada:** `EM_EXECUCAO` — Workerd backend validado, testes locais de UI/CI aprovados no SHA 2ec7d2d; revisão independente e aceite em aberto.
 - **Mandato:** usuário autorizou expressamente F2 após F1, com navegação rápida e interface estética.
 - **PR:** [#23](https://github.com/caiolunardi/Lunaris_Licita/pull/23), draft, branch `feat/frontend-f2-cadastros-20261108` baseada em PR #22 F1.
 - **Âncora Git:** `Licita-Round: LICITA-ROD-20261108-024`.
@@ -17,7 +17,7 @@ Worker `f2-cadastros.mjs` implementa listagem paginada com cursor, busca por pre
 React `/orgaos`, `/fornecedores` lazy, componentes de tabela, busca, formulário, detalhes, desativação confirmada e simulação apenas em memória. UI troca tenant keying e cancela consultas; nenhuma ação de demonstração grava D1, nenhum segredo/token no browser.
 
 ## Evidências
-17/17 Workerd/Miniflare + D1 0013 no [GitHub Actions 42489488862](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42489488862). Build UI com JS contabilizado 79.156 bytes gzip e CSS 5.660 bytes, sob orçamento F0; Vitest 4 suites. Testes Chromium e CI raiz devem ser confirmados no SHA final.
+17/17 Workerd/Miniflare + D1 0013 no [GitHub Actions 42489488862](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42489488862). Build UI com JS contabilizado 79.156 bytes gzip e CSS 5.660 bytes, sob orçamento F0; Vitest 4 suites. Os [19 testes Vitest e 12 Chromium](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42490451387), [F1 local](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42490451362) e [CI raiz](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42490451413) ficaram verdes no SHA `2ec7d2d`; novo SHA do registro documental requer confirmação.
 
 ## Ressalvas
 A R7 `r7_acl_bloqueios` não prevê tipos ORGAO/FORNECEDOR; apenas RBAC por empresa está disponível nesta fase. CNPJ apenas formato. Cursor/sort ainda requerem prova de performance em base grande. Revisão independente, acessibilidade/contraste, segurança de browser real e autorização de publicação faltam. E5/E6 em chat específico.
