@@ -18,6 +18,10 @@ jobs:
           node-version: '22'
       - name: Instalar dependências da UI (sem deploy)
         run: npm install --no-package-lock --no-audit --no-fund
+      - name: Gerar lockfile auditável para fixar dependências
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          node --input-type=module -e 'import {readFileSync} from "node:fs"; const b=readFileSync("package-lock.json").toString("base64"); console.log("F0_LOCK_BEGIN"); for(let i=0;i<b.length;i+=1000) console.log("F0_BASE64:"+b.slice(i,i+1000)); console.log("F0_LOCK_END")'
       - name: TypeScript, testes, build Cloudflare/Vite e budgets gzip
         run: npm run check
       - name: Instalar Chromium de teste (somente ambiente CI)
