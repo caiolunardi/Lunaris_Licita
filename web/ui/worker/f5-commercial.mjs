@@ -2,7 +2,7 @@
 // Nenhum endpoint comercial é publicado remotamente por este Worker.
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive,requireEntityPermission,assertEntityNotBlocked} from "../../src/r7/iam.mjs";
-import {DomainError,identifier,strictlyObject,positiveInt} from "../../src/r7/domain.mjs";
+import {DomainError,identifier,strictlyObject,positiveInt,money,dateCivil,hashIntent,replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
 import {createCommitment,createPurchase} from "../../src/r7/commercial-steps.mjs";
 
 const LOCAL=new Set(["licita.local.test","localhost","127.0.0.1"]);
@@ -17,7 +17,8 @@ const known=new Set(["f5_not_enabled","invalid_list","invalid_cursor","invalid_f
  "quantity_exceeded","commercial_total_overflow","entity_unavailable","access_token_required",
  "invalid_session","session_revoked","invalid_token","invalid_origin","app_origin_not_configured",
  "json_content_type_required","payload_too_large","invalid_json","record_not_found",
- "aggregate_too_large","supplier_mismatch","commercial_read_unavailable"]);
+ "aggregate_too_large","supplier_mismatch","commercial_read_unavailable",
+ "invalid_purchase_costs","purchase_cost_conflict"]);
 const json=(data,status=200,method="GET")=>new Response(method==="HEAD"?null:JSON.stringify(data),
  {status,headers:HEADERS});
 function sameSite(request,env){
@@ -177,6 +178,58 @@ async function commitmentAvailable(db,principal,company,id){
  }
  return {parent,items:rows.map(l=>({...l,remaining_mil:l.quantidade_mil-l.allocated_mil}))};
 }
+async function updatePurchaseCosts(db,principal,company,id,body){
+ requireBatch(db);
+ strictlyObject(body,new Set(["intentId","expectedVersion","freteCent","outrosCustosCent",
+   "condicaoPagamento","dataCompra","previsaoDespacho","previsaoEntrega"]));
+ const intent=identifier(body.intentId);
+ if(!positiveInt(body.expectedVersion)||!money(body.freteCent)||
+    !money(body.outrosCustosCent))throw new DomainError("invalid_purchase_costs");
+ if(BigInt(body.freteCent)+BigInt(body.outrosCustosCent)>BigInt(Number.MAX_SAFE_INTEGER))
+  throw new DomainError("invalid_purchase_costs");
+ const condition=body.condicaoPagamento??null;
+ if(condition!==null&&(typeof condition!=="string"||condition.trim()!==condition||
+  condition.length>300||/[\u0000-\u001f\u007f]/.test(condition)))
+  throw new DomainError("invalid_purchase_costs");
+ const dates=[body.dataCompra??null,body.previsaoDespacho??null,body.previsaoEntrega??null];
+ if(!dates.every(v=>v===null||dateCivil(v)))throw new DomainError("invalid_purchase_costs");
+ await access(db,principal,company,"purchases",id,"WRITE");
+ const actor=await requireCompanyRole(db,principal,company,"write");
+ const type="F5_REVISAR_CUSTOS_COMPRA";
+ const hash=await hashIntent(type,[id,body.expectedVersion,body.freteCent,
+  body.outrosCustosCent,condition,...dates]);
+ const replay=await replayOrConflict(db,company,intent,hash,type);
+ if(replay)return replay;
+ const at=new Date().toISOString();
+ const change=db.prepare("UPDATE compras SET frete_cent=?,outros_custos_cent=?,"+
+  "condicao_pagamento=?,data_compra=?,previsao_despacho=?,previsao_entrega=?,"+
+  "versao=versao+1,operacao_id=?,atualizado_em=? "+
+  "WHERE id=? AND empresa_id=? AND versao=? AND origem_dado='NATIVO' "+
+  "AND situacao='CONFIRMADA' "+
+  "AND NOT EXISTS(SELECT 1 FROM compra_itens ci JOIN envio_itens ei "+
+  "ON ei.compra_item_id=ci.id AND ei.empresa_id=ci.empresa_id "+
+  "WHERE ci.empresa_id=compras.empresa_id AND ci.compra_id=compras.id) "+
+  "AND NOT EXISTS(SELECT 1 FROM operacoes WHERE id=?)")
+   .bind(body.freteCent,body.outrosCustosCent,condition,...dates,intent,at,
+    id,company,body.expectedVersion,intent);
+ const journal=db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,"+
+  "estado,origem_dado,conferencia) SELECT ?,?,?,?,?,'CONCLUIDA','NATIVO','VALIDADO' "+
+  "FROM compras WHERE id=? AND empresa_id=? AND versao=? AND operacao_id=?")
+  .bind(intent,company,type,hash,actor.userId,id,company,body.expectedVersion+1,intent);
+ const audit=db.prepare("INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,"+
+  "entidade_id_texto,acao,ator_id,resumo,operacao_id,origem_dado,conferencia) "+
+  "SELECT ?,?,'COMPRA',?,'REVISAR_CUSTOS',?,? ,?,'NATIVO','VALIDADO' "+
+  "FROM operacoes WHERE id=? AND empresa_id=? AND estado='CONCLUIDA'")
+  .bind(crypto.randomUUID(),company,id,actor.userId,"Custos F5",intent,intent,company);
+ let result;
+ try{result=await db.batch([change,journal,audit]);}
+ catch{throw new DomainError("purchase_cost_conflict",409);}
+ if(result?.length===3&&result.every(x=>x?.meta?.changes===1))
+  return {id,intentId:intent,replayed:false,newVersion:body.expectedVersion+1};
+ const raced=await replayOrConflict(db,company,intent,hash,type);
+ if(raced)return raced;
+ throw new DomainError("purchase_cost_conflict",409);
+}
 async function commit(db,principal,company,body){
  strictlyObject(body,new Set(["intentId","parentId","expectedParentVersion","numero","items"]));
  identifier(body.parentId);identifier(body.intentId);
@@ -231,6 +284,7 @@ function routing(parts,method){
     method==="POST"?{kind:"create",company,resource}:null;
   if(available==="available"&&resource==="commitments"&&["GET","HEAD"].includes(method))
    return {kind:"commitmentAvailable",company,id};
+  if(!available&&resource==="purchases"&&method==="PATCH")return {kind:"costs",company,id,resource};
   if(!available&&["GET","HEAD"].includes(method))return {kind:"detail",company,resource,id};
  }
  return null;
@@ -246,16 +300,17 @@ export function createF5Handler({fetchKeys}={}){
     env?.F5_RUNTIME_ENABLED!=="test_local_only"||!env?.DB?.prepare||!env.DB.batch)
     throw new SecurityError("f5_not_enabled",503);
    if(route.kind!=="list"&&url.search)throw new DomainError("invalid_list");
-   if(method==="POST")sameSite(request,env);
+   if(method==="POST"||method==="PATCH")sameSite(request,env);
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
    await assertSessionActive(env.DB,principal);
    const actor=await requireCompanyRole(env.DB,principal,route.company,
-    method==="POST"?"write":"read");
+    method==="POST"||method==="PATCH"?"write":"read");
    let result;
    if(route.kind==="list")result=await list(env.DB,route.company,actor,route.resource,url);
    else if(route.kind==="detail")result=await detail(env.DB,principal,route.company,route.resource,route.id);
    else if(route.kind==="tenderAvailable")result=await tenderAvailable(env.DB,principal,route.company,route.id);
    else if(route.kind==="commitmentAvailable")result=await commitmentAvailable(env.DB,principal,route.company,route.id);
+   else if(route.kind==="costs")result=await updatePurchaseCosts(env.DB,principal,route.company,route.id,await parseBody(request));
    else {
     const body=await parseBody(request);
     result=route.resource==="commitments"?
