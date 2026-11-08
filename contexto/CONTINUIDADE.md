@@ -1,3 +1,11 @@
+## CHECKPOINT ATUAL — 13/13 migrations do D1 HML concluídas; retomar E5 (07/11/2026)
+
+Captura enviada pelo operador após `node tools/d1-hml-assistido.mjs --apply` comprova a mensagem **`SUCESSO | 0013 | 49 tabelas | FK OK | quick_check OK`** no `lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. Houve confirmação humana `APLICAR 0013 HML` e geração de comprovante local `...migration-0013.json` (08/11/2026 01:24 UTC). Ponto de corte: **0001–0013 aplicadas/autovalidadas; NUNCA repetir**. Evidência é screenshot do resultado do assistente; este registro não equivale a consulta remota independente.
+
+A R7 segue **aberta na PR #19 (draft, branch `fix/ddl-v1r-r7-worker-seguranca-20261107`)**, sem merge, publicação ou D1 PROD. O esquema HML está pronto para a próxima fase, **mas não há prova real de R2/Drive/backup, Access ponta a ponta ou restauração; zero contratos E2E externos aceitos**. `READY_PARA_D1_REMOTO=NO` para release/produção. A migração integral do legado continua reservada para a última fase, após app novo completo e homologado.
+
+**Retomada operacional imediata:** não executar `--apply`; iniciar **E5 homologação externa**, primeiro obtendo log literal de Cloudflare Workers Builds e confirmando a configuração de branch/preview sem mudanças. Em seguida, preparar um Worker/hostname/bindings HML isolados do serviço público, sob autorização separada, e comprovar Access, R2, Drive OAuth separado, backup independente e restore com dados fictícios. [Runbook](../docs/operations/R7_E5_HML_GATES.md). Só após E5 verificável considerar E6 de reauditoria independente. As entradas anteriores abaixo são históricas.
+
 ## D1 HML — 0012 aplicada e autovalidada; 0013 é a última migration (08/11/2026)
 
 Captura do operador no ROG Ally comprova `node tools/d1-hml-assistido.mjs --apply` no checkout `dc6d302`, banco `lunaris-licita-hml`, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`. O assistente detectou 0011, recebeu confirmação humana `APLICAR 0012 HML`, aplicou `0012_ddl_v1r_r7_etapa3_iam.sql`, e retornou **`SUCESSO | 0012 | 48 tabelas | FK OK | quick_check OK`**, salvando comprovante local em `.wrangler/d1-hml-comprovantes` ignorado pelo Git. **0001–0012 aplicadas e verificadas no banco HML; não repetir.**
