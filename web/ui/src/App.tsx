@@ -46,7 +46,7 @@ const nav = [
   { page: "performance" as const, label: "Desempenho", icon: Gauge }
 ];
 const future = [
-  { label: "Gabi operacional (F10)", icon: Sparkles }
+  { label: "Gabi: consulta em preparação", icon: Sparkles }
 ];
 const links: Record<Page, string> = { overview: "/", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", tenders: "/licitacoes", commitments: "/empenhos", purchases: "/compras", shipments: "/envios", invoices: "/notas-fiscais", receivables: "/contas-receber", documents: "/documentos", pricing: "/cotacoes", notifications: "/notificacoes", settings: "/configuracoes", team: "/equipe", audit: "/auditoria", help: "/ajuda", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
 function getPage(path: string): Page {
@@ -188,7 +188,7 @@ export default function App() {
         <p className="nav-heading nav-heading--later">PRÓXIMAS ETAPAS</p>
         <div aria-label="Módulos ainda indisponíveis">{future.map(item => <span key={item.label} className="nav-link nav-link--disabled" aria-disabled="true"><item.icon size={18} aria-hidden="true"/>{item.label}<span className="soon-dot" aria-hidden="true"/></span>)}</div>
       </div>
-      <div className="sidebar-bottom"><button type="button" className="side-help" onClick={()=>goTo("help")}><BookOpen size={18} aria-hidden="true"/><div><strong>Precisa de ajuda?</strong><span>Veja orientações simples</span></div></button><div className="sidebar-version"><span className="alive-dot"/> F9 • Ferramentas locais</div></div>
+      <div className="sidebar-bottom"><button type="button" className="side-help" onClick={()=>goTo("help")}><BookOpen size={18} aria-hidden="true"/><div><strong>Precisa de ajuda?</strong><span>Veja orientações simples</span></div></button><div className="sidebar-version"><span className="alive-dot"/> F10 • Gabi somente leitura</div></div>
     </aside>
     <div className="main-column">
       <header className="topbar">
@@ -255,10 +255,10 @@ export default function App() {
                 onNavigate={mode=>goTo(mode === "overview" ? "finance" : mode)}/>
             </Suspense> :
           page === "components" ? <ComponentGallery/> : <Performance/>}
-        <footer className="page-footer"><span>Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9</span><span>Sem conexão com dados reais <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
+        <footer className="page-footer"><span>Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9/F10</span><span>Sem conexão com dados reais <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
       </div></main>
     </div>
     <button className="gabi-launcher" type="button" aria-label={gabiOpen ? "Ocultar painel da Gabi" : "Abrir apresentação da Gabi"} aria-expanded={gabiOpen} onClick={() => setGabiOpen(o => !o)}><Sparkles size={20} aria-hidden="true"/><span>Gabi</span></button>
-    {gabiOpen && <Suspense fallback={<div className="gabi-panel gabi-loading" role="status">Preparando apresentação…</div>}><GabiPanel onClose={() => setGabiOpen(false)}/></Suspense>}
+    {gabiOpen && <Suspense fallback={<div className="gabi-panel gabi-loading" role="status">Preparando apresentação…</div>}><GabiPanel key={(identity.state.active?.id||"none")+":"+identity.state.stage} onClose={() => setGabiOpen(false)} identity={identity.state} onIdentity={()=>goTo("identity")}/></Suspense>}
   </div>;
 }
