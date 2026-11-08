@@ -229,7 +229,7 @@ test("F5 idempotência também protege fornecedor no replay R7",async()=>{
  const same=await call(path("purchases"),"POST",purchase("purchase-1",ep1,"PED F5 A",[line(ei,2500,8500)]));
  assert.equal(same.status,200,await same.clone().text());assert.equal((await same.json()).replayed,true);
  const changed=await call(path("purchases"),"POST",purchase("purchase-1",ep1,"PED F5 A",[line(ei,2500,8500)],{fornecedorId:"s2"}));
- assert.equal(changed.status,409);assert.equal((await changed.json()).error,"supplier_mismatch");
+ assert.equal(changed.status,409);assert.equal((await changed.json()).error,"idempotency_conflict");
 });
 test("F5 detalhe compra e cursor de fornecedor não vazam outro tenant",async()=>{
  const d=await call(path("purchases")+"/"+purchase1);
