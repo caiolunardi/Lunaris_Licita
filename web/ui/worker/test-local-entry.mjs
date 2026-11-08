@@ -3,12 +3,14 @@ import {createF1Handler} from "./f1-identity.mjs";
 import {createF2Handler} from "./f2-cadastros.mjs";
 import {createF3Handler} from "./f3-finance.mjs";
 import {createF4Handler} from "./f4-tenders.mjs";
+import {createF5Handler} from "./f5-commercial.mjs";
 export default {
  async fetch(request,env){
   const keys=async()=>new Response(env.F1_TEST_JWKS_PUBLIC,{
    status:200,headers:{"content-type":"application/json"}
   });
-  return (await createF4Handler({fetchKeys:keys})(request,env)) ??
+  return (await createF5Handler({fetchKeys:keys})(request,env)) ??
+   (await createF4Handler({fetchKeys:keys})(request,env)) ??
    (await createF3Handler({fetchKeys:keys})(request,env)) ??
    (await createF2Handler({fetchKeys:keys})(request,env)) ??
    createF1Handler({fetchKeys:keys})(request,env);
