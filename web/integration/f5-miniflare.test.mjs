@@ -176,6 +176,54 @@ test("F5 múltiplas compras permitidas até limite; excesso rejeitado atomicamen
  assert.equal((await db.prepare("SELECT count(*) AS n FROM compras WHERE empenho_id=?").bind(ep1).first()).n,2);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM titulo_baixas").first()).n,0);
 });
+test("F5 registra frete e custo adicional com CAS, journal e auditoria sem boleto",async()=>{
+ const payload={intentId:"purchase-cost-1",expectedVersion:1,freteCent:3000,outrosCustosCent:250,
+  condicaoPagamento:"Pagamento estimado em 30 dias",dataCompra:"2026-11-08",
+  previsaoDespacho:null,previsaoEntrega:"2026-12-01"};
+ const r=await call(path("purchases")+"/"+purchase1,"PATCH",payload);
+ assert.equal(r.status,200,await r.clone().text());
+ assert.equal((await r.json()).newVersion,2);
+ const detail=(await(await call(path("purchases")+"/"+purchase1)).json()).item;
+ assert.equal(detail.frete_cent,3000);
+ assert.equal(detail.outros_custos_cent,250);
+ assert.equal(detail.condicao_pagamento,"Pagamento estimado em 30 dias");
+ assert.equal(detail.data_compra,"2026-11-08");
+ assert.equal(detail.previsao_entrega,"2026-12-01");
+ assert.equal(detail.versao,2);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes WHERE id='purchase-cost-1'").first()).n,1);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM eventos_auditoria WHERE operacao_id='purchase-cost-1'").first()).n,1);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM titulos_pagar").first()).n,0);
+ const replay=await call(path("purchases")+"/"+purchase1,"PATCH",payload);
+ assert.equal(replay.status,200);assert.equal((await replay.json()).replayed,true);
+ assert.equal((await call(path("purchases")+"/"+purchase1,"PATCH",
+  {...payload,intentId:"purchase-cost-stale"})).status,409);
+ assert.equal((await call(path("purchases")+"/"+purchase1,"PATCH",
+  {...payload,freteCent:3001})).status,409);
+});
+test("F5 custos rejeitam datas ruins, campos privilegiados e outro tenant",async()=>{
+ const base={intentId:"purchase-cost-bad",expectedVersion:2,freteCent:0,outrosCustosCent:0,
+  condicaoPagamento:null,dataCompra:null,previsaoDespacho:null,previsaoEntrega:null};
+ for(const val of [
+  {...base,dataCompra:"2026-02-31"},
+  {...base,freteCent:-1},
+  {...base,freteCent:1.5},
+  {...base,empresa_id:"e2"},
+  {...base,fornecedorId:"s2"}
+ ]){
+  const r=await call(path("purchases")+"/"+purchase1,"PATCH",val);
+  assert.equal(r.status,400,await r.clone().text());
+ }
+ assert.equal((await call(path("purchases")+"/"+purchase1,"PATCH",base,
+  {sub:"operator-b"})).status,403);
+ assert.equal((await call(path("purchases")+"/"+purchase1,"PATCH",base,
+  {headers:{origin:"https://bad.invalid"}})).status,403);
+ const ok=await call(path("purchases")+"/"+purchase1,"PATCH",
+  {...base,intentId:"purchase-cost-2"});
+ assert.equal(ok.status,200,await ok.clone().text());
+ const after=(await db.prepare("SELECT frete_cent,outros_custos_cent,versao FROM compras WHERE id=?")
+  .bind(purchase1).first());
+ assert.deepEqual([after.frete_cent,after.outros_custos_cent,after.versao],[0,0,3]);
+});
 test("F5 idempotência também protege fornecedor no replay R7",async()=>{
  const ei=(await db.prepare("SELECT id FROM empenho_itens WHERE empenho_id=?").bind(ep1).first()).id;
  const same=await call(path("purchases"),"POST",purchase("purchase-1",ep1,"PED F5 A",[line(ei,2500,8500)]));
