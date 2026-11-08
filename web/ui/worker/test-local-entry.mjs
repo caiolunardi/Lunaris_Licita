@@ -1,12 +1,14 @@
-// NUNCA publicar: entrada Miniflare com JWKS RSA sintético e D1 efêmero.
+// Somente Miniflare local com JWKS sintético; proibido implantar publicamente.
 import {createF1Handler} from "./f1-identity.mjs";
 import {createF2Handler} from "./f2-cadastros.mjs";
+import {createF3Handler} from "./f3-finance.mjs";
 export default {
  async fetch(request,env){
-   const localKeys=async()=>new Response(env.F1_TEST_JWKS_PUBLIC,{
-     status:200,headers:{"content-type":"application/json"}
-   });
-   const f2=await createF2Handler({fetchKeys:localKeys})(request,env);
-   return f2 ?? createF1Handler({fetchKeys:localKeys})(request,env);
+  const keys=async()=>new Response(env.F1_TEST_JWKS_PUBLIC,{
+   status:200,headers:{"content-type":"application/json"}
+  });
+  return (await createF3Handler({fetchKeys:keys})(request,env)) ??
+   (await createF2Handler({fetchKeys:keys})(request,env)) ??
+   createF1Handler({fetchKeys:keys})(request,env);
  }
 };
