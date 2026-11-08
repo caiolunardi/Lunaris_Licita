@@ -83,7 +83,7 @@ test("F5 autentica token JWT RS256 e rejeita fraude/ausência/expiração",async
    jwt("operator-a",{exp:1})])assert.equal((await call(path(),"GET",null,{token:tok})).status,401);
 });
 test("F5 isolamento multiempresa, CONSULTA apenas GET",async()=>{
- assert.equal((await call(path(),"GET",null,{sub:"operator-b"})).status,200);
+ assert.equal((await call(path("commitments","e2"),"GET",null,{sub:"operator-b"})).status,200);
  assert.equal((await call(path("tenders")+"/l1/available","GET",null,{sub:"operator-b"})).status,403);
  assert.equal((await call(path("tenders")+"/l1/available","GET",null,{sub:"reader-a"})).status,200);
  assert.equal((await call(path(),"POST",commit("reader-commit","E 001",[line("li1",1000)]),{sub:"reader-a"})).status,403);
