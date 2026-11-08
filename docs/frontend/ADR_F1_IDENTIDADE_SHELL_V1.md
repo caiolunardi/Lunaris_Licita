@@ -15,7 +15,7 @@ A rota `/identidade` e painel visual são chunks lazy. `useIdentity` só busca d
 Otimizações não podem criar cache multiempresa, permissões optimistas ou acesso condicionado apenas a botões. JS/CSS continuam sob budgets F0; métricas de navegador real/ambiente final permanecem gate futuro.
 
 ## Segurança e governança
-O Worker F0/F1 do laboratório não contém bindings ou `F1_RUNTIME_ENABLED` no `web/ui/wrangler.jsonc`, logo falha fechado. O Worker de produção `web/src/index.js`, Worker HML 503 e migrations 0001–0013 não são alterados. Não executar deploy/merge por conta de aprovação local.
+O Worker F0/F1 do laboratório não contém bindings ou `F1_RUNTIME_ENABLED` no `web/ui/wrangler.jsonc`, logo falha fechado. O código também exige que o hostname seja `licita.local.test`, `localhost` ou `127.0.0.1` antes de verificar qualquer JWT; domínio real/`workers.dev` retorna 503 mesmo com a flag de teste. Promover a API depois de E5/E6 exigirá decisão/implementação explícita, não apenas mudança de variável. O Worker de produção `web/src/index.js`, Worker HML 503 e migrations 0001–0013 não são alterados. Não executar deploy/merge por conta de aprovação local.
 
 JWT é uma credencial do Access validada por assinatura RS256, issuer, audience, exp e JWKS no servidor. Uma sessão pode ser revogada por hash no D1 na R7, mas o encerramento SSO/IdP externo depende de integração e revisão autônomas. Atrasos e erros de conexão mostram `indisponível`, não concedem acesso.
 

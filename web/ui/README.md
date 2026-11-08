@@ -16,7 +16,7 @@ O `package-lock.json` foi gerado com npm no GitHub Actions e está versionado; u
 
 **Não usar `npm run deploy` nem substituir o `wrangler.jsonc` da raiz.** O build é local e nenhum CI desta pasta publica recursos Cloudflare. Para navegar: `/`, `/identidade`, `/componentes`, `/desempenho`. A identidade fica indisponível no laboratório padrão; os cenários fictícios são opt-in, não autenticam ninguém. Teste Workerd/D1 local: `node --test web/integration/f1-miniflare.test.mjs` depois de instalar Miniflare apenas na raiz (a CI faz isso).
 
-A versão em produção continua com o Worker `web/src/index.js` e o website bootstrap. O Worker HML permanece `web/src/hml/index.mjs` fail-closed. O laboratório usa `web/ui/wrangler.jsonc` (nome distinto, `workers_dev=false`, `preview_urls=false`, sem D1/R2/Drive e sem flag F1). A API F1 exige `F1_RUNTIME_ENABLED=test_local_only` **somente em testes locais**; não definir em Cloudflare.
+A versão em produção continua com o Worker `web/src/index.js` e o website bootstrap. O Worker HML permanece `web/src/hml/index.mjs` fail-closed. O laboratório usa `web/ui/wrangler.jsonc` (nome distinto, `workers_dev=false`, `preview_urls=false`, sem D1/R2/Drive e sem flag F1). A API F1 exige hostname local (`licita.local.test`/localhost/127.0.0.1), `F1_RUNTIME_ENABLED=test_local_only` e D1 **somente em testes locais**; não definir em Cloudflare. Domínio remoto devolve 503 mesmo que alguém injete a flag. O Miniflare pinado usa `compatibilityDate=2026-08-06` no teste; validar compatibilidade de runtime de produção em gate próprio.
 
 ## Política de desempenho
 

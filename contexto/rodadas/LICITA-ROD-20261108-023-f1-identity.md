@@ -14,7 +14,7 @@
 ## Entregas
 - Backend `web/ui/worker/f1-identity.mjs`: autenticação `cf-access-jwt-assertion` RS256 via R7, JWT issuer/aud/exp, sujeito/usuário ativo, empresa ativa/papel e revogação de sessão com journal pela R7. API somente local, sem D1/flag por padrão.
 - UI `web/ui/src/identity/`: perfil, seletor, estados 401/403/503, auto contexto em empresa única, 2 empresas e sem vínculo; fixtures explicitamente identificadas; troca de tenant em memória com cancelamento de fetch e reset de contexto; Gabi permanece visual/inativa.
-- Testes Miniflare workerd com schema 0001–0013 e chaves RSA sintéticas, 12 cenários, todos passando na [execução local 42487287565](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42487287565). CI React/Chromium ainda deve ser conferida no SHA final.
+- Testes Miniflare workerd com schema 0001–0013 e chaves RSA sintéticas, 13 cenários, todos passando na [execução local 42487287565](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42487287565). CI React/Chromium (15 Vitest, 8 Chromium) e raiz aprovadas no SHA `7620316f`. Novo teste negativo de hostname remoto acrescentado e aprovado no SHA `a58ab5be`; conferir a CI do SHA final após documentação.
 - Fontes: [ADR identidade](../../docs/frontend/ADR_F1_IDENTIDADE_SHELL_V1.md), [contrato API](../../docs/frontend/F1_API_CONTRACT_V1.md).
 
 ## Não concluído
