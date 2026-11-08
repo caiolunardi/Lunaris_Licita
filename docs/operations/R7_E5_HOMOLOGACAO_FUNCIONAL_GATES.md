@@ -1,3 +1,5 @@
+**Checkpoint 08/11/2026:** gate `R2_HML_SINTETICO_WRITE_READ_DELETE=PASS` confirmado por payload e retorno à mesma rota com **GET 503 `hml_not_ready`**. A E5 funcional continua **ABERTA**; a linha R2 abaixo distingue prova sintética básica de uploads documentais completos.
+
 # R7 E5 — matriz de fechamento funcional (08/11/2026)
 
 **VEREDITO ATUAL: E5 FUNCIONAL ABERTA.** A CI local cobre 58/58 contratos em Workerd/Miniflare, mas nenhum contrato obteve prova E2E remota. D1 HML: migrations 0013, 49 tabelas, FK/quick OK, leitura remota comprovada e rollback 503.
@@ -7,13 +9,13 @@
 | D1 operacional | Schema e leitura remota + reversão | Escritas financeiras sintéticas, concorrência, idempotência e rollback em HML |
 | Access e IAM | Worker-level All traffic; conta permitida/negada | JWT interno, revogação, papéis, empresa, acesso cruzado e URLs alternativas em API real |
 | 58 contratos | Cobertura funcional 58/58 em ambiente local | Aprovação de casos end-to-end remotos, inclusive negativos e cross-tenant |
-| R2 | Bucket privado e binding configurados | Canário put/get/SHA/delete remoto + rollback; depois fluxos documentais |
+| R2 | **PASS operacional sintético remoto:** put/get/bytes/SHA/delete + cleanup confirmado e rollback HTTP 503 | Fluxos documentais completos, ACL por empresa, limites de tamanho/tipo, falhas e concorrência ainda pendentes |
 | Google Drive | Adapter e refresh OAuth simulados | Conta/pasta isoladas, consentimento offline Drive próprio, upload, download, hash |
 | Backup independente | Contrato/adaptador HTTPS com mocks | Provedor real distinto de Google e Cloudflare, armazenamento, restauração e falha |
 | Observabilidade | CI e 503 fail-closed | Evidências de logs seguros, contingência, recuperação sem dados reais |
 | E6 | Não iniciada | Auditoria adversarial independente com resultado formal |
 
-**Sequência de execução:** canário R2 e rollback; canário IAM/tenant e operações financeiras sintéticas; Drive; backup externo e restore; matriz remota; E6. Nenhum resultado local justifica liberar main, dados históricos ou aplicação financeira em HML.
+**Sequência de execução:** canário R2 e rollback **[concluídos]**; canário IAM/tenant e operações financeiras sintéticas; Drive; backup externo e restore; matriz remota; E6. Nenhum resultado local justifica liberar main, dados históricos ou aplicação financeira em HML.
 
 **Dependências externas atuais:** autorização e execução supervisionada no Cloudflare, Google OAuth Drive em conta e pasta apropriadas, e escolha/provisionamento de backend de backup independente. Não há acesso administrativo ao Cloudflare vinculado a este agente. O Worker HML continua 503 até provas supervisionadas.
 

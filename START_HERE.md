@@ -1,3 +1,5 @@
+**R7 E5 — R2 HML operacional básico ENCERRADO (08/11/2026):** prova real put/get/SHA-256/delete de objeto fictício passou com `cleanup=confirmed`; **rollback na mesma rota comprovado com GET 503 `hml_not_ready`**. Gate `R2_HML_SINTETICO_WRITE_READ_DELETE=PASS`. D1 estrutural/leitura também encerrado. **E5 funcional/IAM financeiro, anexos completos, Drive, backup/restore e E6 ainda ABERTOS**. [Runbook](docs/operations/R7_E5_R2_CANARIO_SINTETICO.md) e [próximos gates](docs/operations/R7_E5_HOMOLOGACAO_FUNCIONAL_GATES.md). PR #19 permanece draft; produção não afetada.
+
 **R7 E5 — prova operacional R2 HML aprovada por captura, rollback PENDENTE:** no Worker HML o canário devolveu `bytes_verified=true`, `sha256_verified=true`, `cleanup=confirmed` para um objeto fictício em `lunaris-licita-hml-anexos`. A **rota temporária ainda precisa ser desativada**: restaurar `web/src/hml/index.mjs` e conferir HTTP 503 na rota `/__hml/r2-prova`. [Procedimento](docs/operations/R7_E5_R2_CANARIO_SINTETICO.md). E5 funcional e E6 abertas; não repetir o POST ou migrations.
 
 ## R7 E5 — correção de compatibilidade do formulário de prova R2 (08/11/2026)

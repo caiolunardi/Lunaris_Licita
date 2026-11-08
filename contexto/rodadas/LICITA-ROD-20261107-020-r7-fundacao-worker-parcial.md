@@ -315,3 +315,7 @@ Captura de GET bem-sucedido da página `/__hml/r2-prova` no Worker HML, seguida 
 ## R7 E5 — R2 real: prova put/get/sha/delete aprovada; rollback em aberto (08/11/2026)
 
 Na URL real do Worker HML, o operador enviou captura com `storage=lunaris-licita-hml-anexos`, `mode=synthetic_ephemeral_write_read_delete`, `bytes_verified=true`, `sha256_verified=true` e `cleanup=confirmed`, consistente com o caminho de sucesso do canário que grava, lê, confere e remove o objeto fictício. **Prova operacional R2 = positivo; status HTTP 200 inferido do código, não visível na captura.** Rota temporária ainda ativa; não considerar gate completamente fechado até o operador restaurar 503 e evidenciar bloqueio. Nenhum dado de negócio deve ter sido gravado; D1, produção e migrations intocados.
+
+## R7 E5 — fechamento da prova operacional sintética R2 com rollback (08/11/2026)
+
+Resultado real positivo em `/__hml/r2-prova` devolveu `storage=lunaris-licita-hml-anexos`, `synthetic_ephemeral_write_read_delete`, `bytes_verified=true`, `sha256_verified=true`, `cleanup=confirmed`; em seguida o operador restaurou o runtime original. A captura final da mesma rota mostra **GET 503 (Service Unavailable)** e `{"error":"hml_not_ready"}`, comprovando que o canário foi retirado do serviço. **Gate `R2_HML_SINTETICO_WRITE_READ_DELETE=PASS` no escopo sintético**, sem alegar teste de upload documental, tenant, Drive/backup, escritura financeira ou E6. Não repetir POST. Worker de produção e D1 mantidos fora do teste.
