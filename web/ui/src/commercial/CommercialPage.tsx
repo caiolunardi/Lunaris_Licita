@@ -44,6 +44,13 @@ const parseCents=(raw:string)=>{
  const n=parseMoneyBRL(raw);
  return n!==null&&n>0?n:null;
 };
+type CostForm={frete:string;outros:string;condicao:string;dataCompra:string;previsaoDespacho:string;previsaoEntrega:string};
+const blankCosts=():CostForm=>({frete:"0,00",outros:"0,00",condicao:"",dataCompra:"",previsaoDespacho:"",previsaoEntrega:""});
+const cents=(v:number|null|undefined)=>v==null?"0,00":(v/100).toFixed(2).replace(".",",");
+const costValue=(v:string):number|null=>{
+ const x=v.trim();
+ return !x||/^0+(?:,0{1,2})?$/.test(x)?0:parseCents(x);
+};
 const displayName=(row:RecordRow)=>row.numero||row.numero_pedido||"Registro sem número";
 const isWriteable=(kind:Kind,a:ParentAvailable)=>a.parent.origem_dado==="NATIVO"&&
  (kind==="commitments"?!a.parent.encerrada_em&&a.parent.situacao_participacao!=="CANCELADA":
@@ -58,7 +65,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
  const [demoState,setDemoState]=useState<DemoState>(()=>demoCommercial(company?.id||""));
  const [records,setRecords]=useState<RecordRow[]>(()=>demoCommercial(company?.id||"")[kind].map(x=>x.item));
  const [selected,setSelected]=useState<string|null>(null),[detail,setDetail]=useState<Detail|null>(null);
- const [screen,setScreen]=useState<"list"|"detail"|"new">("list");
+ const [screen,setScreen]=useState<"list"|"detail"|"new"|"costs">("list");
  const [search,setSearch]=useState(""),[query,setQuery]=useState("");
  const [cursor,setCursor]=useState<string|null>(null);
  const [parents,setParents]=useState<ParentOption[]>(()=>demoParents(company?.id||"",kind,demoState));
@@ -66,6 +73,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
  const [parentId,setParentId]=useState(""),[available,setAvailable]=useState<ParentAvailable|null>(null);
  const [draft,setDraft]=useState<DraftLine[]>([]),[numero,setNumero]=useState("");
  const [supplierId,setSupplierId]=useState("");
+ const [costs,setCosts]=useState<CostForm>(blankCosts);
  const [loading,setLoading]=useState(false),[pending,setPending]=useState(false);
  const [error,setError]=useState<string|null>(null),[notice,setNotice]=useState<string|null>(null);
  const [refresh,setRefresh]=useState(0);
@@ -248,6 +256,49 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
     (createdId?" Registro "+createdId:"")+
     " Nenhum boleto ou nota foi criado automaticamente.");
   }catch(err){setError(errors((err as {status?:number}).status));}
+  finally{setPending(false);}
+ }
+ function beginCosts(){
+  if(!canWrite||!detail||kind!=="purchases"||detail.item.origem_dado!=="NATIVO")return;
+  const x=detail.item;
+  setCosts({frete:cents(x.frete_cent),outros:cents(x.outros_custos_cent),
+   condicao:x.condicao_pagamento||"",dataCompra:x.data_compra||"",
+   previsaoDespacho:x.previsao_despacho||"",previsaoEntrega:x.previsao_entrega||""});
+  intent.current=null;setError(null);setNotice(null);setScreen("costs");
+ }
+ async function submitCosts(e:FormEvent<HTMLFormElement>){
+  e.preventDefault();if(pending||!canWrite||!detail||kind!=="purchases")return;
+  const frete=costValue(costs.frete),outros=costValue(costs.outros);
+  if(frete===null||outros===null){setError("Frete e outros custos devem ser valores monetários válidos.");return;}
+  const intentId=intent.current||crypto.randomUUID();intent.current=intentId;
+  const payload={intentId,expectedVersion:detail.item.versao,
+   freteCent:frete,outrosCustosCent:outros,condicaoPagamento:costs.condicao.trim()||null,
+   dataCompra:costs.dataCompra||null,previsaoDespacho:costs.previsaoDespacho||null,
+   previsaoEntrega:costs.previsaoEntrega||null};
+  setPending(true);setError(null);setNotice(null);
+  if(demo){
+   const updated={...detail.item,versao:detail.item.versao+1,frete_cent:frete,
+    outros_custos_cent:outros,condicao_pagamento:payload.condicaoPagamento,
+    data_compra:payload.dataCompra,previsao_despacho:payload.previsaoDespacho,
+    previsao_entrega:payload.previsaoEntrega};
+   setDemoState(old=>({...old,purchases:old.purchases.map(row=>
+    row.item.id===updated.id?{...row,item:updated}:row)}));
+   setDetail({...detail,item:updated});setRecords(prev=>prev.map(x=>x.id===updated.id?updated:x));
+   intent.current=null;setScreen("detail");setPending(false);
+   setNotice("Custos alterados apenas na demonstração, sem boleto ou pagamento.");return;
+  }
+  try{
+   const response=await fetch(endpoint+"/"+encodeURIComponent(detail.item.id),{
+    method:"PATCH",credentials:"same-origin",cache:"no-store",
+    headers:{"content-type":"application/json","accept":"application/json"},
+    body:JSON.stringify(payload)});
+   if(!response.ok)throw Object.assign(new Error("cost_failed"),{status:response.status});
+   const result=await response.json() as {intentId?:string;replayed?:boolean};
+   if(result.intentId!==intentId)throw new Error("intent_unconfirmed");
+   intent.current=null;setScreen("detail");setRefresh(n=>n+1);
+   setNotice(result.replayed?"Reenvio da intenção anterior reconhecido.":
+    "Custos e prazos confirmados no D1 local, com auditoria e sem emitir boleto.");
+  }catch(error){setError(errors((error as {status?:number}).status));}
   finally{setPending(false);}
  }
  const displayed=demo?records.filter(x=>displayName(x).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))):records;
