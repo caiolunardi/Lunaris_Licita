@@ -16,3 +16,13 @@
 **Gate R2_HML_SINTETICO_WRITE_READ_DELETE=PASS** somente após prova remota, cleanup confirmado e rollback 503. Isso não valida anexos documentais completos, Drive, backup/restauração ou E6.
 
 Fontes: https://developers.cloudflare.com/r2/api/workers/workers-api-reference/ e https://developers.cloudflare.com/workers/configuration/cloudflare-access/ .
+
+## Correção do POST de formulário — 08/11/2026
+
+**Evidência real:** GET `/__hml/r2-prova` exibiu a página de teste (canário publicado no Worker HML, Access funcionando). Ao clicar no botão, a navegação POST respondeu **HTTP 403** com `{"error":"same_origin_required"}`. O controle de `Origin` ocorre **antes** de `runProbe(env.R2)`; **nenhum objeto foi escrito, lido ou apagado pelo canário nessa tentativa**. Não é evidência de defeito no bucket.
+
+**Causa identificada por revisão de código e comportamento de navegador:** o canário enviava `Referrer-Policy: no-referrer`, que pode fazer envios HTML POST em modo de navegação emitirem `Origin: null`, rejeitado pelo controle exato `request.headers.get("origin") !== url.origin`. Referência MDN: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Referrer-Policy#effect_on_the_origin_header .
+
+**Remediação mínima e segura:** alterar SOMENTE o header de resposta do canário para `Referrer-Policy: same-origin`. Isso preserva o cabeçalho Origin correto em POST originado pela própria página, sem vazar Referer para sites externos; **a checagem estrita de Origin continua intacta**. CI agora garante header da página GET e negação de POST com `Origin: null`, ausente ou externo, além do POST válido e da limpeza sintética. Evitar workarounds que removam a checagem de origem.
+
+**Próxima execução, somente após CI verde:** no Worker `lunaris-licita-hml` (não no Worker produtivo), substituir o canário pelo arquivo versionado atualizado (ou modificar exatamente o header de resposta e conferir o código), publicar apenas em HML, recarregar a página GET do formulário (não reutilizar a aba com o formulário antigo), clicar **uma única vez**, inspecionar HTTP e JSON. Em caso de sucesso registrar o resultado e **restaurar imediatamente o entrypoint original 503**. Se houver qualquer outro 403 ou erro de limpeza, não repetir: coletar apenas código/status, preservar Access e inspecionar a causa.

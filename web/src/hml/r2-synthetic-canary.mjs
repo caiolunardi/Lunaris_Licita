@@ -7,7 +7,9 @@ const HEADERS=Object.freeze({
   "cache-control":"no-store, private",
   "x-content-type-options":"nosniff",
   "x-frame-options":"DENY",
-  "referrer-policy":"no-referrer",
+  // Em form POST tradicional, no-referrer pode produzir Origin: null.
+  // same-origin preserva Origin legitimo sem transmitir Referer entre origens.
+  "referrer-policy":"same-origin",
   "x-robots-tag":"noindex, nofollow, noarchive",
   "content-security-policy":"default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"
 });

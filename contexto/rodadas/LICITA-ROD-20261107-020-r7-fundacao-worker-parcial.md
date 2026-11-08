@@ -308,3 +308,6 @@ A operação remota produziu payload esperado do canário de D1 (`0013`, 49 tabe
 ## E5 — ensaio R2 HML com objeto fictício preparado, sem deploy (08/11/2026)
 
 Canário isolado implementado para POST validado por Access, bytes e SHA, key exclusiva, delete/cleanup confirmada; GET oferece botão sem efeito. Testes de erros e dry-run offline, sem alteração no Worker, D1, R2 remoto ou produção. Falta CI, operação externa supervisionada e rollback; Drive/backup/IAM E2E e E6 ainda abertos.
+## E5 — diagnóstico de POST nativo bloqueado na prova R2 (08/11/2026)
+
+Captura de GET bem-sucedido da página `/__hml/r2-prova` no Worker HML, seguida de 403 `same_origin_required` no POST do botão. Segurança impede toda chamada ao bucket nesse caminho; **nenhuma prova put/get/delete executada**. Revisão da compatibilidade do navegador identificou o conflito entre `Referrer-Policy: no-referrer` no HTML e expectativa de Origin exato. Ajustado somente para `same-origin`, mantendo Origin estrito; testes agora bloqueiam origem ausente, null e externa e checam o header. Próximo: CI, atualização supervisionada do canário em HML, uma prova real e restauração do bloqueio 503. E5/E6 ainda abertas.

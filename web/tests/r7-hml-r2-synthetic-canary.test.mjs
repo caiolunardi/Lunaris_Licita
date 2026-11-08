@@ -25,7 +25,9 @@ test("R2 HML: GET sem mutacao; outras rotas 503",async()=>{
   const a=await worker.fetch(req(base+"/api/boletos"),x.env,ctx);
   assert.equal(a.status,503);assert.deepEqual(await a.json(),{error:"hml_not_ready"});
   const page=await worker.fetch(req(),x.env,ctx);
-  assert.equal(page.status,200);assert.match(await page.text(),/method="post"/);
+  assert.equal(page.status,200);
+  assert.equal(page.headers.get("referrer-policy"),"same-origin");
+  assert.match(await page.text(),/method="post"/);
   assert.equal(x.ops.length,0);
   const head=await worker.fetch(req(base+"/","HEAD"),x.env,ctx);
   assert.equal(head.status,503);assert.equal(await head.text(),"");
@@ -36,6 +38,8 @@ test("R2 HML: acesso forjado e Origin externa sem escrita",async()=>{
     [req(),{}],
     [new Request(url,{headers:{"cf-access-jwt-assertion":"fake","x-user-email":"fake@x.invalid"}}),{}],
     [req(url,"POST","https://evil.invalid"),ctx],
+    [req(url,"POST","null"),ctx],
+    [new Request(url,{method:"POST"}),ctx],
     [req(url,"POST"),{access:{async getIdentity(){return {};}}}]
   ])assert.equal((await worker.fetch(request,x.env,identity)).status,403);
   assert.equal(x.ops.length,0);
