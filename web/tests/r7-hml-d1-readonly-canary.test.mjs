@@ -101,7 +101,7 @@ test("canario HML: configuracao offline nunca recebe ID D1 real nem altera produ
   const canary = JSON.parse(read("tests/wrangler-hml-d1-canary.jsonc"));
   const prod = JSON.parse(read("wrangler.jsonc"));
   assert.equal(canary.name, "lunaris-licita-hml-d1-canary-offline");
-  assert.equal(canary.main, "./web/src/hml/d1-readonly-canary.mjs");
+  assert.equal(canary.main, "../web/src/hml/d1-readonly-canary.mjs");
   assert.equal(canary.d1_databases[0].database_id, "00000000-0000-4000-8000-000000000000");
   assert.equal(canary.d1_databases[0].database_name, "lunaris-licita-hml");
   assert.equal(canary.workers_dev, false);
