@@ -223,7 +223,7 @@ test("F8 link ACL and parent negative ACL fail closed in list/details/download",
   "entidade_id,acao,motivo,ator_id,operacao_id) "+
   "VALUES('f8-acl-1','e1','u3','LICITACAO','l1','READ','Restrição local','u4',?)")
   .bind(journal).run();
- const r=await call(path()+"?limit=25,"GET",null,{sub:"reader-a"});
+ const r=await call(path()+"?limit=25","GET",null,{sub:"reader-a"});
  assert.equal(r.status,200);assert.equal((await r.json()).items.length,0);
  assert.equal((await call(path(fileId),"GET",null,{sub:"reader-a"})).status,404);
  assert.equal((await call(path(fileId+"/content"),"GET",null,{sub:"reader-a"})).status,404);
