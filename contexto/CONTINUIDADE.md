@@ -1,3 +1,11 @@
+## CHECKPOINT R7 E5 — Worker HML existente, Hello World publicado sem bindings; Access a verificar (07/11/2026, São Paulo)
+
+**Captura do operador** de `Workers & Pages > lunaris-licita-hml > Overview`: Worker separado `lunaris-licita-hml` existe, primeiro deploy manual **Ready** (`717df099` exibido como identificador curto do deployment), **1 domínio `workers.dev`**, **0 bindings**, sem domínio personalizado nem routes exibidos. A criação partiu do template **Hello World**, e não do entrypoint `web/src/hml/index.mjs` preparado na PR #19. **Não afirmar que o runtime remoto já responde 503**: o código publicado é o template, não o bloqueio versionado. Não se observou deploy do Worker principal, alterações em `main`, nem conexão D1/R2. O Worker HML não está vinculado ao GitHub.
+
+Na tela imediatamente anterior ao deploy, `Protect with Cloudflare Access` estava **ativado**, `Scope=All traffic`, política `Administradores HML` Allow, sessão 24 horas. **A tela atual de Overview não confirma o estado efetivo após deploy**. Próximo gate: abrir **aba Access do próprio Worker**, verificar `All traffic` e política associada (não `Previews only` ou `Bypass`); se não aplicada, corrigir proteção antes de acessar endereços externos. Só depois testar `workers.dev` em sessão privada (não autorizado deve exigir login ou ser bloqueado) e em conta autorizada (login Google e Hello World), sem inserir dados reais. O endereço `licita-hml.lunaris.dev.br` possui app Access por hostname mas ainda não está ligado ao Worker.
+
+**Manter:** `wrangler.hml.jsonc` com D1 UUID fictício e R2 placeholder, entrada 503 somente offline; sem deploy do bundle da PR, DNS, bindings, credenciais, anexos reais ou migrations adicionais. **E5 externa parcial**, E6 não iniciada, `READY_PARA_D1_REMOTO=NO` para release/produção.
+
 ## R7 E5 — Cloudflare Access Policy Tester passou (07/11/2026, São Paulo)
 
 Captura do operador na aplicação `licita-hml` > `Policy tester` mostra a execução concluída para **2 identidades conhecidas pelo Cloudflare**: **1 allowed (50%)** e **1 blocked (50%)**, correspondendo à distinção entre uma identidade permitida pela política `Administradores HML` e outra fora da allow-list. **Não registrar e-mails ou identificadores pessoais** no repositório. O gate **`E5_ACCESS_POLICY_TESTER_POSITIVO_NEGATIVO=PASS`** está comprovado por screenshot do simulador.

@@ -256,3 +256,7 @@ Na aba `Policies` da aplicação `licita-hml`, o operador exibiu somente `Admini
 ## R7 E5 — Policy tester 1 Allow / 1 Block confirmado
 
 O operador exibiu screenshot do Policy tester da app Access `licita-hml`, com resultado concluído em duas identidades previamente conhecidas: **uma permitida e uma bloqueada**. Sem registrar identidades/e-mails no repositório. Encerrado apenas o gate da **simulação de regra**; testes ponta a ponta de Google, múltiplas rotas, URL alternativa e proteção Worker-level ainda não executados. Worker HML ainda não publicado; não tocar `main`, D1 HML 13/13 ou R2. Próximo gate de E5 é planejar criação de Worker privado fail-closed e aplicar `All traffic` ao próprio Worker, preservando o hostname já protegido.
+
+## R7 E5 — provisionamento do Worker HML no Cloudflare (07/11/2026)
+
+Screenshot de `Workers & Pages/lunaris-licita-hml/Overview` mostra Worker de homologação separado, deploy manual do **Hello World** em estado Ready, com 1 domínio `workers.dev`, 0 bindings e sem custom domain/route. Tela de criação anterior mostrava `Access=ON`, `All traffic`, `Administradores HML`; **o estado pós-deploy de Access não está provado**. Não foi executado deployment do arquivo versionado `web/src/hml/index.mjs` (503). Próximos gates: conferir aba Access do Worker, depois testar login positivo/negativo em `workers.dev`; não realizar novas escritas remotas ou conectar D1/R2 ainda. Mantidas 13/13 migrations, `main`, produção e legado.

@@ -1,3 +1,5 @@
+**E5 — Worker `lunaris-licita-hml` criado via Hello World (captura).** Deploy Ready, 0 bindings e URL `workers.dev`; configuração offline 503 da PR ainda **não** publicada. Próxima prova: **aba Access do Worker, confirmar All traffic/política**, depois acesso negativo/positivo à URL. [Runbook](docs/operations/R7_E5_HML_WORKER_OFFLINE.md). `main`, D1 HML 13/13, R2 e produção preservados; E5/E6 abertas.
+
 **E5 ACCESS HML:** aplicativo self-hosted `licita-hml` criado, hostname `licita-hml.lunaris.dev.br`, política `Administradores HML` associada (evidência visual). Falta validar Google IdP e regra efetiva; Worker HML segue **não publicado** e deverá receber proteção **All traffic** além do hostname. [Runbook Access](docs/operations/R7_E5_ACCESS_HML_PREPARACAO.md). Sem alteração da produção.
 
 **E5 — bucket R2 de HML criado e privado (evidência visual).** `lunaris-licita-hml-anexos` sem domínio customizado, URL pública desativada. **Próximo gate:** [Cloudflare Access para HML](docs/operations/R7_E5_ACCESS_HML_PREPARACAO.md) antes de Worker/hostname. PR #19 draft, Worker HML não publicado, D1 HML 13/13 intacto.
