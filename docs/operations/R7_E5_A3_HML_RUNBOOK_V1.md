@@ -52,3 +52,12 @@ Em 09/11/2026, o responsável obteve 6 PASS na suíte `web/integration/e5-a3-hml
     node --test web/integration/r7-miniflare.test.mjs
 
 Os comandos são exclusivamente locais e não fazem deploy. Caso qualquer regressão falhe, interromper a progressão de A3.2 e registrar a causa.
+
+## Incidente A2: 7 PASS / 5 FAIL antes da correção
+
+Em 09/11/2026, o teste A2 tentou apagar um título `LEGADO` para limpar a base. O trigger de retenção R4 rejeitou, deixando e1 contaminada e provocando 503 nas consultas seguintes. Não alterar R4 nem permitir DELETE! O teste agora usa tenants descartáveis e3/e4; nenhum dado de produção foi afetado. **Reexecutar** após atualizar a branch e preservar `LICITA_PYTHON` no PowerShell:
+
+    git pull --ff-only
+    node --test web/integration/e5-a2-hml-miniflare.test.mjs
+
+Somente após aprovação de A2, executar testes F8/R7. Até que isso seja demonstrado, não considerar regressão concluída nem liberar deploy.

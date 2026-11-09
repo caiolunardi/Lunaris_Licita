@@ -1,3 +1,8 @@
+
+## Regressão A2 local — incidente de fixtures (09/11/2026)
+
+No primeiro teste do responsável após configurar Python 3.12/Miniflare: 7 de 12 PASS. O cenário de LEGADO inseriu título em e1 e tentou apagá-lo, operação proibida pela guarda R4. O tenant e1 permaneceu com origem LEGADO e quatro cenários seguintes responderam `hml_synthetic_only`/503. A correção da suíte na branch A3 usa e3/e4 isolados e não faz DELETE. Nenhum backend, migração ou regra de segurança foi modificado. **12/12 ainda não comprovados**; exigir saída local no SHA corrigido. Posteriormente backportar o teste de A3 para a branch A2 antes da integração da cadeia de PRs.
+
 # Matriz R7 E5 A2 — execução em Workerd, homologação pendente
 
 **Não marcar testes como PASS sem log com `steps` realmente executados**. Falha de job com runner_id=0/steps vazios é `NOT_RUN`.

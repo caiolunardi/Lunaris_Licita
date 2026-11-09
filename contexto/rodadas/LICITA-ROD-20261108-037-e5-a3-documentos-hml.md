@@ -26,3 +26,7 @@ Captura do PowerShell: `node --check web/src/hml/a3-candidate.mjs` sem erro; `no
 [Decisão técnica A3.1](../../docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [Runbook Windows](../../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) · [Handoff A2→A3](../HANDOFF_E5_A2_A3_20261108.md) · [Handoff A3.1→A3.2](../HANDOFF_E5_A3_PARCIAL_20261108.md).
 
 **Veredito:** A3_1_CODIGO=PREPARADO; A3_1_TESTES=NOT_RUN; A3_REMOTE=OPEN; A3_2_DRIVE_BACKUP=OPEN; A4_MIGRADOR=OPEN; E5/E6=OPEN; MAIN_PROD=INTACTA.
+
+## Incidente de regressão A2 em 09/11/2026
+
+No PC do responsável, a suíte `e5-a2-hml-miniflare.test.mjs` retornou **7 PASS / 5 FAIL** (SHA `53115b1`). O oitavo cenário tentou excluir fisicamente um título LEGADO previamente inserido no tenant e1, mas a R4 rejeitou a operação (correto). A fixture permaneceu no mesmo tenant, e os quatro cenários restantes retornaram HTTP 503 `hml_synthetic_only`; não há prova de que sejam quatro defeitos independentes. Remediação **somente de teste**: criar os tenants descartáveis e3/e4 para verificar separadamente LEGADO e identificador não nulo, sem exclusão de históricos, e confirmar e1/e2 não contaminados. A2 regressão pós-remediação **NOT_RUN**, A3 integração 6/6 PASS permanece evidência independente.

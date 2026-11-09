@@ -1,3 +1,7 @@
+## Regressão A2: isolamento de dados de teste corrigido (09/11/2026)
+
+Evidência do Windows no commit `53115b1`: A2 Miniflare **7 PASS / 5 FAIL**. A primeira falha foi a tentativa de `DELETE` de título `LEGADO` na empresa `e1`, rejeitada corretamente pelo trigger R4 de retenção; quatro verificações subsequentes receberam `hml_synthetic_only` pois a empresa de teste permaneceu contaminada. Remediação preparada exclusivamente na suíte `web/integration/e5-a2-hml-miniflare.test.mjs`: casos negativos passam a usar tenants descartáveis `e3/e4` e não apagam históricos. **Reexecução completa A2 pendente, não declarar PASS.** Segurança R4 e backend inalterados.
+
 ## A3.1 — integração local Workerd/D1/R2 concluída em 09/11/2026
 
 Captura do responsável: Python 3.12 pelo lançador `py`, Miniflare instalado; `node --test web/integration/e5-a3-hml-miniflare.test.mjs` retornou **6 testes PASS** (produção negada, JWT/tenant, upload SHA/R2, download, replay/Origin e A2 financeira sem R2). Gate unitário A3 5/5 PASS e contexto 35 rodadas/0 erros em captura anterior. **Não equivale a homologação HML remota, E5/E6 ou backup Drive**. Suítes anteriores adaptadas para `LICITA_PYTHON`; regressões ainda aguardam execução.

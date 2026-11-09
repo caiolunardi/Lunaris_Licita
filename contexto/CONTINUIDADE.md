@@ -1,3 +1,7 @@
+## Bloqueio de prova A2 após A3 6/6 (09/11/2026)
+
+Execução da suíte A2 no Windows: 7/12 PASS; o cenário de dados `LEGADO` foi inserido na empresa `e1` e tentou fazer `DELETE`, proibido pela R4. As quatro falhas seguintes retornaram `hml_synthetic_only` com dados sintéticos contaminados. Correção na branch A3 isola fixtures em `e3/e4` e preserva proteção R4. Testes ainda **NÃO reexecutados** após a correção. Retomar com `git pull --ff-only` e `node --test web/integration/e5-a2-hml-miniflare.test.mjs`; depois F8/R7. [Rodada 037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).
+
 ## A3.1 — teste de integração local 6/6 em 09/11/2026
 
 Resultado observado do PC: `node --test web/integration/e5-a3-hml-miniflare.test.mjs` com 6/6 PASS (D1/R2 sintéticos, JWT, segregação, SHA, idempotência e financeiro A2), Python 3.12 via `py -3`. Regressões A2/F8/R7 ainda não comprovadas após esse resultado, e a homologação remota E5/E6 continua aberta. Atualização pontual para aceitar `process.env.LICITA_PYTHON` em 13 suítes de integração Windows/Linux; executar novo SHA no PC com a variável já definida, sem Actions e sem deploy. Rodada [037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).

@@ -150,17 +150,26 @@ test("A2: HML bloqueia dados reais e mantém zero writes para payload impróprio
  }
  assert.equal((await db.prepare("SELECT count(*) n FROM titulos_pagar").first()).n,total);
 });
-test("A2: empresa com identificador real ou registro legado falha fechada sem revelar saldo",async()=>{
- const before=(await db.prepare("SELECT count(*) n FROM titulos_pagar").first()).n;
+test("A2: empresa identificada ou LEGADO falha fechada sem contaminar os demais tenants",async()=>{
+ const before=(await db.prepare("SELECT count(*) n FROM titulos_pagar WHERE empresa_id=?").bind("e1").first()).n;
+ // Fixtures isoladas: R4 proibe a exclusao fisica de historico.
+ await db.prepare("INSERT INTO empresas(id,nome,documento_identificacao) VALUES"+
+  "(?,?,?),(?,?,?)").bind("e3","TESTE - Tenant Legado",null,
+   "e4","TESTE - Tenant Identificado","SIMULADO_NAO_NULO").run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel,ativo) VALUES"+
+  "(?,?,?,1),(?,?,?,1)").bind("u3","e3","ADMIN","u3","e4","ADMIN").run();
  await db.prepare("INSERT INTO titulos_pagar(id,empresa_id,tipo,beneficiario,categoria_despesa,"+
-  "valor_nominal_cent,vencimento,origem_dado,conferencia) VALUES"+
-  "('a2-legacy-test','e1','DIVERSO','Pessoa Externa','Outro',1000,'2030-01-01','LEGADO','PENDENTE')")
-  .run();
- const r=await req(title());
- assert.equal(r.status,503,await r.clone().text());
- assert.equal((await r.json()).error,"hml_synthetic_only");
- await db.prepare("DELETE FROM titulos_pagar WHERE id='a2-legacy-test'").run();
- assert.equal((await db.prepare("SELECT count(*) n FROM titulos_pagar").first()).n,before);
+  "valor_nominal_cent,vencimento,origem_dado,conferencia) VALUES (?,?,?,?,?,?,?,?,?)")
+  .bind("a2-legacy-test","e3","DIVERSO","TESTE - Legado Sintetico",
+   "TESTE - Categoria",1000,"2030-01-01","LEGADO","PENDENTE").run();
+ for(const company of ["e3","e4"]){
+  const response=await req(title(undefined,company),"GET",undefined,{sub:"person-admin"});
+  assert.equal(response.status,503,company+" "+await response.clone().text());
+  assert.equal((await response.json()).error,"hml_synthetic_only");
+ }
+ assert.equal((await db.prepare("SELECT count(*) n FROM titulos_pagar WHERE empresa_id=?").bind("e1").first()).n,before);
+ assert.equal((await req(title(),"GET")).status,200);
+ assert.equal((await req(title(undefined,"e2"),"GET")).status,200);
 });
 test("A2: recorrência e prévia mensal não executam pagamento ou envio",async()=>{
  const r=await req(recurrence(),"POST",recurring("a2-test-rec-create"));
