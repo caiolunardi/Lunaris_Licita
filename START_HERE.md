@@ -4,7 +4,7 @@
 
 A suíte funcional foi executada no repositório público sanitizado pela [PR #12](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. [Run push #42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035): **SUCCESS**, Gitleaks aprovado, 507/507 testes Node/Workerd PASS (0 falhas/0 skips), Python/SQLite, gates estáticos, UI/build e Wrangler dry-runs aprovados. A cópia pública usa domínios `.invalid`, emissores JWT sintéticos com JWKS injetado, D1 UUID zero e sem contexto privado. Nenhum deploy, migration remota ou operação com dados reais.
 
-PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento pull_request #42694295239 estava em andamento no momento do registro. A CI pública comprova apenas comportamento local/sintético. Não comprova E5 remoto, E6, Drive/backup/restore, migração histórica ou cutover.
+PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento pull_request #42694295239 também concluiu SUCCESS no mesmo SHA. A CI pública comprova apenas comportamento local/sintético. Não comprova E5 remoto, E6, Drive/backup/restore, migração histórica ou cutover.
 
 **F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
 
@@ -18,7 +18,7 @@ PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento
 - A5: auditoria independente E6 não iniciada.
 - A6: ensaio de migração e corte produtivo não iniciados.
 
-**Próxima ação:** confirmar o run PR público #42694295239, revisar o diff da PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente. Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+**Próxima ação:** revisar o diff da PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente. Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
 
 ## Marco anterior — F10 Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
