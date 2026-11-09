@@ -1,8 +1,8 @@
 name: F1 — Identidade e ACL Workerd local
+# Automatic CI runs in the public laboratory. Keep private Actions manual-only to preserve quota.
 on:
-  pull_request:
-  push:
-    branches: [feat/frontend-f1-identity-shell-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

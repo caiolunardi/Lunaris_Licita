@@ -1,8 +1,8 @@
 name: F10 — gate de publicação visual sem dados
+# Automatic CI runs in the public laboratory. Keep private Actions manual-only to preserve quota.
 on:
-  pull_request:
-  push:
-    branches: [main, feat/frontend-f10-gabi-readonly-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

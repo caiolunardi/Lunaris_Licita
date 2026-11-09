@@ -1,8 +1,8 @@
 name: F3 — Financeiro Workerd/D1 local
+# Automatic CI runs in the public laboratory. Keep private Actions manual-only to preserve quota.
 on:
-  pull_request:
-  push:
-    branches: [feat/frontend-f3-contas-recorrencias-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

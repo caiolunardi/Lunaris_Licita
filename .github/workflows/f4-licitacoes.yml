@@ -1,8 +1,8 @@
 name: F4 — Licitações, itens e resultado Workerd/D1 local
+# Automatic CI runs in the public laboratory. Keep private Actions manual-only to preserve quota.
 on:
-  push:
-    branches: [feat/frontend-f4-licitacoes-20261108]
-  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
