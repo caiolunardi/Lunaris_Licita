@@ -1,3 +1,13 @@
+# Aditivo de continuidade — governança laboratório/produção (09/11/2026)
+
+Desenvolver e testar no repositório público `caiolunardi/Lunaris_Licita_Public`, mantendo `caiolunardi/Lunaris_Licita` como fonte oficial privada. **Toda continuidade, decisão, rodada, handoff, auditoria e STATUS é registrada no repositório privado.** O público recebe apenas código sanitizado e testes; nunca contexto interno.
+
+- Laboratório: CI automática; Workers `lunaris-licita-lab` e `lunaris-licita-f0-laboratorio`; `tools/check-lab-safety.mjs`; sem bindings/rotas reais e sem deploy.
+- Privado: única origem de Cloudflare Workers Builds/deploy, branch `main`; GitHub Actions privados em execução manual seletiva (`workflow_dispatch`).
+- Promoção: seletiva e auditável, nunca espelhamento; branch/PR privada, diff, testes no SHA exato, migrations revisadas mas não aplicadas, Wrangler privado preservado.
+- Procedimento: [docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md](../docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md).
+- Prioridade: implementações funcionais F0–F10 e integrações correspondentes. R7 E5 funcional e E6 serão executadas após finalização das implementações, na homologação/auditoria final, sem antecipar ativação remota.
+
 ## Continuidade vigente — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
 **Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
