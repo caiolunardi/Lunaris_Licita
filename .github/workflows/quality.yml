@@ -131,6 +131,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/licita-hml-tx-canary-offline"
           npx wrangler deploy --dry-run --config tests/wrangler-hml-transaction-canary.jsonc --outdir "$RUNNER_TEMP/licita-hml-tx-canary-offline"
 
+      - name: A0 — instalar Miniflare para a suíte integrada local
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+          npm ls miniflare --depth=0
       - name: A0 — candidato A1, IAM e cadastros sintéticos (somente local)
         run: |
           node --check web/src/hml/a1-candidate.mjs
