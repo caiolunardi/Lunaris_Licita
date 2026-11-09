@@ -57,9 +57,9 @@ npm run check --prefix web/ui
 
 No PowerShell, defina a variável de ambiente com `$env:R7_SQL_FIXTURE="./r7_statements.json"` antes de executar os testes Python.
 
-## Segurança
+## Segurança e publicação
 
-Leia [SECURITY.md](SECURITY.md) antes de reportar uma vulnerabilidade ou contribuir. Nunca versione tokens, segredos OAuth, IDs de recursos privados, dados pessoais, documentos, planilhas ou informações financeiras reais.
+Leia [SECURITY.md](SECURITY.md) antes de reportar uma vulnerabilidade ou contribuir. A publicação deve seguir integralmente o [checklist de publicação](PUBLICATION_CHECKLIST.md); não torne o repositório privado de desenvolvimento público. Nunca versione tokens, segredos OAuth, IDs de recursos privados, dados pessoais, documentos, planilhas ou informações financeiras reais.
 
 ## Licença
 
