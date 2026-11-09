@@ -8,9 +8,9 @@
 - **Proteção GitHub:** main pública ainda precisa de Ruleset; Rulesets no repositório privado exigem GitHub Pro. Não tornar o privado público; branch privada protegida por processo operacional no plano atual.
 
 
-## Estado atual — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
+## Registro anterior — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026; superado pela rodada 034)
 
-**Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
+**Mandato da rodada 033, superado pela governança da rodada 034 em 09/11/2026:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
 
 A Gabi em F10 é read-only: diálogo com demonstração sem rede, requisições somente local Workerd/D1 autorizadas por JWT+tenant+ACL, fatos/verificação de fonte no servidor, anti-injection e Gemini opcional somente com `GEMINI_API_KEY` secreta e flags locais test_local_only. O `wrangler.jsonc` da raiz entrega a UI React em `web/ui/dist/client`, mas não tem D1/R2, flags de runtime ou chave Gemini; o Worker remoto serve apenas rotas visuais/health e recusa APIs reais 503. Cloudflare Workers Builds deve executar **Build command: `npm run build:visual`**, **Deploy command: `npx wrangler deploy`**, branch main e diretório raiz. O painel Cloudflare/Access e a prova do deploy são gates externos independentes do GitHub.
 
