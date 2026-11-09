@@ -2,7 +2,7 @@
 
 Aplicação web para apoiar a gestão de licitações e dos processos comerciais relacionados, do planejamento ao recebimento.
 
-Este repositório é uma **exportação de código com histórico limpo**. Ele não contém o histórico privado de desenvolvimento, o aplicativo Apps Script legado, registros de operação, dados de clientes ou credenciais.
+Este repositório foi preparado como uma **exportação de código com histórico novo e reduzido**. Foram excluídos deliberadamente o histórico privado de desenvolvimento, o aplicativo Apps Script legado e os registros internos de continuidade e auditoria. A varredura automatizada de segredos faz parte obrigatória do CI e precisa estar verde antes de qualquer publicação.
 
 ## Estado e limites
 
