@@ -1,3 +1,9 @@
+## Atualização pós-correção A2 — 12/12 PASS em 09/11/2026
+
+No Windows, após sincronização com o commit `292ffad`, a execução de `node --test web/integration/e5-a2-hml-miniflare.test.mjs` terminou com **12 testes PASS, 0 FAIL**, incluindo proteção R4/LEGADO, segregação de tenant, recorrência, F4 e F5–F7. O verificador `node tools/verify-context.mjs . context.config.json` retornou **35 rodadas, 43 arquivos, 1 erro** em `contexto/CONTINUIDADE.md` (rótulo rótulo numérico reservado reservado pelo checker). O problema é documental, não falha dos testes financeiros. Reexecução do verificador após este commit ainda está pendente. Integração A3 Workerd/D1/R2 6/6 PASS previamente; F8/R7 regressões e E5/E6 remoto continuam pendentes.
+
+O histórico abaixo registra a falha anterior à correção; não caracteriza o estado atual da suíte. A aprovação local não implica E5 58/58 remoto ou E6.
+
 
 ## Regressão A2 local — incidente de fixtures (09/11/2026)
 

@@ -61,3 +61,9 @@ Em 09/11/2026, o teste A2 tentou apagar um título `LEGADO` para limpar a base. 
     node --test web/integration/e5-a2-hml-miniflare.test.mjs
 
 Somente após aprovação de A2, executar testes F8/R7. Até que isso seja demonstrado, não considerar regressão concluída nem liberar deploy.
+
+## Próxima ação após A2 12/12 PASS (09/11/2026)
+
+No Windows, após sincronização com o commit `292ffad`, a execução de `node --test web/integration/e5-a2-hml-miniflare.test.mjs` terminou com **12 testes PASS, 0 FAIL**, incluindo proteção R4/LEGADO, segregação de tenant, recorrência, F4 e F5–F7. O verificador `node tools/verify-context.mjs . context.config.json` retornou **35 rodadas, 43 arquivos, 1 erro** em `contexto/CONTINUIDADE.md` (rótulo rótulo numérico reservado reservado pelo checker). O problema é documental, não falha dos testes financeiros. Reexecução do verificador após este commit ainda está pendente. Integração A3 Workerd/D1/R2 6/6 PASS previamente; F8/R7 regressões e E5/E6 remoto continuam pendentes.
+
+Depois do próximo `git pull --ff-only`, executar o verificador de contexto e as regressões `node --test web/integration/f8-miniflare.test.mjs` e `node --test web/integration/r7-miniflare.test.mjs`. Manter `LICITA_PYTHON` nesta sessão. Não há deploy ou escrita remota.

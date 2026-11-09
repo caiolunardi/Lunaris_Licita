@@ -30,3 +30,9 @@ Captura do PowerShell: `node --check web/src/hml/a3-candidate.mjs` sem erro; `no
 ## Incidente de regressão A2 em 09/11/2026
 
 No PC do responsável, a suíte `e5-a2-hml-miniflare.test.mjs` retornou **7 PASS / 5 FAIL** (SHA `53115b1`). O oitavo cenário tentou excluir fisicamente um título LEGADO previamente inserido no tenant e1, mas a R4 rejeitou a operação (correto). A fixture permaneceu no mesmo tenant, e os quatro cenários restantes retornaram HTTP 503 `hml_synthetic_only`; não há prova de que sejam quatro defeitos independentes. Remediação **somente de teste**: criar os tenants descartáveis e3/e4 para verificar separadamente LEGADO e identificador não nulo, sem exclusão de históricos, e confirmar e1/e2 não contaminados. A2 regressão pós-remediação **NOT_RUN**, A3 integração 6/6 PASS permanece evidência independente.
+
+## Regressão A2 após remediação — evidência recebida em 09/11/2026
+
+No Windows, após sincronização com o commit `292ffad`, a execução de `node --test web/integration/e5-a2-hml-miniflare.test.mjs` terminou com **12 testes PASS, 0 FAIL**, incluindo proteção R4/LEGADO, segregação de tenant, recorrência, F4 e F5–F7. O verificador `node tools/verify-context.mjs . context.config.json` retornou **35 rodadas, 43 arquivos, 1 erro** em `contexto/CONTINUIDADE.md` (rótulo rótulo numérico reservado reservado pelo checker). O problema é documental, não falha dos testes financeiros. Reexecução do verificador após este commit ainda está pendente. Integração A3 Workerd/D1/R2 6/6 PASS previamente; F8/R7 regressões e E5/E6 remoto continuam pendentes.
+
+**Estado:** A2 integração local 12/12 PASS; A3 integração local 6/6 PASS; contexto requer reexecução; regressões F8/R7, A1/2/3 remoto, backup/restore e E5/E6 continuam abertos. Não promover, não migrar dados reais.

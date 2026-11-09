@@ -1,3 +1,7 @@
+## Evidência mais recente: A2 12/12 PASS, contexto em correção (09/11/2026)
+
+No Windows, após sincronização com o commit `292ffad`, a execução de `node --test web/integration/e5-a2-hml-miniflare.test.mjs` terminou com **12 testes PASS, 0 FAIL**, incluindo proteção R4/LEGADO, segregação de tenant, recorrência, F4 e F5–F7. O verificador `node tools/verify-context.mjs . context.config.json` retornou **35 rodadas, 43 arquivos, 1 erro** em `contexto/CONTINUIDADE.md` (rótulo rótulo numérico reservado reservado pelo checker). O problema é documental, não falha dos testes financeiros. Reexecução do verificador após este commit ainda está pendente. Integração A3 Workerd/D1/R2 6/6 PASS previamente; F8/R7 regressões e E5/E6 remoto continuam pendentes.
+
 ## Regressão A2: isolamento de dados de teste corrigido (09/11/2026)
 
 Evidência do Windows no commit `53115b1`: A2 Miniflare **7 PASS / 5 FAIL**. A primeira falha foi a tentativa de `DELETE` de título `LEGADO` na empresa `e1`, rejeitada corretamente pelo trigger R4 de retenção; quatro verificações subsequentes receberam `hml_synthetic_only` pois a empresa de teste permaneceu contaminada. Remediação preparada exclusivamente na suíte `web/integration/e5-a2-hml-miniflare.test.mjs`: casos negativos passam a usar tenants descartáveis `e3/e4` e não apagam históricos. **Reexecução completa A2 pendente, não declarar PASS.** Segurança R4 e backend inalterados.
