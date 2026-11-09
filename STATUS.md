@@ -1,6 +1,6 @@
 ## Governança vigente — desenvolvimento isolado e release controlado (09/11/2026)
 
-- **Laboratório:** caiolunardi/Lunaris_Licita_Public, branch main; código sanitizado e CI de testes. PR de proteção #10 integrada no commit 0118116; CI pós-merge em execução.
+- **Laboratório:** caiolunardi/Lunaris_Licita_Public, branch main; código sanitizado e CI de testes. PR de proteção #10 integrada no commit 0118116; CI pós-merge SUCCESS.
 - **Integração privada:** caiolunardi/Lunaris_Licita, branch integration; recebe somente promoções seletivas por SHA aprovado. Contexto e continuidade permanecem aqui.
 - **Produção:** repositório privado, branch main, única origem Cloudflare. Main não alterada nesta rodada.
 - **Promoção:** procedimento [documentado](docs/operations/FLUXO_LABORATORIO_PUBLICO_PROMOCAO_PRIVADO_V1.md), script tools/promote-public-lab.mjs; sem união de históricos, espelhamento, cópia de contexto ou Wrangler.
