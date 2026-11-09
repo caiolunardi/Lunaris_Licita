@@ -1,8 +1,7 @@
 name: F9 — Ferramentas, avisos e administração Workerd/D1 local
 on:
-  pull_request:
-  push:
-    branches: [feat/frontend-f9-tools-admin-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
