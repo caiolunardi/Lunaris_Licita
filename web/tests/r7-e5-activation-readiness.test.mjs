@@ -6,13 +6,17 @@ test("R7 E5 readiness never confuses visual deployment with financial release",(
  assert.equal(r.version,1);
  assert.equal(r.releaseMode,"visual_only");
  assert.equal(r.visualIsolationVerified,true);
- assert.equal(r.allTenPhasesLocalOnly,true);
+ assert.equal(r.allTenPhasesLocalOnly,false); // F1/F2 têm candidato A1 separado, não production
+ assert.equal(r.allTenPhasesCannotRunOnProduction,true);
+ assert.equal(r.a1HmlCandidateGuarded,true);
+ assert.equal(r.a1HmlDeployed,false);
  assert.equal(r.hmlTemplateStillPlaceholder,true);
  assert.equal(r.syntheticDryRunOnly,true);
  assert.equal(r.operationalReady,false);
  assert.equal(r.externalCloudflareChecked,false);
  assert.equal(r.sourceDataCopied,false);
- for(const code of ["BFF_F1_F10_HOST_LOCAL_ONLY","MIGRADOR_REAL_NAO_IMPLEMENTADO",
+ for(const code of ["A1_HML_CANDIDATE_NOT_DEPLOYED","BFF_F3_F10_HOST_LOCAL_ONLY",
+  "MIGRADOR_REAL_NAO_IMPLEMENTADO",
   "E5_E2E_REMOTO_NAO_ATTESTADO","E6_INDEPENDENTE_NAO_ATTESTADA"])
   assert.ok(r.blockerCodes.includes(code));
 });

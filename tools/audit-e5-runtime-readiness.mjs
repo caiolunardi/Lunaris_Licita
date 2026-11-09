@@ -25,9 +25,20 @@ export function inspectActivationSource(root,{reader=read}={}){
   const s=reader(root,path);
   return Object.freeze({phase,
    localOnly:s.includes('"test_local_only"')&&/localhost|licita\.local\.test/.test(s),
-   needsD1:s.includes("DB"),
-   path});
+   hmlCandidate:["F1","F2"].includes(phase)&&s.includes('a1RuntimeMode(request,env,'),
+   needsD1:s.includes("DB"),path});
  });
+ let candidate="",gate="";
+ try{candidate=reader(root,"web/src/hml/a1-candidate.mjs");
+     gate=reader(root,"web/ui/worker/a1-runtime-gate.mjs");}
+ catch{/* antes da A1 não existem candidatos; conservar a auditoria visual original. */}
+ const safeHmlCandidate=candidate.includes("a1IsHmlReady(request,env)")&&
+  gate.includes('https://licita-hml.lunaris.dev.br')&&
+  gate.includes("A1_HML_STAGE")&&gate.includes("A1_HML_ENABLED")&&
+  gate.includes('env.APP_ORIGIN!==A1_HML_ORIGIN')&&
+  !gate.includes('https://licita.lunaris.dev.br');
+ const allTenPhasesCannotRunOnProduction=moduleGates.every(x=>
+   x.localOnly||(x.hmlCandidate&&safeHmlCandidate));
  const visualOnly=manifest.name==="lunaris-licita"&&
   manifest.main==="./web/ui/worker/index.mjs"&&
   manifest.assets?.binding==="ASSETS"&&
@@ -45,8 +56,14 @@ export function inspectActivationSource(root,{reader=read}={}){
  const blockers=[];
  if(visualOnly)blockers.push("PROD_SEM_D1_R2_COMO_ESPERADO_VISUAL");
  else blockers.push("MANIFEST_PRODUCAO_PRECISA_AUDITORIA");
- if(moduleGates.some(x=>x.localOnly))
+ if(moduleGates.every(x=>x.localOnly))
   blockers.push("BFF_F1_F10_HOST_LOCAL_ONLY");
+ else if(safeHmlCandidate&&moduleGates[0].hmlCandidate&&moduleGates[1].hmlCandidate){
+  blockers.push("A1_HML_CANDIDATE_NOT_DEPLOYED");
+  blockers.push("BFF_F3_F10_HOST_LOCAL_ONLY");
+ }
+ if(!allTenPhasesCannotRunOnProduction)
+  blockers.push("PRODUCTION_BFF_GATE_UNVERIFIED");
  if(hmlPlaceholder)blockers.push("HML_MANIFEST_APENAS_PLACEHOLDER_GIT");
  if(importerSyntheticOnly)blockers.push("MIGRADOR_REAL_NAO_IMPLEMENTADO");
  // Os gates externos não podem ser inferidos do código. Permanecem manuais.
@@ -58,6 +75,9 @@ export function inspectActivationSource(root,{reader=read}={}){
   operationalReady:false,releaseMode:visualOnly?"visual_only":"unverified",
   visualIsolationVerified:visualOnly,
   allTenPhasesLocalOnly:moduleGates.every(x=>x.localOnly),
+  allTenPhasesCannotRunOnProduction,
+  a1HmlCandidateGuarded:safeHmlCandidate&&moduleGates[0].hmlCandidate&&moduleGates[1].hmlCandidate,
+  a1HmlDeployed:false,
   hmlTemplateStillPlaceholder:hmlPlaceholder,
   realLegacyImporterPresent:false,
   syntheticDryRunOnly:importerSyntheticOnly,
@@ -72,6 +92,6 @@ if(isMain){
  console.log(JSON.stringify(report,null,2));
  if(process.argv.includes("--require-operational"))process.exitCode=report.operationalReady?0:1;
  else if(process.argv.includes("--expect-visual-only"))
-  process.exitCode=report.visualIsolationVerified&&report.allTenPhasesLocalOnly&&
+  process.exitCode=report.visualIsolationVerified&&report.allTenPhasesCannotRunOnProduction&&
    report.syntheticDryRunOnly&&report.hmlTemplateStillPlaceholder?0:1;
 }
