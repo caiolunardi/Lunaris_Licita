@@ -1,3 +1,13 @@
+## Atualização A0 — CI executada no laboratório público (09/11/2026)
+
+**Evidência:** [PR #12 no `Lunaris_Licita_Public`](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. A execução push [#42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035) terminou **SUCCESS**: Gitleaks passou; **507/507 testes Node/Workerd PASS, 0 falhas, 0 skips**; Python/SQLite, gates estáticos, guard de laboratório, typecheck/UI/build e Wrangler dry-runs passaram. Inclui A1, A2, A3.1, F8 e regressão de drenagem de streams.
+
+**Sanitização:** a cópia pública usa origens `.invalid`, emissores JWT sintéticos com JWKS injetado localmente, D1 UUID zero e nome de banco sintético. Não contém domínios reais de produção/HML, credenciais, contexto, inventário do legado, documentos reais ou configurações de produção. A entrada HML pública continua 503. A CI só faz `--dry-run`; nenhum deploy ou migration remota ocorreu.
+
+**Limite:** PR #12 continua draft e a branch é apenas laboratório; `Lunaris_Licita` privado continua fonte oficial. PR privada #37 continua draft. A execução pública comprova comportamento local sintético, não homologação E5 remota, E6 independente, backup/restore externo, migração ou corte. O run de evento `pull_request` #42694295239 ainda estava em andamento no momento deste registro.
+
+**Pendência A0:** revisão do diff da PR #37 e execução do verificador privado `node tools/verify-context.mjs . context.config.json` na branch A0. Não disparar Actions no privado enquanto o bloqueio de cobrança/cota persistir.
+
 # Continuidade vigente — A0 e caminho de ativação A1–A6 (09/11/2026)
 
 F0–F10 permanecem como baseline visual integrado na `main` pela PR #32. O objetivo atual não é reconstruir as telas: é tornar as funções reais por meio da homologação A1–A6.
@@ -10,10 +20,10 @@ F0–F10 permanecem como baseline visual integrado na `main` pela PR #32. O obje
 
 ## Estado de retomada
 
-1. **A0 — consolidação:** branch e PR #37 criadas sobre a main atual; revisão de diff e testes manuais integrados pendentes.
-2. **A1 — identidade:** candidato F1/F2 local implementado e testado; prova remota de JWT, membership, papéis, tenant, Access e rollback ainda pendente.
-3. **A2 — financeiro:** candidato F3–F7 local implementado; 12/12 integração local após remediação; CI automática antiga não chegou a executar jobs. Não publicar sem A1 remoto e nova prova integrada.
-4. **A3.1 — documentos:** candidato F8 sintético; 5/5 gate Node e 6/6 Workerd/D1/R2 aprovados. F8 13/15 antes do patch de drenagem; teste após patch ainda pendente.
+1. **A0 — consolidação:** branch e PR privada #37 criadas; CI funcional pública 507/507 PASS na PR pública #12; revisão de diff e verificador de contexto privado pendentes.
+2. **A1 — identidade:** candidato F1/F2 validado localmente no laboratório público; prova remota de JWT, membership, papéis, tenant, Access e rollback ainda pendente.
+3. **A2 — financeiro:** candidato F3–F7 validado na CI pública (507/507 suíte total); prova remota continua dependente de A1.
+4. **A3.1 — documentos:** candidato F8 sintético; gate Node 5/5, Workerd/D1/R2 6/6 e regressões pós-patch aprovados na CI pública (507/507 suíte total). Homologação remota e A3.2 continuam abertas.
 5. **A3.2 — resiliência externa:** Drive OAuth segregado, backup independente e restauração byte a byte ainda não implementados.
 6. **A4 — migrador:** inventário somente leitura existe; importador real idempotente, quarentena e reconciliação ainda não implementados.
 7. **A5 — E6:** auditoria adversarial independente ainda não iniciada.
@@ -21,7 +31,7 @@ F0–F10 permanecem como baseline visual integrado na `main` pela PR #32. O obje
 
 ## Próximo trabalho
 
-Executar o workflow manual `quality.yml` escolhendo a branch `a0-consolidacao-20261109`. Se Actions não disponibilizar runner, seguir os comandos sequenciais no [handoff A0→A1](contexto/HANDOFF_A0_A1_20261109.md) e no [runbook A3.1](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Manter `LICITA_PYTHON` apontando para Python 3.12 na sessão PowerShell quando necessário.
+Não executar `quality.yml` no repositório privado enquanto a cobrança bloquear runners. A suíte funcional passou na [CI pública PR #12](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12). Próximo passo é revisar a PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente na branch A0; manter `LICITA_PYTHON` em Python 3.12 quando necessário.
 
 Só depois do aceite de A0 avançar para a prova remota A1 no HML isolado. A2 remota depende de A1; A3.1 pode continuar em laboratório local; A3.2 e A4 podem ser preparadas offline. A5 só audita um candidato consolidado. A6 exige E6, backup/restore comprovados e autorização humana específica.
 

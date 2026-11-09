@@ -1,18 +1,24 @@
 ## Retomada imediata — consolidação A0 (09/11/2026)
 
+## Atualização — execução A0 no laboratório público (09/11/2026)
+
+A suíte funcional foi executada no repositório público sanitizado pela [PR #12](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. [Run push #42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035): **SUCCESS**, Gitleaks aprovado, 507/507 testes Node/Workerd PASS (0 falhas/0 skips), Python/SQLite, gates estáticos, UI/build e Wrangler dry-runs aprovados. A cópia pública usa domínios `.invalid`, emissores JWT sintéticos com JWKS injetado, D1 UUID zero e sem contexto privado. Nenhum deploy, migration remota ou operação com dados reais.
+
+PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento pull_request #42694295239 estava em andamento no momento do registro. A CI pública comprova apenas comportamento local/sintético. Não comprova E5 remoto, E6, Drive/backup/restore, migração histórica ou cutover.
+
 **F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
 
 **A0:** branch `a0-consolidacao-20261109`, baseada na `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`, incorporando a cadeia técnica das PRs #33–#36 até `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. A PR draft de consolidação é [PR #37](https://github.com/caiolunardi/Lunaris_Licita/pull/37). As PRs originais permanecem preservadas para rastreabilidade.
 
 **Estado dos gates:**
-- A1: código F1/F2 preparado; 15/15 workflows aprovados no SHA registrado; homologação remota ainda aberta.
-- A2: código F3–F7 preparado; teste local posterior 12/12 PASS; Actions falhou antes de executar etapas, sem prova de falha dos testes; HML remota aberta.
-- A3.1: gate Node 5/5 e integração Workerd/D1/R2 6/6 PASS; F8 teve 13/15 antes da correção de stream; regressão pós-correção ainda pendente. A3.2 (Drive, backup independente e restore) aberta.
+- A1: candidato F1/F2 validado no laboratório público; suíte consolidada 507/507 PASS; homologação remota ainda aberta.
+- A2: candidato F3–F7 validado no laboratório público; suíte consolidada 507/507 PASS; HML remota aberta.
+- A3.1: gate Node 5/5, Workerd/D1/R2 6/6 e regressões pós-stream aprovados na CI pública (507/507 global); A3.2 (Drive, backup independente e restore) aberta.
 - A4: inventário preliminar existe; importador real ainda não existe.
 - A5: auditoria independente E6 não iniciada.
 - A6: ensaio de migração e corte produtivo não iniciados.
 
-**Próxima ação:** executar seletivamente a suíte integrada pelo workflow manual `quality.yml` na branch A0. Se o runner continuar indisponível, usar o runbook Windows em [runbook A3.1](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+**Próxima ação:** confirmar o run PR público #42694295239, revisar o diff da PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente. Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
 
 ## Marco anterior — F10 Gabi consultiva e release visual de F0–F10 (08/11/2026)
 

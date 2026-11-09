@@ -3,7 +3,7 @@
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **ID:** `LICITA-ROD-20261109-038`
-- **Estado da rodada:** `EM_EXECUCAO` — branch de consolidação e PR draft criadas; execução integrada manual e revisão final pendentes.
+- **Estado da rodada:** `EM_EXECUCAO` — CI funcional pública 507/507 PASS; revisão do diff e verificador de contexto privado pendentes.
 - **Corte:** 2026-11-09, America/Sao_Paulo.
 - **Base main:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`.
 - **Segundo pai:** PR #36 HEAD `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`.
@@ -32,6 +32,12 @@ Não reiniciar F0–F10. O trabalho dessas fases foi a implementação visual e 
 - PR #35: check runs no SHA `4a4f9d3cea76f4c5926fb79077b9b3cecdbb1244` falharam antes de iniciar etapas; não interpretar como falha dos testes. Evidência posterior do responsável: integração A2 12/12 PASS após remediação das fixtures. HML remota aberta.
 - PR #36: A3 gate Node 5/5 e integração Workerd/D1/R2 6/6 PASS. F8 13/15 antes do patch de drenagem; regressões F8/R7 após patch pendentes. A3.2 ainda aberta.
 
+## Atualização — execução A0 no laboratório público (09/11/2026)
+
+A suíte funcional foi executada no repositório público sanitizado pela [PR #12](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. [Run push #42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035): **SUCCESS**, Gitleaks aprovado, 507/507 testes Node/Workerd PASS (0 falhas/0 skips), Python/SQLite, gates estáticos, UI/build e Wrangler dry-runs aprovados. A cópia pública usa domínios `.invalid`, emissores JWT sintéticos com JWKS injetado, D1 UUID zero e sem contexto privado. Nenhum deploy, migration remota ou operação com dados reais.
+
+PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento pull_request #42694295239 estava em andamento no momento do registro. A CI pública comprova apenas comportamento local/sintético. Não comprova E5 remoto, E6, Drive/backup/restore, migração histórica ou cutover.
+
 ## Limites de A0
 
 - Não altera `main`; PR #37 permanece draft.
@@ -41,8 +47,8 @@ Não reiniciar F0–F10. O trabalho dessas fases foi a implementação visual e 
 
 ## Critério de encerramento
 
-A0 será encerrada quando a suíte integrada manual executar de fato no SHA consolidado (ou suas provas locais equivalentes forem recebidas), o diff for revisado e o contexto retornar zero erros. A aprovação da PR #37/merge na main é decisão separada; nenhuma aprovação automática por CI.
+A suíte integrada já passou no laboratório público (507/507 no SHA `08c675b`). A0 será encerrada após confirmar o run de evento PR, revisar o diff da PR privada #37 e executar o verificador de contexto privado com zero erros. A aprovação/merge da PR #37 na main é decisão separada; CI pública verde não autoriza merge, deploy ou cutover.
 
 ## Próximo passo
 
-Executar `quality.yml` manualmente na branch A0. Se runner indisponível, seguir o roteiro PowerShell do [handoff A0→A1](../HANDOFF_A0_A1_20261109.md). Depois iniciar a prova remota A1 somente no HML isolado e sob autorização supervisionada.
+Confirmar o run PR #42694295239, revisar a PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente. Depois iniciar a prova remota A1 somente no HML isolado e sob autorização supervisionada.

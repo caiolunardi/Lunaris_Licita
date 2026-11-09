@@ -1,18 +1,28 @@
 ## Retomada imediata — consolidação A0 (09/11/2026)
 
+## Atualização A0 — CI executada no laboratório público (09/11/2026)
+
+**Evidência:** [PR #12 no `Lunaris_Licita_Public`](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. A execução push [#42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035) terminou **SUCCESS**: Gitleaks passou; **507/507 testes Node/Workerd PASS, 0 falhas, 0 skips**; Python/SQLite, gates estáticos, guard de laboratório, typecheck/UI/build e Wrangler dry-runs passaram. Inclui A1, A2, A3.1, F8 e regressão de drenagem de streams.
+
+**Sanitização:** a cópia pública usa origens `.invalid`, emissores JWT sintéticos com JWKS injetado localmente, D1 UUID zero e nome de banco sintético. Não contém domínios reais de produção/HML, credenciais, contexto, inventário do legado, documentos reais ou configurações de produção. A entrada HML pública continua 503. A CI só faz `--dry-run`; nenhum deploy ou migration remota ocorreu.
+
+**Limite:** PR #12 continua draft e a branch é apenas laboratório; `Lunaris_Licita` privado continua fonte oficial. PR privada #37 continua draft. A execução pública comprova comportamento local sintético, não homologação E5 remota, E6 independente, backup/restore externo, migração ou corte. O run de evento `pull_request` #42694295239 ainda estava em andamento no momento deste registro.
+
+**Pendência A0:** revisão do diff da PR #37 e execução do verificador privado `node tools/verify-context.mjs . context.config.json` na branch A0. Não disparar Actions no privado enquanto o bloqueio de cobrança/cota persistir.
+
 **F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
 
 **A0:** branch `a0-consolidacao-20261109`, baseada na `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`, incorporando a cadeia técnica das PRs #33–#36 até `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. A PR draft de consolidação é [PR #37](https://github.com/caiolunardi/Lunaris_Licita/pull/37). As PRs originais permanecem preservadas para rastreabilidade.
 
 **Estado dos gates:**
-- A1: código F1/F2 preparado; 15/15 workflows aprovados no SHA registrado; homologação remota ainda aberta.
-- A2: código F3–F7 preparado; teste local posterior 12/12 PASS; Actions falhou antes de executar etapas, sem prova de falha dos testes; HML remota aberta.
-- A3.1: gate Node 5/5 e integração Workerd/D1/R2 6/6 PASS; F8 teve 13/15 antes da correção de stream; regressão pós-correção ainda pendente. A3.2 (Drive, backup independente e restore) aberta.
+- A1: candidato F1/F2 validado no laboratório público; suíte consolidada 507/507 PASS; homologação remota ainda aberta.
+- A2: candidato F3–F7 validado no laboratório público; suíte consolidada 507/507 PASS; HML remota aberta.
+- A3.1: gate Node 5/5, integração Workerd/D1/R2 6/6 PASS e regressões pós-stream aprovadas na CI pública (507/507 global); A3.2 (Drive, backup independente e restore) aberta.
 - A4: inventário preliminar existe; importador real ainda não existe.
 - A5: auditoria independente E6 não iniciada.
 - A6: ensaio de migração e corte produtivo não iniciados.
 
-**Próxima ação:** executar seletivamente a suíte integrada pelo workflow manual `quality.yml` na branch A0. Se o runner continuar indisponível, usar o runbook Windows em [runbook A3.1](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+**Próxima ação:** revisar o diff da PR privada #37 e executar o verificador de contexto privado localmente. A suíte funcional já passou no laboratório público pela PR #12. Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
 
 ## Governança de repositórios — laboratório público e fonte oficial privada (09/11/2026)
 
