@@ -13,7 +13,7 @@ export function a2RuntimeMode(request,env,phase){
   env[phase+"_RUNTIME_ENABLED"]==="test_local_only"?"local":null;
  if(url.origin!==A1_HML_ORIGIN||!a1IsHmlReady(request,env)||
    env.A2_HML_ENABLED!==A2_HML_ENABLED||env.A2_HML_STAGE!==A2_HML_STAGE||
-   env.A2_HML_SCOPE!==A2_HML_SCOPE||env.F1_TEST_JWKS_PUBLIC!==undefined||
+   env.A2_HML_SCOPE!==A2_HML_SCOPE||
    env.GEMINI_API_KEY!==undefined||env.R2!==undefined)return null;
  return "hml";
 }
