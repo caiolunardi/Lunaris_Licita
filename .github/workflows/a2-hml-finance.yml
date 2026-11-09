@@ -1,0 +1,43 @@
+name: R7 E5 A2 — financeiro sintético F3–F7, zero deploy
+on:
+  pull_request:
+  push:
+    branches: [feat/r7-e5-a2-financeiro-hml-sintetico-20261108]
+permissions:
+  contents: read
+jobs:
+  a2-hml-offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependências Workerd e Wrangler SEM credenciais cloud
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: F3–F7 API HML assinada e dados fictícios
+        run: node --test web/integration/e5-a2-hml-miniflare.test.mjs
+      - name: Regressão local dos cinco módulos financeiros
+        run: node --test web/integration/f3-miniflare.test.mjs web/integration/f4-miniflare.test.mjs web/integration/f5-miniflare.test.mjs web/integration/f6-miniflare.test.mjs web/integration/f7-miniflare.test.mjs
+      - name: Build Worker A2 offline — sem deploy HML ou prod
+        run: |
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID CF_API_TOKEN
+          npx wrangler deploy --dry-run --config tests/wrangler-a2-hml-dryrun.jsonc --outdir "$RUNNER_TEMP/a2"
+      - name: Manifestos production/HML não modificados
+        run: |
+          node tools/check-hml-isolation.mjs
+          node tools/audit-e5-runtime-readiness.mjs --expect-visual-only
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          const p=JSON.parse(readFileSync("wrangler.jsonc","utf8"));
+          const h=JSON.parse(readFileSync("wrangler.hml.jsonc","utf8"));
+          const a=JSON.parse(readFileSync("tests/wrangler-a2-hml-dryrun.jsonc","utf8"));
+          if(p.main!=="./web/ui/worker/index.mjs"||p.d1_databases||p.r2_buckets||
+             h.main!=="./web/src/hml/index.mjs"||a.workers_dev!==false||
+             a.preview_urls!==false||a.routes||a.vars||a.name===p.name||a.name===h.name||
+             a.d1_databases[0].database_id!=="00000000-0000-4000-8000-000000000000")
+            throw Error("A2_HML_ISOLATION_FAIL");
+          console.log("A2_OFFLINE_ONLY_REMOTE_DENIED");
+          NODE
+      - name: Verificador contexto
+        run: node tools/verify-context.mjs . context.config.json
