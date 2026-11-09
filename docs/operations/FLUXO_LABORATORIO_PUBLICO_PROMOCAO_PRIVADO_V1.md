@@ -35,7 +35,8 @@ A CI de referência fica no repositório público. Um PR de implementação no l
 3. passar pelos testes SQLite/migrations;
 4. passar pelo typecheck, testes e build da UI;
 5. passar pelos guards de isolamento e pelos Wrangler dry-runs locais;
-6. não executar deploy nem acessar D1/R2/Drive/Google/Gemini/e-mail reais.
+6. executar a guarda lab-only: nomes isolados, sem rotas, D1/R2, vars, env, Durable Objects, Service bindings, Queues, account/zone IDs ou valores com aparência de segredo;
+7. não executar deploy nem acessar D1/R2/Drive/Google/Gemini/e-mail reais.
 
 O SHA promovido deve ser um commit já incorporado à main pública e coberto pelos checks verdes daquele SHA. Não promover SHA de branch ainda não integrada, execução parcial, CI pendente ou CI referente a outro commit.
 
