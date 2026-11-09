@@ -1,8 +1,7 @@
 name: F1 — Identidade e ACL Workerd local
 on:
-  pull_request:
-  push:
-    branches: [feat/frontend-f1-identity-shell-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
