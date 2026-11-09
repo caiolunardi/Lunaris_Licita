@@ -26,6 +26,7 @@ export function inspectActivationSource(root,{reader=read}={}){
   return Object.freeze({phase,
    localOnly:s.includes('"test_local_only"')&&/localhost|licita\.local\.test/.test(s),
    hmlCandidate:["F1","F2"].includes(phase)&&s.includes('a1RuntimeMode(request,env,'),
+   a2Candidate:["F3","F4","F5","F6","F7"].includes(phase)&&s.includes('a2RuntimeMode(request,env,'),
    needsD1:s.includes("DB"),path});
  });
  let candidate="",gate="";
@@ -37,8 +38,19 @@ export function inspectActivationSource(root,{reader=read}={}){
   gate.includes("A1_HML_STAGE")&&gate.includes("A1_HML_ENABLED")&&
   gate.includes('env.APP_ORIGIN!==A1_HML_ORIGIN')&&
   !gate.includes('https://licita.lunaris.dev.br');
+ let a2Candidate="",a2Gate="";
+ try{a2Candidate=reader(root,"web/src/hml/a2-candidate.mjs");
+     a2Gate=reader(root,"web/ui/worker/a2-runtime-gate.mjs");}
+ catch{/* antes da A2 não existe candidato; nunca presumir ativação. */}
+ const safeA2Candidate=a2Candidate.includes("a2HmlReady(request,env)")&&
+  a2Candidate.includes("a2CompanyIsSynthetic(env.DB,route[1])")&&
+  a2Candidate.includes("a2ValidateSyntheticMutation(request)")&&
+  a2Gate.includes("A2_HML_SCOPE")&&a2Gate.includes("a1IsHmlReady(request,env)")&&
+  a2Gate.includes("TESTE - ")&&
+  !a2Gate.includes('https://licita.lunaris.dev.br');
  const allTenPhasesCannotRunOnProduction=moduleGates.every(x=>
-   x.localOnly||(x.hmlCandidate&&safeHmlCandidate));
+   x.localOnly||(x.hmlCandidate&&safeHmlCandidate)||
+   (x.a2Candidate&&safeA2Candidate));
  const visualOnly=manifest.name==="lunaris-licita"&&
   manifest.main==="./web/ui/worker/index.mjs"&&
   manifest.assets?.binding==="ASSETS"&&
@@ -60,7 +72,10 @@ export function inspectActivationSource(root,{reader=read}={}){
   blockers.push("BFF_F1_F10_HOST_LOCAL_ONLY");
  else if(safeHmlCandidate&&moduleGates[0].hmlCandidate&&moduleGates[1].hmlCandidate){
   blockers.push("A1_HML_CANDIDATE_NOT_DEPLOYED");
-  blockers.push("BFF_F3_F10_HOST_LOCAL_ONLY");
+  if(safeA2Candidate&&moduleGates.slice(2,7).every(x=>x.a2Candidate)){
+   blockers.push("A2_HML_CANDIDATE_NOT_DEPLOYED");
+   blockers.push("BFF_F8_F10_HOST_LOCAL_ONLY");
+  }else blockers.push("BFF_F3_F10_HOST_LOCAL_ONLY");
  }
  if(!allTenPhasesCannotRunOnProduction)
   blockers.push("PRODUCTION_BFF_GATE_UNVERIFIED");
@@ -78,6 +93,8 @@ export function inspectActivationSource(root,{reader=read}={}){
   allTenPhasesCannotRunOnProduction,
   a1HmlCandidateGuarded:safeHmlCandidate&&moduleGates[0].hmlCandidate&&moduleGates[1].hmlCandidate,
   a1HmlDeployed:false,
+  a2HmlCandidateGuarded:safeA2Candidate&&moduleGates.slice(2,7).every(x=>x.a2Candidate),
+  a2HmlDeployed:false,
   hmlTemplateStillPlaceholder:hmlPlaceholder,
   realLegacyImporterPresent:false,
   syntheticDryRunOnly:importerSyntheticOnly,

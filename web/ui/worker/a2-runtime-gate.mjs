@@ -30,6 +30,18 @@ export async function a2CompanyIsSynthetic(db,companyId){
   if(await db.prepare("SELECT 1 AS bad FROM "+table+" WHERE empresa_id=? AND "+
    col+" IS NOT NULL AND "+col+" NOT LIKE 'TESTE - %' LIMIT 1").bind(companyId).first())return false;
  }
+ // Zero PII/URLs no catálogo fictício: não basta começar o nome com TESTE.
+ for(const [table,columns] of [
+  ["orgaos",["cnpj","contato","email","telefone","endereco_entrega_padrao"]],
+  ["fornecedores",["cnpj","contato","email","telefone","nome_original_legado"]],
+  ["licitacoes",["url_processo"]],
+  ["notas_fiscais",["chave_acesso"]],
+  ["envios",["url_rastreio"]]
+ ]){
+  const clause=columns.map(col=>col+" IS NOT NULL AND "+col+"<>''").join(" OR ");
+  if(await db.prepare("SELECT 1 AS bad FROM "+table+
+   " WHERE empresa_id=? AND ("+clause+") LIMIT 1").bind(companyId).first())return false;
+ }
  for(const table of ["orgaos","fornecedores","licitacoes","titulos_pagar","recorrencias"]){
   if(await db.prepare("SELECT 1 AS bad FROM "+table+
    " WHERE empresa_id=? AND origem_dado='LEGADO' LIMIT 1").bind(companyId).first())return false;
