@@ -108,7 +108,14 @@ Revise todo o diff, rode os testes locais aplicáveis e confira se nenhum arquiv
 - migrations incluídas (sem executá-las remotamente);
 - resultado dos testes locais e riscos/pendências.
 
-Faça PR da branch promote/* para a branch privada integration. Só integre depois da revisão. O PR não é release e não deve disparar deploy Cloudflare, pois o Cloudflare acompanha somente a main.
+Depois da revisão do diff, registre o commit de promoção e envie a branch:
+
+```powershell
+git commit -m "promote: <fase> from public lab <SHA curto>"
+git push -u origin HEAD
+```
+
+Abra PR da branch promote/* para a branch privada integration. Só integre depois da revisão. O PR não é release e não deve disparar deploy Cloudflare, pois o Cloudflare acompanha somente a main.
 
 ## 5. Release final — integration → main
 
