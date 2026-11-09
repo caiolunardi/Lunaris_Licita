@@ -1,7 +1,7 @@
 # LICITA-ROD-20261109-034 — Separação laboratório público / integração privada
 
 **Data:** 09/11/2026  
-**Estado:** ESTRUTURA CRIADA; PR DE PROTEÇÃO PÚBLICA ABERTA; REGRAS DE BRANCH A ATIVAR MANUALMENTE.
+**Estado:** ESTRUTURA CRIADA; PR DE PROTEÇÃO PÚBLICA ABERTA; PROTEÇÃO PRIVADA LIMITADA PELO PLANO GITHUB FREE.
 
 ## Decisão
 
@@ -31,8 +31,9 @@ Ver [FLUXO_LABORATORIO_PUBLICO_PROMOCAO_PRIVADO_V1.md](../../docs/operations/FLU
 - A main privada não foi modificada; nenhum deploy Cloudflare foi solicitado ou iniciado por esta rodada.
 - A integração não altera D1/R2 remoto, Google Drive, OAuth, e-mail, Gemini ou dados legados.
 - A branch pública ainda aguarda aprovação da PR #10 e CI.
-- CODEOWNERS foi criado, mas regras de branch não são ativadas pelo arquivo: configurar Rulesets manualmente nos dois repositórios.
+- CODEOWNERS foi criado. O repositório público pode receber Ruleset em main, ainda pendente. Para o repositório privado, GitHub retornou 403 informando que Rulesets exigem upgrade para Pro ou mudança de visibilidade; não tornar público. A proteção de integration/main privada é operacional no plano atual.
 - A main privada ainda contém os triggers automáticos antigos. Antes da promoção final, desativar Actions no repositório privado ou concluir uma mudança controlada desses triggers; não abrir PR de release presumindo que a CI privada está silenciosa.
+- Rulesets privados não estão disponíveis no plano GitHub atual; upgrade Pro é a alternativa para bloqueio server-side. Não alterar a visibilidade do repositório privado.
 - Confirmar no painel que o Cloudflare continua ligado somente ao repositório privado e à branch main.
 
 ## Estado

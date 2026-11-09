@@ -6,6 +6,7 @@
 - O repositório privado mantém todo o contexto. A branch integration recebe promoções seletivas testadas do laboratório.
 - A branch privada main continua sendo a origem do Cloudflare e fica reservada ao release final após as implementações funcionais e auditorias.
 - R7 E5 funcional/E6 independente serão executadas ao final; não interrompem o desenvolvimento funcional.
+- A conta GitHub Free não permite Rulesets no repositório privado; não tornar o privado público. A proteção privada será operacional, com PRs e script de promoção.
 
 
 ## F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)

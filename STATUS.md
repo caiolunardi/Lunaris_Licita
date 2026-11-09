@@ -5,6 +5,7 @@
 - **Produção:** repositório privado, branch main, única origem Cloudflare. Main não alterada nesta rodada.
 - **Promoção:** procedimento [documentado](docs/operations/FLUXO_LABORATORIO_PUBLICO_PROMOCAO_PRIVADO_V1.md), script tools/promote-public-lab.mjs; sem união de históricos, espelhamento, cópia de contexto ou Wrangler.
 - **E5/E6:** adiadas até conclusão das implementações funcionais; permanecem gates obrigatórios antes do release final.
+- **Proteção GitHub:** main pública ainda precisa de Ruleset; Rulesets no repositório privado exigem GitHub Pro. Não tornar o privado público; branch privada protegida por processo operacional no plano atual.
 
 
 ## Estado atual — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)

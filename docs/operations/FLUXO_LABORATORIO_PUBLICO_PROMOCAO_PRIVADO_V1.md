@@ -132,7 +132,9 @@ Os arquivos .github/CODEOWNERS identificam o mantenedor, mas não ativam regras 
 - privado integration: exigir PR, bloquear force-push e exclusão; exigir que o PR cite o SHA público e os checks verdes;
 - privado main: exigir PR, bloquear force-push e exclusão; release somente com gates finais e aprovação explícita.
 
-Como a integração disponível não permite gravar regrasets/branch protection, essas regras precisam ser ativadas manualmente em Settings → Rules → Rulesets (ou Branches, conforme a interface do GitHub). Até isso ser feito, considerar as regras documentadas como política operacional, não como bloqueio técnico imposto pelo GitHub.
+**Laboratório público:** o endpoint de Rulesets retornou uma lista vazia; a branch main ainda não está protegida. A conta gratuita permite proteger repositórios públicos. Ativar em Settings → Rules → Rulesets uma regra para main que exija PR, bloqueie force-push/exclusão e exija os checks Secret scan (full reachable history) e Automated tests and UI build.
+
+**Repositório privado:** o GitHub retornou HTTP 403 com a mensagem “Upgrade to GitHub Pro or make this repository public to enable this feature” ao consultar Rulesets do repositório privado. Não tornar o repositório público. No plano atual, a proteção server-side de integration/main não está disponível por Rulesets; CODEOWNERS não impõe revisão sem uma regra compatível. Manter o procedimento de PR, script de promoção, branch integration e proibição operacional de commits diretos. Se for necessário bloqueio técnico obrigatório no servidor, considerar upgrade para GitHub Pro. Até lá, registrar essa limitação como risco de governança, não afirmar que as branches privadas estão protegidas tecnicamente.
 
 ## 7. Invariantes
 
