@@ -1,8 +1,7 @@
 name: F8 — Documentos R2/D1 Workerd local
 on:
-  pull_request:
-  push:
-    branches: [feat/frontend-f8-documentos-arquivo-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
