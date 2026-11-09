@@ -25,3 +25,6 @@ Criar branch de remediação A1 que **não modifique a main produtiva**: Worker 
 - Google Drive: consentimento OAuth próprio `drive.file` para uma pasta de homologação/arquivo, não confundir com o login do Google/Access.
 - Provedor de backup independente: conta e domínio de falha distintos dos dados em Cloudflare e Google Drive, API HTTPS de put/get/restore.
 - Origem antiga: manter Apps Script ativo e somente leitura para esta pré-auditoria, depois escolher janela de corte e rotina de delta; não desligar ou migrar automaticamente agora.
+
+### Atualização A1 — 08/11/2026
+Implementação **local** em [PR #34](https://github.com/caiolunardi/Lunaris_Licita/pull/34): Worker candidato F1/F2 HML, host literal, JWT/roles e entidades sintéticas. **A1 remota NÃO atestada**, precisa [runbook](R7_E5_A1_HML_RUNBOOK_V1.md). Permanecem 503 todas as demais rotas; manifest HML versionado continua dummy e main produtiva permanece visual sem D1/R2. A2 financeiro só depois de comprovar IAM real no HML.
