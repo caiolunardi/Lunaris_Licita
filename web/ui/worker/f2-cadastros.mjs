@@ -229,7 +229,7 @@ async function requireA1Synthetic(db,companyId,kind,recordId,body){
  if(recordId){
   const row=await db.prepare("SELECT nome,origem_dado FROM "+KINDS[kind].table+
    " WHERE id=? AND empresa_id=? LIMIT 1").bind(recordId,companyId).first();
-  if(!row||row.origem_dado!=="NATIVO"||!/^TESTE - [^\\s]/i.test(row.nome))
+  if(!row||row.origem_dado!=="NATIVO"||!/^TESTE - [^\s]/i.test(row.nome))
    throw new DomainError("hml_synthetic_only",403);
  }
  if(body.ativo===false){
@@ -237,7 +237,7 @@ async function requireA1Synthetic(db,companyId,kind,recordId,body){
    throw new DomainError("hml_synthetic_only",403);
   return;
  }
- if(typeof body.nome!=="string"||!/^TESTE - [^\\s]/i.test(body.nome))
+ if(typeof body.nome!=="string"||!/^TESTE - [^\s]/i.test(body.nome))
   throw new DomainError("hml_synthetic_only",403);
  for(const [k,v] of Object.entries(body)){
   if(["nome","intentId","expectedVersion"].includes(k))continue;
