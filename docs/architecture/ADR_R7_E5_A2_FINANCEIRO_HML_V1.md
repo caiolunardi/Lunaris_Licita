@@ -19,7 +19,7 @@ A2 estende o **código candidato**, não o Worker publicado:
 
 A2 é a integração HML das **telas financeiras F3–F7**, reutilizando contratos de R7 previamente verificados em Workerd local. A E5 exige **58/58 contratos R7 comprovados remotamente**, incluindo documentos e demais operações de A3; portanto **não se pode declarar 58/58 E2E HML com o código A2**, muito menos E6. A segurança de JWT, tenant, CAS, montantes, liquidação parcial, reversão e recorrência tem regressão local e novo plano de testes A2, mas não execução HTTP externa.
 
-## Situação da CI em 09/11/2026
+## Situação da CI em 08/11/2026
 
 Na PR #35, tentativa inicial no commit `a04d3188eea78eed1a5d42a39592ce7793ba1387`: **16/16 GitHub Actions reportaram `failure` sem executar qualquer etapa**. API informou para os jobs **runner_id=0, `steps:[]`, duração 0 ms**, todos concluídos em 3–5 segundos. Isso **não prova falha de código** e não prova sucesso. O erro de infraestrutura/billing/runners exato requer confirmação na UI/organização GitHub; não inventar diagnóstico. Commits seguintes adaptaram o preflight e reforçaram PII. Em SHA final, repetir toda CI. **A2_LOCAL=NAO_HOMOLOGADA até testes realmente executarem.**
 

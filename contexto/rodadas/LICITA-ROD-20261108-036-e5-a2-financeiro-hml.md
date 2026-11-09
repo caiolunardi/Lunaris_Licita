@@ -4,7 +4,7 @@
 - **Protocolo:** `context/v1`
 - **ID:** `LICITA-ROD-20261108-036`
 - **Estado da rodada:** `BLOQUEADA` — código e testes escritos; execução da CI não chegou a receber runner, não há homologação local nem remota.
-- **Corte:** 09/11/2026, America/Sao_Paulo.
+- **Corte:** 08/11/2026, America/Sao_Paulo.
 - **Base:** A1 `6f51fbb8ece8d6674e6297f716aae05e53ea5655`, [PR #34](https://github.com/caiolunardi/Lunaris_Licita/pull/34).
 - **PR A2:** [#35](https://github.com/caiolunardi/Lunaris_Licita/pull/35), branch `feat/r7-e5-a2-financeiro-hml-sintetico-20261108`.
 - **Âncora:** Licita-Round: LICITA-ROD-20261108-036.

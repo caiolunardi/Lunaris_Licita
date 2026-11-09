@@ -1,4 +1,4 @@
-## R7 E5 A2 — ponte financeira sintética, CI bloqueada (09/11/2026)
+## R7 E5 A2 — ponte financeira sintética, CI bloqueada (08/11/2026)
 
 A2 [PR draft #35](https://github.com/caiolunardi/Lunaris_Licita/pull/35), empilhada sobre A1 [PR #34](https://github.com/caiolunardi/Lunaris_Licita/pull/34). Candidato `web/src/hml/a2-candidate.mjs` combina identidade F1/F2 com finanças F3–F7, usando JWT/sessão/empresa, host literal HML, DB isolado, flags duplas A1/A2 e **apenas registros `TESTE -` sem PII, legado, arquivos nem e-mails**. POST/PATCH exigem `X-Lunaris-Synthetic-Only: confirmed`, `intentId=a2-test-...`, valores limitados e auditoria R7. F8–F10, Gemini, R2, notificações e dados reais permanecem bloqueados. **Produção e Worker HML publicado NÃO foram modificados**.
 
