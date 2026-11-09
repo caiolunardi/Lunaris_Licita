@@ -1,3 +1,7 @@
+## A3.1 — retorno do teste local (09/11/2026)
+
+O responsável executou gate Node A3 5/5 PASS e `node --check` sem erro. Verificador de contexto acusou 11 erros de metadados da rodada 037, rótulos reservados e última rodada no STATUS; correção encaminhada nesta branch, repetir o teste após atualizar o PC. Bateria Miniflare D1/R2, A2 regressão completa e E5/E6 seguem PENDENTES; não publicar nem migrar. [Rodada 037](contexto/rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).
+
 ## Prioridade vigente — A3.1 candidato F8 HML (08/11/2026)
 
 Branch A3 sobre A2 PR #35. Gate isolado D1/R2 e arquivo fictício, JWT/ACL e R2 omitido na camada A2. Main, HML publicado, Wrangler e legado intactos. Não declarar PASS, não promover, não habilitar Drive/backup, nem remover 503 sem testes reais. Registrar resultados no contexto rodada 037 e seguir [runbook A3](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). A3.2 depende de backup/restore efetivo e OAuth segregado; E5/E6 ainda abertos. Usar commits [skip ci] enquanto GitHub Actions estiver sem franquia.

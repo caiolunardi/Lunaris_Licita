@@ -1,6 +1,10 @@
+## A3.1 — prova local de 5 gates, contexto corrigido (09/11/2026)
+
+Captura de PowerShell: `node --check web/src/hml/a3-candidate.mjs` sem erro, `node --test web/tests/r7-e5-a3-gate.test.mjs` com **5/5 PASS, 0 FAIL**. Integração Miniflare/D1/R2, backup/restauração, homologação E5/E6 e CI continuam pendentes. O verificador contexto havia retornado 11 erros antes da correção (metadados e rótulos). A correção requer nova validação local; não inferir PASS até obter log. Branch A3 sobre A2, main e Cloudflare intocados.
+
 ## A3.1 — documentos F8 apenas candidata HML (08/11/2026)
 
-Código da candidata A3 partiu de A2 SHA 4a4f9d3: roteia F8 por JWT/tenant sob flags exatas e R2 sintético isolado, enquanto A2 recebe env sem R2. F8 conserva read-back SHA-256, CAS/idempotência/ACL e não permite archive-copy no candidato. **Código preparado, testes NOT_RUN, CI GitHub sem franquia**. Nada implantado ou migrado; Drive/backup/restore, E5 remoto e E6 permanecem OPEN. [ADR](docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [runbook](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) · [rodada 037](contexto/rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).
+Código da candidata A3 partiu de A2 SHA 4a4f9d3: roteia F8 por JWT/tenant sob flags exatas e R2 sintético isolado, enquanto A2 recebe env sem R2. F8 conserva read-back SHA-256, CAS/idempotência/ACL e não permite archive-copy no candidato. **Código preparado, testes NOT_RUN, CI GitHub sem franquia**. Nada implantado ou migrado; Drive/backup/restore, E5 remoto e E6 permanecem OPEN. [Decisão técnica](docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [runbook](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) · [rodada 037](contexto/rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).
 
 ## R7 E5 A2 — ponte financeira sintética, CI bloqueada (08/11/2026)
 
@@ -447,7 +451,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-036`
+- **Última rodada reconhecida:** `LICITA-ROD-20261108-037`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
 

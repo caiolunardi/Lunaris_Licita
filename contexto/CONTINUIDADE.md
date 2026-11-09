@@ -1,6 +1,10 @@
+## A3.1 — evidência de testes Node e reparo do contexto (09/11/2026)
+
+O responsável executou no PC `node --check web/src/hml/a3-candidate.mjs` e `node --test web/tests/r7-e5-a3-gate.test.mjs`: **5/5 PASS**, sem falha. O verificador `context/v1` mostrou 11 erros documentais, corrigidos em commit de manutenção; repetir o comando para atestar 0 erros. Integração D1/R2 e regressões ainda NOT_RUN; não promover deploy. Rodada [037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).
+
 ## A3.1 — F8 HML sintética escrita, testes pendentes (08/11/2026)
 
-Branch A3 derivada de A2 4a4f9d3, sem merge/deploy. Adiciona web/src/hml/a3-candidate.mjs e web/ui/worker/a3-runtime-gate.mjs; F8 admite apenas test_local_only ou host HML sob flags exatas, com R2 privado. Financeiro A2 continua sem binding R2. [Runbook](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md), [ADR](../docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md), [rodada 037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md) e [handoff A3.2](HANDOFF_E5_A3_PARCIAL_20261108.md). Testes Node/Workerd escritos e NÃO executados; A3.2 Drive OAuth/backup independente/restore pendente, E5/E6 abertos, dados reais intocados.
+Branch A3 derivada de A2 4a4f9d3, sem merge/deploy. Adiciona web/src/hml/a3-candidate.mjs e web/ui/worker/a3-runtime-gate.mjs; F8 admite apenas test_local_only ou host HML sob flags exatas, com R2 privado. Financeiro A2 continua sem binding R2. [Runbook](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md), [Decisão técnica](../docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md), [rodada 037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md) e [handoff A3.2](HANDOFF_E5_A3_PARCIAL_20261108.md). Testes Node/Workerd escritos e NÃO executados; A3.2 Drive OAuth/backup independente/restore pendente, E5/E6 abertos, dados reais intocados.
 
 ## R7 E5 A2 — ponte financeira sintética, CI bloqueada (08/11/2026)
 

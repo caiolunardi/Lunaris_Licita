@@ -38,3 +38,7 @@ Conferir fixtures totalmente sintéticas, JWT inválido, empresa diferente, arqu
 - A3.2 (ainda aberta) envolve Drive OAuth segregado, backup independente e restore verificado, além de reconciliação de falhas parciais. Nenhum PDF LEGADO pode ser movido agora.
 
 [Decisão](../architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) e [rodada 037](../../contexto/rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).
+
+## Checkpoint observado em 09/11/2026
+
+SINTAXE A3: sem erro; TESTES GATE NODE A3: **5 PASS / 0 FAIL** (captura do responsável). O verificador de contexto acusou 11 erros de formatação antes da remediação na branch; repetir `node tools/verify-context.mjs . context.config.json` após `git pull --ff-only` para comprovar zero erros. **Em seguida:** instalar Miniflare local se necessário e executar `node --test web/integration/e5-a3-hml-miniflare.test.mjs`. Essa integração ainda não foi executada. Não realizar deploy Cloudflare nem importar arquivos legados.

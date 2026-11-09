@@ -71,4 +71,4 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 
 | [LICITA-ROD-20261108-036](rodadas/LICITA-ROD-20261108-036-e5-a2-financeiro-hml.md) | F3–F7 candidato financeiro A2, isolamento sintético, prova CI não executada | BLOQUEADA (GitHub Actions sem runner; remoto e E5/E6 abertos) | [PR #35](https://github.com/caiolunardi/Lunaris_Licita/pull/35) · [matriz](../docs/operations/R7_E5_A2_TEST_MATRIX_V1.md) · [handoff A3](HANDOFF_E5_A2_A3_20261108.md) |
 
-| [LICITA-ROD-20261108-037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md) | A3.1 F8 HML sintética, código e testes preparados, sem deploy | EM_EXECUCAO (testes NOT_RUN) | [ADR](../docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [runbook](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) |
+| [LICITA-ROD-20261108-037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md) | A3.1 F8 HML sintética, código e testes preparados, sem deploy | EM_EXECUCAO (gate Node 5/5 PASS por captura; Miniflare NOT_RUN) | [Decisão técnica](../docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [runbook](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) |

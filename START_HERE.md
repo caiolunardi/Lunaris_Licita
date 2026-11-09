@@ -1,6 +1,10 @@
+## A3.1 — resultado local recebido em 09/11/2026
+
+Captura do responsável confirma `node --check web/src/hml/a3-candidate.mjs` sem erro e gate Node A3 **5/5 PASS, 0 FAIL**. O teste de integração Workerd/D1/R2 continua **NÃO EXECUTADO**. O verificador do contexto apresentou 11 erros ANTES da correção documental desta rodada; revalidar após sincronizar. Produção e HML publicado intocados.
+
 ## A3.1 — F8 documentos candidata HML, sem execução de testes (08/11/2026)
 
-Branch A3 criada sobre A2 4a4f9d3. O candidato de documentos F8 usa D1/R2 apenas de homologação com JWT, tenant sintético, nomes TESTE e SHA/versionamento F8. Não foi executado teste Workerd/CI nem deploy, não houve ligação a Drive ou backup. [ADR](docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [runbook](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) · [rodada 037](contexto/rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md). A2 gate Node 4/4 aprovado por captura do usuário, bateria completa ainda pendente. E5/E6 e migração real seguem abertas; main/produção/HML publicado intactos.
+Branch A3 criada sobre A2 4a4f9d3. O candidato de documentos F8 usa D1/R2 apenas de homologação com JWT, tenant sintético, nomes TESTE e SHA/versionamento F8. Não foi executado teste Workerd/CI nem deploy, não houve ligação a Drive ou backup. [Decisão técnica](docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [runbook](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) · [rodada 037](contexto/rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md). A2 gate Node 4/4 aprovado por captura do usuário, bateria completa ainda pendente. E5/E6 e migração real seguem abertas; main/produção/HML publicado intactos.
 
 ## R7 E5 A2 — ponte financeira sintética, CI bloqueada (08/11/2026)
 

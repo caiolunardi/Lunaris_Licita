@@ -17,3 +17,7 @@
 - docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md: comandos Windows, limites e retomada.
 
 **Estado formal:** A3_1_CODIGO=PREPARADO; A3_1_TESTES=NOT_RUN; A3_REMOTE=OPEN; DRIVE_BACKUP=OPEN; A2_CI_COMPLETA=OPEN; R7_E5/E6=OPEN; MIGRACAO_REAL=NO; MAIN/PROD/WORKER_HML_PUBLICADO=INTACTOS.
+
+## Verificação parcial recebida em 09/11/2026
+
+O responsável executou no Windows o check de sintaxe de `a3-candidate.mjs` (sem erro) e os testes de gate `r7-e5-a3-gate.test.mjs` (**5/5 PASS, 0 FAIL**). A bateria de integração Workerd/D1/R2 não foi executada nessa captura. O `verify-context.mjs` inicialmente acusou 11 erros no registro da rodada; o código não foi alterado na correção dos metadados.
