@@ -67,3 +67,14 @@ Somente após aprovação de A2, executar testes F8/R7. Até que isso seja demon
 No Windows, após sincronização com o commit `292ffad`, a execução de `node --test web/integration/e5-a2-hml-miniflare.test.mjs` terminou com **12 testes PASS, 0 FAIL**, incluindo proteção R4/LEGADO, segregação de tenant, recorrência, F4 e F5–F7. O verificador `node tools/verify-context.mjs . context.config.json` retornou **35 rodadas, 43 arquivos, 1 erro** em `contexto/CONTINUIDADE.md` (rótulo rótulo numérico reservado reservado pelo checker). O problema é documental, não falha dos testes financeiros. Reexecução do verificador após este commit ainda está pendente. Integração A3 Workerd/D1/R2 6/6 PASS previamente; F8/R7 regressões e E5/E6 remoto continuam pendentes.
 
 Depois do próximo `git pull --ff-only`, executar o verificador de contexto e as regressões `node --test web/integration/f8-miniflare.test.mjs` e `node --test web/integration/r7-miniflare.test.mjs`. Manter `LICITA_PYTHON` nesta sessão. Não há deploy ou escrita remota.
+
+## F8 / R7 — regressão local e gate do stream (09/11/2026)
+
+R7 **130/130 PASS**; F8 **13/15 PASS** com `ECONNRESET` em replay de upload e versão. Um bug Workerd/Miniflare conhecido ocorre ao responder a um POST com bytes pendentes; referência pública https://github.com/cloudflare/workers-sdk/issues/15819. A alteração candidata usa descarte em streaming (máximo 8 MiB) somente nos caminhos já autenticados e decididos, sem gravar objetos ou apagar históricos. **Ainda sem prova de execução após patch.** No PowerShell Windows, com `LICITA_PYTHON` configurado:
+
+    git pull --ff-only
+    node --test web/tests/r7-e5-a3-stream-drain.test.mjs
+    node --test web/integration/f8-miniflare.test.mjs
+    node tools/verify-context.mjs . context.config.json
+
+Se houver ECONNRESET, colher cenário e stack; não mascarar, ignorar nem marcar PASS. Não rodar deploy nem migrations remotas.
