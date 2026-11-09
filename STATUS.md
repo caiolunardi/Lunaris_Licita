@@ -1,3 +1,19 @@
+## Retomada imediata — consolidação A0 (09/11/2026)
+
+**F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
+
+**A0:** branch `integration/a0-consolidacao-20261109`, baseada na `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`, incorporando a cadeia técnica das PRs #33–#36 até `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. A PR draft de consolidação é [PR #37](https://github.com/caiolunardi/Lunaris_Licita/pull/37). As PRs originais permanecem preservadas para rastreabilidade.
+
+**Estado dos gates:**
+- A1: código F1/F2 preparado; 15/15 workflows aprovados no SHA registrado; homologação remota ainda aberta.
+- A2: código F3–F7 preparado; teste local posterior 12/12 PASS; Actions falhou antes de executar etapas, sem prova de falha dos testes; HML remota aberta.
+- A3.1: gate Node 5/5 e integração Workerd/D1/R2 6/6 PASS; F8 teve 13/15 antes da correção de stream; regressão pós-correção ainda pendente. A3.2 (Drive, backup independente e restore) aberta.
+- A4: inventário preliminar existe; importador real ainda não existe.
+- A5: auditoria independente E6 não iniciada.
+- A6: ensaio de migração e corte produtivo não iniciados.
+
+**Próxima ação:** executar seletivamente a suíte integrada pelo workflow manual `quality.yml` na branch A0. Se o runner continuar indisponível, usar o runbook Windows em [A3.1](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+
 ## Governança de repositórios — laboratório público e fonte oficial privada (09/11/2026)
 
 **Decisão aprovada:** `Lunaris_Licita_Public` é exclusivamente laboratório de desenvolvimento e CI; `Lunaris_Licita` permanece privado, fonte de verdade, repositório oficial de contexto/continuidade e única origem autorizada para deploy Cloudflare. Contexto, STATUS, CONTINUIDADE, decisões, rodadas, auditorias e handoffs são gravados somente no privado.
@@ -8,7 +24,7 @@
 
 **Processo obrigatório:** [PROMOCAO_LAB_PUBLICO_PARA_PRIVADO](docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md). Promoção seletiva e auditável, nunca espelhamento; registrar SHA público, SHA privado base, diff, testes, revisão e PR privada. Não promover Wrangler de laboratório nem inferir autorização de deploy/migration a partir de CI verde.
 
-**Prioridade:** continuar implementações funcionais. R7 E5 funcional e E6 serão tratadas após a conclusão das implementações, na homologação e auditorias finais.
+**Prioridade:** F0–F10 visuais já estão integradas. Concluir A0 e avançar A1–A6 para homologação funcional, migração e corte, sem reabrir o desenvolvimento visual nem antecipar produção.
 
 ## Estado atual — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
@@ -433,13 +449,13 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Corte:** `2026-11-08`
+- **Corte:** `2026-11-09`
 - **Fuso do corte:** America/Sao_Paulo
-- **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
+- **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-033`
+- **Última rodada reconhecida:** `LICITA-ROD-20261109-038`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
-- **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
+- **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
 ## Atualização do gate de recuperação D1 — bookmark obtido
 

@@ -1,0 +1,19 @@
+name: E5 — pré-auditoria de prontidão e isolamento visual
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  e5-static-preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: E5 — afirmar isolamento, NÃO pronta para finanças reais
+        run: node tools/audit-e5-runtime-readiness.mjs --expect-visual-only
+      - name: E5 — regressão de fail-closed e não exposição
+        run: node --test web/tests/r7-e5-activation-readiness.test.mjs
+      - name: E5 — validação formal do contexto
+        run: node tools/verify-context.mjs . context.config.json

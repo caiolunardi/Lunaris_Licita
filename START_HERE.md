@@ -1,3 +1,19 @@
+## Retomada imediata — consolidação A0 (09/11/2026)
+
+**F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
+
+**A0:** branch `integration/a0-consolidacao-20261109`, baseada na `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`, incorporando a cadeia técnica das PRs #33–#36 até `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. A PR draft de consolidação é [PR #37](https://github.com/caiolunardi/Lunaris_Licita/pull/37). As PRs originais permanecem preservadas para rastreabilidade.
+
+**Estado dos gates:**
+- A1: código F1/F2 preparado; 15/15 workflows aprovados no SHA registrado; homologação remota ainda aberta.
+- A2: código F3–F7 preparado; teste local posterior 12/12 PASS; Actions falhou antes de executar etapas, sem prova de falha dos testes; HML remota aberta.
+- A3.1: gate Node 5/5 e integração Workerd/D1/R2 6/6 PASS; F8 teve 13/15 antes da correção de stream; regressão pós-correção ainda pendente. A3.2 (Drive, backup independente e restore) aberta.
+- A4: inventário preliminar existe; importador real ainda não existe.
+- A5: auditoria independente E6 não iniciada.
+- A6: ensaio de migração e corte produtivo não iniciados.
+
+**Próxima ação:** executar seletivamente a suíte integrada pelo workflow manual `quality.yml` na branch A0. Se o runner continuar indisponível, usar o runbook Windows em [A3.1](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+
 ## F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
 **Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.

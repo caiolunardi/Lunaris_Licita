@@ -1,3 +1,19 @@
+## Atualização consolidada — 09/11/2026
+
+**Veredito permanece: E5 funcional ABERTA; E6 independente ABERTA.** A interface F0–F10 está integrada como baseline visual, mas nenhuma das provas locais abaixo equivale a homologação remota.
+
+- **A1/F1–F2:** implementação candidata em PR #34; 15/15 workflows aprovados no checkpoint final registrado e testes locais Workerd. Worker candidato não implantado; JWT interno, membership, papéis, tenant e rollback remotos ainda não atestados.
+- **A2/F3–F7:** candidato em PR #35. O teste local `e5-a2-hml-miniflare.test.mjs` foi executado após correção das fixtures e retornou 12/12 PASS. Os workflows GitHub associados ao SHA final terminaram sem etapas executadas; não usar esses failures como falha de código nem como aprovação. Reexecutar pela suíte manual integrada.
+- **A3.1/F8:** gate Node 5/5 e integração Workerd/D1/R2 6/6 PASS. F8 original teve 13/15 antes da correção de drenagem limitada de streams; testes F8 pós-patch ainda precisam ser executados. A3.2 (Drive OAuth, backup independente e restore) continua aberta.
+- **A4:** inventário preliminar read-only disponível; importador real e reconciliação completa não implementados.
+- **E6:** auditoria independente ainda não iniciada. Nenhuma migração histórica ou ativação produtiva.
+
+A suíte manual `quality.yml` na branch A0 agora inclui A1, A2, A3.1, F8 e R7. Disparar seletivamente com `workflow_dispatch`; se não houver runner, executar o roteiro Windows do [runbook A3.1](R7_E5_A3_HML_RUNBOOK_V1.md). Não reativar triggers automáticos e não repetir todos os workflows antigos.
+
+---
+
+**A2 — atualização 08/11/2026:** [PR #35](https://github.com/caiolunardi/Lunaris_Licita/pull/35) preparou F3–F7 em Worker HML candidato com JWT/tenant/PII sintético, **sem deploy e sem CI executada** (GitHub Actions falhou antes de iniciar runners). A1 remota ainda aberta, 58/58 E2E R7 remotos e E6 independentes não concluídos. Não declarar E5 apta e não habilitar banco de produção. [Runbook A2](R7_E5_A2_HML_RUNBOOK_V1.md).
+
 **Checkpoint final do D1 sintético (08/11/2026):** `D1_HML_SYNTHETIC_TX_ROLLBACK=PASS`; canário remoto retornou `tenant_fk=rejected`, `duplicate_key=rejected`, `atomic_rollback=verified`, `business_data=empty`; **rollback final GET 503/`hml_not_ready`** comprovado na mesma rota. **Não representa E5 funcional completa. Front-end visual com fixtures autorizado como frente independente**, sem integrar ou ativar operações financeiras reais.
 
 **Novo checkpoint HML (08/11/2026):** canário de transações D1 sintéticas retornou `tenant_fk=rejected`, `duplicate_key=rejected`, `atomic_rollback=verified`, `business_data=empty` em `workers.dev`. **Rollback da rota `/__hml/d1-transacoes` ainda pendente**; não liberar a API financeira.

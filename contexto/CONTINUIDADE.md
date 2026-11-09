@@ -1,3 +1,30 @@
+# Continuidade vigente — A0 e caminho de ativação A1–A6 (09/11/2026)
+
+F0–F10 permanecem como baseline visual integrado na `main` pela PR #32. O objetivo atual não é reconstruir as telas: é tornar as funções reais por meio da homologação A1–A6.
+
+- `main` observado na abertura da rodada: `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`; o merge visual original é `406c679d7fd61512172eb79a5ce6556e79a15508`.
+- A cadeia #33 → #34 → #35 → #36 foi preservada. A branch `integration/a0-consolidacao-20261109` combina o conteúdo até PR #36 com a `main` atual, sem substituir os commits posteriores da main.
+- A0 está em PR draft #37. As PRs originais continuam abertas para rastreabilidade; não fazer merge individual da cadeia.
+- Os workflows privados continuam manuais. O workflow `quality.yml` foi ampliado para uma execução integrada e seletiva de A1/A2/A3.1/F8/R7; não reativar `pull_request` ou `push` automaticamente.
+- A0 não altera `wrangler.jsonc`, `wrangler.hml.jsonc`, migrations, bindings, secrets, dados remotos, Drive/Sheets ou produção. Nenhum deploy ou migração foi executado.
+
+## Estado de retomada
+
+1. **A0 — consolidação:** branch e PR #37 criadas sobre a main atual; revisão de diff e testes manuais integrados pendentes.
+2. **A1 — identidade:** candidato F1/F2 local implementado e testado; prova remota de JWT, membership, papéis, tenant, Access e rollback ainda pendente.
+3. **A2 — financeiro:** candidato F3–F7 local implementado; 12/12 integração local após remediação; CI automática antiga não chegou a executar jobs. Não publicar sem A1 remoto e nova prova integrada.
+4. **A3.1 — documentos:** candidato F8 sintético; 5/5 gate Node e 6/6 Workerd/D1/R2 aprovados. F8 13/15 antes do patch de drenagem; teste após patch ainda pendente.
+5. **A3.2 — resiliência externa:** Drive OAuth segregado, backup independente e restauração byte a byte ainda não implementados.
+6. **A4 — migrador:** inventário somente leitura existe; importador real idempotente, quarentena e reconciliação ainda não implementados.
+7. **A5 — E6:** auditoria adversarial independente ainda não iniciada.
+8. **A6.1/A6.2:** ensaio e corte produtivo ainda não iniciados.
+
+## Próximo trabalho
+
+Executar o workflow manual `quality.yml` escolhendo a branch `integration/a0-consolidacao-20261109`. Se Actions não disponibilizar runner, seguir os comandos sequenciais no [handoff A0→A1](contexto/HANDOFF_A0_A1_20261109.md) e no [runbook A3.1](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Manter `LICITA_PYTHON` apontando para Python 3.12 na sessão PowerShell quando necessário.
+
+Só depois do aceite de A0 avançar para a prova remota A1 no HML isolado. A2 remota depende de A1; A3.1 pode continuar em laboratório local; A3.2 e A4 podem ser preparadas offline. A5 só audita um candidato consolidado. A6 exige E6, backup/restore comprovados e autorização humana específica.
+
 # Aditivo de continuidade — governança laboratório/produção (09/11/2026)
 
 Desenvolver e testar no repositório público `caiolunardi/Lunaris_Licita_Public`, mantendo `caiolunardi/Lunaris_Licita` como fonte oficial privada. **Toda continuidade, decisão, rodada, handoff, auditoria e STATUS é registrada no repositório privado.** O público recebe apenas código sanitizado e testes; nunca contexto interno.
@@ -6,7 +33,7 @@ Desenvolver e testar no repositório público `caiolunardi/Lunaris_Licita_Public
 - Privado: única origem de Cloudflare Workers Builds/deploy, branch `main`; GitHub Actions privados em execução manual seletiva (`workflow_dispatch`).
 - Promoção: seletiva e auditável, nunca espelhamento; branch/PR privada, diff, testes no SHA exato, migrations revisadas mas não aplicadas, Wrangler privado preservado.
 - Procedimento: [docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md](../docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md).
-- Prioridade: implementações funcionais F0–F10 e integrações correspondentes. R7 E5 funcional e E6 serão executadas após finalização das implementações, na homologação/auditoria final, sem antecipar ativação remota.
+- Prioridade: F0–F10 visuais integradas; executar A0 e depois A1–A6, sem recomeçar a interface e sem ativar serviços reais antes dos gates.
 
 ## Continuidade vigente — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
