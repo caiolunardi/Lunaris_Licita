@@ -51,4 +51,4 @@ A suíte integrada já passou no laboratório público (507/507 no SHA `08c675b`
 
 ## Próximo passo
 
-Confirmar o run PR #42694295239, revisar a PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente. Depois iniciar a prova remota A1 somente no HML isolado e sob autorização supervisionada.
+Revisar a PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente. Depois iniciar a prova remota A1 somente no HML isolado e sob autorização supervisionada.

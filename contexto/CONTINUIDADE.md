@@ -4,7 +4,7 @@
 
 **Sanitização:** a cópia pública usa origens `.invalid`, emissores JWT sintéticos com JWKS injetado localmente, D1 UUID zero e nome de banco sintético. Não contém domínios reais de produção/HML, credenciais, contexto, inventário do legado, documentos reais ou configurações de produção. A entrada HML pública continua 503. A CI só faz `--dry-run`; nenhum deploy ou migration remota ocorreu.
 
-**Limite:** PR #12 continua draft e a branch é apenas laboratório; `Lunaris_Licita` privado continua fonte oficial. PR privada #37 continua draft. A execução pública comprova comportamento local sintético, não homologação E5 remota, E6 independente, backup/restore externo, migração ou corte. O run de evento `pull_request` #42694295239 ainda estava em andamento no momento deste registro.
+**Limite:** PR #12 continua draft e a branch é apenas laboratório; `Lunaris_Licita` privado continua fonte oficial. PR privada #37 continua draft. A execução pública comprova comportamento local sintético, não homologação E5 remota, E6 independente, backup/restore externo, migração ou corte. O run de evento `pull_request` #42694295239 também concluiu SUCCESS no mesmo SHA.
 
 **Pendência A0:** revisão do diff da PR #37 e execução do verificador privado `node tools/verify-context.mjs . context.config.json` na branch A0. Não disparar Actions no privado enquanto o bloqueio de cobrança/cota persistir.
 

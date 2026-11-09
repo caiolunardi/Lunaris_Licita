@@ -22,6 +22,6 @@ F0–F10 constituem o baseline visual integrado à `main`; não reiniciar nem re
 
 ## Execução CI A0 — laboratório público (09/11/2026)
 
-A cobrança/limite de gastos bloqueia runners no repositório privado. Executar a suíte funcional A0 pelo laboratório público `caiolunardi/Lunaris_Licita_Public`, PR #12. O push run #42694285035 passou com 507/507 testes, Gitleaks, Python/SQLite, UI/build, safety gates e Wrangler dry-runs. A cópia pública é sanitizada (origens `.invalid`, emissores sintéticos com JWKS injetado, D1 UUID zero, sem contexto privado). Não executar Actions privadas até a cobrança ser resolvida.
+A cobrança/limite de gastos bloqueia runners no repositório privado. Executar a suíte funcional A0 pelo laboratório público `caiolunardi/Lunaris_Licita_Public`, PR #12. Os dois eventos públicos (#42694285035 push e #42694295239 pull_request) passaram com 507/507 testes, Gitleaks, Python/SQLite, UI/build, safety gates e Wrangler dry-runs. A cópia pública é sanitizada (origens `.invalid`, emissores sintéticos com JWKS injetado, D1 UUID zero, sem contexto privado). Não executar Actions privadas até a cobrança ser resolvida.
 
 O repositório público é somente laboratório; o privado continua fonte oficial, único contexto canônico e origem de deploy Cloudflare. Não mesclar PR #12 ou PR #37 automaticamente. CI pública verde não autoriza promoção, deploy, migration remota, E5 remoto, E6 ou cutover. Verificador de contexto privado continua obrigatório antes de encerrar A0.
