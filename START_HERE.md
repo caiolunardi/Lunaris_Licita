@@ -1,3 +1,7 @@
+## A3.1 — F8 documentos candidata HML, sem execução de testes (08/11/2026)
+
+Branch A3 criada sobre A2 4a4f9d3. O candidato de documentos F8 usa D1/R2 apenas de homologação com JWT, tenant sintético, nomes TESTE e SHA/versionamento F8. Não foi executado teste Workerd/CI nem deploy, não houve ligação a Drive ou backup. [ADR](docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [runbook](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) · [rodada 037](contexto/rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md). A2 gate Node 4/4 aprovado por captura do usuário, bateria completa ainda pendente. E5/E6 e migração real seguem abertas; main/produção/HML publicado intactos.
+
 ## R7 E5 A2 — ponte financeira sintética, CI bloqueada (08/11/2026)
 
 A2 [PR draft #35](https://github.com/caiolunardi/Lunaris_Licita/pull/35), empilhada sobre A1 [PR #34](https://github.com/caiolunardi/Lunaris_Licita/pull/34). Candidato `web/src/hml/a2-candidate.mjs` combina identidade F1/F2 com finanças F3–F7, usando JWT/sessão/empresa, host literal HML, DB isolado, flags duplas A1/A2 e **apenas registros `TESTE -` sem PII, legado, arquivos nem e-mails**. POST/PATCH exigem `X-Lunaris-Synthetic-Only: confirmed`, `intentId=a2-test-...`, valores limitados e auditoria R7. F8–F10, Gemini, R2, notificações e dados reais permanecem bloqueados. **Produção e Worker HML publicado NÃO foram modificados**.

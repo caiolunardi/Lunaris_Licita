@@ -1,0 +1,40 @@
+# Runbook A3.1 — testes Windows sem GitHub Actions
+
+**Objetivo:** comprovar a candidata A3 de documentos em Miniflare/D1/R2 local, sem Cloudflare remoto e sem custo de GitHub Actions.
+
+## Atualizar o PC
+No PowerShell, na pasta C:\Users\olive\Lunaris_Licita, guardar qualquer edição local antes de mudar de branch. Executar:
+
+    git fetch origin
+    git switch --track origin/feat/r7-e5-a3-documentos-hml-local-20261108
+
+Se a branch local já existir, usar git switch com o nome da branch e git pull --ff-only. A base é A2 PR #35, SHA 4a4f9d3. Não aplicar git pull origin main sobre esta branch.
+
+## Checagem rápida sem dependências
+    node --check web/src/hml/a3-candidate.mjs
+    node --check web/ui/worker/a3-runtime-gate.mjs
+    node --check web/ui/worker/f8-files.mjs
+    node --test web/tests/r7-e5-a3-gate.test.mjs
+    node --test web/tests/r7-e5-a2-gate.test.mjs
+    node tools/verify-context.mjs . context.config.json
+
+**Não declarar PASS antecipadamente:** registrar saída completa, falhas e SHA real.
+
+## Integração Workerd/D1/R2 local
+No Windows, garantir Python 3 disponível (python --version); a suíte de integração usa sqlite3 para dividir as treze migrations. Se estiver em um caminho diferente, definir LICITA_PYTHON para o executável Python 3. As chamadas de Miniflare são apenas locais e não usam Cloudflare Account ID.
+
+    npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+    node --test web/integration/e5-a3-hml-miniflare.test.mjs
+    node --test web/integration/e5-a2-hml-miniflare.test.mjs
+    node --test web/integration/f8-miniflare.test.mjs
+
+Conferir fixtures totalmente sintéticas, JWT inválido, empresa diferente, arquivos em R2, read-back SHA e idempotência. Se alguma falhar, registrar o defeito e corrigir antes da homologação. Testes locais bem-sucedidos não substituem 58 contratos E5 remotos nem E6.
+
+## Segurança e custos
+- NÃO executar wrangler deploy, migration --remote, R2 remoto, importar planilhas/Drive ou publicar segredos.
+- wrangler.hml.jsonc tem UUID dummy e não serve para deploy real.
+- O Worker de produção e a entrada HML publicada continuam inalterados; 503 para APIs financeiras produtivas.
+- Usar commits [skip ci] enquanto os minutos gratuitos do GitHub Actions estiverem esgotados; não reexecutar todos os 16 workflows bloqueados.
+- A3.2 (ainda aberta) envolve Drive OAuth segregado, backup independente e restore verificado, além de reconciliação de falhas parciais. Nenhum PDF LEGADO pode ser movido agora.
+
+[Decisão](../architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) e [rodada 037](../../contexto/rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).

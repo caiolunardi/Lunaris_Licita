@@ -1,3 +1,7 @@
+## Prioridade vigente — A3.1 candidato F8 HML (08/11/2026)
+
+Branch A3 sobre A2 PR #35. Gate isolado D1/R2 e arquivo fictício, JWT/ACL e R2 omitido na camada A2. Main, HML publicado, Wrangler e legado intactos. Não declarar PASS, não promover, não habilitar Drive/backup, nem remover 503 sem testes reais. Registrar resultados no contexto rodada 037 e seguir [runbook A3](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). A3.2 depende de backup/restore efetivo e OAuth segregado; E5/E6 ainda abertos. Usar commits [skip ci] enquanto GitHub Actions estiver sem franquia.
+
 # Instruções de agentes — Licita
 
 Ler [START_HERE](START_HERE.md), [STATUS](STATUS.md), [CONTINUIDADE](contexto/CONTINUIDADE.md) e confrontar o Git/PR/CI. O único runtime em preparação fica em `web/`. `historico/apps-script-v0.7.0/` é somente leitura; não usar IDs, documentos, contatos, dados reais ou credenciais do legado no novo código.

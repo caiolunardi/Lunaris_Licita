@@ -1,3 +1,6 @@
+- **LICITA-P162 (A3.1 CANDIDATA F8):** branch A3 sobre A2 4a4f9d3; código de Worker HML com R2 isolado, JWT/ACL, tenant/arquivos TESTE e integridade SHA via F8 existente. Testes Node/Miniflare criados, NOT_RUN. [ADR](../docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md) · [runbook](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md) · [rodada 037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md). Sem deploy remoto, dados reais, migração ou exclusão R2.
+- **LICITA-P163 (A3.2 ABERTA):** OAuth Drive segregado, backup independente e restore SHA comprovado com conciliação de falha parcial. Não migrar 16 PDFs legados antes de E5/E6. GitHub Actions sem franquia, validar localmente primeiro.
+
 # Pendências — Licita
 
 - **LICITA-P001 (concluída):** 103/103 blobs legados preservados com o mesmo SHA; repositório privado verificado na integração da PR #1.

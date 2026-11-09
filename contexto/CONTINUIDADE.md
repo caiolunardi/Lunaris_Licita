@@ -1,3 +1,7 @@
+## A3.1 — F8 HML sintética escrita, testes pendentes (08/11/2026)
+
+Branch A3 derivada de A2 4a4f9d3, sem merge/deploy. Adiciona web/src/hml/a3-candidate.mjs e web/ui/worker/a3-runtime-gate.mjs; F8 admite apenas test_local_only ou host HML sob flags exatas, com R2 privado. Financeiro A2 continua sem binding R2. [Runbook](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md), [ADR](../docs/architecture/ADR_R7_E5_A3_DOCUMENTOS_HML_V1.md), [rodada 037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md) e [handoff A3.2](HANDOFF_E5_A3_PARCIAL_20261108.md). Testes Node/Workerd escritos e NÃO executados; A3.2 Drive OAuth/backup independente/restore pendente, E5/E6 abertos, dados reais intocados.
+
 ## R7 E5 A2 — ponte financeira sintética, CI bloqueada (08/11/2026)
 
 A2 [PR draft #35](https://github.com/caiolunardi/Lunaris_Licita/pull/35), empilhada sobre A1 [PR #34](https://github.com/caiolunardi/Lunaris_Licita/pull/34). Candidato `web/src/hml/a2-candidate.mjs` combina identidade F1/F2 com finanças F3–F7, usando JWT/sessão/empresa, host literal HML, DB isolado, flags duplas A1/A2 e **apenas registros `TESTE -` sem PII, legado, arquivos nem e-mails**. POST/PATCH exigem `X-Lunaris-Synthetic-Only: confirmed`, `intentId=a2-test-...`, valores limitados e auditoria R7. F8–F10, Gemini, R2, notificações e dados reais permanecem bloqueados. **Produção e Worker HML publicado NÃO foram modificados**.
