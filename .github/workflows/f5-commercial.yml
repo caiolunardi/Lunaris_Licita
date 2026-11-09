@@ -1,8 +1,7 @@
 name: F5 — Empenhos e compras Workerd D1 local
 on:
-  push:
-    branches: [feat/frontend-f5-empenhos-compras-20261108]
-  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
