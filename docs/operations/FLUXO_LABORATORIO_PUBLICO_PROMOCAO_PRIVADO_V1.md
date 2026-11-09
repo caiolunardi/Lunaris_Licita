@@ -53,8 +53,8 @@ No clone do repositório privado:
 ```powershell
 git remote -v
 git remote add public-lab https://github.com/caiolunardi/Lunaris_Licita_Public.git
-git fetch origin
-git fetch public-lab main
+git fetch origin +refs/heads/integration:refs/remotes/origin/integration
+git fetch public-lab +refs/heads/main:refs/remotes/public-lab/main
 git switch integration
 git pull --ff-only origin integration
 git switch -c promote/public-lab-AAAA-MM-DD-fase
