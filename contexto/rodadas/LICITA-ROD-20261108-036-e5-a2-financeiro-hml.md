@@ -24,6 +24,6 @@ Em `a04d3188eea78eed1a5d42a39592ce7793ba1387`, os 16 workflows terminaram `failu
 1. Resolver os runners; executar suíte A2+regressões+dry-run e verificador de contexto sem erros.
 2. O responsável prefere uma bateria humana integrada após A3/A4. Prosseguir só com desenvolvimento local até prova mínima de A1 remoto; não publicar API financeira no HML/produção.
 3. Na A3, integrar documentos e armazenamento apenas em ambiente sintético sob JWT/ACL, com R2 testado, backups independentes e restore; retomar migração depois A4 e fechar 58 contratos E5 remoto + E6.
-4. [ADR](../../docs/architecture/ADR_R7_E5_A2_FINANCEIRO_HML_V1.md) · [Matriz](../../docs/operations/R7_E5_A2_TEST_MATRIX_V1.md) · [Runbook](../../docs/operations/R7_E5_A2_HML_RUNBOOK_V1.md) · [handoff](../HANDOFF_E5_A2_A3_20261108.md).
+4. [decisão](../../docs/architecture/ADR_R7_E5_A2_FINANCEIRO_HML_V1.md) · [Matriz](../../docs/operations/R7_E5_A2_TEST_MATRIX_V1.md) · [Runbook](../../docs/operations/R7_E5_A2_HML_RUNBOOK_V1.md) · [handoff](../HANDOFF_E5_A2_A3_20261108.md).
 
 **Veredito:** `A2_IMPL=PRONTO_PARA_VERIFICACAO`; `A2_TESTES=NAO_EXECUTADOS`; `A2_HML=NAO_IMPLANTADA`; `A1_HML_REMOTA=OPEN`; `R7_E5_E6=OPEN`; `MIGRACAO_REAL=NO`; `MAIN_PROD=INTACTA`.
