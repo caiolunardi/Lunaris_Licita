@@ -6,11 +6,11 @@
 
 - Nome sugerido: `Lunaris_Licita_Public`
 - Proprietário: conta pessoal do mantenedor
-- Visibilidade: **Public**
+- Visibilidade inicial: **Private** (staging); mudar para **Public** somente depois de todos os gates passarem
 - Licença: **nenhuma nesta etapa**. A publicação do código não concede licença de reutilização.
 - Criar vazio: não inicializar com README, .gitignore ou licença.
 
-A disponibilidade do nome foi consultada em 09/11/2026; confirmar novamente ao criar.
+A disponibilidade do nome foi consultada em 09/11/2026; confirmar novamente ao criar. O repositório de staging deve começar vazio, sem README, .gitignore ou licença.
 
 ## Por que a exportação deve começar com um commit novo
 
@@ -54,12 +54,14 @@ Se qualquer varredura apontar um segredo real, **não publicar**. Remova o valor
 
 ## Depois do primeiro push
 
-1. Confirmar que o repositório novo está público e que o original continua privado.
+1. Confirmar que o repositório novo continua **privado** e que o original também continua privado.
 2. Abrir Actions e executar manualmente **Public snapshot CI** (workflow_dispatch).
 3. Exigir sucesso de Gitleaks, testes JavaScript/Workerd, testes SQLite/migrations e typecheck/testes/build da UI.
-4. Se algum job falhar, corrigir antes de anunciar a publicação.
-5. Habilitar Private vulnerability reporting nas configurações de Security, se disponível.
-6. Não configurar Cloudflare, OAuth, Drive, D1, R2, e-mail ou Gemini como parte da publicação do código.
+4. Conferir que o commit inicial e os commits subsequentes usam somente o endereço noreply.
+5. Se qualquer job falhar ou houver achado de segurança, corrigir ainda em privado.
+6. Somente após todos os gates passarem, alterar a visibilidade do repositório novo para **Public**.
+7. Habilitar Private vulnerability reporting nas configurações de Security, se disponível.
+8. Não configurar Cloudflare, OAuth, Drive, D1, R2, e-mail ou Gemini como parte da publicação do código.
 
 ## Limites do snapshot
 
