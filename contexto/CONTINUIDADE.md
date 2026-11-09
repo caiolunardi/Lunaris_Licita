@@ -3,7 +3,7 @@
 F0–F10 permanecem como baseline visual integrado na `main` pela PR #32. O objetivo atual não é reconstruir as telas: é tornar as funções reais por meio da homologação A1–A6.
 
 - `main` observado na abertura da rodada: `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`; o merge visual original é `406c679d7fd61512172eb79a5ce6556e79a15508`.
-- A cadeia #33 → #34 → #35 → #36 foi preservada. A branch `integration/a0-consolidacao-20261109` combina o conteúdo até PR #36 com a `main` atual, sem substituir os commits posteriores da main.
+- A cadeia #33 → #34 → #35 → #36 foi preservada. A branch `a0-consolidacao-20261109` combina o conteúdo até PR #36 com a `main` atual, sem substituir os commits posteriores da main.
 - A0 está em PR draft #37. As PRs originais continuam abertas para rastreabilidade; não fazer merge individual da cadeia.
 - Os workflows privados continuam manuais. O workflow `quality.yml` foi ampliado para uma execução integrada e seletiva de A1/A2/A3.1/F8/R7; não reativar `pull_request` ou `push` automaticamente.
 - A0 não altera `wrangler.jsonc`, `wrangler.hml.jsonc`, migrations, bindings, secrets, dados remotos, Drive/Sheets ou produção. Nenhum deploy ou migração foi executado.
@@ -21,7 +21,7 @@ F0–F10 permanecem como baseline visual integrado na `main` pela PR #32. O obje
 
 ## Próximo trabalho
 
-Executar o workflow manual `quality.yml` escolhendo a branch `integration/a0-consolidacao-20261109`. Se Actions não disponibilizar runner, seguir os comandos sequenciais no [handoff A0→A1](contexto/HANDOFF_A0_A1_20261109.md) e no [runbook A3.1](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Manter `LICITA_PYTHON` apontando para Python 3.12 na sessão PowerShell quando necessário.
+Executar o workflow manual `quality.yml` escolhendo a branch `a0-consolidacao-20261109`. Se Actions não disponibilizar runner, seguir os comandos sequenciais no [handoff A0→A1](contexto/HANDOFF_A0_A1_20261109.md) e no [runbook A3.1](../docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Manter `LICITA_PYTHON` apontando para Python 3.12 na sessão PowerShell quando necessário.
 
 Só depois do aceite de A0 avançar para a prova remota A1 no HML isolado. A2 remota depende de A1; A3.1 pode continuar em laboratório local; A3.2 e A4 podem ser preparadas offline. A5 só audita um candidato consolidado. A6 exige E6, backup/restore comprovados e autorização humana específica.
 

@@ -8,7 +8,7 @@
 - **Base main:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`.
 - **Segundo pai:** PR #36 HEAD `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`.
 - **Ancestral comum:** `406c679d7fd61512172eb79a5ce6556e79a15508`.
-- **Branch:** `integration/a0-consolidacao-20261109`.
+- **Branch:** `a0-consolidacao-20261109`.
 - **PR:** [#37](https://github.com/caiolunardi/Lunaris_Licita/pull/37), draft.
 - **Âncora:** Licita-Round: LICITA-ROD-20261109-038.
 

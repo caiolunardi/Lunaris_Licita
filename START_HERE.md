@@ -2,7 +2,7 @@
 
 **F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
 
-**A0:** branch `integration/a0-consolidacao-20261109`, baseada na `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`, incorporando a cadeia técnica das PRs #33–#36 até `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. A PR draft de consolidação é [PR #37](https://github.com/caiolunardi/Lunaris_Licita/pull/37). As PRs originais permanecem preservadas para rastreabilidade.
+**A0:** branch `a0-consolidacao-20261109`, baseada na `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`, incorporando a cadeia técnica das PRs #33–#36 até `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. A PR draft de consolidação é [PR #37](https://github.com/caiolunardi/Lunaris_Licita/pull/37). As PRs originais permanecem preservadas para rastreabilidade.
 
 **Estado dos gates:**
 - A1: código F1/F2 preparado; 15/15 workflows aprovados no SHA registrado; homologação remota ainda aberta.

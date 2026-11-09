@@ -11,7 +11,7 @@ Mudanças em branch; testes positivos e negativos; evidência por SHA. Não trat
 
 F0–F10 constituem o baseline visual integrado à `main`; não reiniciar nem reconstruir essas fases. A ativação funcional segue A0–A6.
 
-- Fonte de integração A0: branch `integration/a0-consolidacao-20261109`, PR draft #37, baseada na `main` atual e incorporando a cadeia #33–#36 até o SHA `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. Não fazer merge individual das PRs empilhadas.
+- Fonte de integração A0: branch `a0-consolidacao-20261109`, PR draft #37, baseada na `main` atual e incorporando a cadeia #33–#36 até o SHA `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. Não fazer merge individual das PRs empilhadas.
 - Manter GitHub Actions privado em `workflow_dispatch` somente. Não reativar triggers automáticos para `pull_request` ou `push`; o workflow `quality.yml` concentra a suíte manual integrada.
 - Não alterar `wrangler.jsonc`, `wrangler.hml.jsonc`, bindings produtivos, secrets, migrations remotas ou configuração Cloudflare durante A0.
 - A1/A2/A3 candidatos são HML sintética/local. Não remover `test_local_only`, não publicar candidatos, não usar D1/R2 produtivos, não copiar PDFs reais, não executar importador e não cortar o legado.
