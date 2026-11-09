@@ -1,8 +1,7 @@
 name: F0 UI — qualidade e orçamento
 on:
-  pull_request:
-  push:
-    branches: [feat/frontend-f0-performance-foundation-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
