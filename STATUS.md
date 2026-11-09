@@ -26,13 +26,13 @@
 
 **Prioridade:** F0–F10 visuais já estão integradas. Concluir A0 e avançar A1–A6 para homologação funcional, migração e corte, sem reabrir o desenvolvimento visual nem antecipar produção.
 
-## Estado atual — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
+## Marco anterior — F10 Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
-**Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
+**Mandato do marco anterior:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Esse marco foi concluído pela PR #32. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
 
 A Gabi em F10 é read-only: diálogo com demonstração sem rede, requisições somente local Workerd/D1 autorizadas por JWT+tenant+ACL, fatos/verificação de fonte no servidor, anti-injection e Gemini opcional somente com `GEMINI_API_KEY` secreta e flags locais test_local_only. O `wrangler.jsonc` da raiz entrega a UI React em `web/ui/dist/client`, mas não tem D1/R2, flags de runtime ou chave Gemini; o Worker remoto serve apenas rotas visuais/health e recusa APIs reais 503. Cloudflare Workers Builds deve executar **Build command: `npm run build:visual`**, **Deploy command: `npx wrangler deploy`**, branch main e diretório raiz. O painel Cloudflare/Access e a prova do deploy são gates externos independentes do GitHub.
 
-**Próximos passos:** validar **13/13 workflows no HEAD definitivo F10**, verificador context/v1 zero erros, criar merge consolidado para main sem bypass e sem mudança de bindings, observar Cloudflare build e validar acesso autorizado/não autorizado. Se não houver acesso ao painel, declarar `DEPLOY_NAO_VERIFICADO`; não fingir que main significa produção publicada. Em seguida, levantamento visual humano e rodadas de auditoria R7 E5 funcional e E6 independente, incluindo validação Gemini para uso real em etapa distinta.
+**Resultado do marco visual:** a PR #32 integrou F0–F10 à `main` em 08/11/2026 (merge commit `406c679d7fd61512172eb79a5ce6556e79a15508`). O baseline visual foi integrado para inspeção protegida por Access; isso não homologou o backend financeiro, R7 E5 ou E6. A `main` atual avançou até `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`; a retomada funcional é A0–A6. O estado do deploy Cloudflare continua sujeito à evidência externa registrada neste STATUS.
 
 **Registros:** [rodada 033](contexto/rodadas/LICITA-ROD-20261108-033-f10-gabi-visual.md) · [decisão F10](docs/frontend/ADR_F10_GABI_READONLY_V1.md) · [contrato](docs/frontend/F10_API_CONTRACT_V1.md) · [provas](docs/frontend/F10_TEST_MATRIX_V1.md) · [runbook de produção visual](docs/operations/RELEASE_VISUAL_F10_V1.md) · [handoff para auditorias](contexto/HANDOFF_F10_AUDITORIAS_20261108.md).
 
