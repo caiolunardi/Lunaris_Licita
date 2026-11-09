@@ -1,3 +1,7 @@
+## Evidência complementar local de 09/11/2026
+
+Após instalar Miniflare e selecionar Python 3.12 por `LICITA_PYTHON`, responsável executou `node --test web/integration/e5-a3-hml-miniflare.test.mjs`: **6 de 6 testes PASS**. Foram cobertas negativas produção/Drive, JWT/tenant, upload verificado em R2 e D1, download íntegro, replay/Origin e preservação da A2 sem bucket. Estado da rodada permanece `EM_EXECUCAO`: regressão A2/F8/R7, remoto, restauração real, E5 e E6 não foram comprovados. Correção de portabilidade de 13 arquivos de teste aceita `LICITA_PYTHON` no Windows sem mudar cenários.
+
 # LICITA-ROD-20261108-037 — A3.1 F8 candidata HML
 
 - **Sistema:** `licita`

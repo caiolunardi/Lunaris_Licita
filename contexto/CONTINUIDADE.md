@@ -1,3 +1,7 @@
+## A3.1 — teste de integração local 6/6 em 09/11/2026
+
+Resultado observado do PC: `node --test web/integration/e5-a3-hml-miniflare.test.mjs` com 6/6 PASS (D1/R2 sintéticos, JWT, segregação, SHA, idempotência e financeiro A2), Python 3.12 via `py -3`. Regressões A2/F8/R7 ainda não comprovadas após esse resultado, e a homologação remota E5/E6 continua aberta. Atualização pontual para aceitar `process.env.LICITA_PYTHON` em 13 suítes de integração Windows/Linux; executar novo SHA no PC com a variável já definida, sem Actions e sem deploy. Rodada [037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).
+
 ## A3.1 — evidência de testes Node e reparo do contexto (09/11/2026)
 
 O responsável executou no PC `node --check web/src/hml/a3-candidate.mjs` e `node --test web/tests/r7-e5-a3-gate.test.mjs`: **5/5 PASS**, sem falha. O verificador `context/v1` mostrou 11 erros documentais, corrigidos em commit de manutenção; repetir o comando para atestar 0 erros. Integração D1/R2 e regressões ainda NOT_RUN; não promover deploy. Rodada [rodada 037](rodadas/LICITA-ROD-20261108-037-e5-a3-documentos-hml.md).

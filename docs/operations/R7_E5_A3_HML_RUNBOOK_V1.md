@@ -42,3 +42,13 @@ Conferir fixtures totalmente sintéticas, JWT inválido, empresa diferente, arqu
 ## Checkpoint observado em 09/11/2026
 
 SINTAXE A3: sem erro; TESTES GATE NODE A3: **5 PASS / 0 FAIL** (captura do responsável). O verificador de contexto acusou 11 erros de formatação antes da remediação na branch; repetir `node tools/verify-context.mjs . context.config.json` após `git pull --ff-only` para comprovar zero erros. **Em seguida:** instalar Miniflare local se necessário e executar `node --test web/integration/e5-a3-hml-miniflare.test.mjs`. Essa integração ainda não foi executada. Não realizar deploy Cloudflare nem importar arquivos legados.
+
+## Evidência A3 local: 6/6 PASS
+
+Em 09/11/2026, o responsável obteve 6 PASS na suíte `web/integration/e5-a3-hml-miniflare.test.mjs`, usando Python 3.12/Miniflare. Treze suítes antigas foram adaptadas para respeitar a variável `LICITA_PYTHON` (sem modificar o teste); na mesma sessão PowerShell que mantém essa variável, continuar com:
+
+    node --test web/integration/e5-a2-hml-miniflare.test.mjs
+    node --test web/integration/f8-miniflare.test.mjs
+    node --test web/integration/r7-miniflare.test.mjs
+
+Os comandos são exclusivamente locais e não fazem deploy. Caso qualquer regressão falhe, interromper a progressão de A3.2 e registrar a causa.

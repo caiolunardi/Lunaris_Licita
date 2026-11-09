@@ -30,7 +30,7 @@ function token(sub="person-a",custom={},valid=true){
 let mf,db;
 function split(sql){
  const py=["import sys,sqlite3,json","s='';parts=[]","for line in sys.stdin:","  if line.lstrip().startswith('--'):continue","  s+=line","  if sqlite3.complete_statement(s.strip()): parts.append(s.strip());s=''","if s.strip():raise ValueError('SQL_INCOMPLETO')","print(json.dumps(parts))"].join("\n");
- return JSON.parse(execFileSync("python3",["-c",py],{input:sql,encoding:"utf8",maxBuffer:12000000}));
+ return JSON.parse(execFileSync(process.env.LICITA_PYTHON || (process.platform==="win32" ? "python" : "python3"),["-c",py],{input:sql,encoding:"utf8",maxBuffer:12000000}));
 }
 async function req(path,method="GET",body,opts={}){
  const headers={"cf-access-jwt-assertion":opts.token??token(opts.sub||"person-a"),

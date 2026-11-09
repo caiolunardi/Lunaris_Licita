@@ -1,3 +1,7 @@
+## A3.1 — integração local Workerd/D1/R2 concluída em 09/11/2026
+
+Captura do responsável: Python 3.12 pelo lançador `py`, Miniflare instalado; `node --test web/integration/e5-a3-hml-miniflare.test.mjs` retornou **6 testes PASS** (produção negada, JWT/tenant, upload SHA/R2, download, replay/Origin e A2 financeira sem R2). Gate unitário A3 5/5 PASS e contexto 35 rodadas/0 erros em captura anterior. **Não equivale a homologação HML remota, E5/E6 ou backup Drive**. Suítes anteriores adaptadas para `LICITA_PYTHON`; regressões ainda aguardam execução.
+
 ## A3.1 — prova local de 5 gates, contexto corrigido (09/11/2026)
 
 Captura de PowerShell: `node --check web/src/hml/a3-candidate.mjs` sem erro, `node --test web/tests/r7-e5-a3-gate.test.mjs` com **5/5 PASS, 0 FAIL**. Integração Miniflare/D1/R2, backup/restauração, homologação E5/E6 e CI continuam pendentes. O verificador contexto havia retornado 11 erros antes da correção (metadados e rótulos). A correção requer nova validação local; não inferir PASS até obter log. Branch A3 sobre A2, main e Cloudflare intocados.

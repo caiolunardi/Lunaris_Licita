@@ -27,7 +27,7 @@ async function call(path,method="GET",body,options={}){
 }
 function split(sql){
  const py=["import sys,sqlite3,json","s='';result=[]","for line in sys.stdin:","  if line.lstrip().startswith('--'):continue","  s+=line","  if sqlite3.complete_statement(s.strip()): result.append(s.strip());s=''","if s.strip():raise RuntimeError('incomplete')","print(json.dumps(result))"].join("\n");
- return JSON.parse(execFileSync("python3",["-c",py],{input:sql,encoding:"utf8",maxBuffer:8000000}));
+ return JSON.parse(execFileSync(process.env.LICITA_PYTHON || (process.platform==="win32" ? "python" : "python3"),["-c",py],{input:sql,encoding:"utf8",maxBuffer:8000000}));
 }
 before(async()=>{
  mf=new Miniflare({scriptPath:"web/src/hml/a1-test-entry.mjs",modules:true,

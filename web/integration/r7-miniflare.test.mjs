@@ -105,7 +105,7 @@ before(async()=>{
       "if acc.strip(): raise RuntimeError('SQL INCOMPLETO')",
       "print(json.dumps(out))"
     ].join("\n");
-    return JSON.parse(execFileSync("python3",["-c",py],{
+    return JSON.parse(execFileSync(process.env.LICITA_PYTHON || (process.platform==="win32" ? "python" : "python3"),["-c",py],{
       input:sql,encoding:"utf8",maxBuffer:4*1024*1024
     }));
   };

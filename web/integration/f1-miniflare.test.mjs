@@ -56,7 +56,7 @@ function splitSQL(sql){
     "if s.strip(): raise RuntimeError('SQL INCOMPLETO')",
     "print(json.dumps(a))"
   ].join("\n");
-  return JSON.parse(execFileSync("python3",["-c",script],{input:sql,encoding:"utf8",maxBuffer:8*1024*1024}));
+  return JSON.parse(execFileSync(process.env.LICITA_PYTHON || (process.platform==="win32" ? "python" : "python3"),["-c",script],{input:sql,encoding:"utf8",maxBuffer:8*1024*1024}));
 }
 before(async()=>{
   mf=new Miniflare({
