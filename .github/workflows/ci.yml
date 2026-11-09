@@ -1,0 +1,47 @@
+name: Public snapshot CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Scan repository history for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          redact: true
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.12.0'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install root test dependencies
+        run: npm install --no-save --no-package-lock --no-audit --no-fund
+      - name: JavaScript and Workerd tests
+        run: npm run test:node
+      - name: Generate SQL fixtures
+        run: node tools/emit-r7-sql-fixtures.mjs "$RUNNER_TEMP/r7_statements.json"
+      - name: SQLite and migration tests
+        run: python -m unittest discover -s tests -v
+        env:
+          R7_SQL_FIXTURE: ${{ runner.temp }}/r7_statements.json
+      - name: Install UI dependencies
+        run: npm ci --prefix web/ui --no-audit --no-fund
+      - name: Typecheck, UI tests, and production build
+        run: npm run check --prefix web/ui
