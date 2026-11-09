@@ -12,7 +12,7 @@
 - A5: auditoria independente E6 não iniciada.
 - A6: ensaio de migração e corte produtivo não iniciados.
 
-**Próxima ação:** executar seletivamente a suíte integrada pelo workflow manual `quality.yml` na branch A0. Se o runner continuar indisponível, usar o runbook Windows em [A3.1](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+**Próxima ação:** executar seletivamente a suíte integrada pelo workflow manual `quality.yml` na branch A0. Se o runner continuar indisponível, usar o runbook Windows em [runbook A3.1](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
 
 ## Governança de repositórios — laboratório público e fonte oficial privada (09/11/2026)
 
@@ -22,7 +22,7 @@
 
 **Actions privado:** 13 workflows alterados para `workflow_dispatch` somente, evitando execução automática duplicada durante promoções. Execuções privadas serão manuais e seletivas. Cloudflare Workers Builds permanece independente e ligado ao privado/`main`.
 
-**Processo obrigatório:** [PROMOCAO_LAB_PUBLICO_PARA_PRIVADO](docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md). Promoção seletiva e auditável, nunca espelhamento; registrar SHA público, SHA privado base, diff, testes, revisão e PR privada. Não promover Wrangler de laboratório nem inferir autorização de deploy/migration a partir de CI verde.
+**Processo obrigatório:** [processo de promoção do laboratório ao privado](docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md). Promoção seletiva e auditável, nunca espelhamento; registrar SHA público, SHA privado base, diff, testes, revisão e PR privada. Não promover Wrangler de laboratório nem inferir autorização de deploy/migration a partir de CI verde.
 
 **Prioridade:** F0–F10 visuais já estão integradas. Concluir A0 e avançar A1–A6 para homologação funcional, migração e corte, sem reabrir o desenvolvimento visual nem antecipar produção.
 

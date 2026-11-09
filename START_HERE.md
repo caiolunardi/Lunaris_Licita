@@ -12,7 +12,7 @@
 - A5: auditoria independente E6 não iniciada.
 - A6: ensaio de migração e corte produtivo não iniciados.
 
-**Próxima ação:** executar seletivamente a suíte integrada pelo workflow manual `quality.yml` na branch A0. Se o runner continuar indisponível, usar o runbook Windows em [A3.1](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+**Próxima ação:** executar seletivamente a suíte integrada pelo workflow manual `quality.yml` na branch A0. Se o runner continuar indisponível, usar o runbook Windows em [runbook A3.1](docs/operations/R7_E5_A3_HML_RUNBOOK_V1.md). Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
 
 ## F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
