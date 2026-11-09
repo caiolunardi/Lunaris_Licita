@@ -4,11 +4,11 @@
 
 - **A1/F1–F2:** implementação candidata em PR #34; 15/15 workflows aprovados no checkpoint final registrado e testes locais Workerd. Worker candidato não implantado; JWT interno, membership, papéis, tenant e rollback remotos ainda não atestados.
 - **A2/F3–F7:** candidato em PR #35. O teste local `e5-a2-hml-miniflare.test.mjs` foi executado após correção das fixtures e retornou 12/12 PASS. Os workflows GitHub associados ao SHA final terminaram sem etapas executadas; não usar esses failures como falha de código nem como aprovação. Reexecutar pela suíte manual integrada.
-- **A3.1/F8:** gate Node 5/5 e integração Workerd/D1/R2 6/6 PASS. F8 original teve 13/15 antes da correção de drenagem limitada de streams; testes F8 pós-patch ainda precisam ser executados. A3.2 (Drive OAuth, backup independente e restore) continua aberta.
+- **A3.1/F8:** gate Node 5/5, integração Workerd/D1/R2 6/6 e regressões F8/R7 pós-patch aprovados na CI pública (507/507 suíte total). A3.2 (Drive OAuth, backup independente e restore) continua aberta.
 - **A4:** inventário preliminar read-only disponível; importador real e reconciliação completa não implementados.
 - **E6:** auditoria independente ainda não iniciada. Nenhuma migração histórica ou ativação produtiva.
 
-A suíte manual `quality.yml` na branch A0 agora inclui A1, A2, A3.1, F8 e R7. Disparar seletivamente com `workflow_dispatch`; se não houver runner, executar o roteiro Windows do [runbook A3.1](R7_E5_A3_HML_RUNBOOK_V1.md). Não reativar triggers automáticos e não repetir todos os workflows antigos.
+A suíte integrada foi executada no laboratório público pela PR #12 (push e pull_request SUCCESS, 507/507 PASS). Não disparar Actions no privado enquanto a cobrança bloquear runners. O workflow privado `quality.yml` permanece manual-only como fallback futuro; não reativar triggers automáticos. A CI pública não atesta HML remoto nem E6.
 
 ---
 

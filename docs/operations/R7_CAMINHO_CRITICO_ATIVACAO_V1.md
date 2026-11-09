@@ -6,7 +6,7 @@
 
 | Etapa | Trabalho | Critério de saída |
 | --- | --- | --- |
-| **A0 — Consolidação** | Reconciliar PRs #33–#36 sobre a `main` atual; preservar commits posteriores; alinhar contexto, CI manual e handoffs. | Uma branch/PR de integração revisável, sem alteração de produção, sem perda de histórico e com suíte integrada executável. |
+| **A0 — Consolidação** | Reconciliar PRs #33–#36 sobre a `main` atual; preservar commits posteriores; alinhar contexto, CI pública de laboratório e handoffs privados. | Branch/PR revisável, sem alteração de produção, sem perda de histórico, CI pública 507/507 PASS e verificador de contexto privado sem erros. |
 | **A1 — Identidade** | Homologar F1/F2 no Worker HML isolado: JWT RS256, Access, membership, papéis, tenant, revogação, CAS, Origin e cadastros sintéticos. | Provas HTTP remotas positivas e negativas, duas empresas sintéticas, rollback 503 e nenhuma rota alternativa pública. |
 | **A2 — Financeiro** | Homologar F3–F7 no HML após A1: títulos, recorrências, pagamentos, estornos, compras, remessas, notas, recebíveis e caixa. | Matriz R7 de 58 contratos E2E remotos, dinheiro em centavos, idempotência, atomicidade, concorrência e segregação entre empresas. |
 | **A3.1 — Documentos HML** | Homologar F8 com D1/R2 privado, JWT/ACL, upload, download, versões, read-back e SHA-256. | Testes Workerd/D1/R2, replay, Origin, tenant e falhas aprovados; nenhuma referência real/LEGADO ou exclusão indevida. |
@@ -23,7 +23,7 @@
 - A0: PRs #33–#36 estão empilhadas. A branch de consolidação usa a `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` e incorpora o HEAD A3 `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`; PR draft #37. Testes integrados ainda precisam ser executados no SHA consolidado.
 - A1: implementação local e CI verde no SHA da PR #34; nenhuma prova remota de IAM/Worker candidato.
 - A2: candidato local; integração 12/12 PASS após remediação de fixture. Actions da PR #35 falhou antes das etapas; não houve execução dos testes nesses jobs.
-- A3.1: gate Node 5/5 e integração Workerd/D1/R2 6/6 PASS. F8 13/15 antes do patch de drenagem; teste pós-patch ainda pendente. A3.2 não implementada.
+- A3.1: gate Node 5/5, Workerd/D1/R2 6/6 e regressões F8/R7 pós-patch aprovadas na CI pública (507/507 suíte total). A3.2 Drive/backup/restore não implementada.
 - A4: inventário read-only preliminar de 21 abas, 350 campos, 355 linhas observadas e 16 PDFs por metadados. Bytes/SHA dos PDFs não verificados; importador real ausente.
 - A5/E6 e A6: não iniciadas.
 

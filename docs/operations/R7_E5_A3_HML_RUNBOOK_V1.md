@@ -64,13 +64,13 @@ Somente após aprovação de A2, executar testes F8/R7. Até que isso seja demon
 
 ## Próxima ação após A2 12/12 PASS (09/11/2026)
 
-No Windows, após sincronização com o commit `292ffad`, a execução de `node --test web/integration/e5-a2-hml-miniflare.test.mjs` terminou com **12 testes PASS, 0 FAIL**, incluindo proteção R4/LEGADO, segregação de tenant, recorrência, F4 e F5–F7. O verificador `node tools/verify-context.mjs . context.config.json` retornou **35 rodadas, 43 arquivos, 1 erro** em `contexto/CONTINUIDADE.md` (rótulo rótulo numérico reservado reservado pelo checker). O problema é documental, não falha dos testes financeiros. Reexecução do verificador após este commit ainda está pendente. Integração A3 Workerd/D1/R2 6/6 PASS previamente; F8/R7 regressões e E5/E6 remoto continuam pendentes.
+No Windows, após sincronização com o commit `292ffad`, a execução de `node --test web/integration/e5-a2-hml-miniflare.test.mjs` terminou com **12 testes PASS, 0 FAIL**, incluindo proteção R4/LEGADO, segregação de tenant, recorrência, F4 e F5–F7. O verificador `node tools/verify-context.mjs . context.config.json` retornou **35 rodadas, 43 arquivos, 1 erro** em `contexto/CONTINUIDADE.md` (rótulo rótulo numérico reservado reservado pelo checker). O problema é documental, não falha dos testes financeiros. Reexecução do verificador após este commit ainda está pendente. Integração A3 Workerd/D1/R2 6/6 PASS previamente; regressões F8/R7 pós-patch passaram na CI pública (507/507 suíte total). E5/E6 remoto continuam pendentes.
 
-Depois do próximo `git pull --ff-only`, executar o verificador de contexto e as regressões `node --test web/integration/f8-miniflare.test.mjs` e `node --test web/integration/r7-miniflare.test.mjs`. Manter `LICITA_PYTHON` nesta sessão. Não há deploy ou escrita remota.
+A CI pública da PR #12 executou as regressões F8/R7 pós-patch com sucesso. Depois do próximo `git pull --ff-only` no privado, executar somente o verificador de contexto `node tools/verify-context.mjs . context.config.json`; manter `LICITA_PYTHON` nesta sessão se repetir testes locais. Não há deploy ou escrita remota.
 
 ## F8 / R7 — regressão local e gate do stream (09/11/2026)
 
-R7 **130/130 PASS**; F8 **13/15 PASS** com `ECONNRESET` em replay de upload e versão. Um bug Workerd/Miniflare conhecido ocorre ao responder a um POST com bytes pendentes; referência pública https://github.com/cloudflare/workers-sdk/issues/15819. A alteração candidata usa descarte em streaming (máximo 8 MiB) somente nos caminhos já autenticados e decididos, sem gravar objetos ou apagar históricos. **Ainda sem prova de execução após patch.** No PowerShell Windows, com `LICITA_PYTHON` configurado:
+R7 **130/130 PASS**; F8 **13/15 PASS** com `ECONNRESET` em replay de upload e versão. Um bug Workerd/Miniflare conhecido ocorre ao responder a um POST com bytes pendentes; referência pública https://github.com/cloudflare/workers-sdk/issues/15819. A alteração candidata usa descarte em streaming (máximo 8 MiB) somente nos caminhos já autenticados e decididos, sem gravar objetos ou apagar históricos. **A prova pós-patch foi concluída na CI pública:** F8/R7 passaram no conjunto de 507 testes; isso é regressão local sintética, não homologação remota. No PowerShell Windows, com `LICITA_PYTHON` configurado:
 
     git pull --ff-only
     node --test web/tests/r7-e5-a3-stream-drain.test.mjs
@@ -82,7 +82,7 @@ Se houver ECONNRESET, colher cenário e stack; não mascarar, ignorar nem marcar
 
 ## Estado consolidado após o patch de drenagem — 09/11/2026
 
-O HEAD A3 contém `web/src/r7/stream-drain.mjs` e a integração correspondente em F8. A evidência anterior permanece **F8 13/15 antes do patch** e **R7 130/130 antes do patch**; não inferir que a correção passou.
+O HEAD A3 contém `web/src/r7/stream-drain.mjs` e a integração correspondente em F8. A evidência inicial era **F8 13/15** e **R7 130/130 antes do patch**. A correção foi depois validada na CI pública: 507/507 suíte completa, incluindo F8, R7 e teste unitário de drenagem.
 
 Na branch A0, executar sequencialmente:
 
@@ -92,5 +92,5 @@ Na branch A0, executar sequencialmente:
     node --test web/integration/r7-miniflare.test.mjs
     node tools/verify-context.mjs . context.config.json
 
-Manter `LICITA_PYTHON` apontando para Python 3.12 nesta sessão PowerShell quando necessário. Todos os testes são locais e sintéticos. **Não executar deploy, migrations remotas, upload de documentos reais ou importação do Drive.** A3.1 só poderá ser marcada como validada após as regressões pós-patch passarem no SHA consolidado.
+Manter `LICITA_PYTHON` apontando para Python 3.12 nesta sessão PowerShell quando necessário. Todos os testes são locais e sintéticos. **Não executar deploy, migrations remotas, upload de documentos reais ou importação do Drive.** A3.1 tem regressão local pós-patch aprovada no laboratório público. Continua não homologada remotamente; A3.2 (Drive, backup independente e restore) permanece bloqueadora para resiliência externa.
 
