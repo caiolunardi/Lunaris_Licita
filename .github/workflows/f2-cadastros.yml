@@ -1,8 +1,7 @@
 name: F2 — Cadastros Workerd/D1 local
 on:
-  pull_request:
-  push:
-    branches: [feat/frontend-f2-cadastros-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
