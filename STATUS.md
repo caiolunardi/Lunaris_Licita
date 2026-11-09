@@ -1,3 +1,15 @@
+## Governança de repositórios — laboratório público e fonte oficial privada (09/11/2026)
+
+**Decisão aprovada:** `Lunaris_Licita_Public` é exclusivamente laboratório de desenvolvimento e CI; `Lunaris_Licita` permanece privado, fonte de verdade, repositório oficial de contexto/continuidade e única origem autorizada para deploy Cloudflare. Contexto, STATUS, CONTINUIDADE, decisões, rodadas, auditorias e handoffs são gravados somente no privado.
+
+**Proteções do laboratório verificadas:** `wrangler.jsonc` usa `lunaris-licita-lab`; `web/ui/wrangler.jsonc` usa `lunaris-licita-f0-laboratorio`; ambos bloqueiam workers.dev, preview URLs, D1/R2, routes, custom domains, vars, envs, Durable Objects, services, queues, account_id e zone_id. `tools/check-lab-safety.mjs` é executado pela CI pública. Sem credenciais ou autorização de deploy. CI pública automática em push/PR.
+
+**Actions privado:** 13 workflows alterados para `workflow_dispatch` somente, evitando execução automática duplicada durante promoções. Execuções privadas serão manuais e seletivas. Cloudflare Workers Builds permanece independente e ligado ao privado/`main`.
+
+**Processo obrigatório:** [PROMOCAO_LAB_PUBLICO_PARA_PRIVADO](docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md). Promoção seletiva e auditável, nunca espelhamento; registrar SHA público, SHA privado base, diff, testes, revisão e PR privada. Não promover Wrangler de laboratório nem inferir autorização de deploy/migration a partir de CI verde.
+
+**Prioridade:** continuar implementações funcionais. R7 E5 funcional e E6 serão tratadas após a conclusão das implementações, na homologação e auditorias finais.
+
 ## Estado atual — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
 **Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
