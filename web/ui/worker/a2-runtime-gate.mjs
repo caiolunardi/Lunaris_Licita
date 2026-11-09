@@ -49,10 +49,11 @@ export async function a2CompanyIsSynthetic(db,companyId){
  return true;
 }
 const LABELS=new Set(["nome","beneficiario","descricao","descricaoExigida","categoriaDespesa",
- "objeto","numero","numeroItem","numeroPedido","lote","observacoes","motivo",
+ "objeto","numero","numeroPedido","observacoes","motivo",
  "motivoCancelamento","motivoDecisao","motivoReabertura","contaDestino",
  "referenciaExterna","portal","transportadora","codigoRastreio","responsavelTexto",
- "condicaoPagamento","unidade"]);
+ "condicaoPagamento","produtoOfertado","marcaOfertada","modeloOfertado"]);
+const SHORT_CODES=new Set(["numeroItem","lote","unidade"]);
 const BLOCKED=new Set(["cnpj","cpf","email","telefone","contato","endereco","chaveAcesso",
  "url","urlProcesso","urlRastreio","urlEdital","urlProposta","arquivo",
  "comprovanteDocumentoId","documentoVersaoId","retencaoAtestadoId","pix",
@@ -76,6 +77,8 @@ export async function a2ValidateSyntheticMutation(request){
   if(Array.isArray(obj))return obj.length<=25&&obj.every(x=>verify(x,depth+1));
   if(obj&&typeof obj==="object")return Object.entries(obj).every(([key,value])=>{
    if(BLOCKED.has(key)&&value!=null&&value!=="")return false;
+   if(SHORT_CODES.has(key)&&typeof value==="string"&&value.length>0&&
+      !/^[A-Za-z0-9._/-]{1,30}$/.test(value))return false;
    if(LABELS.has(key)&&typeof value==="string"&&value.length>0&&
      !/^TESTE - [^\s]/i.test(value))return false;
    if((/Cent$|_cent$/.test(key))&&typeof value==="number"&&
