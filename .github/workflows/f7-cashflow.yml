@@ -1,8 +1,7 @@
 name: F7 — Caixa e recebíveis Workerd D1 local
 on:
-  push:
-    branches: [feat/frontend-f7-caixa-recebimentos-20261108]
-  pull_request:
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
