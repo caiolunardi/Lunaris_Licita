@@ -1,3 +1,16 @@
+## Continuidade vigente — laboratório público, integração privada e release controlado (09/11/2026)
+
+**Decisão de governança:** o repositório público Lunaris_Licita_Public é somente laboratório de desenvolvimento/testes. O contexto, as decisões, os handoffs, as pendências e as rodadas permanecem no repositório privado, branch integration. A branch privada main continua sendo a única origem do deploy Cloudflare.
+
+**Branches:** criada Lunaris_Licita/integration a partir da main privada 406c679d7fd61512172eb79a5ce6556e79a15508. Ela recebe promoções seletivas por SHA do laboratório. A main privada permanece sem alteração nesta rodada e não deve receber código funcional parcial. O release integration → main ocorrerá somente após implementação funcional completa, E5 funcional, E6 independente, gates finais e aprovação humana explícita.
+
+**Testes:** a CI contínua é executada no repositório público. Na branch integration, os 13 workflows privados foram convertidos para workflow_dispatch apenas, evitando consumo automático de Actions nas promoções. A main privada ainda mantém os triggers antigos até a política ser aplicada em etapa controlada; antes do PR final, desativar Actions no repositório privado ou substituir esses triggers sem disparar a release por engano.
+
+**Promoção:** não unir históricos Git independentes, não espelhar o repositório e não copiar contexto/configuração. Usar [procedimento oficial](../docs/operations/FLUXO_LABORATORIO_PUBLICO_PROMOCAO_PRIVADO_V1.md) e tools/promote-public-lab.mjs, que só prepara arquivos da allowlist e não faz commit, push ou deploy. [Rodada 034](rodadas/LICITA-ROD-20261109-034-laboratorio-publico-promocao-privado.md). A PR pública #10 (260b248) está aberta aguardando CI/merge; o Worker root será lunaris-licita-lab após integração.
+
+**Mandato funcional:** prosseguir com as implementações funcionais F0–F10 no laboratório. R7 E5 funcional e E6 independente ficam para a fase final de homologação/auditoria; não bloqueiam o desenvolvimento nem a promoção privada interna, mas bloqueiam o release de produção. Nenhum deploy, D1/R2 remoto, Drive, e-mail, Gemini ou migração de legado foi autorizado por esta rodada.
+
+
 ## Continuidade vigente — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
 **Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.

@@ -37,3 +37,12 @@ GitHub Actions e a compilação Wrangler --dry-run local ficaram verdes na [CI E
 
 ## Substituição autorizada — release visual F10
 Em 08/11/2026, o responsável autorizou F0–F10 na main **para revisão visual**. A configuração root original de bootstrap mudou para servir a UI React sem D1/R2 real. O procedimento atual e gates completos são [runbook visual F10](operations/RELEASE_VISUAL_F10_V1.md). **Não seguir mais** a instrução anterior de comando Build vazio: agora é obrigatório `npm run build:visual`; o Deploy permanece `npx wrangler deploy` com branch main e root /. Cloudflare Workers Builds não usa build.command de Wrangler. F1–F10 retornam 503 em APIs públicas por ausência de flags/bindings. Gemini e cobranças NÃO estão ativados. Sem prova de Cloudflare Access/deploy, registrar DEPLOY_NAO_VERIFICADO.
+
+
+## Governança de origem e promoção (09/11/2026)
+
+O Cloudflare deve continuar conectado exclusivamente ao repositório privado caiolunardi/Lunaris_Licita, branch main, diretório raiz. **Nunca conectar o repositório público Lunaris_Licita_Public ao Cloudflare de produção.**
+
+A branch privada integration é a área de integração e contexto do desenvolvimento; não é origem de deploy. O laboratório público executa CI e dry-runs, sem deploy. Promoções do laboratório para integration são seletivas por SHA, allowlist e revisão, conforme [fluxo oficial](FLUXO_LABORATORIO_PUBLICO_PROMOCAO_PRIVADO_V1.md).
+
+A integração de integration em main é release de produção e só pode ocorrer depois da conclusão das implementações funcionais, R7 E5 funcional, R7 E6 independente, gates finais e autorização humana explícita. Conferir a configuração Cloudflare e o SHA publicado; não inferir deploy a partir de merge ou CI.

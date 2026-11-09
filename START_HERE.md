@@ -1,3 +1,13 @@
+## Governança do desenvolvimento — 09/11/2026
+
+**Comece pelo fluxo de repositórios:** [procedimento de laboratório e promoção](docs/operations/FLUXO_LABORATORIO_PUBLICO_PROMOCAO_PRIVADO_V1.md) e [rodada 034](contexto/rodadas/LICITA-ROD-20261109-034-laboratorio-publico-promocao-privado.md).
+
+- O repositório público Lunaris_Licita_Public é laboratório de código/testes, não é fonte de produção e não guarda contexto.
+- O repositório privado mantém todo o contexto. A branch integration recebe promoções seletivas testadas do laboratório.
+- A branch privada main continua sendo a origem do Cloudflare e fica reservada ao release final após as implementações funcionais e auditorias.
+- R7 E5 funcional/E6 independente serão executadas ao final; não interrompem o desenvolvimento funcional.
+
+
 ## F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
 **Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.

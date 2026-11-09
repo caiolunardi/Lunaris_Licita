@@ -1,3 +1,12 @@
+## Governança vigente — desenvolvimento isolado e release controlado (09/11/2026)
+
+- **Laboratório:** caiolunardi/Lunaris_Licita_Public, branch main; código sanitizado e CI de testes. PR de proteção #10 aberta, ainda aguardando CI/merge.
+- **Integração privada:** caiolunardi/Lunaris_Licita, branch integration; recebe somente promoções seletivas por SHA aprovado. Contexto e continuidade permanecem aqui.
+- **Produção:** repositório privado, branch main, única origem Cloudflare. Main não alterada nesta rodada.
+- **Promoção:** procedimento [documentado](docs/operations/FLUXO_LABORATORIO_PUBLICO_PROMOCAO_PRIVADO_V1.md), script tools/promote-public-lab.mjs; sem união de históricos, espelhamento, cópia de contexto ou Wrangler.
+- **E5/E6:** adiadas até conclusão das implementações funcionais; permanecem gates obrigatórios antes do release final.
+
+
 ## Estado atual — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
 **Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
