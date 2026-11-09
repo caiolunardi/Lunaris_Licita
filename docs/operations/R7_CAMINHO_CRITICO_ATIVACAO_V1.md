@@ -28,3 +28,6 @@ Criar branch de remediação A1 que **não modifique a main produtiva**: Worker 
 
 ### Atualização A1 — 08/11/2026
 Implementação **local** em [PR #34](https://github.com/caiolunardi/Lunaris_Licita/pull/34): Worker candidato F1/F2 HML, host literal, JWT/roles e entidades sintéticas. **A1 remota NÃO atestada**, precisa [runbook](R7_E5_A1_HML_RUNBOOK_V1.md). Permanecem 503 todas as demais rotas; manifest HML versionado continua dummy e main produtiva permanece visual sem D1/R2. A2 financeiro só depois de comprovar IAM real no HML.
+
+### Atualização A2 — 09/11/2026
+Código do candidato financeiro F3–F7 e testes estão na [PR #35](https://github.com/caiolunardi/Lunaris_Licita/pull/35), porém **não foram homologados localmente**: na primeira CI, todos os jobs falharam antes de receber runners (steps=[], 0ms). [Runbook A2](R7_E5_A2_HML_RUNBOOK_V1.md), [matriz](R7_E5_A2_TEST_MATRIX_V1.md), [ADR](../architecture/ADR_R7_E5_A2_FINANCEIRO_HML_V1.md). HML permanece 503, F1/F2 A1 remoto aberto. Programação A3 pode ser preparada OFFLINE, mas A2 não deve avançar a publicação sem CI e prova mínima A1. O usuário escolheu agrupar homologação humana após A3/A4. Todos os 58 contratos R7 E5 remoto e E6 seguem pendentes.
