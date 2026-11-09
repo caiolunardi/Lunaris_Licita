@@ -1,8 +1,7 @@
 name: F3 — Financeiro Workerd/D1 local
 on:
-  pull_request:
-  push:
-    branches: [feat/frontend-f3-contas-recorrencias-20261108]
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
