@@ -101,7 +101,7 @@ git diff --cached --check
 git diff --cached
 ```
 
-Revise todo o diff, rode os testes locais aplicáveis e confira se nenhum arquivo de ambiente ou contexto foi alterado. Registre no PR privado:
+Revise todo o diff, rode os testes locais aplicáveis e confira se nenhum arquivo de ambiente ou contexto foi alterado. Use o modelo privado .github/PULL_REQUEST_TEMPLATE/promotion.md e registre:
 - SHA público de origem;
 - links dos checks verdes e execução da varredura de segredos;
 - lista de arquivos promovidos;
