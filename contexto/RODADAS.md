@@ -2,7 +2,7 @@
 
 | ID | Assunto | Estado registrado | Evidência |
 | --- | --- | --- | --- |
-| [LICITA-ROD-20261109-034](rodadas/LICITA-ROD-20261109-034-laboratorio-publico-promocao-privado.md) | Governança do laboratório público, integração privada e promoção seletiva | ESTRUTURA_CRIADA; PR pública #10 pendente; proteção privada limitada pelo plano Free | Branch privada integration; PR pública #10 SHA 260b248 |
+| [LICITA-ROD-20261109-034](rodadas/LICITA-ROD-20261109-034-laboratorio-publico-promocao-privado.md) | Governança do laboratório público, integração privada e promoção seletiva | PR pública #10 INTEGRADA; CI pós-merge pendente; proteção privada limitada pelo plano Free | Branch privada integration; PR pública #10 SHA 260b248 |
 | [LICITA-ROD-20261106-001](rodadas/LICITA-ROD-20261106-001-bootstrap.md) | Bootstrap Worker e preservação de legado | EM_EXECUCAO | SHA-base `bb494f88d55224b294c3eeacef1848be5a2f5664` |
 
 | [LICITA-ROD-20261106-002](rodadas/LICITA-ROD-20261106-002-merge-ci.md) | Integração PR #1 e CI da main | ENCERRADA (registro de evento) | Commit `fe4af3e8885547dec63e7fdef1987e7d30cf259e`; CI `42284586322` |
