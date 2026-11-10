@@ -41,3 +41,7 @@ Upload Worker `lunaris-licita-hml` e 38 assets PASS, version `a13bfeaf-15b3-42d9
 ## Alteração posterior ao upload, ainda não publicada
 
 O código na PR #39 foi corrigido para preservar `observability.enabled=true` e `observability.logs.enabled=true` no manifesto gerado localmente; preflight e testes validam campos. Este código é **posterior** ao upload do Worker `a13bfeaf-15b3-42d9-802a-cb9119c06f73`; portanto a versão Cloudflare pode continuar com logs disabled. Não comparar a versão publicada à HEAD da PR sem notar o delta. Primeiro conferir dashboard/read-only; se for necessário republicar, refazer manifest/build/preflight/dry-run atualizados, sem mexer no Wrangler de produção.
+
+## HML visual confirmado, F1 ainda indisponível (10/11/2026)
+
+Duas capturas: SPA A1 em `licita-hml.lunaris.dev.br/identidade` online, sidebar F1/F2 e mensagem “Backend de identidade indisponível”; Cloudflare Domains confirma custom domain no Worker HML e production/preview workers.dev desativados. `No targets deployed` não bloqueou domínio já configurado. JWT/Access, vars e observabilidade continuam sem confirmação pós-deploy. Próximo diagnóstico seguro: abrir GET `/api/v1/a1/bootstrap-identity` no mesmo browser autorizado, reportar só status e `error` ou `verified:true`, ocultando JWT/subject/issuer; depois entender `/api/v1/me`. F1 e F2 não aprovadas E2E. Não fazer bootstrap/SQL sem cópia independente do dump.
