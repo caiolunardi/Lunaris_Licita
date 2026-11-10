@@ -3,7 +3,7 @@
 **Estado:** `IMPLEMENTADA_EM_BRANCH / TESTES_DESTE_SHA_PENDENTES / HML_NAO_PUBLICADA`.  
 **Data (UTC):** 10/11/2026.  
 **Repositório privado:** `caiolunardi/Lunaris_Licita`.  
-**Branch:** `feat/a1-ui-hml-20261110`.  
+**Branch:** `feat/a1-ui-hml-20261110`. **PR privada #39 (draft):** https://github.com/caiolunardi/Lunaris_Licita/pull/39 (base #38, sem merge).  
 **Base:** `prep/a1-hml-20261109`, A1 preparação rodada 039 e PR privada #38 (draft). Esta implementação **não** depende de refazer F0–F10.
 
 ## Objetivo, escopo e decisões
