@@ -2,6 +2,13 @@
 
 **Data:** 09/11/2026. **Situação:** PREPARADA DOCUMENTALMENTE, **NÃO IMPLANTADA**. **Dependência:** A0 aceita no escopo, PR privada #37 em draft e ainda sem merge. **Branch desta preparação:** `prep/a1-hml-20261109`, [PR privada #38](https://github.com/caiolunardi/Lunaris_Licita/pull/38), separada e empilhada sobre `a0-consolidacao-20261109`.
 
+## Atualização do gate de recuperação local — PASS (09/11/2026)
+
+- Export remoto do D1 HML efetuado via Wrangler 4.135.0, arquivo local ignorado `.wrangler/a1-prebootstrap.sql`, 206233 bytes, SHA256 `74E8A2A74490EA1541B2D93CCCD8E10CBA8B5355036595407FB19FC0E3182B4C`.
+- Ensaio de restauração offline aprovado via Node `--experimental-sqlite` e `DatabaseSync(':memory:')`: `SHA256_OK: true`, 49 tabelas, `quick_check=ok`, zero violações FK, `BACKUP_LOCAL_VALIDADO`. O teste não enviou SQL ao Cloudflare.
+- **Não confundir** restauração SQLite em memória com uma operação de restore D1 remoto (não realizada). A segunda cópia protegida fora da máquina permanece pendente. Nenhum bootstrap de identidades deve começar antes da cópia independente.
+- O próximo pré-deploy deve proteger as seis variáveis cadastradas no dashboard e os bindings HML; a configuração versionada `wrangler.hml.jsonc` continua apenas dummy/fail-closed. `ACCESS_AUD` precisa corresponder ao JWT aplicado ao hostname efetivo; confirmar com prova funcional fail-closed, sem publicar token.
+
 ## Retomada atualizada — não repetir G1/G2 (09/11/2026)
 
 A rodada 020 já registra testes reais de Access HML (Policy tester Allow/Block, navegação permitida e negada em `workers.dev`, redirecionamento Google anônimo e Worker Access All traffic pós-bindings), além de domínio HML exigindo login. Também documenta D1 HML com migrations 0001–0013, 49 tabelas, FK/quick_check OK, canário read-only sem dados comerciais e rollback 503; e R2 privado com put/get/SHA/delete sintético, cleanup e rollback 503. O responsável confirmou que estes acessos já foram testados. **G1/G2 básicos podem ser reaproveitados, sem nova execução**; snapshot/restore específico continua obrigatório antes de qualquer nova escrita de bootstrap.
