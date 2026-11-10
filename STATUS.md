@@ -1,3 +1,7 @@
+## A1 — backup exportado, restauração ainda não validada (09/11/2026 local)
+
+Export Cloudflare D1 do HML realizada com sucesso no Wrangler 4.135.0 após OAuth renovado. Banco `lunaris-licita-hml` (49 tabelas por `d1 info`), arquivo local `.wrangler/a1-prebootstrap.sql`, 206233 bytes, SHA256 `74E8A2A74490EA1541B2D93CCCD8E10CBA8B5355036595407FB19FC0E3182B4C`. Erro 10000 anterior resolvido para a exportação. **Backup obtido mas restauração/integridade ainda não provadas;** segunda cópia protegida pendente. Próximo: ensaio SQLite totalmente local, não repetir migrations, depois manter G3 AUD/JWT e G5 rollback antes de autorizar deploy A1 somente HML. Nenhuma publicação ou gravação de bootstrap ocorreu. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
 ## A1 — OAuth Wrangler renovado, export pré-bootstrap pendente (09/11/2026 local)
 
 Operador reportou `wrangler login`, `d1 info lunaris-licita-hml` com 49 tabelas e 1,27 MB; depois `logout`/`login` e nova consulta `d1 info` também bem-sucedida. Erro 10000 da tentativa anterior de export ainda **não teve desfecho por uma nova tentativa de export**. A1 não pode iniciar gravações sintéticas sem dump local íntegro/snapshot; um único novo export remoto está indicado, e se falhar investigar endpoint/versão/escopo sem insistir. Worker/produção/DDL inalterados. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
