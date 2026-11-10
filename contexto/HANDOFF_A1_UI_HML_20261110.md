@@ -1,0 +1,23 @@
+# Handoff — A1 F1/F2 UI+API em HML, execução remota ainda bloqueada
+
+**Data:** 10/11/2026 UTC. **Branch:** `feat/a1-ui-hml-20261110`. **Base:** `prep/a1-hml-20261109` (PR #38 draft), por sua vez empilhada sobre A0 PR #37 ainda draft. **Rodada:** 040, `IMPLEMENTADA_EM_BRANCH / TESTES_PENDENTES`.
+
+## Onde paramos
+
+A1 tinha APIs F1/F2 somente candidatas locais e telas React apenas visuais, sem UI servida no HML. Neste branch foi implementado o Worker `web/src/hml/a1-ui-entry.mjs` integrando SPA React, F1/F2 D1/JWT e bloqueio de F3–F10, além de `/api/v1/a1/bootstrap-identity` read-only para testar AUD/JWKS e obter subject autenticado sem copiar token. Interface oculta demo/PII no HML; todas as gravações comerciais exigem `TESTE - ...`. Novo gerador de manifesto local exclusivamente HML com `keep_vars`, preflight fail-closed do config compilado e assistente SQL sintético offline. Testes Node de integração do código nesta branch **não foram executados por este agente** (ausência de checkout Windows/Cloudflare). Nenhum deploy, D1 remoto, migração, alteração Access, R2/Drive real ou dados legados.
+
+Infra HML e Access foram testadas antes, não repetir. Dump D1 exportado e restauro Node em memória aprovado; **segunda cópia independente protegida não confirmada**.
+
+## Retomar sem improviso
+
+1. [Runbook operativo A1 UI](../docs/operations/A1_F1_F2_HML_DEPLOY_CONTROLE_V1.md), focar gates local/unit/UI, `node tools/verify-context.mjs . context.config.json`, build HML e `--dry-run`, antes de deploy.
+2. Rejeitar todo output que tenta publicar `lunaris-licita` (produção), `wrangler.jsonc` da raiz, ID D1 zero, rota pública ou F3–F10. Não copiar variáveis de Access do painel para o Git.
+3. Validar o AUD emitido realmente para `licita-hml.lunaris.dev.br` via `/api/v1/a1/bootstrap-identity` depois da publicação HML controlada. Se 401, corrigir AUD em dashboard, não usar token/PII no chat. Sem vínculo, `/api/v1/me` 403 é esperado.
+4. Após cópia independente do dump e autorização de escrita especificamente HML, gerar SQL offline com issuer/sub autenticados e aplicá-lo apenas em D1 HML uma vez; testar UI F1 empresas/papéis e F2 persistência, ACL, CAS, inativos, negações e rollback 503.
+5. Manter PR em draft enquanto sem CI deste SHA, Cloudflare E2E, rollback e prova de restauração remota. E5/E6 continuam ABERTAS; A2 não iniciar antes de A1 homologada.
+
+## Fios técnicos
+
+- `web/ui/.wrangler/a1-hml.jsonc` e `web/ui/.wrangler/deploy/config.json` são locais, ignorados pelo Git; o Vite plugin aceita `CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH`; Wrangler segue `.wrangler/deploy/config.json` quando `deploy` é chamado **de `web/ui`**.
+- Testes na branch: `web/tests/r7-e5-a1-ui-entry.test.mjs`, `r7-e5-a1-ui-manifest.test.mjs`, `r7-e5-a1-ui-preflight.test.mjs`, `r7-e5-a1-bootstrap.test.mjs`; e `web/integration/e5-a1-hml-miniflare.test.mjs` (Python/Miniflare no runner Linux).
+- O backup A1 SQL e seu hash podem ser usados somente para verificação na máquina do operador, não versionar dump, URL R2 temporária assinada ou JWT.
