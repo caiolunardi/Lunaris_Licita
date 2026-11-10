@@ -1,6 +1,13 @@
 # LICITA-ROD-20261110-040 — A1 F1/F2: ligação funcional React + Worker HML
 
-**Estado:** `IMPLEMENTADA_EM_BRANCH / TESTES_DESTE_SHA_PENDENTES / HML_NAO_PUBLICADA`.  
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **ID:** `LICITA-ROD-20261110-040`
+- **Estado da rodada:** `EM_EXECUCAO`
+- **Corte:** 2026-11-10, America/Sao_Paulo
+- **Âncora:** Licita-Round: LICITA-ROD-20261110-040.
+
+**Estado operacional:** `IMPLEMENTADA_EM_BRANCH / TESTES_NODE_UI_PASS / BUILD_HML_NAO_VALIDADO / HML_NAO_PUBLICADA`.  
 **Data (UTC):** 10/11/2026.  
 **Repositório privado:** `caiolunardi/Lunaris_Licita`.  
 **Branch:** `feat/a1-ui-hml-20261110`. **PR privada #39 (draft):** https://github.com/caiolunardi/Lunaris_Licita/pull/39 (base #38, sem merge).  
@@ -23,7 +30,9 @@ O responsável autorizou avançar para deixar as telas F1/F2 **realmente funcion
 ## Gates e limites de evidência
 
 - **PASS anterior:** A1 baseline candidato no laboratório público sanitizado 507/507 em PR #12 **antes deste incremento**. Não transferir esse status de teste para a branch nova.
-- **PENDENTE:** testes de código desta branch no Windows (sem Python), `npm --prefix web/ui run check`, build com config HML, preflight do output gerado e Wrangler `--dry-run`. Nenhum runner privado devido a cota de billing. A integração Miniflare adicionada depende de Python no bootstrap da DDL do próprio teste; não exigir instalação de Python do usuário.
+- **PASS confirmado pelo operador no Windows para a branch #39:** `node --test web/tests/r7-e5-a1-ui-entry.test.mjs web/tests/r7-e5-a1-ui-manifest.test.mjs web/tests/r7-e5-a1-ui-preflight.test.mjs web/tests/r7-e5-a1-bootstrap.test.mjs` — **8/8 PASS**, zero falhas; `npm --prefix web/ui run check` — TypeScript sem erros, Vitest **50/50** em 12 arquivos, `vite build` do manifesto **padrão laboratório** concluiu 42 módulos Worker e 1603 cliente, `F0_BUDGET_PASS` (JS inicial 72415/122880 bytes gzip, JS total 168376/245760, CSS 10797/32768). **NÃO confundir build padrão com build da configuração HML.** Nenhum runner privado devido à cota de cobrança.
+- **PENDENTE:** build com manifesto **específico HML**, preflight do output gerado e Wrangler `--dry-run`. O teste de integração Miniflare ampliado ainda não foi executado nesta branch e depende de Python no particionamento DDL do próprio teste; não exigir instalação de Python do usuário.
+- **CONTEXTO EM CORREÇÃO:** o primeiro `node tools/verify-context.mjs . context.config.json` reportou **5 erros editoriais** nesta rodada (ID/Sistema/Protocolo/Estado não instanciados e `STATUS.md` ainda apontando à rodada 039). Cabeçalho e ponteiro foram corrigidos neste commit; aguarda uma nova execução do verificador no Windows para registrar `PASS`. Isso não desqualifica os 8 testes Node nem os 50 Vitest, mas bloqueia aceite editorial até passar.
 - **PENDENTE:** prova end-to-end real de JWKS/AUD, Access e CRUD via frontend, bootstrap D1 sintético, segunda cópia protegida do backup fora da máquina e GO explícito para deploy HML/SQL. **Nenhum remoto alterado neste incremento.**
 - **BLOQUEADO:** merge automático PRs #37/#38, produção, D1/R2 produtivo, migrations, Drive/Gemini/email, histórico legado, dados reais, R7 E5 funcional/E6 e A2–A6.
 - **Rollback:** `web/src/hml/index.mjs` 503; snapshot D1 pré-bootstrap não deve ser aplicado automaticamente; consulta/snapshot/restore separados.
