@@ -25,3 +25,8 @@ F0–F10 constituem o baseline visual integrado à `main`; não reiniciar nem re
 A cobrança/limite de gastos bloqueia runners no repositório privado. Executar a suíte funcional A0 pelo laboratório público `caiolunardi/Lunaris_Licita_Public`, PR #12. Os dois eventos públicos (#42694285035 push e #42694295239 pull_request) passaram com 507/507 testes, Gitleaks, Python/SQLite, UI/build, safety gates e Wrangler dry-runs. A cópia pública é sanitizada (origens `.invalid`, emissores sintéticos com JWKS injetado, D1 UUID zero, sem contexto privado). Não executar Actions privadas até a cobrança ser resolvida.
 
 O repositório público é somente laboratório; o privado continua fonte oficial, único contexto canônico e origem de deploy Cloudflare. Não mesclar PR #12 ou PR #37 automaticamente. CI pública verde não autoriza promoção, deploy, migration remota, E5 remoto, E6 ou cutover. Verificador de contexto privado continua obrigatório antes de encerrar A0.
+
+## Prioridade vigente — A1 HML (09/11/2026)
+
+A0 aceita no escopo pelo responsável, rodada 038 ENCERRADA, PR #37 ainda draft; sem merge/deploy. A1 preparatória na branch privada `prep/a1-hml-20261109`, rodada 039 PREPARADA, [plano](docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md), [handoff](contexto/HANDOFF_A1_HML_PREPARACAO_20261109.md). Não confundir 507/507 testes sintéticos públicos com homologação HML real. Conferir Access/DNS, D1/rollback, audience JWKS e autorização de mudança G0–G6 antes de qualquer operação Cloudflare. Código no laboratório público sanitizado; contexto somente no privado; não mexer produção nem aplicar migrations remotas.
+
