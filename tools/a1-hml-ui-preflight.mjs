@@ -11,6 +11,12 @@ const INPUT=resolve(UI,".wrangler/a1-hml.jsonc");
 const POINTER=resolve(UI,".wrangler/deploy/config.json");
 function inside(base,target){const rel=relative(base,target);return rel!==""&&!rel.startsWith("..")&&!isAbsolute(rel);}
 const json=p=>JSON.parse(readFileSync(p,"utf8"));
+// Cloudflare/Vite pode serializar `vars: {}` e `triggers: {}`
+// mesmo que o manifesto original nao tenha essas chaves.
+// Somente objetos literalmente vazios sao aceitos: um cron, inclusive
+// {crons: []}, e' alteracao operacional e deve continuar BLOQUEADO.
+const emptyRecord=v=>v!==null&&typeof v==="object"&&!Array.isArray(v)&&
+ Object.keys(v).length===0;
 export function verifyGenerated(input,generated){
  validateManifest(input);
  // Reportar APENAS nomes dos campos divergentes, nunca seus valores:
@@ -21,10 +27,10 @@ export function verifyGenerated(input,generated){
  check("workers_dev",generated?.workers_dev===false);
  check("preview_urls",generated?.preview_urls===false);
  check("keep_vars",generated?.keep_vars===true);
- check("vars",generated?.vars===undefined);
+ check("vars",generated?.vars===undefined||emptyRecord(generated.vars));
  check("routes",generated?.routes===undefined);
  check("route",generated?.route===undefined);
- check("triggers",generated?.triggers===undefined);
+ check("triggers",generated?.triggers===undefined||emptyRecord(generated.triggers));
  check("env",generated?.env===undefined);
  check("d1_databases.length",generated?.d1_databases?.length===1);
  check("d1_databases.binding",generated?.d1_databases?.[0]?.binding==="DB");
