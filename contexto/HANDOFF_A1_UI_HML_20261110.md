@@ -21,3 +21,7 @@ Infra HML e Access foram testadas antes, não repetir. Dump D1 exportado e resta
 - `web/ui/.wrangler/a1-hml.jsonc` e `web/ui/.wrangler/deploy/config.json` são locais, ignorados pelo Git; o Vite plugin aceita `CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH`; Wrangler segue `.wrangler/deploy/config.json` quando `deploy` é chamado **de `web/ui`**.
 - Testes na branch: `web/tests/r7-e5-a1-ui-entry.test.mjs`, `r7-e5-a1-ui-manifest.test.mjs`, `r7-e5-a1-ui-preflight.test.mjs`, `r7-e5-a1-bootstrap.test.mjs`; e `web/integration/e5-a1-hml-miniflare.test.mjs` (Python/Miniflare no runner Linux).
 - O backup A1 SQL e seu hash podem ser usados somente para verificação na máquina do operador, não versionar dump, URL R2 temporária assinada ou JWT.
+
+## Atualização — build HML (10/11/2026 local)
+
+Operador concluiu verificação de contexto com 0 erros, manifesto local HML PASS e build Vite HML PASS (11 Worker / 1603 cliente); `F0_BUDGET_PASS`. O preflight da configuração gerada `web/ui/dist/worker/wrangler.json` bloqueou por campo ainda não identificado. Patch na PR #39 para **diagnóstico por nome de campo sem valores** (commit `41d21784f4e291f7cd92471b14eb81ffcd02ca8c`); próximo `git pull --ff-only`; `node tools/a1-hml-ui-preflight.mjs` no root sem recompilar, trazendo nomes divergentes. Corrigir só o campo, sem enfraquecer guardas; **não dry-run/deploy** antes de PASS. Nenhuma mudança Cloudflare remota.
