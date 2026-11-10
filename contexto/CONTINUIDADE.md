@@ -1,3 +1,9 @@
+## Retomada prioritária — A1 preparada, HML remoto não executado (09/11/2026)
+
+A0 foi registrada como ENCERRADA no escopo da consolidação na rodada 038; PR privada #37 ainda draft. Foi criada branch privada `prep/a1-hml-20261109` dependente da branch A0. O preparo de A1 tem [plano](../docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md), [handoff](HANDOFF_A1_HML_PREPARACAO_20261109.md) e rodada `LICITA-ROD-20261109-039` PREPARADA. Código candidato A1 F1/F2 já existia; CI sintética pública PR #12: 507/507 PASS; **nenhuma validação real de Cloudflare HML ou deploy** foi feita neste marco.
+
+**Regra de retomada:** ler gates G0–G6, confirmar Access All traffic e ausência de bypass, D1 HML/0013 e snapshot, origem/issuer/audience HML, dados fictícios, rolback 503 e autorização específica antes de qualquer intervenção remota. Não modificar produção, Wrangler versionado, migrations, dados legados ou segredos. Contexto permanece somente no privado. A2 remota depende de A1 remota atestada; E5/E6 continuam abertas.
+
 ## Continuidade prioritária — aceite A0, preparar A1 (09/11/2026)
 
 **A0 ENCERRADA NO ESCOPO:** responsável autorizou registro de aceite em 09/11/2026 após executar no PowerShell `node tools/verify-context.mjs . context.config.json` na branch privada atualizada: `ok=true`, 1 aplicação, 36 rodadas, 44 arquivos, 0 erros. A revisão do diff da PR privada #37 (HEAD anterior ao registro `ee0db3ec980c75c939f98caac507ebc85bd78756`) confirmou comparação 74 arquivos, sem alterações em Wrangler produção/HML ou migrations. CI da PR pública #12 em dois eventos SUCCESS com 507/507. Rodada 038 ENCERRADA. PRs continuam draft, sem merge e sem deploy.
