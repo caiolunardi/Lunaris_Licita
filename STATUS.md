@@ -1,3 +1,9 @@
+## Retomada imediata — A1 preparada no privado (09/11/2026)
+
+**Rodada 039:** `LICITA-ROD-20261109-039`, `PREPARADA`; branch privada `prep/a1-hml-20261109`, dependente de A0 aceita na rodada 038/PR draft #37. [Plano de preparação](docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md) e [handoff A1](contexto/HANDOFF_A1_HML_PREPARACAO_20261109.md). Nenhuma alteração de produção, deploy HML, migração remota ou provisionamento real nesta rodada.
+
+**A1_LOCAL=VALIDADO_SINTETICAMENTE:** PR pública #12, 507/507 testes gerais PASS no SHA `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. **A1_REMOTE=NAO_EXECUTADA:** confirmação de Access All traffic, hostname/rotas alternativas, D1 HML e snapshot, audiência/JWKS, identidades sintéticas, testes HTTP e rollback 503 pendentes; mudar Worker HML depende de aprovação específica futura. **A0=ENCERRADA_NO_ESCOPO, PR #37 draft**, sem merge; **E5/E6=ABERTAS, produção financeira=BLOCKED.**
+
 ## Estado atual — A0 aceita no escopo, A1 em preparação (09/11/2026)
 
 **Aceite humano A0:** responsável determinou expressamente em 09/11/2026 registrar aceite de A0 e preparar A1. Rodada `LICITA-ROD-20261109-038` encerrada somente quanto à consolidação técnica; não é E5/E6, nem autorização para merge/deploy. PR privada #37 permanece draft. O verificador de contexto na branch A0 atualizada reportou `ok=true`, 36 rodadas, 44 arquivos, 0 erros; revisão do diff privado de 74 arquivos sem alterações a Wrangler produção/HML e migrations. CI pública #12 em push e PR no mesmo SHA: 507/507 PASS. **Essas evidências pertencem ao snapshot anterior a este commit documental.**
@@ -469,7 +475,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261109-038`
+- **Última rodada reconhecida:** `LICITA-ROD-20261109-039`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
