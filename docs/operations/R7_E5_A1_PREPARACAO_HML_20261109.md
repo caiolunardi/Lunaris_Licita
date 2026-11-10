@@ -1,6 +1,6 @@
 # A1 — preparação de homologação remota de identidade F1/F2 (HML isolado)
 
-**Data:** 09/11/2026. **Situação:** PREPARADA DOCUMENTALMENTE, **NÃO IMPLANTADA**. **Dependência:** A0 aceita no escopo, PR privada #37 em draft e ainda sem merge. **Branch desta preparação:** `prep/a1-hml-20261109`, separada e empilhada sobre `a0-consolidacao-20261109`.
+**Data:** 09/11/2026. **Situação:** PREPARADA DOCUMENTALMENTE, **NÃO IMPLANTADA**. **Dependência:** A0 aceita no escopo, PR privada #37 em draft e ainda sem merge. **Branch desta preparação:** `prep/a1-hml-20261109`, [PR privada #38](https://github.com/caiolunardi/Lunaris_Licita/pull/38), separada e empilhada sobre `a0-consolidacao-20261109`.
 
 ## Objetivo e limite
 
