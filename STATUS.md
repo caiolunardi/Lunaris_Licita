@@ -1,3 +1,7 @@
+## Gate Cloudflare A1 — proteção configurada, não homologada (09/11/2026)
+
+Capturas fornecidas pelo operador confirmam visualmente `lunaris-licita-hml` com domínio customizado HML e Worker Access `All traffic` (`Administradores HML` Allow). URL `workers.dev` ativa com indicação de proteção, preview `workers.dev` desligado; Custom Domain listado como `Production and Preview`. Settings revela `DB`/D1 e `R2` existentes, mas destinos truncados, e nenhuma runtime variable. **G1=PARCIAL** (falta prova de recusa real em janela anônima/identidade negada e rotas alternativas); **G2/G3/G4=PENDENTES**. Nenhum deploy ou alteração Cloudflare. A1 remota continua NÃO EXECUTADA; próxima ação: teste negativo de acesso nas URLs HML, sem alterar configuração. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
 ## Retomada imediata — A1 preparada no privado (09/11/2026)
 
 **Rodada 039:** `LICITA-ROD-20261109-039`, `PREPARADA`; branch privada `prep/a1-hml-20261109`, dependente de A0 aceita na rodada 038/PR draft #37. [Plano de preparação](docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md) e [handoff A1](contexto/HANDOFF_A1_HML_PREPARACAO_20261109.md). Nenhuma alteração de produção, deploy HML, migração remota ou provisionamento real nesta rodada.
