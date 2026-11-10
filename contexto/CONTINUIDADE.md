@@ -1,3 +1,7 @@
+## Patch preventivo — manter observabilidade HML no próximo manifest (10/11/2026)
+
+PR #39 código atualizado para gerar `observability.enabled=true` e `observability.logs.enabled=true` e exigir esses valores no preflight compilado. Regressões manifest/preflight adicionadas. **Não há novo deploy**, testes deste patch pendentes; se precisar republicar, regenerar manifest local e novo build/preflight/dry-run. Primeiro checar versão/domain/Access/variáveis/logs do upload `a13bfeaf-15b3-42d9-802a-cb9119c06f73` via dashboard. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 ## Último evento A1 — Worker HML enviado, alvo ainda sem comprovação (10/11/2026)
 
 Wrangler `deploy` em `web/ui` enviou 38 assets para `lunaris-licita-hml`, version ID `a13bfeaf-15b3-42d9-802a-cb9119c06f73`, bindings D1 HML/R2 HML/ASSETS. Última linha: **`No targets deployed for lunaris-licita-hml`**: upload confirmado, custom domain/versão ativa ainda não comprovados. WARNING remoto/local: 6 vars dashboard omitidas no manifesto (preflight keep_vars=true, preservação efetiva pendente), `workers_dev:true→false`, `compatibility_date:2026-11-08→2026-11-09` e observability/logs `true→false` (pode prejudicar evidência E2E). Não repetir deploy nem D1 SQL. Primeiro ver Deployments, Domains & Routes/Access All traffic, presença das 6 variables e Observability, sem compartilhar AUD; então smoke HML `/identidade`. A1_REMOTE pendente; E5/E6 abertos. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
