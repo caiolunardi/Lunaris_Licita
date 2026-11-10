@@ -1,6 +1,6 @@
 # Handoff — A1 preparada, aguardando pré-requisitos externos
 
-**09/11/2026 | Branch:** `prep/a1-hml-20261109` (base `a0-consolidacao-20261109`, PR privada #37 ainda draft). **A0:** rodada 038 encerrada com aceite humano limitado à consolidação.
+**09/11/2026 | Branch:** `prep/a1-hml-20261109` ([PR privada #38](https://github.com/caiolunardi/Lunaris_Licita/pull/38), draft; base `a0-consolidacao-20261109`, PR privada #37 ainda draft). **A0:** rodada 038 encerrada com aceite humano limitado à consolidação.
 
 ## Leitura obrigatória
 
