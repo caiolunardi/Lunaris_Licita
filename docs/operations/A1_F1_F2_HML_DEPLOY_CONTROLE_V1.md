@@ -108,3 +108,14 @@ Referências: [runbook A1 original](R7_E5_A1_HML_RUNBOOK_V1.md), [matriz](R7_E5_
 O primeiro deploy real HML enviou 38 assets e `lunaris-licita-hml` na versão `a13bfeaf-15b3-42d9-802a-cb9119c06f73` mas terminou `No targets deployed`. Registrar e comprovar no dashboard a associação do custom domain, a versão ativa e Access All traffic; não presumir ausência ou presença de roteamento. O WARNING mostrou seis vars do dashboard omitidas na config local (keep_vars=true; precisa verificar preservação) e observability/logs true→false.
 
 Para **o próximo deploy somente**, o gerador de manifesto `tools/a1-hml-ui-manifest.mjs` passou a exigir observability e logs enabled, e o preflight compilado rejeita configuração que os desabilite. **O patch não está na versão Cloudflare já enviada; antes de republicar, regenerar manifesto/build/preflight/dry-run do SHA atual e confirmar domínio e Access.** Esta mudança não substitui o gate de guarda de backup off-device antes de qualquer bootstrap SQL.
+
+## Atalho seguro de verificação após patch JWT/logs (10/11/2026)
+
+Executar em `C:\\Users\\olive\\Lunaris_Licita`, na branch `feat/a1-ui-hml-20261110`:
+
+```powershell
+git pull --ff-only
+node tools/a1-hml-predeploy-check.mjs
+```
+
+O script lê o ID D1 HML do manifesto local já conferido, valida destino e guardas, executa `node --test` (inclusive JWT logging sem PII), verify-context, regenera manifest com `observability.enabled=true/logs.enabled=true`, build Vite HML, preflight e `npx --no-install wrangler deploy --dry-run` de `web/ui`. **NÃO publica.** Exige `A1_HML_PREDEPLOY_PASS` no fim. Não instalar Python nem reexecutar migrations. Prova não executada ainda no SHA novo. O próximo deploy HML deve ser ato supervisionado e separado, conferindo o domínio e Access; produção proibida.
