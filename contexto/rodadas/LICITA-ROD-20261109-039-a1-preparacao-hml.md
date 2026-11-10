@@ -7,6 +7,7 @@
 - **Corte:** 2026-11-09, America/Sao_Paulo.
 - **Âncora:** Licita-Round: LICITA-ROD-20261109-039.
 - **Branch:** `prep/a1-hml-20261109`; base A0 privada `a0-consolidacao-20261109`.
+- **PR:** [#38](https://github.com/caiolunardi/Lunaris_Licita/pull/38), draft documental empilhada sobre PR #37.
 - **Dependência:** rodada `LICITA-ROD-20261109-038` ENCERRADA no escopo, sem merge.
 - **Escopo:** documentação e preparação de homologação F1/F2, sem deploy HML/produção.
 
