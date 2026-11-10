@@ -45,6 +45,8 @@ const nav = [
   { page: "components" as const, label: "Componentes", icon: Layers3 },
   { page: "performance" as const, label: "Desempenho", icon: Gauge }
 ];
+const isA1Hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
+const navigation=isA1Hml?nav.filter(item=>["identity","orgaos","fornecedores"].includes(item.page)):nav;
 const future = [
   { label: "Gabi: consulta em preparação", icon: Sparkles }
 ];
@@ -181,14 +183,14 @@ export default function App() {
     {isMenuOpen && <button className="mobile-scrim" aria-label="Fechar navegação" onClick={() => setMenuOpen(false)}/>}
     <aside className={`sidebar ${isMenuOpen ? "sidebar--open" : ""}`} aria-label="Navegação principal">
       <div className="brand-line"><div className="brand-mark" aria-hidden="true"><span/></div><div><span className="brand-overline">LUNARIS</span><strong>Licita<span className="brand-dot">.</span></strong></div><IconButton label="Fechar menu" className="sidebar-close" onClick={() => setMenuOpen(false)}><X size={18}/></IconButton></div>
-      <div className="workspace-select"><span className="workspace-symbol">L</span><div><small>Espaço de trabalho</small><strong>{identity.state.active?.name ?? "Laboratório F0–F9"}</strong></div><ChevronDown size={16} aria-hidden="true"/></div>
+      <div className="workspace-select"><span className="workspace-symbol">L</span><div><small>Espaço de trabalho</small><strong>{identity.state.active?.name ?? (isA1Hml?"Homologação A1":"Laboratório F0–F9")}</strong></div><ChevronDown size={16} aria-hidden="true"/></div>
       <div className="sidebar-scroll">
         <p className="nav-heading">EXPERIÊNCIA</p>
-        <nav aria-label="Laboratório">{nav.map(item => <a key={item.page} href={links[item.page]} onClick={e => navigate(e, item.page)} aria-current={page === item.page ? "page" : undefined} className={`nav-link ${page === item.page ? "nav-link--active" : ""}`}><item.icon size={19} aria-hidden="true"/>{item.label}{page === item.page && <span className="nav-marker"/>}</a>)}</nav>
-        <p className="nav-heading nav-heading--later">PRÓXIMAS ETAPAS</p>
-        <div aria-label="Módulos ainda indisponíveis">{future.map(item => <span key={item.label} className="nav-link nav-link--disabled" aria-disabled="true"><item.icon size={18} aria-hidden="true"/>{item.label}<span className="soon-dot" aria-hidden="true"/></span>)}</div>
+        <nav aria-label="Navegação">{navigation.map(item => <a key={item.page} href={links[item.page]} onClick={e => navigate(e, item.page)} aria-current={page === item.page ? "page" : undefined} className={`nav-link ${page === item.page ? "nav-link--active" : ""}`}><item.icon size={19} aria-hidden="true"/>{item.label}{page === item.page && <span className="nav-marker"/>}</a>)}</nav>
+        {!isA1Hml&&<><p className="nav-heading nav-heading--later">PRÓXIMAS ETAPAS</p>
+        <div aria-label="Módulos ainda indisponíveis">{future.map(item => <span key={item.label} className="nav-link nav-link--disabled" aria-disabled="true"><item.icon size={18} aria-hidden="true"/>{item.label}<span className="soon-dot" aria-hidden="true"/></span>)}</div></>}
       </div>
-      <div className="sidebar-bottom"><button type="button" className="side-help" onClick={()=>goTo("help")}><BookOpen size={18} aria-hidden="true"/><div><strong>Precisa de ajuda?</strong><span>Veja orientações simples</span></div></button><div className="sidebar-version"><span className="alive-dot"/> F10 • Gabi somente leitura</div></div>
+      <div className="sidebar-bottom"><button type="button" className="side-help" onClick={()=>goTo("help")}><BookOpen size={18} aria-hidden="true"/><div><strong>Precisa de ajuda?</strong><span>Veja orientações simples</span></div></button><div className="sidebar-version"><span className="alive-dot"/> {isA1Hml?"A1 • F1/F2 em homologação":"F10 • Gabi somente leitura"}</div></div>
     </aside>
     <div className="main-column">
       <header className="topbar">
@@ -196,7 +198,7 @@ export default function App() {
     page === "notifications" ? "Avisos" : page === "settings" ? "Configurações" :
     page === "team" ? "Equipe" : page === "audit" ? "Auditoria" : page === "help" ? "Central de ajuda" : page === "tenders" ? "Licitações" : page === "components" ? "Componentes" : "Desempenho"}</strong></span></div>
         <div className="topbar-actions">
-          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? "Sessão local verificada" : "Laboratório F0–F9"}</span>
+          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? (isA1Hml?"Sessão HML validada":"Sessão local verificada") : (isA1Hml?"Homologação A1":"Laboratório F0–F9")}</span>
           <label className="theme-control"><span className="sr-only">Aparência</span><select aria-label="Aparência" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
           <IconButton label="Buscar (disponível nas próximas fases)" disabled><Search size={19}/></IconButton>
           <IconButton label="Notificações (disponíveis nas próximas fases)" disabled><Bell size={19}/></IconButton>
@@ -204,7 +206,7 @@ export default function App() {
         </div>
       </header>
       <main className="main-content" id="conteudo"><div className="main-inner">
-        {page === "overview" ? (identity.state.active?
+        {page === "overview" ? (isA1Hml?<Card><SectionHeading title="Homologação A1 — F1/F2"/><Notice title="Dados de teste, banco HML">Identidade e cadastros de órgãos e fornecedores conectados exclusivamente ao HML. As demais funcionalidades continuam bloqueadas nesta etapa.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade e empresas <ArrowRight size={16}/></Button></Card>:identity.state.active?
   <Suspense fallback={<Skeleton lines={3}/>}>
     <CashPage key={"dashboard:" + identity.state.active.id + ":" + identity.state.source}
       mode="dashboard" identity={identity.state} onIdentity={()=>goTo("identity")}
@@ -255,10 +257,10 @@ export default function App() {
                 onNavigate={mode=>goTo(mode === "overview" ? "finance" : mode)}/>
             </Suspense> :
           page === "components" ? <ComponentGallery/> : <Performance/>}
-        <footer className="page-footer"><span>Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9/F10</span><span>Sem conexão com dados reais <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
+        <footer className="page-footer"><span>{isA1Hml?"Lunaris Licita · A1 homologação F1/F2":"Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9/F10"}</span><span>{isA1Hml?"D1 HML · somente dados sintéticos":"Sem conexão com dados reais"} <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
       </div></main>
     </div>
-    <button className="gabi-launcher" type="button" aria-label={gabiOpen ? "Ocultar painel da Gabi" : "Abrir apresentação da Gabi"} aria-expanded={gabiOpen} onClick={() => setGabiOpen(o => !o)}><Sparkles size={20} aria-hidden="true"/><span>Gabi</span></button>
-    {gabiOpen && <Suspense fallback={<div className="gabi-panel gabi-loading" role="status">Preparando apresentação…</div>}><GabiPanel key={(identity.state.active?.id||"none")+":"+identity.state.stage} onClose={() => setGabiOpen(false)} identity={identity.state} onIdentity={()=>goTo("identity")}/></Suspense>}
-  </div>;
+    {!isA1Hml&&<><button className="gabi-launcher" type="button" aria-label={gabiOpen ? "Ocultar painel da Gabi" : "Abrir apresentação da Gabi"} aria-expanded={gabiOpen} onClick={() => setGabiOpen(o => !o)}><Sparkles size={20} aria-hidden="true"/><span>Gabi</span></button>
+    {gabiOpen && <Suspense fallback={<div className="gabi-panel gabi-loading" role="status">Preparando apresentação…</div>}><GabiPanel key={(identity.state.active?.id||"none")+":"+identity.state.stage} onClose={() => setGabiOpen(false)} identity={identity.state} onIdentity={()=>goTo("identity")}/></Suspense>}</>}
+  </div>
 }
