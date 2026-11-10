@@ -1,3 +1,7 @@
+## A1 — console fetch bloqueado pela CSP na página API (10/11/2026)
+
+O operador abriu DevTools na própria resposta JSON `/api/v1/a1/bootstrap-identity?utm_source=chatgpt.com` e tentou executar um `fetch()`. Browser recusou conexão: CSP `default-src 'none'` da resposta JSON. A função abortou com `Failed to fetch` **sem emitir requisição de teste**; não é prova de JWT/AUD/DB ruim. A restrição CSP é intencional e não deve ser removida. Próximo diagnóstico é digitar manualmente **sem query** `https://licita-hml.lunaris.dev.br/api/v1/a1/bootstrap-identity` na barra de endereços, não clicar em link ChatGPT; compartilhar só `verified:true` ou `error`, nunca JSON completo/subject/issuer. Nenhum novo deploy/SQL. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 ## A1 — diagnóstico 503 com query utm_source (10/11/2026)
 
 Screenshot em /api/v1/a1/bootstrap-identity?utm_source=chatgpt.com mostrou 503 hml_not_ready. Código da A1 rejeita explicitamente url.search no bootstrap, então esse teste não exerceu o JWT. A interface /identidade ainda exibe indisponibilidade e exige classificação separada via GET sem query. Solicitar somente status/error/verified no console do navegador para bootstrap-identity e /api/v1/me, sem expor token, issuer ou subject. Não fazer novo deploy nem D1 SQL. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
