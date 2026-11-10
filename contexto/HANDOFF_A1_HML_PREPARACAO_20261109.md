@@ -20,3 +20,6 @@ Candidato A1 F1/F2 existe e passou em testes sintéticos da CI pública (PR #12,
 Primeiro conferir Git/PR/SHAs e o estado do Context. Preparar evidências G0–G6 sem publicar nada. NÃO transferir contexto privado ao público. O operador precisa aprovar mudança HML remota por autorização específica. Até lá nenhuma alteração em Workers/Access/D1/R2 remotos, ID real de recurso no Git, migration, deploy ou onboarding de usuários reais.
 
 A1 não encerra E5/E6. A2 remota depende de A1 remota aprovada. 
+## Correção de retomada — provas anteriores recuperadas
+
+A leitura da rodada 020 recuperou Access HML All traffic / login Google / Allow e Block reais, D1 HML 0013/49 tabelas/FK/quick_check OK e canário read-only com rollback 503, R2 privado put/get/SHA/delete com cleanup e rollback. **Não pedir repetição dessas provas**; registrar como pré-requisitos históricos. Próximo: G3/G4 configurar identidade e variáveis de runtime **somente HML**, validar audiência JWT da app que protege o hostname; as evidências são históricas e não substituem A1 E2E. Antes de primeira mutação no D1, preparar snapshot/restore. 
