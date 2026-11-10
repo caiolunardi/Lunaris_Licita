@@ -1,3 +1,7 @@
+## A1 — OAuth Wrangler renovado, export pré-bootstrap pendente (09/11/2026 local)
+
+Operador reportou `wrangler login`, `d1 info lunaris-licita-hml` com 49 tabelas e 1,27 MB; depois `logout`/`login` e nova consulta `d1 info` também bem-sucedida. Erro 10000 da tentativa anterior de export ainda **não teve desfecho por uma nova tentativa de export**. A1 não pode iniciar gravações sintéticas sem dump local íntegro/snapshot; um único novo export remoto está indicado, e se falhar investigar endpoint/versão/escopo sem insistir. Worker/produção/DDL inalterados. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
 ## A1 — G4 configurado; G3 requer compatibilidade AUD/JWT (09/11/2026)
 
 Imagem atual comprova as seis variáveis cadastradas em `lunaris-licita-hml > Settings > Production`. G4 preparado/configurado; valor de `ACCESS_AUD` existe, mas parece proveniente do Worker-level Access, enquanto o hostname HML é protegido por política específica. **Não declarar validação de audiência JWT sem prova funcional ou comparação com app do hostname**. A aplicação A1 não foi implantada; Worker continua presumidamente entrypoint fail-closed 503 até evidência contrária. Não atualizar Wranglers de produção/HML placeholder com bloco do painel, nem reexecutar migrations. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
