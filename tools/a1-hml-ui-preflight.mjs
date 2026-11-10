@@ -27,6 +27,8 @@ export function verifyGenerated(input,generated){
  check("workers_dev",generated?.workers_dev===false);
  check("preview_urls",generated?.preview_urls===false);
  check("keep_vars",generated?.keep_vars===true);
+ check("observability.enabled",generated?.observability?.enabled===true);
+ check("observability.logs.enabled",generated?.observability?.logs?.enabled===true);
  check("vars",generated?.vars===undefined||emptyRecord(generated.vars));
  check("routes",generated?.routes===undefined);
  check("route",generated?.route===undefined);
