@@ -14,7 +14,7 @@
 
 O responsável autorizou expressamente “registre o aceite de a0 e prepare A1”. A1 foi **preparada documentalmente**, não executada remotamente. O candidato A1 está no código consolidado da PR #37 e a suíte sintética no laboratório público foi registrada com 507/507 PASS. Não extrapolar para E5/E6 ou HML real.
 
-O plano [A1 HML](../../docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md) detalha gates G0–G6, invariantes de segurança, evidências, matriz HTTP positiva/negativa, plano de rollback 503, pré-requisitos Cloudflare Access/D1 e necessidade de autorização operacional distinta. O [handoff](../HANDOFF_A1_HML_PREPARACAO_20261109.md) mantém a continuidade no privado.
+O plano [plano A1 HML](../../docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md) detalha gates G0–G6, invariantes de segurança, evidências, matriz HTTP positiva/negativa, plano de rollback 503, pré-requisitos Cloudflare Access/D1 e necessidade de autorização operacional distinta. O [handoff](../HANDOFF_A1_HML_PREPARACAO_20261109.md) mantém a continuidade no privado.
 
 ## Evidências e pendências
 
