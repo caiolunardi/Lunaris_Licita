@@ -102,3 +102,9 @@ Manter a versão publicada **anterior** da HML (`web/src/hml/index.mjs`, 503 sem
 - `E5_R7=ABERTA`, `E6=ABERTA`, `PRODUCAO=VISUAL`, `MIGRACAO_LEGADO=PENDENTE`, mesmo após A1.
 
 Referências: [runbook A1 original](R7_E5_A1_HML_RUNBOOK_V1.md), [matriz](R7_E5_A1_TEST_MATRIX_V1.md), [plano de preparação](R7_E5_A1_PREPARACAO_HML_20261109.md), [rodada 039](../../contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
+## Evento de deploy e controle de observabilidade (10/11/2026)
+
+O primeiro deploy real HML enviou 38 assets e `lunaris-licita-hml` na versão `a13bfeaf-15b3-42d9-802a-cb9119c06f73` mas terminou `No targets deployed`. Registrar e comprovar no dashboard a associação do custom domain, a versão ativa e Access All traffic; não presumir ausência ou presença de roteamento. O WARNING mostrou seis vars do dashboard omitidas na config local (keep_vars=true; precisa verificar preservação) e observability/logs true→false.
+
+Para **o próximo deploy somente**, o gerador de manifesto `tools/a1-hml-ui-manifest.mjs` passou a exigir observability e logs enabled, e o preflight compilado rejeita configuração que os desabilite. **O patch não está na versão Cloudflare já enviada; antes de republicar, regenerar manifesto/build/preflight/dry-run do SHA atual e confirmar domínio e Access.** Esta mudança não substitui o gate de guarda de backup off-device antes de qualquer bootstrap SQL.
