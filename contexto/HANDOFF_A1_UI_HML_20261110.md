@@ -37,3 +37,7 @@ Regressão específica de preflight 1/1 PASS, `A1_HML_BUILD_PREFLIGHT_OK` e `wra
 ## Deploy HML realizado (10/11/2026)
 
 Upload Worker `lunaris-licita-hml` e 38 assets PASS, version `a13bfeaf-15b3-42d9-802a-cb9119c06f73`. `No targets deployed` exige confirmar target/domínio existente e versão ativa; não significa necessariamente que o domínio já vinculado foi apagado. Warning vars dashboard omitidas, keep_vars=true no config compilado mas retenção a comprovar; observability/logs true→false exige inspeção. Próximo: dashboard Deployments, Settings Domains & Routes/Access All traffic, Runtime variables (nomes apenas), Observability antes de smoke JWT; sem SQL/bootstrap até backup off-device, sem novo deploy no escuro.
+
+## Alteração posterior ao upload, ainda não publicada
+
+O código na PR #39 foi corrigido para preservar `observability.enabled=true` e `observability.logs.enabled=true` no manifesto gerado localmente; preflight e testes validam campos. Este código é **posterior** ao upload do Worker `a13bfeaf-15b3-42d9-802a-cb9119c06f73`; portanto a versão Cloudflare pode continuar com logs disabled. Não comparar a versão publicada à HEAD da PR sem notar o delta. Primeiro conferir dashboard/read-only; se for necessário republicar, refazer manifest/build/preflight/dry-run atualizados, sem mexer no Wrangler de produção.
