@@ -67,3 +67,18 @@ Evidências recebidas do responsável no Windows PowerShell, branch privada `fea
 - `npx wrangler deploy --dry-run`, executado **dentro de `web/ui`**, Wrangler **4.158.0**, confirmou configuração redirecionada `dist\\worker\\wrangler.json` por `.wrangler\\deploy\\config.json`, 40 arquivos de assets, `env.DB (lunaris-licita-hml)`, `env.R2 (lunaris-licita-hml-anexos)`, `env.ASSETS`, terminando `--dry-run: exiting now.`.
 - A saída do Wrangler **não imprime explicitamente o Worker `name`, `keep_vars` ou flags de host**; esses campos foram validados pelo preflight do manifesto gerado. A execução do dry-run comprova apenas simulação local do upload, **não** confirmação de configuração efetiva remota, Access/AUD/JWKS, rotas, rollback nem ausência de alterações externas futuras.
 - **Veredito:** `A1_PREDEPLOY_LOCAL=PASS`, `A1_HML_REMOTE=NAO_EXECUTADA`, `D1_BOOTSTRAP=NAO_EXECUTADO`, `R7_E5_E6=ABERTAS`; produção intocada. Gate seguinte: autorização operacional para publicar **somente `lunaris-licita-hml`**, mantendo Access All traffic, variáveis do dashboard via `keep_vars=true`, custom domain existente e rollback 503 da versão anterior. Depois observar status de `/api/v1/a1/bootstrap-identity` para conferir AUD real; **não executar INSERT** antes de confirmar segunda cópia protegida do dump fora do computador.
+
+## Evento de deploy HML — upload confirmado, associação de tráfego pendente de prova (10/11/2026)
+
+Operador executou `npx wrangler deploy` dentro de `web/ui`, Wrangler 4.158.0, usando config compilada redirecionada `dist/worker/wrangler.json`. Enviou 38 assets de 40 totais; bindings listados: `DB -> lunaris-licita-hml`, `R2 -> lunaris-licita-hml-anexos`, `ASSETS`. Final:
+```text
+Uploaded lunaris-licita-hml
+No targets deployed for lunaris-licita-hml
+Current Version ID: a13bfeaf-15b3-42d9-802a-cb9119c06f73
+```
+
+**Veredito:** nova versão Worker HML enviada. `No targets deployed` não comprova que o domínio HML esteja associado ou que a versão esteja servindo tráfego; não prova, por si só, remoção de domínio já existente. **A1_REMOTE_E2E=PENDENTE** até testar a superfície real.
+
+O WARNING do Wrangler, aceito com `yes`, apontou `assets.binding=ASSETS` adicionado, `compatibility_date` de 2026-11-08 para 2026-11-09, `workers_dev:true` para `false`, seis `vars` do dashboard omitidas da config gerada, campo `migrations_dir` omitido e **observability/logs `enabled:true` para `false`**. O preflight conferiu `keep_vars=true`, que segundo a documentação Cloudflare deve preservar dashboard vars; **a preservação efetiva não foi verificada**. Não repetir valores do AUD, tokens ou links assinados nos registros. O drift de logs exige inspeção e remediação controlada antes da auditoria.
+
+**Próximo passo SOMENTE LEITURA:** dashboard Cloudflare Workers & Pages > `lunaris-licita-hml` > Deployments (ver versão ativa), Settings > Domains & Routes (ver hostname `licita-hml.lunaris.dev.br` e proteção Access All traffic), Settings > Variables (confirmar presença dos seis nomes, sem expor valores), Observability (confirmar logs). Só depois acessar `/identidade` com browser já autorizado. Nenhum INSERT/bootstrap, migrations ou deploy adicional enquanto incerto. Dados produtivos e legado intocados; backup SQLite export/restauro local PASS, segunda cópia protegida fora do computador ainda pendente.
