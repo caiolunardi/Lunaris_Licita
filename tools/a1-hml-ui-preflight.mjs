@@ -13,26 +13,35 @@ function inside(base,target){const rel=relative(base,target);return rel!==""&&!r
 const json=p=>JSON.parse(readFileSync(p,"utf8"));
 export function verifyGenerated(input,generated){
  validateManifest(input);
- if(!generated||generated.name!=="lunaris-licita-hml"||
-  generated.workers_dev!==false||generated.preview_urls!==false||
-  generated.keep_vars!==true||generated.vars!==undefined||
-  generated.routes!==undefined||generated.route!==undefined||
-  generated.triggers!==undefined||generated.env!==undefined||
-  generated.d1_databases?.length!==1||
-  generated.d1_databases[0]?.binding!=="DB"||
-  generated.d1_databases[0]?.database_name!=="lunaris-licita-hml"||
-  generated.d1_databases[0]?.database_id!==input.d1_databases[0].database_id||
-  generated.r2_buckets?.length!==1||
-  generated.r2_buckets[0]?.binding!=="R2"||
-  generated.r2_buckets[0]?.bucket_name!=="lunaris-licita-hml-anexos"||
-  generated.assets?.binding!=="ASSETS"||
-  generated.assets?.run_worker_first!==true||
-  generated.assets?.not_found_handling!=="single-page-application"||
-  typeof generated.assets?.directory!=="string"||
-  typeof generated.main!=="string")
-  throw Error("A1_HML_PREFLIGHT_BLOQUEADO: build/manifest divergente");
+ // Reportar APENAS nomes dos campos divergentes, nunca seus valores:
+ // config gerada pode conter dados especificos da conta HML.
+ const failures=[];
+ const check=(name,valid)=>{if(!valid)failures.push(name);};
+ check("name",generated?.name==="lunaris-licita-hml");
+ check("workers_dev",generated?.workers_dev===false);
+ check("preview_urls",generated?.preview_urls===false);
+ check("keep_vars",generated?.keep_vars===true);
+ check("vars",generated?.vars===undefined);
+ check("routes",generated?.routes===undefined);
+ check("route",generated?.route===undefined);
+ check("triggers",generated?.triggers===undefined);
+ check("env",generated?.env===undefined);
+ check("d1_databases.length",generated?.d1_databases?.length===1);
+ check("d1_databases.binding",generated?.d1_databases?.[0]?.binding==="DB");
+ check("d1_databases.database_name",generated?.d1_databases?.[0]?.database_name==="lunaris-licita-hml");
+ check("d1_databases.database_id",generated?.d1_databases?.[0]?.database_id===input.d1_databases[0].database_id);
+ check("r2_buckets.length",generated?.r2_buckets?.length===1);
+ check("r2_buckets.binding",generated?.r2_buckets?.[0]?.binding==="R2");
+ check("r2_buckets.bucket_name",generated?.r2_buckets?.[0]?.bucket_name==="lunaris-licita-hml-anexos");
+ check("assets.binding",generated?.assets?.binding==="ASSETS");
+ check("assets.run_worker_first",generated?.assets?.run_worker_first===true);
+ check("assets.not_found_handling",generated?.assets?.not_found_handling==="single-page-application");
+ check("assets.directory",typeof generated?.assets?.directory==="string");
+ check("main",typeof generated?.main==="string");
+ if(failures.length)throw Error("A1_HML_PREFLIGHT_BLOQUEADO (campos: "+failures.join(", ")+")");
  return true;
 }
+
 function main(){
  if(!existsSync(INPUT)||!existsSync(POINTER))
   throw Error("FALTA_MANIFEST_OU_BUILD_HML: execute primeiro o preparador e npm build com config HML");
