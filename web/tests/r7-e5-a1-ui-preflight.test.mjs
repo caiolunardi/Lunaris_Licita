@@ -13,7 +13,7 @@ test("A1 output Vite valido apenas com Worker, vars, DB, R2, SPA e gate corretos
  assert.equal(verifyGenerated(input,{...good,vars:{}}),true);
  assert.equal(verifyGenerated(input,{...good,triggers:{}}),true);
  for(const bad of [
-  {name:"lunaris-licita"},{keep_vars:false},{vars:{APP_ORIGIN:"https://prod.example"}},
+  {name:"lunaris-licita"},{keep_vars:false},{observability:{enabled:false,logs:{enabled:false}}},{observability:{enabled:true,logs:{enabled:false}}},{vars:{APP_ORIGIN:"https://prod.example"}},
   {vars:{ACCESS_AUD:"unexpected"}},{vars:[]},{vars:null},
   {triggers:{crons:["*/5 * * * *"]}},{triggers:{crons:[]}},{triggers:[]},{triggers:null},
   {workers_dev:true},{preview_urls:true},
