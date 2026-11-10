@@ -23,3 +23,7 @@ A1 não encerra E5/E6. A2 remota depende de A1 remota aprovada.
 ## Correção de retomada — provas anteriores recuperadas
 
 A leitura da rodada 020 recuperou Access HML All traffic / login Google / Allow e Block reais, D1 HML 0013/49 tabelas/FK/quick_check OK e canário read-only com rollback 503, R2 privado put/get/SHA/delete com cleanup e rollback. **Não pedir repetição dessas provas**; registrar como pré-requisitos históricos. Próximo: G3/G4 configurar identidade e variáveis de runtime **somente HML**, validar audiência JWT da app que protege o hostname; as evidências são históricas e não substituem A1 E2E. Antes de primeira mutação no D1, preparar snapshot/restore. 
+
+## Atualização do backup pré-bootstrap (09/11/2026 local)
+
+O arquivo exportado local `.wrangler/a1-prebootstrap.sql` foi verificado no Windows: 206233 bytes, SHA256 `74E8A2A74490EA1541B2D93CCCD8E10CBA8B5355036595407FB19FC0E3182B4C`; restauração em Node SQLite em memória: `SHA256_OK=true`, 49 tabelas, `quick_check=ok`, 0 violações FK, `BACKUP_LOCAL_VALIDADO`. Não instalar Python; o ensaio com Python não chegou a executar. A1 backup local validado, mas **segunda cópia protegida fora do mesmo disco não comprovada** e restore Cloudflare D1 remoto não testado. Antes de mutações/bootstrap sintético, assegurar cópia independente. Depois avançar a manifesto de deploy HML exclusivamente, `keep_vars`, AUD/issuer e rollback 503; jamais implantar na `main` visual.
