@@ -29,3 +29,7 @@ Operador concluiu verificação de contexto com 0 erros, manifesto local HML PAS
 ## Correção do preflight após o diagnóstico de campos (10/11/2026)
 
 Resultado recebido `A1_HML_PREFLIGHT_BLOQUEADO (campos: vars, triggers)`. A PR #39 agora permite `vars` e `triggers` ausentes ou objetos JSON vazios, recusando propriedade extra ou `crons:[]` (sua aplicação ao Worker poderia remover Cron Triggers existentes). Testes unitários foram ampliados. Pendente prova pelo operador: atualizar branch, executar `node --test web/tests/r7-e5-a1-ui-preflight.test.mjs` e `node tools/a1-hml-ui-preflight.mjs`. Somente se ambos passarem, inspecionar o `wrangler deploy --dry-run` do build HML a partir de `web/ui`. Não publicar em nenhuma hipótese antes da revisão de dry-run, Access/AUD e cópia de segurança independente.
+
+## Predeploy aprovado pelo operador — 10/11/2026
+
+Regressão específica de preflight 1/1 PASS, `A1_HML_BUILD_PREFLIGHT_OK` e `wrangler deploy --dry-run` PASS da pasta `web/ui`, Wrangler 4.158.0 apontando `dist/worker/wrangler.json`; 40 assets, DB/R2 exclusivamente HML e `ASSETS`. **Nenhum deploy efetivo.** Não repetir verificações anteriores. A1_LOCAL=PASS, A1_REMOTE=PENDING. Próximo ato é publicação controlada do Worker HML com verificação pós-deploy de Access custom domain e AUD/JWKS, plano de rollback à versão 503 anterior. Segunda cópia protegida off-device do D1 ainda não confirmada; não fazer INSERT/bootstrap antes dela. R7 E5/E6 e migração de legado continuam pendentes.
