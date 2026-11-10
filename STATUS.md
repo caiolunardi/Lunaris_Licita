@@ -1,3 +1,7 @@
+
+## A1 — fallback JWKS TESTADO (20/20) e arquivo local pronto; sem publicação do patch (10/11/2026)
+
+O operador concluiu `A1_HML_PREDEPLOY_PASS`: 20/20 testes Node, contexto 0 erros, Vite HML, preflight, F0_BUDGET e Wrangler `--dry-run` HML aprovados. Gerador JWKS retornou `JWKS_PIN_HML_PREPARADO`, duas chaves públicas, expiração 2026-11-16T23:26:46.301Z; pin só em `.wrangler/a1-hml-jwks-pin.json`, não enviada ao Git. O log contém deploy anterior versão `b8a39da1-1395-4990-95b2-8c071dcf8969`, mas **não houve deploy real posterior ao patch de pin**; Secret `ACCESS_JWKS_PIN` não comprovada. Escopo atual: reduzir operações repetitivas e desbloquear F1 no HML; criar Secret apenas HML, publicar candidato testado HML, testar JWT; não publicar em main/prod nem depender de pin vencida. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
 ## A1 — script de predeploy HML em comando único adicionado (10/11/2026)
 
 Novo `tools/a1-hml-predeploy-check.mjs` permite ao operador executar testes A1 + novo tracing JWT/D1, verify-context, regeneração do manifesto local HML com observability/logs, build Vite, preflight e **somente --dry-run** em uma etapa. Ele lê ID D1 do manifesto já ignorado, não hardcode/pública UUID e não executa SQL nem deployment real. Ainda não executado/provado. Após PASS, separar revisão do output e eventual publicação HML; não confundir com produção, que segue visual e com release A1 não apto. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
