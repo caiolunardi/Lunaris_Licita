@@ -37,6 +37,8 @@ O responsável autorizou avançar para deixar as telas F1/F2 **realmente funcion
 - **BLOQUEADO:** merge automático PRs #37/#38, produção, D1/R2 produtivo, migrations, Drive/Gemini/email, histórico legado, dados reais, R7 E5 funcional/E6 e A2–A6.
 - **Rollback:** `web/src/hml/index.mjs` 503; snapshot D1 pré-bootstrap não deve ser aplicado automaticamente; consulta/snapshot/restore separados.
 
+**Revisão do plano de publicação:** documentação oficial Cloudflare confirma que `CLOUDFLARE_VITE_WRANGLER_CONFIG_PATH` é aceito pelo Vite, `keep_vars=true` preserva variáveis do painel e `assets.run_worker_first=true` força passagem pelo Worker antes de servir SPA. Isso é revisão documental, **não** prova do build HML nem confirmação do comportamento remoto.
+
 ## Continuidade e próxima execução
 
 Seguir [handoff A1 UI](../HANDOFF_A1_UI_HML_20261110.md) e [runbook](../../docs/operations/A1_F1_F2_HML_DEPLOY_CONTROLE_V1.md). Conferir versão do checkout, testar Node/UI offline e validar output Vite. Só depois inspecionar DNS/Access e pedir aprovação da operação **HML exclusivamente**. Nunca usar `npx wrangler deploy` na raiz; não copiar valores reais para Git ou laboratório público. **Conclusão da rodada = código em PR, não A1 remoto funcional.**
