@@ -1,3 +1,9 @@
+## Continuidade prioritária — aceite A0, preparar A1 (09/11/2026)
+
+**A0 ENCERRADA NO ESCOPO:** responsável autorizou registro de aceite em 09/11/2026 após executar no PowerShell `node tools/verify-context.mjs . context.config.json` na branch privada atualizada: `ok=true`, 1 aplicação, 36 rodadas, 44 arquivos, 0 erros. A revisão do diff da PR privada #37 (HEAD anterior ao registro `ee0db3ec980c75c939f98caac507ebc85bd78756`) confirmou comparação 74 arquivos, sem alterações em Wrangler produção/HML ou migrations. CI da PR pública #12 em dois eventos SUCCESS com 507/507. Rodada 038 ENCERRADA. PRs continuam draft, sem merge e sem deploy.
+
+**Próximo passo:** preparar A1 HML em branch privada dependente de A0; confirmar Access All traffic e DNS/host HML, D1 exclusivamente HML, audience/issuer JWKS real, bootstrap sintético, prova HTTP 200/401/403/409/503 e rollback 503. Nenhuma autorização para Cloudflare remoto foi concedida. E5/E6, backup, migrador e produção continuam bloqueados. O registro histórico abaixo da preparação conserva o estado pré-aceite e não deve prevalecer sobre este adendo.
+
 ## Atualização A0 — CI executada no laboratório público (09/11/2026)
 
 **Evidência:** [PR #12 no `Lunaris_Licita_Public`](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. A execução push [#42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035) terminou **SUCCESS**: Gitleaks passou; **507/507 testes Node/Workerd PASS, 0 falhas, 0 skips**; Python/SQLite, gates estáticos, guard de laboratório, typecheck/UI/build e Wrangler dry-runs passaram. Inclui A1, A2, A3.1, F8 e regressão de drenagem de streams.
