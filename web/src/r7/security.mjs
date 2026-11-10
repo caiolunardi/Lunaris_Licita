@@ -43,7 +43,55 @@ function validConfiguration(env) {
   }
   return { issuer: team, audience: aud };
 }
-async function getRemoteKeys(issuer, fetchFn, nowMs = Date.now()) {
+// Pin JWKS temporario, somente no HML. NAO equivale a desativar JWT: as
+// assinaturas RS256 e claims seguem validadas por verifyAccessToken.
+// A pin expira em no maximo sete dias, exigindo renovacao explicita.
+export function parsePinnedAccessJwks(raw, nowMs = Date.now()) {
+  if (typeof raw !== "string" || raw.length < 40 || raw.length > 6000)
+    throw new SecurityError("access_keys_invalid", 503);
+  let document;
+  try { document = JSON.parse(raw); }
+  catch { throw new SecurityError("access_keys_invalid", 503); }
+  if (!document || typeof document !== "object" || Array.isArray(document) ||
+      Object.keys(document).sort().join(",") !== "expiresAt,keys" ||
+      typeof document.expiresAt !== "string" ||
+      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(document.expiresAt))
+    throw new SecurityError("access_keys_invalid", 503);
+  const expiry = Date.parse(document.expiresAt);
+  if (!Number.isFinite(expiry) || expiry <= nowMs ||
+      expiry > nowMs + 7 * 24 * 60 * 60 * 1000)
+    throw new SecurityError("access_keys_invalid", 503);
+  if (!Array.isArray(document.keys) || document.keys.length < 1 ||
+      document.keys.length > 4)
+    throw new SecurityError("access_keys_invalid", 503);
+  const ids = new Set();
+  for (const key of document.keys) {
+    if (!key || typeof key !== "object" || Array.isArray(key) ||
+        Object.keys(key).sort().join(",") !== "alg,e,kid,kty,n,use" ||
+        key.kty !== "RSA" || key.alg !== "RS256" || key.use !== "sig" ||
+        key.e !== "AQAB" ||
+        typeof key.kid !== "string" || !/^[a-f0-9]{32,128}$/.test(key.kid) ||
+        ids.has(key.kid) ||
+        typeof key.n !== "string" || !/^[A-Za-z0-9_-]{200,1000}$/.test(key.n))
+      throw new SecurityError("access_keys_invalid", 503);
+    ids.add(key.kid);
+  }
+  return document.keys;
+}
+function fallbackHmlKeys(env, nowMs, failure) {
+  // So uma configuração HML completa pode ativar pinning de emergencia.
+  if (!env || env.A1_HML_ENABLED !== "f1_f2_only" ||
+      env.A1_HML_STAGE !== "a1_hml_synthetic_only" ||
+      env.A1_HML_ORIGIN !== "https://licita-hml.lunaris.dev.br" ||
+      env.APP_ORIGIN !== env.A1_HML_ORIGIN ||
+      typeof env.ACCESS_JWKS_PIN !== "string" || !env.ACCESS_JWKS_PIN)
+    throw new SecurityError("access_keys_unavailable", 503);
+  const keys = parsePinnedAccessJwks(env.ACCESS_JWKS_PIN, nowMs);
+  // Nao registrar URL, JWT, issuer, valores env ou chaves.
+  console.warn("A1_HML_JWKS_FALLBACK", failure, "short_lived_pin");
+  return keys;
+}
+async function getRemoteKeys(issuer, fetchFn, nowMs = Date.now(), env = null) {
   const cached = jwksCache.get(issuer);
   if (cached && cached.expires > nowMs) return cached.keys;
   let response;
@@ -52,11 +100,16 @@ async function getRemoteKeys(issuer, fetchFn, nowMs = Date.now()) {
       method: "GET", redirect: "error", headers: { accept: "application/json" }
     });
   } catch {
-    // Falha de rede/egress do Worker nao deve mascarar o diagnostico
-    // como excecao desconhecida nem vazar host, JWT, cabecalhos ou erro bruto.
-    throw new SecurityError("access_keys_unavailable", 503);
+    // Distinguir rejeicao no egress de resposta HTTP malsucedida, sem
+    // divulgar mensagens de excecao, URLs ou dados de autenticacao.
+    return fallbackHmlKeys(env, nowMs, "fetch_rejected");
   }
-  if (!response?.ok) throw new SecurityError("access_keys_unavailable", 503);
+  if (!response?.ok) {
+    const status = Number.isInteger(response?.status) &&
+      response.status >= 100 && response.status <= 599 ?
+      response.status : 0;
+    return fallbackHmlKeys(env, nowMs, "http_"+status);
+  }
   const contentLength = Number(response.headers?.get?.("content-length") || "0");
   if (contentLength > 65536) throw new SecurityError("access_keys_invalid", 503);
   const raw = await response.text();
@@ -118,7 +171,7 @@ export async function authenticateAccess(request, env, fetchFn = fetch, nowMs = 
   const { issuer, audience } = validConfiguration(env);
   const token = request.headers?.get?.("cf-access-jwt-assertion");
   if (!token) throw new SecurityError("access_token_required", 401);
-  const keys = await getRemoteKeys(issuer, fetchFn, nowMs);
+  const keys = await getRemoteKeys(issuer, fetchFn, nowMs, env);
   return verifyAccessToken(token, { issuer, audience, keys, nowMs });
 }
 const ROLES = Object.freeze({
