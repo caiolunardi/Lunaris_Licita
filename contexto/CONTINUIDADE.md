@@ -724,3 +724,8 @@ Verificar `npm run check`, `node tools/verify-context.mjs . context.config.json`
 
 ## Saída
 Prova → rodada → pendências/docs pertinentes → índice → STATUS por último. Falhas devem gerar evento com bloqueio real. Merge da PR #1 realizado mediante autorização humana; revisões futuras exigem prova própria. Access, domínio e testes de login positivo/negativo já foram observados pelo responsável. Faltam gates complementares, inclusive revogação da credencial antiga e confirmação dos códigos HTTP; migração financeira é fase separada.
+
+## A1 — pré-deploy de diagnóstico JWT/D1 aprovado (10/11/2026, 20h)
+
+Operador executou script unificado em Windows: 14/14 testes Node PASS, verify-context 0 erros, build Vite HML e F0_BUDGET_PASS, preflight compilado PASS, Wrangler 4.158.0 dry-run PASS com DB/R2 HML e ASSETS (40 arquivos). Final: `A1_HML_PREDEPLOY_PASS`. Warning Node DEP0190 de shell:true não bloqueante. **Nenhum deploy real**: diagnóstico de estágio A1_HML_AUTH_DIAG ainda precisa ser publicado somente no HML e conferido via Cloudflare Live Logs ou Wrangler tail após GET bootstrap. Evitar divulgar JWT/AUD/issuer/subject/logs brutos. Não fazer D1 SQL, main ou produção. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
