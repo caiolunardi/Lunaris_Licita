@@ -7,6 +7,8 @@ test("A1 manifesto local: sem publicacao e sem segredo",()=>{
  assert.equal(validateManifest(m),true);
  assert.equal(m.name,"lunaris-licita-hml");
  assert.equal(m.keep_vars,true);
+ assert.equal(m.observability.enabled,true);
+ assert.equal(m.observability.logs.enabled,true);
  assert.equal(m.assets.run_worker_first,true);
  assert.equal(m.assets.binding,"ASSETS");
  assert.equal(m.d1_databases[0].database_name,"lunaris-licita-hml");
@@ -19,7 +21,7 @@ test("A1 manifesto: rejeita IDs falsos e desvios de seguranca",()=>{
  for(const id of ["","invalido","00000000-0000-4000-8000-000000000000"])
   assert.throws(()=>createManifest(id));
  for(const overrides of [
-  {name:"lunaris-licita"},{workers_dev:true},{preview_urls:true},{keep_vars:false},
+  {name:"lunaris-licita"},{workers_dev:true},{preview_urls:true},{keep_vars:false},{observability:{enabled:false,logs:{enabled:false}}},
   {vars:{ACCESS_AUD:"publicado"}},{routes:[{pattern:"*/*"}]},
   {assets:{binding:"ASSETS",run_worker_first:false}},
   {d1_databases:[{binding:"DB",database_name:"lunaris-licita",database_id:ID}]},
