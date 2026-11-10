@@ -1,3 +1,7 @@
+## A1 — G4 configurado; G3 requer compatibilidade AUD/JWT (09/11/2026)
+
+Imagem atual comprova as seis variáveis cadastradas em `lunaris-licita-hml > Settings > Production`. G4 preparado/configurado; valor de `ACCESS_AUD` existe, mas parece proveniente do Worker-level Access, enquanto o hostname HML é protegido por política específica. **Não declarar validação de audiência JWT sem prova funcional ou comparação com app do hostname**. A aplicação A1 não foi implantada; Worker continua presumidamente entrypoint fail-closed 503 até evidência contrária. Não atualizar Wranglers de produção/HML placeholder com bloco do painel, nem reexecutar migrations. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
 ## Atualização corretiva A1 — G1/G2 históricas recuperadas (09/11/2026)
 
 Ao invés de reexecutar testes Access e D1/R2, foram recuperadas evidências dos registros históricos da rodada 020: login Google/Allow/Block, Worker Access All traffic, D1 HML 0013 com 49 tabelas e verificações, R2 HML com teste sintético put/get/SHA/delete e rollback 503. Estas evidências, associadas às capturas atuais, permitem avançar a **G3/G4 (configuração de identidade e runtime HML)** sem voltar à infraestrutura básica. Faltam snapshot/restore antes de gravação D1 funcional, validação AUD/issuer da aplicação HML e seis variáveis de runtime. **A1_REMOTE ainda NÃO EXECUTADA**; nenhuma nova publicação/SQL/Cloudflare foi realizada no registro. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
