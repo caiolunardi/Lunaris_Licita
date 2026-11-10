@@ -74,3 +74,19 @@ O responsável executou uma nova exportação supervisionada com Wrangler 4.135.
 **Evidência do arquivo LOCAL, não do conteúdo restaurado:** `Get-Item` reportou **206233 bytes**; `Get-FileHash -Algorithm SHA256` reportou `74E8A2A74490EA1541B2D93CCCD8E10CBA8B5355036595407FB19FC0E3182B4C`. Export **OBTIDO**, erro 10000 superado nessa operação. Ainda não foi feita restauração independente, verificação de integridade do dump nem cópia protegida fora do mesmo disco. O dump e seu URL temporário assinado não foram copiados para Git e não devem ser compartilhados.
 
 **Próxima prova offline, sem D1 remoto:** restaurar SQL em banco SQLite descartável/em memória e verificar contagem de 49 tabelas de aplicação (conforme critério de schema), `PRAGMA quick_check` = `ok` e `PRAGMA foreign_key_check` sem linhas; em caso de falha, investigar compatibilidade SQLite sem alterar o dump original. Conferir e guardar segunda cópia protegida antes de qualquer bootstrap sintético HML. Além disso, validar audiência JWT do hostname HML, plano de manifesto/rollback e autorização separada para deploy. **A1 HML REMOTA NÃO HOMOLOGADA**; sem mudanças em produção/migrations ou dados reais nesta atualização.
+
+## A1 — restauração local em memória do backup D1 aprovada (09/11/2026 local)
+
+**Evidência recebida do PowerShell Windows 5.1:** o primeiro ensaio via Python não iniciou porque `python` não está instalado/disponível. O operador então executou `node --experimental-sqlite -` com `DatabaseSync(':memory:')`, lendo o dump local `.wrangler/a1-prebootstrap.sql`, validando SHA256, aplicando o SQL em memória e executando as verificações. A saída literal foi:
+
+```text
+SHA256_OK: true
+TABELAS: 49
+QUICK_CHECK: ok
+FK_ERRORS: 0
+BACKUP_LOCAL_VALIDADO
+```
+
+**Veredito rigoroso:** `A1_D1_EXPORT=PASS`; `A1_D1_HASH=PASS`; `A1_D1_LOCAL_RESTORE_EM_MEMORIA=PASS` (49 tabelas de aplicação, integridade SQLite, nenhum órfão FK). Este ensaio verifica que o dump restaura com sucesso no SQLite Node local e preserva seu esquema; **não prova restore remoto do Cloudflare D1, fidelidade operacional de todos os serviços, nem segunda cópia fisicamente independente**. Nenhum banco real, migration ou Worker remoto foi modificado pelo teste. Não pedir instalação do Python, nem repetir o teste sem mudança do artefato.
+
+**Próximo gate operacional:** armazenar uma cópia protegida e restrita do dump validado fora do mesmo disco (não publicar em Git, Drive de acesso amplo ou chat). Depois concluir a revisão do manifesto exclusivo do HML e a compatibilidade AUD/issuer; solicitar autorização específica para o deploy controlado de `a1-candidate.mjs` e preparar bootstrap somente sintético. A1 remoto, E5 e E6 continuam abertos.
