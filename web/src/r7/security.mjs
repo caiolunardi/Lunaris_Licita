@@ -46,9 +46,16 @@ function validConfiguration(env) {
 async function getRemoteKeys(issuer, fetchFn, nowMs = Date.now()) {
   const cached = jwksCache.get(issuer);
   if (cached && cached.expires > nowMs) return cached.keys;
-  const response = await fetchFn(issuer + "/cdn-cgi/access/certs", {
-    method: "GET", redirect: "error", headers: { accept: "application/json" }
-  });
+  let response;
+  try {
+    response = await fetchFn(issuer + "/cdn-cgi/access/certs", {
+      method: "GET", redirect: "error", headers: { accept: "application/json" }
+    });
+  } catch {
+    // Falha de rede/egress do Worker nao deve mascarar o diagnostico
+    // como excecao desconhecida nem vazar host, JWT, cabecalhos ou erro bruto.
+    throw new SecurityError("access_keys_unavailable", 503);
+  }
   if (!response?.ok) throw new SecurityError("access_keys_unavailable", 503);
   const contentLength = Number(response.headers?.get?.("content-length") || "0");
   if (contentLength > 65536) throw new SecurityError("access_keys_invalid", 503);
