@@ -1,3 +1,7 @@
+## Continuação atual — A1 preparada (09/11/2026)
+
+A0 foi aceita pelo responsável no escopo da consolidação, registrada na rodada 038, com verificador do PowerShell `ok=true`/36 rodadas/44 arquivos/0 erros e CI pública 507/507. A PR privada #37 continua draft; nenhum merge/deploy. **A1** agora tem preparação em branch privada `prep/a1-hml-20261109` (rodada 039 `PREPARADA`) com [plano de gates G0–G6](docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md) e [handoff](contexto/HANDOFF_A1_HML_PREPARACAO_20261109.md). Access, domínio, D1 HML/identidade, prova remota e rollback NÃO executados. Não acionar Cloudflare nem migrations antes de autorização específica. O histórico abaixo descreve checkpoints anteriores.
+
 ## Retomada imediata — consolidação A0 (09/11/2026)
 
 ## Atualização — execução A0 no laboratório público (09/11/2026)
