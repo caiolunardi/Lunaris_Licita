@@ -1,0 +1,33 @@
+# LICITA-ROD-20261110-040 — A1 F1/F2: ligação funcional React + Worker HML
+
+**Estado:** `IMPLEMENTADA_EM_BRANCH / TESTES_DESTE_SHA_PENDENTES / HML_NAO_PUBLICADA`.  
+**Data (UTC):** 10/11/2026.  
+**Repositório privado:** `caiolunardi/Lunaris_Licita`.  
+**Branch:** `feat/a1-ui-hml-20261110`.  
+**Base:** `prep/a1-hml-20261109`, A1 preparação rodada 039 e PR privada #38 (draft). Esta implementação **não** depende de refazer F0–F10.
+
+## Objetivo, escopo e decisões
+
+O responsável autorizou avançar para deixar as telas F1/F2 **realmente funcionais**, não apenas HTML/React visual. Infra e backup HML já foram provados anteriormente: Access All traffic (Allow/Block), HML D1 49 tabelas/0013 com canário read-only e rollback, R2 sintético com cleanup e rollback, seis variáveis HML configuradas, dump SQL exportado (206233 bytes; SHA256 `74E8A2A74490EA1541B2D93CCCD8E10CBA8B5355036595407FB19FC0E3182B4C`) e restauração Node em memória (`SHA256_OK=true`, 49 tabelas, quick_check ok, FK_ERRORS 0).
+
+**Trabalho neste incremento GitHub (não deploy):**
+- Novo `web/src/hml/a1-ui-entry.mjs`: Worker e React no mesmo HML origin, SPA mediada por binding `ASSETS` worker-first, API F1/F2 existentes, 503 para hosts/rotas não A1 e F3–F10; `workers.dev` não é nova superfície funcional;
+- `web/src/hml/a1-candidate.mjs`: GET read-only `/api/v1/a1/bootstrap-identity` que exige JWT Access assinado e token não revogado, retorna apenas issuer/sub/exp; **não** autoconcede ADMIN;
+- `web/ui/src/App.tsx`, `identity/IdentityPage.tsx`, `identity/session.ts`, `catalog/CatalogPage.tsx`: HML só mostra F1/F2, labels corretas, cadastros reais D1 e prefixo `TESTE - `; outros campos ficam ocultos na HML e API bloqueia PII;
+- `tools/a1-hml-ui-manifest.mjs`: gera config HML local sob `web/ui/.wrangler/` ignorado, UUID D1 informado pelo operador, R2 HML, `keep_vars=true`, `assets.run_worker_first=true`, sem configurar segredos/rotas/produção;
+- `tools/a1-hml-ui-preflight.mjs`: valida configuração Vite gerada e bundle/SPA HML offline, fail closed se nome/DB/R2/vars/URLs divergirem;
+- `tools/a1-hml-bootstrap.mjs`: gerador local interativo de SQL apenas sintético, fixando o hash de backup validado, exigindo issuer/sub de JWT verificado, rodando validação e INSERT em SQLite na memória primeiro; nunca grava D1 remoto. Três empresas fictícias e 1 operador para exercitar os três papéis;
+- testes negativos/positivos novos `web/tests/r7-e5-a1-ui-{entry,manifest,preflight}.test.mjs`, `web/tests/r7-e5-a1-bootstrap.test.mjs`, regressão `web/integration/e5-a1-hml-miniflare.test.mjs`;
+- [Runbook operacional](../../docs/operations/A1_F1_F2_HML_DEPLOY_CONTROLE_V1.md).
+
+## Gates e limites de evidência
+
+- **PASS anterior:** A1 baseline candidato no laboratório público sanitizado 507/507 em PR #12 **antes deste incremento**. Não transferir esse status de teste para a branch nova.
+- **PENDENTE:** testes de código desta branch no Windows (sem Python), `npm --prefix web/ui run check`, build com config HML, preflight do output gerado e Wrangler `--dry-run`. Nenhum runner privado devido a cota de billing. A integração Miniflare adicionada depende de Python no bootstrap da DDL do próprio teste; não exigir instalação de Python do usuário.
+- **PENDENTE:** prova end-to-end real de JWKS/AUD, Access e CRUD via frontend, bootstrap D1 sintético, segunda cópia protegida do backup fora da máquina e GO explícito para deploy HML/SQL. **Nenhum remoto alterado neste incremento.**
+- **BLOQUEADO:** merge automático PRs #37/#38, produção, D1/R2 produtivo, migrations, Drive/Gemini/email, histórico legado, dados reais, R7 E5 funcional/E6 e A2–A6.
+- **Rollback:** `web/src/hml/index.mjs` 503; snapshot D1 pré-bootstrap não deve ser aplicado automaticamente; consulta/snapshot/restore separados.
+
+## Continuidade e próxima execução
+
+Seguir [handoff A1 UI](../HANDOFF_A1_UI_HML_20261110.md) e [runbook](../../docs/operations/A1_F1_F2_HML_DEPLOY_CONTROLE_V1.md). Conferir versão do checkout, testar Node/UI offline e validar output Vite. Só depois inspecionar DNS/Access e pedir aprovação da operação **HML exclusivamente**. Nunca usar `npx wrangler deploy` na raiz; não copiar valores reais para Git ou laboratório público. **Conclusão da rodada = código em PR, não A1 remoto funcional.**
