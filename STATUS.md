@@ -1,3 +1,7 @@
+## A1 — script de predeploy HML em comando único adicionado (10/11/2026)
+
+Novo `tools/a1-hml-predeploy-check.mjs` permite ao operador executar testes A1 + novo tracing JWT/D1, verify-context, regeneração do manifesto local HML com observability/logs, build Vite, preflight e **somente --dry-run** em uma etapa. Ele lê ID D1 do manifesto já ignorado, não hardcode/pública UUID e não executa SQL nem deployment real. Ainda não executado/provado. Após PASS, separar revisão do output e eventual publicação HML; não confundir com produção, que segue visual e com release A1 não apto. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 ## A1 — JWKS teste local 2/2 PASS; logging seguro ainda não implantado (10/11/2026)
 
 Resultado operador `node --test web/tests/r7-e5-a1-jwks-network.test.mjs`: **2/2 pass, 0 fail** na branch #39. O Worker remoto HML ainda devolve 503 `identity_unavailable` e não contém esse patch. Implementado em PR #39 diagnóstico seguro da rota bootstrap que registra apenas **estágio JWT ou session_revocation e código permitido**, sem valores ou dados do usuário, e criado `web/tests/r7-e5-a1-auth-stage.test.mjs` com prova negativa. Novos testes não executados e mudança não publicada. Próximos gates: teste Node, manifesto HML/regeneração, Vite build + preflight + Wrangler dry-run e, com evidências verdes, deploy exclusivo HML/logs. **main e produção intocadas, D1 bootstrap não executado**, F1/F2 E2E/E5/E6 ainda abertos. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
