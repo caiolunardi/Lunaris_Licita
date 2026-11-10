@@ -58,3 +58,12 @@ Remediação na PR #39:
 - `web/tests/r7-e5-a1-ui-preflight.test.mjs`: regressões positivas de `{}` e negativas de variáveis não vazias, cron definido ou esvaziado por `crons: []`.
 
 **Estado após correção:** código no repositório, **testes da correção ainda não executados pelo operador; preflight do artefato local HML ainda não comprovado PASS; dry-run e deploy NÃO executados**. Próximo: `git pull --ff-only`, `node --test web/tests/r7-e5-a1-ui-preflight.test.mjs`, `node tools/a1-hml-ui-preflight.mjs`; somente com PASS, `cd web/ui` e `npx wrangler deploy --dry-run` (sem deploy real). Se continuar bloqueado, reportar apenas os nomes de campos, sem copiar configuração/AUD/segredos.
+
+## Gate local A1 — preflight compilado e Wrangler dry-run APROVADOS (10/11/2026 local)
+
+Evidências recebidas do responsável no Windows PowerShell, branch privada `feat/a1-ui-hml-20261110`, checkout após `git pull --ff-only` até `7cc19b6`:
+- `node --test web/tests/r7-e5-a1-ui-preflight.test.mjs`: **1/1 PASS**, zero falhas.
+- `node tools/a1-hml-ui-preflight.mjs`: **`A1_HML_BUILD_PREFLIGHT_OK (OFFLINE, NAO DEPLOYED)`**; manifesto compilado reconhecido como HML com D1/R2 HML, `keep_vars`, `assets.run_worker_first`; **a falha anterior vars/triggers foi resolvida no teste do artefato real**.
+- `npx wrangler deploy --dry-run`, executado **dentro de `web/ui`**, Wrangler **4.158.0**, confirmou configuração redirecionada `dist\\worker\\wrangler.json` por `.wrangler\\deploy\\config.json`, 40 arquivos de assets, `env.DB (lunaris-licita-hml)`, `env.R2 (lunaris-licita-hml-anexos)`, `env.ASSETS`, terminando `--dry-run: exiting now.`.
+- A saída do Wrangler **não imprime explicitamente o Worker `name`, `keep_vars` ou flags de host**; esses campos foram validados pelo preflight do manifesto gerado. A execução do dry-run comprova apenas simulação local do upload, **não** confirmação de configuração efetiva remota, Access/AUD/JWKS, rotas, rollback nem ausência de alterações externas futuras.
+- **Veredito:** `A1_PREDEPLOY_LOCAL=PASS`, `A1_HML_REMOTE=NAO_EXECUTADA`, `D1_BOOTSTRAP=NAO_EXECUTADO`, `R7_E5_E6=ABERTAS`; produção intocada. Gate seguinte: autorização operacional para publicar **somente `lunaris-licita-hml`**, mantendo Access All traffic, variáveis do dashboard via `keep_vars=true`, custom domain existente e rollback 503 da versão anterior. Depois observar status de `/api/v1/a1/bootstrap-identity` para conferir AUD real; **não executar INSERT** antes de confirmar segunda cópia protegida do dump fora do computador.
