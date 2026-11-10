@@ -1,6 +1,6 @@
 # Handoff — A1 F1/F2 UI+API em HML, execução remota ainda bloqueada
 
-**Data:** 10/11/2026 UTC. **Branch:** `feat/a1-ui-hml-20261110`. **Base:** `prep/a1-hml-20261109` (PR #38 draft), por sua vez empilhada sobre A0 PR #37 ainda draft. **Rodada:** 040, `IMPLEMENTADA_EM_BRANCH / TESTES_PENDENTES`.
+**Data:** 10/11/2026 UTC. **Branch:** `feat/a1-ui-hml-20261110`. **Base:** `prep/a1-hml-20261109` (PR #38 draft), por sua vez empilhada sobre A0 PR #37 ainda draft. **PR privada:** [#39](https://github.com/caiolunardi/Lunaris_Licita/pull/39) draft, sem merge. **Rodada:** 040, `IMPLEMENTADA_EM_BRANCH / TESTES_PENDENTES`.
 
 ## Onde paramos
 
