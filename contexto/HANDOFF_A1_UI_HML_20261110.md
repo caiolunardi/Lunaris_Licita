@@ -33,3 +33,7 @@ Resultado recebido `A1_HML_PREFLIGHT_BLOQUEADO (campos: vars, triggers)`. A PR #
 ## Predeploy aprovado pelo operador — 10/11/2026
 
 Regressão específica de preflight 1/1 PASS, `A1_HML_BUILD_PREFLIGHT_OK` e `wrangler deploy --dry-run` PASS da pasta `web/ui`, Wrangler 4.158.0 apontando `dist/worker/wrangler.json`; 40 assets, DB/R2 exclusivamente HML e `ASSETS`. **Nenhum deploy efetivo.** Não repetir verificações anteriores. A1_LOCAL=PASS, A1_REMOTE=PENDING. Próximo ato é publicação controlada do Worker HML com verificação pós-deploy de Access custom domain e AUD/JWKS, plano de rollback à versão 503 anterior. Segunda cópia protegida off-device do D1 ainda não confirmada; não fazer INSERT/bootstrap antes dela. R7 E5/E6 e migração de legado continuam pendentes.
+
+## Deploy HML realizado (10/11/2026)
+
+Upload Worker `lunaris-licita-hml` e 38 assets PASS, version `a13bfeaf-15b3-42d9-802a-cb9119c06f73`. `No targets deployed` exige confirmar target/domínio existente e versão ativa; não significa necessariamente que o domínio já vinculado foi apagado. Warning vars dashboard omitidas, keep_vars=true no config compilado mas retenção a comprovar; observability/logs true→false exige inspeção. Próximo: dashboard Deployments, Settings Domains & Routes/Access All traffic, Runtime variables (nomes apenas), Observability antes de smoke JWT; sem SQL/bootstrap até backup off-device, sem novo deploy no escuro.
