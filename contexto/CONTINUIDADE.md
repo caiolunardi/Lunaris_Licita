@@ -1,3 +1,7 @@
+## Ponto de retomada — login renovado e d1 info aprovado (09/11/2026 local)
+
+Wrangler 4.135.0: `wrangler login` SUCCESS, `d1 info lunaris-licita-hml` SUCCESS; operador realizou também `logout`/`login` e repetiu `d1 info` com sucesso. Banco correto, 49 tabelas, tamanho 1,27 MB. **Backup pré-bootstrap A1 ainda NÃO comprovado**: export anterior retornou Cloudflare 10000; sucesso de `d1 info` não garante `d1 export`. Próximo ato: tentar export uma vez após renovar sessão, preservar dump local `.wrangler/` e verificar arquivo/hash; se 10000 voltar, diagnosticar autorização específica, sem loop. A1 remota e bootstrap permanecem bloqueados até backup. [Rodada 039](rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
 ## Incidente operacional G2/A1 — export D1 bloqueado por autenticação 10000 (10/11/2026 UTC)
 
 Operador executou `npx wrangler d1 export lunaris-licita-hml --remote --output=.wrangler/a1-prebootstrap.sql` com Wrangler 4.135.0 e recebeu Cloudflare `Authentication error [code: 10000]` antes de comprovar download. O token OAuth aparece em `whoami` com d1(write) e admin, mas não garante permissão efetiva do endpoint. Export requer D1 Write e pode pausar consultas ao D1. **Backup A1 ainda pendente; proibir bootstrap/mutações A1 até backup concluído e validado.** Orientação: renovar OAuth via `npx wrangler login`, consultar `npx wrangler d1 info lunaris-licita-hml` somente leitura, e diagnosticar se persistir. Não repetir migrations. [Rodada 039](rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
