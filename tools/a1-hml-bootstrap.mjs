@@ -3,7 +3,6 @@
 // Nao chama Cloudflare, nao concede permissoes por email e NUNCA roda --remote.
 import {readFileSync,writeFileSync,mkdirSync,existsSync} from "node:fs";
 import {createHash} from "node:crypto";
-import {DatabaseSync} from "node:sqlite";
 import {resolve,dirname} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
 import {createInterface} from "node:readline/promises";
@@ -31,7 +30,8 @@ export function buildBootstrapSql(issuer,subject){
  ""].join("\n");
 }
 
-export function verifyOffline(backupBytes,sql){
+export async function verifyOffline(backupBytes,sql){
+ const {DatabaseSync}=await import("node:sqlite");
  const hash=createHash("sha256").update(backupBytes).digest("hex").toUpperCase();
  if(hash!==EXPECTED_SHA)throw Error("BACKUP_SHA_DIVERGENTE: nao usar dump alterado sem nova auditoria");
  const db=new DatabaseSync(":memory:");
@@ -73,7 +73,7 @@ async function main(){
   subject=(await cli.question("subject verificado: ")).trim();
  }finally{cli.close();}
  const sql=buildBootstrapSql(issuer,subject);
- verifyOffline(readFileSync(BACKUP),sql);
+ await verifyOffline(readFileSync(BACKUP),sql);
  mkdirSync(dirname(OUTPUT),{recursive:true});
  writeFileSync(OUTPUT,sql,{flag:"wx",mode:0o600});
  console.log("BOOTSTRAP_SQL_LOCAL_VALIDADO: .wrangler/a1-bootstrap.sql");
