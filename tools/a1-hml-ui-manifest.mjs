@@ -21,6 +21,9 @@ export function createManifest(databaseId){
   workers_dev:false,
   preview_urls:false,
   keep_vars:true,
+  // Manter o padrão de logs já habilitado no dashboard HML.
+  // O primeiro deploy A1 exibiu drift de observability/logs true -> false.
+  observability:{enabled:true,logs:{enabled:true}},
   // Em HML, tudo passa pelo script: impede que a SPA desvie rotas ou
   // assets da verificacao de host/flags antes de servir HTML/JS.
   assets:{binding:"ASSETS",not_found_handling:"single-page-application",run_worker_first:true},
@@ -33,6 +36,7 @@ export function validateManifest(manifest){
     manifest.main!=="../../src/hml/a1-ui-entry.mjs"||
     manifest.workers_dev!==false||manifest.preview_urls!==false||
     manifest.keep_vars!==true||manifest.vars!==undefined||
+    manifest.observability?.enabled!==true||manifest.observability?.logs?.enabled!==true||
     manifest.routes!==undefined||manifest.route!==undefined||
     manifest.triggers!==undefined||
     manifest.assets?.binding!=="ASSETS"||
