@@ -28,14 +28,24 @@ export function createA1HmlHandler({fetchKeys}={}){
   if(url.pathname==="/api/v1/a1/bootstrap-identity"){
    if(url.search||!["GET","HEAD"].includes(request.method.toUpperCase()))
     return blocked(request);
+   let stage="jwt";
    try{
     const principal=await authenticateAccess(request,env,fetchKeys||fetch);
+    stage="session_revocation";
     await assertSessionActive(env.DB,principal);
+    stage="ok";
     const payload=JSON.stringify({verified:true,issuer:principal.issuer,
       subject:principal.subject,expiresAt:principal.expiresAt,
       purpose:"a1_hml_bootstrap_only"});
     return new Response(request.method==="HEAD"?null:payload,{status:200,headers:HEADERS});
    }catch(error){
+    // Logs HML apenas por etapa e codigo de erro predefinido.
+    // Nunca registrar JWT, claims, request, URLs, valores env ou stack.
+    const code=error instanceof SecurityError?
+      (["access_not_configured","access_token_required","access_keys_unavailable",
+        "access_keys_invalid","invalid_token","invalid_session","session_revoked"]
+       .includes(error.code)?error.code:"security_denied"):"unexpected_error";
+    console.warn("A1_HML_AUTH_DIAG",stage,code);
     const status=error instanceof SecurityError?error.status:503;
     return new Response(request.method==="HEAD"?null:JSON.stringify({
       error:status===401?"invalid_token":status===503?"identity_unavailable":"forbidden"
