@@ -51,6 +51,7 @@ function main(){
  const tests=[
   "web/tests/r7-e5-a1-auth-stage.test.mjs",
   "web/tests/r7-e5-a1-jwks-network.test.mjs",
+  "web/tests/r7-e5-a1-jwks-pin.test.mjs",
   "web/tests/r7-e5-a1-ui-entry.test.mjs",
   "web/tests/r7-e5-a1-ui-manifest.test.mjs",
   "web/tests/r7-e5-a1-ui-preflight.test.mjs",
