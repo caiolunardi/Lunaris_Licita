@@ -3,7 +3,7 @@
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **ID:** `LICITA-ROD-20261109-038`
-- **Estado da rodada:** `EM_EXECUCAO` — CI funcional pública 507/507 PASS; revisão do diff e verificador de contexto privado pendentes.
+- **Estado da rodada:** `ENCERRADA` — aceite humano explícito da consolidação A0, condicionado aos limites do escopo; sem merge/deploy.
 - **Corte:** 2026-11-09, America/Sao_Paulo.
 - **Base main:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`.
 - **Segundo pai:** PR #36 HEAD `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`.
@@ -36,7 +36,7 @@ Não reiniciar F0–F10. O trabalho dessas fases foi a implementação visual e 
 
 A suíte funcional foi executada no repositório público sanitizado pela [PR #12](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. [Run push #42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035): **SUCCESS**, Gitleaks aprovado, 507/507 testes Node/Workerd PASS (0 falhas/0 skips), Python/SQLite, gates estáticos, UI/build e Wrangler dry-runs aprovados. A cópia pública usa domínios `.invalid`, emissores JWT sintéticos com JWKS injetado, D1 UUID zero e sem contexto privado. Nenhum deploy, migration remota ou operação com dados reais.
 
-PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento pull_request #42694295239 estava em andamento no momento do registro. A CI pública comprova apenas comportamento local/sintético. Não comprova E5 remoto, E6, Drive/backup/restore, migração histórica ou cutover.
+PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento pull_request #42694295239 concluiu SUCCESS no mesmo SHA público. A CI pública comprova apenas comportamento local/sintético. Não comprova E5 remoto, E6, Drive/backup/restore, migração histórica ou cutover.
 
 ## Limites de A0
 
@@ -47,8 +47,16 @@ PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento
 
 ## Critério de encerramento
 
-A suíte integrada já passou no laboratório público (507/507 no SHA `08c675b`). A0 será encerrada após confirmar o run de evento PR, revisar o diff da PR privada #37 e executar o verificador de contexto privado com zero erros. A aprovação/merge da PR #37 na main é decisão separada; CI pública verde não autoriza merge, deploy ou cutover.
+A suíte integrada já passou no laboratório público (507/507 no SHA `08c675b`). A0 teve seus critérios de consolidação satisfeitos: ambas as execuções CI pública SUCCESS, revisão do diff privado e verificador de contexto privado com zero erros, seguida de aceite humano explícito. A aprovação/merge da PR #37 na main é decisão separada; CI pública verde não autoriza merge, deploy ou cutover.
 
 ## Próximo passo
 
-Revisar a PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente. Depois iniciar a prova remota A1 somente no HML isolado e sob autorização supervisionada.
+Preparar A1 em uma branch de documentação separada, sem deploy; homologação HML remota exige autorização operacional específica.
+
+## Fechamento e aceite humano — 09/11/2026
+
+- **Manifestação do responsável:** mensagem expressa na conversa de 09/11/2026: «prossiga, registre o aceite de a0 e prepare A1». É aprovação humana **da consolidação A0 no escopo**; não é referência criptográfica de mandato, revisão adversarial independente ou autorização de integração/deploy.
+- **Evidência privada local reportada pelo operador:** `git fetch origin`, `git switch a0-consolidacao-20261109`, `git pull --ff-only` (`Already up to date`) e `node tools/verify-context.mjs . context.config.json` → `{"ok":true,"checked":{"applications":1,"rounds":36,"files":44},"errors":0}`. O verificador atesta estrutura do snapshot anterior ao registro deste aceite, não execução remota ou integridade semântica.
+- **Diff da PR privada #37 revisado:** comparação `main` → `a0-consolidacao-20261109` sobre HEAD `ee0db3ec980c75c939f98caac507ebc85bd78756`, 74 arquivos, 40 commits à frente e 0 atrás; sem modificações a `wrangler.jsonc`, `wrangler.hml.jsonc`, `migrations/` ou configurações produtivas. Candidate code A1/A2/A3.1, testes e documentos preservados.
+- **CI pública confirmada diretamente:** PR pública #12, SHA `08c675b7fd1396e7517f472ee03b3b9d1df6a690`; runs `42694285035` (push) e `42694295239` (PR), ambos SUCCESS; suíte 507/507 PASS conforme logs/evidências da PR.
+- **Decisão:** `A0_CONSOLIDACAO=ACEITA_NO_ESCOPO` e `LICITA-ROD-20261109-038=ENCERRADA`. O estado de produção não mudou. Não afirmar auditoria independente. PR #37 permanece draft até decisão separada de merge; PR pública #12 continua laboratório draft. A0 não homologa HML, E5, E6, migração, Drive/backup nem corte.
