@@ -1,6 +1,6 @@
 ## A1 — UI F1/F2 integrada ao backend D1/JWT em branch, ainda NÃO publicada (10/11/2026 UTC)
 
-Branch privada `feat/a1-ui-hml-20261110` ([PR #39 draft](https://github.com/caiolunardi/Lunaris_Licita/pull/39), base da preparação #38) implementa gateway React SPA + Worker A1 (apenas identidade, órgãos, fornecedores, ativos `TESTE - ...` no HML) em `web/src/hml/a1-ui-entry.mjs`. Demais APIs F3–F10 503, sem Gabi/produção. Novos geradores de manifest local HML com `keep_vars` e `assets.run_worker_first`, preflight do build e SQL bootstrap sintético offline após JWT real; nenhum arquivo sensível/ID real registrado. **ESTADO:** código candidato pronto na branch, **testes locais deste SHA, Vite build e Wrangler dry-run não executados**, nenhuma publicação/INSERT remoto nem E2E da UI. Pré-requisito: Access/D1 49 tabelas/R2 historicamente validados, backup export+restauração Node memória PASS; cópia protegida off-device ainda não confirmada. Próximo: teste no Windows, build HML e --dry-run, depois GO específico para deploy HML e SQL sintético; sem tocar `main`/prod/migrations/legado. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md) · [runbook](docs/operations/A1_F1_F2_HML_DEPLOY_CONTROLE_V1.md) · [handoff](contexto/HANDOFF_A1_UI_HML_20261110.md).
+Branch privada `feat/a1-ui-hml-20261110` ([PR #39 draft](https://github.com/caiolunardi/Lunaris_Licita/pull/39), base da preparação #38) implementa gateway React SPA + Worker A1 (apenas identidade, órgãos, fornecedores, ativos `TESTE - ...` no HML) em `web/src/hml/a1-ui-entry.mjs`. Demais APIs F3–F10 503, sem Gabi/produção. Novos geradores de manifest local HML com `keep_vars` e `assets.run_worker_first`, preflight do build e SQL bootstrap sintético offline após JWT real; nenhum arquivo sensível/ID real registrado. **ESTADO:** código candidato pronto na branch; **8/8 testes Node PASS, 50/50 Vitest PASS, typecheck PASS e build Vite laboratório + F0_BUDGET_PASS no Windows**, mas **build específico HML, preflight de bundle HML e Wrangler dry-run NÃO executados**, nenhuma publicação/INSERT remoto nem E2E da UI. Pré-requisito: Access/D1 49 tabelas/R2 historicamente validados, backup export+restauração Node memória PASS; cópia protegida off-device ainda não confirmada. Próximo: teste no Windows, build HML e --dry-run, depois GO específico para deploy HML e SQL sintético; sem tocar `main`/prod/migrations/legado. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md) · [runbook](docs/operations/A1_F1_F2_HML_DEPLOY_CONTROLE_V1.md) · [handoff](contexto/HANDOFF_A1_UI_HML_20261110.md).
 
 ## A1 — backup D1 exportado e restaurado com sucesso localmente (09/11/2026 local)
 
@@ -499,11 +499,11 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Corte:** `2026-11-09`
+- **Corte:** `2026-11-10`
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261109-039`
+- **Última rodada reconhecida:** `LICITA-ROD-20261110-040`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
