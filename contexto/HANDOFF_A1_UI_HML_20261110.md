@@ -25,3 +25,7 @@ Infra HML e Access foram testadas antes, não repetir. Dump D1 exportado e resta
 ## Atualização — build HML (10/11/2026 local)
 
 Operador concluiu verificação de contexto com 0 erros, manifesto local HML PASS e build Vite HML PASS (11 Worker / 1603 cliente); `F0_BUDGET_PASS`. O preflight da configuração gerada `web/ui/dist/worker/wrangler.json` bloqueou por campo ainda não identificado. Patch na PR #39 para **diagnóstico por nome de campo sem valores** (commit `41d21784f4e291f7cd92471b14eb81ffcd02ca8c`); próximo `git pull --ff-only`; `node tools/a1-hml-ui-preflight.mjs` no root sem recompilar, trazendo nomes divergentes. Corrigir só o campo, sem enfraquecer guardas; **não dry-run/deploy** antes de PASS. Nenhuma mudança Cloudflare remota.
+
+## Correção do preflight após o diagnóstico de campos (10/11/2026)
+
+Resultado recebido `A1_HML_PREFLIGHT_BLOQUEADO (campos: vars, triggers)`. A PR #39 agora permite `vars` e `triggers` ausentes ou objetos JSON vazios, recusando propriedade extra ou `crons:[]` (sua aplicação ao Worker poderia remover Cron Triggers existentes). Testes unitários foram ampliados. Pendente prova pelo operador: atualizar branch, executar `node --test web/tests/r7-e5-a1-ui-preflight.test.mjs` e `node tools/a1-hml-ui-preflight.mjs`. Somente se ambos passarem, inspecionar o `wrangler deploy --dry-run` do build HML a partir de `web/ui`. Não publicar em nenhuma hipótese antes da revisão de dry-run, Access/AUD e cópia de segurança independente.
