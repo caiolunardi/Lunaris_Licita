@@ -57,7 +57,8 @@ test("A1 pin: assinatura, aud e exp falsos continuam 401",async()=>{
  for(const token of [
   jwt("user",{aud:"wrong"}),
   jwt("user",{exp:Math.floor(Date.now()/1000)-30}),
-  jwt("user").replace(/.$/,char=>char==="A"?"B":"A")
+  jwt("user").split(".").map((part,index)=>
+   index===2?(part[0]==="A"?"B":"A")+part.slice(1):part).join(".")
  ]){
   await assert.rejects(
    ()=>quiet(()=>authenticateAccess(request(token),env,failedFetch)),
