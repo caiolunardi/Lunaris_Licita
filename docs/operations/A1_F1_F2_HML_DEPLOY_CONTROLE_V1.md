@@ -73,6 +73,10 @@ O log deve referir exclusivamente `lunaris-licita-hml`, o D1 e R2 HML, e nenhuma
 
 O dashboard HML contém seis variáveis: **`keep_vars=true`** evita que o deploy sobrescreva seus valores. O manifesto não inclui `vars`, AUDs, tokens ou e-mails. `assets.run_worker_first=true` impede bypass do Worker para assets/SPA. Para a nova versão, confirmar no painel que o custom domain HML, a proteção Access All traffic e a desativação de previews continuam vinculados; o candidato pode intencionalmente negar o `workers.dev` alternativo.
 
+### Preflight e dry-run: APROVADOS pelo operador, 10/11/2026
+
+O novo preflight de `vars`/`triggers` (estritamente ausentes ou `{}`) passou **1/1**; o manifesto gerado passou com `A1_HML_BUILD_PREFLIGHT_OK`. Em `web/ui`, `npx wrangler deploy --dry-run` usou `dist/worker/wrangler.json` redirecionado e reportou binding D1 HML, R2 HML e ASSETS (40 arquivos). **Sem publicação nesta prova.** O Worker de destino, `keep_vars`, origens e flags foram conferidos pelo preflight (a saída do dry-run não imprime todos esses campos).
+
 ## 5. Gate REMOTO — publicação HML exige autorização e rollback preparados
 
 **Somente após** teste local + dry-run com nome/bindings e configuração atual comprovados, backup protegido, rollback `web/src/hml/index.mjs` e aceite humano da mudança HML:
