@@ -53,3 +53,7 @@ O usuário pediu merge para main e deploy produção. **Nenhum executado:** #37/
 ## JWKS 2/2 PASS e tracing HML seguro adicionado, não publicado (10/11/2026)
 
 Operador confirmou regressão `web/tests/r7-e5-a1-jwks-network.test.mjs` 2/2 pass. PR #39 agora instrumenta apenas falhas de bootstrap com log `A1_HML_AUTH_DIAG stage code`, sem token/claims/stack/valores env; estágios JWT versus D1 revocation. Teste `web/tests/r7-e5-a1-auth-stage.test.mjs` pendente no Windows. Version ID Cloudflare não mudou; verificar código com Node, regenerar manifest HML local para trazer observability/logs true, rebuild/preflight/dry-run **antes** de qualquer nova publicação HML. Após deploy HML, acompanhar apenas log padronizado via Live Logs ou Wrangler tail para isolar o 503. Não produzir logs com JWT/PII; não promover main ou D1.
+
+## Predeploy encapsulado (10/11/2026)
+
+Ferramenta `tools/a1-hml-predeploy-check.mjs` no branch PR #39 substitui passos Windows manuais: testa JWT/network/stage e contratos A1, verify-context, reutiliza UUID do manifesto local antigo após validar nome/bindings, regenera manifesto para incluir logs, build Vite HML, preflight e Wrangler `--dry-run` exclusivamente. Não publica nem executa D1 remoto. Próxima ação do operador: `git pull --ff-only` e `node tools/a1-hml-predeploy-check.mjs` na raiz, compartilhar sucesso/falha (não imprimir raw JWT/log). **Somente após PASS** deliberar novo deploy do HML para diagnóstico, nunca produção.
