@@ -1,3 +1,7 @@
+## Atualização HML — evidências visuais do painel, G1 parcial (09/11/2026)
+
+O responsável enviou capturas Access/Domains e PDF Settings do Worker HML. Confirmados visualmente: Worker `lunaris-licita-hml`, hostname `licita-hml.lunaris.dev.br`, Worker Access `All traffic`, política `Administradores HML` em `Allow`, URL `workers.dev` de produção ligada mas marcada como protegida, previews `workers.dev` desligados, e bindings `DB`/D1 e `R2` presentes. **Não comprovados:** negação real de acesso anônimo/não autorizado, URLs customizadas preview/wildcard, destinos efetivos de DB/R2, esquema/snapshot, audience/issuer JWT. Runtime variables do Worker aparecem vazias. G1=PARCIAL; G2/G3/G4=PENDENTES. Próximo passo: teste negativo somente leitura de domínio customizado e `workers.dev` antes de qualquer configuração/deploy. [Rodada 039](rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
 ## Retomada prioritária — A1 preparada, HML remoto não executado (09/11/2026)
 
 A0 foi registrada como ENCERRADA no escopo da consolidação na rodada 038; PR privada #37 ainda draft. Foi criada branch privada `prep/a1-hml-20261109` dependente da branch A0. O preparo de A1 tem [plano](../docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md), [handoff](HANDOFF_A1_HML_PREPARACAO_20261109.md) e rodada `LICITA-ROD-20261109-039` PREPARADA. Código candidato A1 F1/F2 já existia; CI sintética pública PR #12: 507/507 PASS; **nenhuma validação real de Cloudflare HML ou deploy** foi feita neste marco.
