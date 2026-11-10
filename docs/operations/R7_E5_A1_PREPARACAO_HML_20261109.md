@@ -2,6 +2,12 @@
 
 **Data:** 09/11/2026. **Situação:** PREPARADA DOCUMENTALMENTE, **NÃO IMPLANTADA**. **Dependência:** A0 aceita no escopo, PR privada #37 em draft e ainda sem merge. **Branch desta preparação:** `prep/a1-hml-20261109`, [PR privada #38](https://github.com/caiolunardi/Lunaris_Licita/pull/38), separada e empilhada sobre `a0-consolidacao-20261109`.
 
+## Retomada atualizada — não repetir G1/G2 (09/11/2026)
+
+A rodada 020 já registra testes reais de Access HML (Policy tester Allow/Block, navegação permitida e negada em `workers.dev`, redirecionamento Google anônimo e Worker Access All traffic pós-bindings), além de domínio HML exigindo login. Também documenta D1 HML com migrations 0001–0013, 49 tabelas, FK/quick_check OK, canário read-only sem dados comerciais e rollback 503; e R2 privado com put/get/SHA/delete sintético, cleanup e rollback 503. O responsável confirmou que estes acessos já foram testados. **G1/G2 básicos podem ser reaproveitados, sem nova execução**; snapshot/restore específico continua obrigatório antes de qualquer nova escrita de bootstrap.
+
+**Próximo trabalho real: G3/G4** — no Worker exclusivamente HML preparar `ACCESS_TEAM_DOMAIN` (issuer https do Access, sem sufixo JWKS), `ACCESS_AUD` (AUD exato da aplicação Access que emite o JWT para o HML), `APP_ORIGIN` e `A1_HML_ORIGIN` (`https://licita-hml.lunaris.dev.br`), `A1_HML_STAGE=a1_hml_synthetic_only` e `A1_HML_ENABLED=f1_f2_only`. A aplicação Access do hostname e o Worker-level Access podem ter AUDs distintos: determinar em ambiente privado qual AUD assina as requisições reais e não copiar AUD da produção por suposição. **Não preencher IDs/token/segredos no repositório**. Nenhuma alteração Cloudflare foi feita por este registro. A1 remota segue não homologada.
+
 ## Objetivo e limite
 
 Preparar uma execução supervisionada e reversível do candidato `web/src/hml/a1-candidate.mjs` no Worker HML, com identidade Cloudflare Access/JWT RS256, empresas/roles e órgãos/fornecedores fictícios, sem habilitar F3–F10, movimentação financeira, Gabi, importação, e-mail ou serviços produtivos. A1 não é a aprovação de E5/E6. O único código remoto atual inferível do repositório é o entrypoint 503 `web/src/hml/index.mjs`; **o estado de infraestrutura Cloudflare depende de inspeção externa**.
