@@ -72,6 +72,22 @@ test("A1: sem autenticação retorna 401; JWT RS256 forjado/expirado/wrong aud/n
   assert.equal(r.status,401,await r.clone().text());
  }
 });
+test("A1: identidade para bootstrap revela apenas issuer/sub autenticados, sem conceder ADMIN",async()=>{
+ const unauth=await call("/api/v1/a1/bootstrap-identity","GET",null,{token:""});
+ assert.equal(unauth.status,401);
+ const invalid=await call("/api/v1/a1/bootstrap-identity","GET",null,{token:jwt("user-a",{aud:"wrong"})});
+ assert.equal(invalid.status,401);
+ const valid=await call("/api/v1/a1/bootstrap-identity","GET",null,{sub:"no-such-user"});
+ assert.equal(valid.status,200,await valid.clone().text());
+ const info=await valid.json();
+ assert.deepEqual(Object.keys(info).sort(),["expiresAt","issuer","purpose","subject","verified"]);
+ assert.equal(info.verified,true);
+ assert.equal(info.issuer,issuer);
+ assert.equal(info.subject,"no-such-user");
+ assert.equal((await call("/api/v1/me","GET",null,{sub:"no-such-user"})).status,403);
+ assert.equal((await call("/api/v1/a1/bootstrap-identity","POST",{},{})).status,503);
+});
+
 test("A1: usuário sem cadastro e leitor de outra empresa falham fechados",async()=>{
  const none=await call("/api/v1/me","GET",null,{sub:"no-such-user"});
  assert.equal(none.status,403);
