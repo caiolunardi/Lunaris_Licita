@@ -55,7 +55,7 @@ export function parsePinnedAccessJwks(raw, nowMs = Date.now()) {
   if (!document || typeof document !== "object" || Array.isArray(document) ||
       Object.keys(document).sort().join(",") !== "expiresAt,keys" ||
       typeof document.expiresAt !== "string" ||
-      !/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(document.expiresAt))
+      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(document.expiresAt))
     throw new SecurityError("access_keys_invalid", 503);
   const expiry = Date.parse(document.expiresAt);
   if (!Number.isFinite(expiry) || expiry <= nowMs ||
