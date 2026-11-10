@@ -25,6 +25,10 @@ A F2 em homologação aceita apenas nome `TESTE - ...`; demais campos ficam vazi
 - Dump D1 HML local `.wrangler/a1-prebootstrap.sql` exportado, 206233 bytes, SHA256 `74E8A2A74490EA1541B2D93CCCD8E10CBA8B5355036595407FB19FC0E3182B4C`; restauração em SQLite Node memória **PASS**: 49 tabelas, FK 0, quick_check ok.
 - **Pendente de aceite do operador:** confirmar segunda cópia independente, privada e protegida do dump (fora do mesmo disco) **antes de qualquer INSERT remoto**. A restauração remota D1 não foi testada.
 
+### Evidência local recente (10/11/2026, sem deploy)
+
+Na branch PR #39, o operador executou os quatro testes novos: **8/8 PASS**. `npm --prefix web/ui run check` passou TypeScript, Vitest **50/50** em 12 arquivos e build Vite **LABORATÓRIO PADRÃO** com `F0_BUDGET_PASS`. Na mesma execução o verificador de contexto identificou cinco falhas **editoriais** na rodada 040 e ponteiro de `STATUS.md`; corrigidos no Git. O sucesso dessas suítes **não** valida a saída compilada para o manifesto HML, o dry-run, o Workerd/JWKS real nem escrita D1. Primeiro repetir o verificador de contexto após `git pull --ff-only`; depois seguir ao gate de build HML.
+
 ## 3. Gate LOCAL — testes em Windows, sem Python nem Cloudflare
 
 No PowerShell (`C:\Users\olive\Lunaris_Licita`), trazer **somente** esta branch de implementação, não a main:
