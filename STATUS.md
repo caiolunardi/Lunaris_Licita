@@ -1,4 +1,10 @@
-## Retomada imediata — consolidação A0 (09/11/2026)
+## Estado atual — A0 aceita no escopo, A1 em preparação (09/11/2026)
+
+**Aceite humano A0:** responsável determinou expressamente em 09/11/2026 registrar aceite de A0 e preparar A1. Rodada `LICITA-ROD-20261109-038` encerrada somente quanto à consolidação técnica; não é E5/E6, nem autorização para merge/deploy. PR privada #37 permanece draft. O verificador de contexto na branch A0 atualizada reportou `ok=true`, 36 rodadas, 44 arquivos, 0 erros; revisão do diff privado de 74 arquivos sem alterações a Wrangler produção/HML e migrations. CI pública #12 em push e PR no mesmo SHA: 507/507 PASS. **Essas evidências pertencem ao snapshot anterior a este commit documental.**
+
+**Prioridade:** A1 HML (identidade F1/F2), apenas preparação operacional neste momento. Conferir segurança Access All traffic, domínio HML, vínculo D1 segregado, audiência JWT, identidades sintéticas, testes negativos e rollback 503 antes de solicitar autorização específica para qualquer operação remota. Produção, E5/E6, importação e Drive/backup permanecem pendentes.
+
+## Histórico anterior — consolidação A0 (09/11/2026)
 
 ## Atualização A0 — CI executada no laboratório público (09/11/2026)
 
@@ -8,7 +14,7 @@
 
 **Limite:** PR #12 continua draft e a branch é apenas laboratório; `Lunaris_Licita` privado continua fonte oficial. PR privada #37 continua draft. A execução pública comprova comportamento local sintético, não homologação E5 remota, E6 independente, backup/restore externo, migração ou corte. O run de evento `pull_request` #42694295239 também concluiu SUCCESS no mesmo SHA.
 
-**Pendência A0:** revisão do diff da PR #37 e execução do verificador privado `node tools/verify-context.mjs . context.config.json` na branch A0. Não disparar Actions no privado enquanto o bloqueio de cobrança/cota persistir.
+**Pendência A0 (resolvida posteriormente):** diff da PR #37 revisado e verificador privado reportou 0 erros, conforme novo estado prioritário no início deste arquivo. Não disparar Actions no privado enquanto o bloqueio de cobrança/cota persistir.
 
 **F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
 
