@@ -1,3 +1,7 @@
+## A1 — seis nomes de runtime vars preservados após deploy, JWT ainda 503 (10/11/2026)
+
+Captura Cloudflare Worker HML > Runtime variables and secrets > Production confirmou os seis nomes: `A1_HML_ENABLED`, `A1_HML_ORIGIN`, `A1_HML_STAGE`, `ACCESS_AUD`, `ACCESS_TEAM_DOMAIN`, `APP_ORIGIN`. **Variáveis presentes**, valores/runtime não comprovados. Endpoint `/api/v1/a1/bootstrap-identity` sem query ainda deu `503 identity_unavailable`. Próximo diagnóstico focado em leitura de logs/observability e disponibilidade JWKS da equipe Access, sem expor JWT/AUD; depois D1 caso necessário. Não mexer em vars/deploy/SQL sem evidência. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 ## A1 F1 — primeiro teste de autenticação sem query retornou 503 identity_unavailable (10/11/2026)
 
 Captura browser em `/api/v1/a1/bootstrap-identity` **sem UTM**: HTTP 503, `{"error":"identity_unavailable"}`. Diferente do erro anterior `hml_not_ready`, esta resposta provém do catch do handler bootstrap após passar o gate host/flags; não prova validação JWT nem D1. Causas possíveis no código: `ACCESS_TEAM_DOMAIN`/`ACCESS_AUD` ausentes, JWKS inacessível/invalidado, exceção de fetch ou `assertSessionActive(DB,...)`. Falta de usuário D1 é 403 em `/me`, não foi testada aqui. Antes de alterar código ou fazer deploy, inspecionar **nomes** das seis runtime vars pós-deploy no Dashboard HML e observability/logs; sem publicar valores. Depois diferenciar JWKS/DB sem revelar tokens. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
