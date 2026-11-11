@@ -77,7 +77,7 @@ test("W6 header Cf-Access-Jwt-Assertion e JWKS fixo funcionam",async()=>{
   const req=new Request("https://licita.example/api",{headers:{"cf-access-jwt-assertion":token()}});
   const accesses=[];
   const identity=await authenticateAccess(req,{ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:audience},
-    async url=>{accesses.push(url);return new Response(JSON.stringify({keys:[jwk]}),
+    async (url,options)=>{assert.equal(options.redirect,"manual");accesses.push(url);return new Response(JSON.stringify({keys:[jwk]}),
       {headers:{"content-type":"application/json"}});},now);
   assert.equal(identity.subject,"sub-test");
   assert.deepEqual(accesses,[issuer+"/cdn-cgi/access/certs"]);
