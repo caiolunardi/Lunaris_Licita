@@ -20,7 +20,7 @@ export function buildProductionD1Manifest(current,databaseId){
   current.assets.binding!=="ASSETS")
   throw Error("MANIFESTO_PRODUCAO_INVALIDO");
  if(!UUID.test(databaseId||"")||databaseId.toLowerCase()===HML_ID||
-    /^0{8}-0{4}-[0-9a-f]{4}-0{4}-0{12}$/i.test(databaseId))
+    /^00000000-0000-4000-8000-000000000000$/i.test(databaseId))
   throw Error("ID_D1_PRODUCAO_INVALIDO");
  if(current.r2_buckets?.length||current.env||current.routes||current.route)
   throw Error("BINDINGS_PRODUCAO_INESPERADOS");
