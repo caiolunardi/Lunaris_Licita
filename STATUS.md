@@ -1,3 +1,7 @@
+## RODADA 055 — Versão ativa 100%, próximo secret Team Domain (11/11/2026)
+
+Wrangler `npx wrangler deployments status` confirmou deployment ativo `6ffb3179-5578-4b02-b763-481aba030919` em 11/11/2026 22:55:43Z (19h55 BRT) a 100%. Os nomes `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD` já constam na lista, mas `/health` continuou `accessConfiguration:missing` e `/api/v1/setup/identity` retornou `access_not_configured`, antes de verificar JWT. Próxima ação simples: reinserir **somente** `ACCESS_TEAM_DOMAIN` no Worker via `npx wrangler secret put ACCESS_TEAM_DOMAIN`, usando URL completa `https://<time>.cloudflareaccess.com` sem aspas, espaços, prefixo duplicado ou caminhos, copiada do Zero Trust. Verificar `/health` novamente. Não pedir valores no chat, mexer D1/migrations ou criar ADMIN até JWT validado. [Rodada 055](contexto/rodadas/LICITA-ROD-20261111-055-deployment-status-access.md).
+
 ## RODADA 054 — Identity PROD retorna access_not_configured (11/11/2026)
 
 Captura do responsável mostra URL `/api/v1/setup/identity` **sem query** respondendo `{"error":"access_not_configured"}`. Validação em `web/src/r7/security.mjs`: exige `ACCESS_TEAM_DOMAIN` no formato **`https://<team>.cloudflareaccess.com`** (sem espaços/aspas; pode remover uma barra final) e `ACCESS_AUD` string não vazia de até 256 caracteres. O erro ocorre antes de ler JWT; não é ainda falha de assinatura. `wrangler secret list` mostrou nomes de ambos, mas `/health` permanece `missing`, logo pode ser versão atendendo domínio sem segredos ou valor fora do formato. **Próxima ação não destrutiva:** `npx wrangler deployments status`, depois conferir formato local do Team Domain sem enviar valores ao chat. Não criar ADMIN nem repetir D1/migrations. [Rodada 054](contexto/rodadas/LICITA-ROD-20261111-054-access-not-configured-diagnostico.md).
@@ -669,7 +673,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261111-054`
+- **Última rodada reconhecida:** `LICITA-ROD-20261111-055`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
