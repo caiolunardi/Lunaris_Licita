@@ -86,3 +86,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261110-043](rodadas/LICITA-ROD-20261110-043-integracao-funcional-producao.md) | Runtime produtivo F1–F7 em main, backend existente com D1/Access ainda não conectados | EM_EXECUCAO (código integrado; deploy/D1 real pendentes) | [integração F1–F7](../docs/operations/INTEGRACAO_FUNCIONAL_F1_F7_PRODUCAO.md) |
 
 | [LICITA-ROD-20261110-044](rodadas/LICITA-ROD-20261110-044-setup-d1-prod.md) | Preparação do D1 de produção, endpoint Access para primeiro ADMIN, bootstrap SQL offline | EM_EXECUCAO (código na main; UUID D1 prod, migrations e configuração remota pendentes) | [procedimento](../docs/operations/ATIVACAO_D1_PRODUCAO_V1.md) |
+
+| [LICITA-ROD-20261111-045](rodadas/LICITA-ROD-20261111-045-d1-prod-binding.md) | D1 produtivo exclusivo criado e vinculado ao Worker na main; schema ainda pendente | EM_EXECUCAO (binding pronto, migrations e ADMIN pendentes) | [Runbook](../docs/operations/ATIVACAO_D1_PRODUCAO_V1.md) · commit `9003cdfc` |
