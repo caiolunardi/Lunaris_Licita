@@ -1,3 +1,7 @@
+## A1 — backup externo confirmado, execução única de bootstrap HML instruída (11/11/2026)
+
+O operador declarou ter guardado segunda cópia protegida fora do computador; demais gates previamente verificados: backup original íntegro/restaurável, JWT HML `verified:true`, SQL bootstrap sintético local validado, SELECT D1 HML remoto nas cinco tabelas zero. Orientada execução **única** do bootstrap no banco `lunaris-licita-hml` e checagem read-only de contagens 3/1/3/0/0. **Ainda não recebida prova de INSERT remoto**; se erro não repetir. A1 E2E UI ainda pendente, produção não alterada. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 ## A1 — SELECT remoto D1 HML comprovou cinco contagens zero; bootstrap remoto pendente (10/11/2026 BRT)
 
 Após `wrangler login` renovar OAuth, comando remoto `d1 execute lunaris-licita-hml --remote --command=SELECT` executou com sucesso: empresas=0, usuarios=0, vinculos=0, orgaos=0, fornecedores=0. Backup local e arquivo bootstrap sintético validados; **nenhum INSERT remoto ainda**. Resta confirmar segunda cópia protegida do dump fora deste computador e, só então, autorizar bootstrap remoto único e testar interface F1/F2. Sem produção, migrations ou novo deploy. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
