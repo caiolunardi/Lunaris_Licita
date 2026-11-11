@@ -1,11 +1,14 @@
 # Ativação funcional — D1 de produção e primeiro administrador
 
+> **Atualização 11/11/2026 — banco de produção já criado.** O responsável informou o UUID do D1 `lunaris-licita-prod`: `8f844480-af15-4917-9d48-1a0b40e9f7ec`. O binding `DB`, `migrations_dir` e as flags F1–F7 já foram incorporados ao `wrangler.jsonc` da `main`, commit `9003cdfcba034dbf2071765eeb4ee50962010bcb`. **Não executar novamente `d1 create` nem `prod-d1-bind.mjs`.** Próxima execução: `git pull --ff-only` + `npx wrangler d1 migrations apply lunaris-licita-prod --remote` na raiz. Ainda não foi executada nenhuma migration remota ou bootstrap produtivo pelo assistente; não implantar uma versão assumindo tabelas/usuários prontos.
+
+
 **Decisão:** concluir funcionalidades F1–F7 primeiro, auditoria abrangente ao final. Sem repetir A1 HML e sem migrar dados do Apps Script agora. Esta preparação não toca na base `lunaris-licita-hml`.
 
 ## Estado atual — não confundir com publicação funcional
 
 - Código de F1–F7 e gates `prod` na `main`.
-- Banco de produção **ainda não identificado nem vinculado** em `wrangler.jsonc` na data desta rodada.
+- Banco de produção **já criado pelo responsável e vinculado à configuração versionada** em 11/11/2026; migrations e dados iniciais ainda pendentes.
 - Nenhuma migration remota, criação de banco, bootstrap real ou configuração Access realizada por estes scripts. O frontend sozinho não comprova persistência.
 - Domínio produtivo `https://licita.lunaris.dev.br`; Worker produtivo `lunaris-licita` e binding D1 esperado `DB`.
 
