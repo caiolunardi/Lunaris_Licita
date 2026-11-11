@@ -14,8 +14,8 @@ O responsável concluiu verificações visuais de identidade, fornecedor persist
 
 - Fonte canônica privada: `caiolunardi/Lunaris_Licita`.
 - Base preservada: branch `feat/a1-ui-hml-20261110`, PR privado #39 draft; sem merge em `main`.
-- Candidato público sanitizado: `caiolunardi/Lunaris_Licita_Public`, PR #13, branch `feat/a2-react-api-synthetic-20261110`, SHA `5fb38f2567ba20b0d3494443857c8dd9e18fb204`.
-- CI no SHA público: push run `42942488734` SUCCESS e pull_request run `42942519698` SUCCESS; suite Node/Workerd/SQLite, UI TypeScript/Vitest/build, secret scan, lab safety e dry-runs verdes. Não é prova de Cloudflare HML remoto.
+- Candidato público sanitizado: `caiolunardi/Lunaris_Licita_Public`, PR #13, branch `feat/a2-react-api-synthetic-20261110`, SHA `263f5a5b88111f136a2686d114502ea5dd67f36a`.
+- CI no SHA público: push run `42943712385` SUCCESS e pull_request run `42943716066` SUCCESS; suite Node/Workerd/SQLite, UI TypeScript/Vitest/build, secret scan, lab safety e dry-runs verdes. Não é prova de Cloudflare HML remoto.
 - Promoção seletiva para branch privada `feat/a2-ui-hml-20261110`: somente código de cliente, helper, Worker A2 UI e testes; `web/ui/src/App.tsx` reconciliado com a A1 privada. Nenhum Context/STATUS/workflow/manifesto público sobrescreveu o privado.
 
 ## Entrega de código
