@@ -2,6 +2,7 @@ import {useEffect} from "react";
 import {Building2,CheckCircle2,LockKeyhole,LogOut,RefreshCcw,ShieldAlert,ShieldCheck,UserRound,WifiOff} from "lucide-react";
 import {Badge,Button,Card,Notice,SectionHeading,Skeleton} from "../components/UI";
 import type {Company,IdentityState,Role} from "./session";
+import {isIdentityDemoHost} from "./preview-mode";
 
 type Props = {
   state:IdentityState;
@@ -21,6 +22,7 @@ function PreviewControls({onPreview}:Pick<Props,"onPreview">){
 export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:Props){
   useEffect(()=>{if(state.stage==="idle")void onLoad();},[state.stage,onLoad]);
   const hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
+  const canPreviewDemo=isIdentityDemoHost(window.location.hostname);
   const verified=state.stage==="verified";
   const preview=state.stage==="preview"||state.source==="fixture";
   const canShow=verified||state.stage==="preview";
@@ -46,7 +48,7 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
           state.stage==="signed-out"?"Sessão revogada":"Acesso não autorizado"}</h2>
         <p>{state.message||"Nenhuma informação de empresa foi disponibilizada."}</p>
         <p>O login Google é administrado pelo Cloudflare Access; esta interface não solicita senha nem recebe tokens diretamente.</p>
-        {!hml&&<PreviewControls onPreview={onPreview}/>}
+        {canPreviewDemo&&<PreviewControls onPreview={onPreview}/>}
       </Card>}
     {canShow&&state.profile&&<>
       <div className="identity-grid">
@@ -79,7 +81,7 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
         <p>Estas permissões são informativas. O Worker revalida JWT, papel e ACL em cada operação, sem confiar nesta tela.</p>
         <Button variant="secondary" onClick={()=>void onLogout()}><LogOut size={16}/>{preview?"Sair da simulação":hml?"Revogar sessão A1":"Revogar minha sessão"}</Button>
       </Card>}
-      {preview&&<Card className="identity-previews"><SectionHeading title="Outros cenários de demonstração"/><PreviewControls onPreview={onPreview}/></Card>}
+      {preview&&canPreviewDemo&&<Card className="identity-previews"><SectionHeading title="Outros cenários de demonstração"/><PreviewControls onPreview={onPreview}/></Card>}
     </>}
   </div>;
 }
