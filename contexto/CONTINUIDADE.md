@@ -1,3 +1,11 @@
+## DIRETRIZ ATUAL DO RESPONSÁVEL — entrega contínua em main/produção (10/11/2026)
+
+O responsável explicitou, após sucessivos gates A1/A2, que **todas as implementações visuais do Lunaris Licita vão diretamente para `main` e produção**, como `Lunaris_Acervo` e `Lunaris_Site`. A premissa fundamental é **entregar todas as funcionalidades**, deixar auditorias completas/revisões de segurança independentes/E5/E6 para o FINAL, não ficar exigindo novos ciclos manuais de homologação para interfaces. O mandato anterior mais restritivo sobre A0–A6/HML é histórico e NÃO deve impedir novas publicações visuais.
+
+Fluxo vigente: implementar a interface e, quando possível, API/Worker/D1 no mesmo módulo; build e smoke breve; integrar `main`; publicação Cloudflare do Worker de produção; conferir a versão no ar; registrar evidência de deploy, nunca supor publicação automática sem confirmação. Laboratório público/branches/PRs longos são opcionais para UI. Para operações reais de dados e finanças, conservar autenticação, ACL por empresa, integridade e migrações deliberadas — isso não exige antecipar auditoria independente. Não usar o candidato A2 HML sintético como se fosse backend de produção. Migração real do Apps Script/anexos permanece na fase final.
+
+PR #41 foi integrada na main (commit `9d44137db38ca612f57fa6860614bb112c2b44e8`) antes desta diretriz; Worker produtivo continua visual sem D1/R2. A publicação Cloudflare do SHA não foi verificada. Consulte [política vigente](../docs/operations/POLITICA_ENTREGA_CONTINUA_MAIN_PRODUCAO.md) e [rodada 042](rodadas/LICITA-ROD-20261110-042-entrega-continua-main-producao.md). Estado futuro deve avançar implementações funcionais e publicar UI, sem repetir testes A1 do fornecedor/isolamento.
+
 ## A2 iniciada após A1 visual — PR público #13 aprovada e promoção privada isolada (10/11/2026 BRT)
 
 Usuário solicitou diretamente **prosseguir à implementação**, sem repetir testes manuais de A1. As duas capturas A1 mostraram fornecedor existente na Empresa Azul e nenhum na Verde; a identidade multiempresa estava validada. A2 foi preparada na branch privada `feat/a2-ui-hml-20261110`, baseada na A1 `feat/a1-ui-hml-20261110`, nunca em `main`.
