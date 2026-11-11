@@ -1,3 +1,7 @@
+## DEPLOY OPERACIONAL F1/F2 — build/upload OK, domínio não confirmado (11/11/2026, rodada 049)
+
+O responsável executou `git pull --ff-only` até `cd030bf`, build `npm --prefix web/ui run build` com TypeScript, Vite e tamanho de assets **PASS**, e `npx wrangler deploy` com **Worker `lunaris-licita` enviado e D1 `lunaris-licita-prod` reconhecido**. Version ID `28640a94-b59b-46db-aa92-e4a6835946d6`. Entretanto o CLI registrou **`No targets deployed for lunaris-licita`**: não está comprovado que `licita.lunaris.dev.br` serve a versão atual; não declarar site operacional. O acesso externo não confirmou JSON de `/health` (pode ser Cloudflare Access). **A próxima ação é abrir `https://licita.lunaris.dev.br/health` na sessão autenticada do responsável**, informar apenas JSON/status sem JWT; se não retornar o diagnóstico `phase=prod_initialization`, verificar Cloudflare Workers & Pages → `lunaris-licita` → Settings → Domains & Routes, sem alterar DNS/rota às cegas. Access secrets e primeiro ADMIN ainda não confirmados. D1 continua com schema 49 tabelas, 13/13 migrations; último SELECT 0 empresas/usuários/vínculos. [Rodada 049](contexto/rodadas/LICITA-ROD-20261111-049-build-deploy-sem-alvo.md). Não repetir migrations nem importar legado agora.
+
 ## RODADA 048 — F1/F2 produtivos preparados para deploy/primeiro ADMIN (11/11/2026)
 
 **Banco comprovado:** `lunaris-licita-prod` UUID `8f844480-af15-4917-9d48-1a0b40e9f7ec`, 13/13 migrations, 49 tabelas, 0 empresas, 0 usuários, 0 vínculos. Não repetir D1/migrations.
@@ -645,7 +649,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261111-048`
+- **Última rodada reconhecida:** `LICITA-ROD-20261111-049`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
