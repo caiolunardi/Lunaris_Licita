@@ -102,3 +102,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-051](rodadas/LICITA-ROD-20261111-051-secrets-access-ausentes.md) | Wrangler secret list retornou []; faltam ACCESS_TEAM_DOMAIN e ACCESS_AUD em PROD | EM_EXECUCAO (Access JWT e ADMIN ainda pendentes) | [Procedimento sem divulgar valores](rodadas/LICITA-ROD-20261111-051-secrets-access-ausentes.md) |
 
 | [LICITA-ROD-20261111-052](rodadas/LICITA-ROD-20261111-052-secrets-access-configurados.md) | ACCESS_TEAM_DOMAIN e ACCESS_AUD cadastrados no Worker PROD; JWT ainda não comprovado | EM_EXECUCAO (health/identity/primeiro ADMIN pendentes) | [Registro de secrets e próximo teste](rodadas/LICITA-ROD-20261111-052-secrets-access-configurados.md) |
+
+| [LICITA-ROD-20261111-053](rodadas/LICITA-ROD-20261111-053-health-missing-e-query-de-identidade.md) | /health Access missing após secret put; identity retornou 404 pela query utm_source acrescentada | EM_EXECUCAO (diagnóstico de versão ativa e JWT sem query) | [registro da evidência](rodadas/LICITA-ROD-20261111-053-health-missing-e-query-de-identidade.md) |
