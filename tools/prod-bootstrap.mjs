@@ -30,7 +30,7 @@ export function validateProductionIdentity(input){
  const userName=text(input.userName,140);
  const companyName=text(input.companyName,180);
  if(!ISSUER.test(issuer)||!SUBJECT.test(subject)||!/^([^\s@]+)@([^\s@]+)\.([^\s@]+)$/.test(email)||
-    email.endsWith(".invalid")||/^TESTE -/i.test(companyName))
+    /(?:@invalid\\.test$|\\.invalid$|\\.test$)/i.test(email)||/^TESTE -/i.test(companyName))
   throw Error("IDENTIDADE_PRODUCAO_INVALIDA");
  return {issuer,subject,email,userName,companyName};
 }
