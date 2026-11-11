@@ -60,3 +60,15 @@ test("HML e ambientes sem flags PROD não emitem diagnóstico do PROD",async()=>
   authenticateAccess(request,env,async()=>{throw Error("network");}));
  assert.deepEqual(events,[]);
 });
+
+test("PROD: Workerd usa redirect manual suportado e recusa HTTP 302",async()=>{
+ const events=await captureProductionJwksLogs(()=>
+  authenticateAccess(request,productionEnv,async(url,init)=>{
+   assert.equal(url,issuer+"/cdn-cgi/access/certs");
+   assert.equal(init.redirect,"manual");
+   assert.equal(init.method,"GET");
+   assert.equal(init.headers.accept,"application/json");
+   return new Response(null,{status:302,headers:{location:"https://redirect.invalid/test"}});
+  }));
+ assert.deepEqual(events,[["LICITA_PROD_JWKS_FETCH","http_302"]]);
+});
