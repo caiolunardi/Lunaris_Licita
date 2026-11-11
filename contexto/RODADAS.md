@@ -128,3 +128,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-064](rodadas/LICITA-ROD-20261111-064-f1-f2-ui-prod-persistencia.md) | F1 usuário/empresa ADMIN na UI; F2 inclusão e fornecedor persistente após F5 | PROVA OPERACIONAL INICIAL APROVADA (homologação integral pendente; próximo F3) | [prints e testemunho do responsável](rodadas/LICITA-ROD-20261111-064-f1-f2-ui-prod-persistencia.md) |
 
 | [LICITA-ROD-20261111-065](rodadas/LICITA-ROD-20261111-065-f3-financeiro-consulta-prod.md) | F3 fluxo mensal em PROD consulta competência novembro/2026 vazia sem erro | LEITURA INICIAL CONFIRMADA (escrita/baixa pendentes) | [evidência visual e próximo passo](rodadas/LICITA-ROD-20261111-065-f3-financeiro-consulta-prod.md) |
+
+| [LICITA-ROD-20261111-066](rodadas/LICITA-ROD-20261111-066-f3-contas-pagar-lista-prod.md) | F3 Contas a pagar: listagem vazia em novembro/2026 sem erro visível | LEITURA INICIAL CONFIRMADA (inspeção formulário e escrita pendentes) | [evidência e próximo passo](rodadas/LICITA-ROD-20261111-066-f3-contas-pagar-lista-prod.md) |
