@@ -185,7 +185,7 @@ export default function App() {
     {isMenuOpen && <button className="mobile-scrim" aria-label="Fechar navegação" onClick={() => setMenuOpen(false)}/>}
     <aside className={`sidebar ${isMenuOpen ? "sidebar--open" : ""}`} aria-label="Navegação principal">
       <div className="brand-line"><div className="brand-mark" aria-hidden="true"><span/></div><div><span className="brand-overline">LUNARIS</span><strong>Licita<span className="brand-dot">.</span></strong></div><IconButton label="Fechar menu" className="sidebar-close" onClick={() => setMenuOpen(false)}><X size={18}/></IconButton></div>
-      <div className="workspace-select"><span className="workspace-symbol">L</span><div><small>Espaço de trabalho</small><strong>{identity.state.active?.name ?? (isA1Hml?"Homologação A2":"Laboratório F0–F9")}</strong></div><ChevronDown size={16} aria-hidden="true"/></div>
+      <div className="workspace-select"><span className="workspace-symbol">L</span><div><small>Espaço de trabalho</small><strong>{identity.state.active?.name ?? (isA1Hml?"Homologação A2":"Lunaris Licita")}</strong></div><ChevronDown size={16} aria-hidden="true"/></div>
       <div className="sidebar-scroll">
         <p className="nav-heading">EXPERIÊNCIA</p>
         <nav aria-label="Navegação">{navigation.map(item => <a key={item.page} href={links[item.page]} onClick={e => navigate(e, item.page)} aria-current={page === item.page ? "page" : undefined} className={`nav-link ${page === item.page ? "nav-link--active" : ""}`}><item.icon size={19} aria-hidden="true"/>{item.label}{page === item.page && <span className="nav-marker"/>}</a>)}</nav>
@@ -200,11 +200,11 @@ export default function App() {
     page === "notifications" ? "Avisos" : page === "settings" ? "Configurações" :
     page === "team" ? "Equipe" : page === "audit" ? "Auditoria" : page === "help" ? "Central de ajuda" : page === "tenders" ? "Licitações" : page === "components" ? "Componentes" : "Desempenho"}</strong></span></div>
         <div className="topbar-actions">
-          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? (isA1Hml?"Sessão HML validada":"Sessão local verificada") : (isA1Hml?"Homologação A2":"Laboratório F0–F9")}</span>
+          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? (isA1Hml?"Sessão HML validada":"Sessão de produção validada") : (isA1Hml?"Homologação A2":"Lunaris Licita")}</span>
           <label className="theme-control"><span className="sr-only">Aparência</span><select aria-label="Aparência" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
           <IconButton label="Buscar (disponível nas próximas fases)" disabled><Search size={19}/></IconButton>
           <IconButton label="Notificações (disponíveis nas próximas fases)" disabled><Bell size={19}/></IconButton>
-          <span className="user-avatar" aria-label={identity.state.stage === "verified" ? "Usuário autenticado no ambiente local" : "Perfil demonstrativo"}>{identity.state.profile?.name?.trim().slice(0,1).toUpperCase() || "L"}</span>
+          <span className="user-avatar" aria-label={identity.state.stage === "verified" ? "Usuário autenticado no sistema" : "Perfil demonstrativo"}>{identity.state.profile?.name?.trim().slice(0,1).toUpperCase() || "L"}</span>
         </div>
       </header>
       <main className="main-content" id="conteudo"><div className="main-inner">
@@ -259,7 +259,7 @@ export default function App() {
                 onNavigate={mode=>goTo(mode === "overview" ? "finance" : mode)}/>
             </Suspense> :
           page === "components" ? <ComponentGallery/> : <Performance/>}
-        <footer className="page-footer"><span>{isA1Hml?"Lunaris Licita · A2 homologação F1–F7":"Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9/F10"}</span><span>{isA1Hml?"D1 HML · somente dados sintéticos":"Sem conexão com dados reais"} <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
+        <footer className="page-footer"><span>{isA1Hml?"Lunaris Licita · A2 homologação F1–F7":"Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9/F10"}</span><span>{isA1Hml?"D1 HML · somente dados sintéticos":identity.state.stage==="verified"?"Empresa e sessão verificadas":"Conexão de dados em implantação"} <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
       </div></main>
     </div>
     {!isA1Hml&&<><button className="gabi-launcher" type="button" aria-label={gabiOpen ? "Ocultar painel da Gabi" : "Abrir apresentação da Gabi"} aria-expanded={gabiOpen} onClick={() => setGabiOpen(o => !o)}><Sparkles size={20} aria-hidden="true"/><span>Gabi</span></button>
