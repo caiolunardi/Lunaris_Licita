@@ -1,3 +1,7 @@
+## RODADA 051 — Wrangler PROD sem secrets Access (11/11/2026)
+
+O responsável executou `npx wrangler secret list` na raiz e recebeu **`[]`**: não há secrets no Worker produtivo `lunaris-licita`. Isso explica `accessConfiguration:"missing"` visto em `/health` com `databaseSchema:"installed"`. **Próximo:** obter Team Domain em Cloudflare Zero Trust > Settings e AUD tag da aplicação Access de `licita.lunaris.dev.br` em Access controls > Applications > Edit > Additional settings, depois configurar **`ACCESS_TEAM_DOMAIN`** (`https://<team>.cloudflareaccess.com`) e **`ACCESS_AUD`** via prompts seguros `npx wrangler secret put ...`. Não divulgar valores nem gravar no Git; `secret put` publica versão. Confirmar `/health` `accessConfiguration:"present"`, validar JWT em `/api/v1/setup/identity` e criar ADMIN+empresa offline. D1/Worker/domínio já confirmados. [Rodada 051](contexto/rodadas/LICITA-ROD-20261111-051-secrets-access-ausentes.md).
+
 ## RODADA 050 — health real confirmou Worker + D1 no domínio PROD (11/11/2026)
 
 Captura do responsável em `https://licita.lunaris.dev.br/health`: `{"status":"ok","phase":"prod_initialization","databaseSchema":"installed","accessConfiguration":"missing","firstAdministrator":"missing","ready":false}`. Isso **resolve a pendência de domínio da rodada 049**: Worker novo está atendendo `licita.lunaris.dev.br` e consultando com sucesso o D1 PROD com 49 tabelas. `No targets deployed` do CLI não requer criar rota quando o próprio domínio já retorna health novo. **Pendente agora:** validar/configurar `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD` como secrets do Worker (sem revelar valores), verificar JWT no endpoint `/api/v1/setup/identity`, fazer bootstrap do primeiro ADMIN+empresa, testar fornecedor persistente. `/health` não comprova Access na borda porque é endpoint sem autenticação. Não repetir migrations ou mexer DNS. [Rodada 050](contexto/rodadas/LICITA-ROD-20261111-050-health-prod-confirmado.md).
@@ -653,7 +657,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261111-050`
+- **Última rodada reconhecida:** `LICITA-ROD-20261111-051`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
