@@ -1,3 +1,5 @@
+> **ATUALIZAÇÃO DE POLÍTICA (10/11/2026):** este procedimento permanece como referência histórica para casos em que se escolha usar o laboratório público, mas **não é mais um gate obrigatório** para interfaces visuais. O responsável determinou entrega contínua direta de UI para `main` e produção, com auditorias abrangentes no final. Regras sobre PRs empilhadas, CI pública obrigatória e autorização individual de cada UI release cedem lugar à [POLÍTICA DE ENTREGA CONTÍNUA](POLITICA_ENTREGA_CONTINUA_MAIN_PRODUCAO.md). Para operações reais e migração, continuam necessários controles mínimos de autenticação/integridade e procedimento explícito de alteração remota.
+
 # Promoção do laboratório público para o repositório privado
 
 **Estado:** processo aprovado; laboratório e produção permanecem separados.  
