@@ -25,13 +25,16 @@ test("A1 origin/flag/port/prod fail closed",()=>{
   assert.equal(a1RuntimeMode(req(A1_HML_ORIGIN),{...env,...changes},"F1"),null);
  }
 });
-test("A1 local Workerd path not regressed; prod Wrangler and HML rollback unchanged",()=>{
+test("A1 local Workerd, PROD D1 isolado e HML placeholder mantidos",()=>{
  assert.equal(a1RuntimeMode(new Request("https://licita.local.test/api/v1/me"),
   {DB:db,F1_RUNTIME_ENABLED:"test_local_only"},"F1"),"local");
  const root=JSON.parse(readFileSync("wrangler.jsonc","utf8"));
  const hml=JSON.parse(readFileSync("wrangler.hml.jsonc","utf8"));
  assert.equal(root.main,"./web/ui/worker/index.mjs");
- assert.equal(root.d1_databases,undefined);
+ assert.equal(root.d1_databases?.[0]?.binding,"DB");
+ assert.equal(root.d1_databases?.[0]?.database_name,"lunaris-licita-prod");
+ assert.equal(root.d1_databases?.[0]?.database_id,"8f844480-af15-4917-9d48-1a0b40e9f7ec");
+ assert.equal(root.vars?.APP_ORIGIN,"https://licita.lunaris.dev.br");
  assert.equal(hml.main,"./web/src/hml/index.mjs");
  assert.equal(hml.d1_databases[0].database_id,"00000000-0000-4000-8000-000000000000");
 });
