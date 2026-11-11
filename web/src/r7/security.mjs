@@ -91,6 +91,16 @@ function fallbackHmlKeys(env, nowMs, failure) {
   console.warn("A1_HML_JWKS_FALLBACK", failure, "short_lived_pin");
   return keys;
 }
+// Diagnóstico mínimo de egress somente em produção: nunca registrar URL,
+// JWT, issuer, segredo, corpo da resposta ou mensagens de exceção.
+// Não altera cache, fallback HML nem verificação de assinatura.
+function logProductionJwksFailure(env,reason) {
+  if(env?.APP_ORIGIN==="https://licita.lunaris.dev.br" &&
+     env?.LICITA_PROD_F1F2_ENABLED==="f1_f2_live" &&
+     env?.ACCESS_JWKS_PIN===undefined) {
+    console.warn("LICITA_PROD_JWKS_FETCH",reason);
+  }
+}
 async function getRemoteKeys(issuer, fetchFn, nowMs = Date.now(), env = null) {
   const cached = jwksCache.get(issuer);
   if (cached && cached.expires > nowMs) return cached.keys;
@@ -100,14 +110,15 @@ async function getRemoteKeys(issuer, fetchFn, nowMs = Date.now(), env = null) {
       method: "GET", redirect: "error", headers: { accept: "application/json" }
     });
   } catch {
-    // Distinguir rejeicao no egress de resposta HTTP malsucedida, sem
-    // divulgar mensagens de excecao, URLs ou dados de autenticacao.
+    // Não expor exceções, nomes de hosts, tokens ou dados pessoais.
+    logProductionJwksFailure(env,"fetch_rejected");
     return fallbackHmlKeys(env, nowMs, "fetch_rejected");
   }
   if (!response?.ok) {
     const status = Number.isInteger(response?.status) &&
       response.status >= 100 && response.status <= 599 ?
       response.status : 0;
+    logProductionJwksFailure(env,"http_"+status);
     return fallbackHmlKeys(env, nowMs, "http_"+status);
   }
   const contentLength = Number(response.headers?.get?.("content-length") || "0");
