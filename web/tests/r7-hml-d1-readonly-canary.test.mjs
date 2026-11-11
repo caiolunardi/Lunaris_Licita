@@ -111,6 +111,9 @@ test("canario HML: configuracao offline nunca recebe ID D1 real nem altera produ
   assert.equal(prod.main, "./web/ui/worker/index.mjs");
   assert.equal(prod.assets.directory, "./web/ui/dist/client");
   assert.deepEqual(prod.assets.run_worker_first, ["/api","/api/*","/health"]);
-  assert.equal(prod.vars,undefined);
-  assert.deepEqual(prod.d1_databases ?? [], []);
+  assert.equal(prod.vars?.APP_ORIGIN,"https://licita.lunaris.dev.br");
+  assert.equal(prod.d1_databases?.[0]?.binding,"DB");
+  assert.equal(prod.d1_databases?.[0]?.database_name,"lunaris-licita-prod");
+  assert.equal(prod.d1_databases?.[0]?.database_id,"8f844480-af15-4917-9d48-1a0b40e9f7ec");
+  assert.notEqual(prod.d1_databases[0].database_id,canary.d1_databases[0].database_id);
 });
