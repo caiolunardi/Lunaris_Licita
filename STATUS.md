@@ -1,3 +1,7 @@
+## A1 — SELECT remoto D1 HML comprovou cinco contagens zero; bootstrap remoto pendente (10/11/2026 BRT)
+
+Após `wrangler login` renovar OAuth, comando remoto `d1 execute lunaris-licita-hml --remote --command=SELECT` executou com sucesso: empresas=0, usuarios=0, vinculos=0, orgaos=0, fornecedores=0. Backup local e arquivo bootstrap sintético validados; **nenhum INSERT remoto ainda**. Resta confirmar segunda cópia protegida do dump fora deste computador e, só então, autorizar bootstrap remoto único e testar interface F1/F2. Sem produção, migrations ou novo deploy. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 ## A1 — bootstrap SQL LOCAL validado; D1 remoto ainda não atualizado (10/11/2026)
 
 Operador confirmou `BOOTSTRAP_SQL_LOCAL_VALIDADO` com 3 empresas fictícias, 1 usuário sintético e vínculos ADMIN/OPERADOR/CONSULTA em arquivo local ignorado `.wrangler/a1-bootstrap.sql`. O script executou validação SQLite em memória com backup original; **nenhuma escrita remota ocorreu**. Próximo gate: backup off-device protegido (ainda sem confirmação) + query read-only em D1 `lunaris-licita-hml` para contagens zero, e só então autorizar escrita única do bootstrap. Não executar migrations nem produção, nem copiar subject/arquivo SQL para Git. JWT HML real já verificado; F1/F2 CRUD e E5/E6 ainda pendentes. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
