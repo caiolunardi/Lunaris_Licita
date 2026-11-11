@@ -104,3 +104,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-052](rodadas/LICITA-ROD-20261111-052-secrets-access-configurados.md) | ACCESS_TEAM_DOMAIN e ACCESS_AUD cadastrados no Worker PROD; JWT ainda não comprovado | EM_EXECUCAO (health/identity/primeiro ADMIN pendentes) | [Registro de secrets e próximo teste](rodadas/LICITA-ROD-20261111-052-secrets-access-configurados.md) |
 
 | [LICITA-ROD-20261111-053](rodadas/LICITA-ROD-20261111-053-health-missing-e-query-de-identidade.md) | /health Access missing após secret put; identity retornou 404 pela query utm_source acrescentada | EM_EXECUCAO (diagnóstico de versão ativa e JWT sem query) | [registro da evidência](rodadas/LICITA-ROD-20261111-053-health-missing-e-query-de-identidade.md) |
+
+| [LICITA-ROD-20261111-054](rodadas/LICITA-ROD-20261111-054-access-not-configured-diagnostico.md) | URL identity sem tracking confirma access_not_configured; possíveis formato/team domain ou versão sem secrets | EM_EXECUCAO (deployments status pendente) | [diagnóstico literal do código](rodadas/LICITA-ROD-20261111-054-access-not-configured-diagnostico.md) |
