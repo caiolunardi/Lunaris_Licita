@@ -1,3 +1,9 @@
+## ETAPA ATUAL — preparação do D1 e primeiro ADMIN produtivos (10/11/2026)
+
+Após autorização do responsável para avançar e concluir funcionalidades, foi implementado diretamente na `main` o setup do primeiro administrador, vinculação segura de D1 produtivo real e testes novos. Código: `GET /api/v1/setup/identity` com JWT Access assinado e somente leitura (sem atribuir ADMIN); `tools/prod-bootstrap.mjs` gera SQL local da primeira empresa/ADMIN e valida SQLite com 13 migrations; `tools/prod-d1-bind.mjs` constrói o `wrangler.jsonc` produtivo a partir de UUID D1 real, sem usar D1 HML; testes `web/tests/prod-d1-bootstrap.test.mjs` e `web/tests/prod-identity-setup.test.mjs`. **Testes novos ainda não executados no SHA privado.**
+
+**A função ainda NÃO está ativa remotamente:** falta o UUID de `lunaris-licita-prod` (acesso à conta Cloudflare somente no PowerShell do responsável). O `wrangler.jsonc` ainda não tem `DB`; sem migrations, bootstrap, atualização de secrets ou deploy remoto desta rodada. Operador deverá realizar `npx wrangler d1 list`, ou criar banco produtivo uma única vez caso ausente, e fornecer somente o UUID. Após configuração no Git, aplicar migrations e bootstrap com procedimento registrado em [ativação D1](docs/operations/ATIVACAO_D1_PRODUCAO_V1.md). [Rodada 044](contexto/rodadas/LICITA-ROD-20261110-044-setup-d1-prod.md). Não usar a base HML nem importar o legado nesta etapa.
+
 ## F1–F7 — integração de runtime produtivo iniciada na main (10/11/2026)
 
 Conforme prioridade expressa: F0–F10 visuais estão prontas; foco daqui em diante é **tornar funções reais**, não criar ou homologar novas telas. Os serviços F1/F2 (identidade, órgãos, fornecedores) e F3–F7 (financeiro e ciclo comercial) já têm handlers e frontends. Foram adicionados na `main` os modos produtivos dos gates `a1-runtime-gate.mjs` e `a2-runtime-gate.mjs` e atualizadas mensagens da UI; HML sintética preservada. Testes novos de contrato F1–F7 adicionados mas **ainda não executados** nesta rodada.
@@ -617,7 +623,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261110-043`
+- **Última rodada reconhecida:** `LICITA-ROD-20261110-044`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
