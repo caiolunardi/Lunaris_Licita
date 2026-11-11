@@ -11,8 +11,16 @@ export function inspectE5StaticFiles({productionConfig,productionCode,
  if(pub?.name!=="lunaris-licita"||
     !["./web/src/index.js","./web/ui/worker/index.mjs"].includes(pub?.main)||
     pub?.workers_dev!==false||pub?.preview_urls!==false||
-    pub?.d1_databases?.length||pub?.r2_buckets?.length||
-    pub?.vars||pub?.env||pub?.routes||pub?.route||
+    // O bootstrap visual original já foi sucedido pelo D1 produtivo real.
+    pub?.d1_databases?.length!==1||
+    pub.d1_databases[0]?.binding!=="DB"||
+    pub.d1_databases[0]?.database_name!=="lunaris-licita-prod"||
+    pub.d1_databases[0]?.database_id!=="8f844480-af15-4917-9d48-1a0b40e9f7ec"||
+    pub?.vars?.APP_ORIGIN!=="https://licita.lunaris.dev.br"||
+    pub?.vars?.LICITA_PROD_F1F2_ENABLED!=="f1_f2_live"||
+    pub?.vars?.LICITA_PROD_F3F7_ENABLED!=="f3_f7_live"||
+    (pub?.r2_buckets||[]).some(x=>String(x?.bucket_name||"").includes("hml"))||
+    pub?.env||pub?.routes||pub?.route||
     (pub?.main==="./web/ui/worker/index.mjs"&&
      (pub?.assets?.directory!=="./web/ui/dist/client"||
       !Array.isArray(pub?.assets?.run_worker_first))))
