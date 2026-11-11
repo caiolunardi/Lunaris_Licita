@@ -153,7 +153,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
     {intentId:id,expectedVersion:detail.item.versao,vencimento:schedule,
      motivo:scheduleReason.trim()},"PATCH");
    if(result.intentId!==id)throw Error("unconfirmed_intent");
-   intent.current=null;setRefresh(x=>x+1);setSuccess("Vencimento previsto atualizado no D1 local.");
+   intent.current=null;setRefresh(x=>x+1);setSuccess("Vencimento previsto atualizado no D1 autorizado.");
   }catch(err){setError(help((err as {status?:number}).status));}
   finally{setBusy(false);}
  }
@@ -183,7 +183,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
   try{const result=await send(root+"/receivables/"+encodeURIComponent(target)+"/credits",payload);
    if(result.intentId!==id)throw Error("unconfirmed_intent");
    intent.current=null;setCreditConfirmed(false);setAmount("");setRefresh(x=>x+1);
-   setSuccess("Recebimento registrado no D1 local. Confira também seu extrato bancário.");
+   setSuccess("Recebimento registrado no D1 autorizado. Confira também seu extrato bancário.");
   }catch(err){setError(help((err as {status?:number}).status));}
   finally{setBusy(false);}
  }
@@ -219,7 +219,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
   try{const r=await send(root+"/receivables/"+encodeURIComponent(detail.item.id)+"/retentions",
     {intentId:id,documentoVersaoId:attestDoc.trim(),valorConfirmadoCent:cents});
    if(r.intentId!==id)throw Error("unconfirmed_intent");
-   intent.current=null;setAttestationId(String(r.atestadoId||""));setSuccess("Atestado registrado no D1 local. Revise o recebimento antes de confirmar.");
+   intent.current=null;setAttestationId(String(r.atestadoId||""));setSuccess("Atestado registrado no D1 autorizado. Revise o recebimento antes de confirmar.");
   }catch(err){setError(help((err as {status?:number}).status));}
   finally{setBusy(false);}
  }
@@ -234,10 +234,10 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
     "Veja o que já entrou, o que ainda vai sair e planeje o mês com calma.":
     "Cada parcela da nota fiscal aparece uma única vez. Só marque recebida após conferir o banco."}</p></div>
    <Landmark size={35} aria-hidden="true"/></div>
-  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — fluxo de caixa D1 HML":preview?"Simulação com valores fictícios":"Integração local com acesso protegido"}>
+  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — fluxo de caixa D1 HML":preview?"Simulação com valores fictícios":"Fluxo de caixa com acesso autenticado"}>
    {a2SyntheticOrigin(window.location.origin)?"Os valores exibidos são somente testes no D1 HML. Nenhum crédito bancário é realizado. Movimentos usam empresa e permissão verificadas, com confirmação e histórico; documentos e retenções atestadas aguardam A3.":
     preview?"Todos os valores são exemplos. Não há dinheiro, boleto ou banco conectado.":
-    "A consulta usa somente D1/Workerd local. Homologação remota E5/E6 pendente."}</Notice>
+    "Os valores vêm do D1 da empresa. Confirme o crédito bancário antes de registrar recebimentos."}</Notice>
   <div className="f4-company"><span><WalletCards size={21}/></span>
    <div><small>Empresa selecionada</small><strong>{company.name} · {company.role}</strong></div>
    <Button variant="secondary" onClick={onIdentity}>Trocar empresa</Button></div>
