@@ -110,3 +110,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-055](rodadas/LICITA-ROD-20261111-055-deployment-status-access.md) | Deploy ativo 100% confirmado após secrets; health continua Access missing | EM_EXECUCAO (checar formato de ACCESS_TEAM_DOMAIN) | [evidência e próximo passo](rodadas/LICITA-ROD-20261111-055-deployment-status-access.md) |
 
 | [LICITA-ROD-20261111-056](rodadas/LICITA-ROD-20261111-056-health-access-presente.md) | Health confirma Access presente e esquema D1 instalado; ADMIN/JWT pendentes | EM_EXECUCAO (próximo: identidade verificada sem query) | [evidência e sequência](rodadas/LICITA-ROD-20261111-056-health-access-presente.md) |
+
+| [LICITA-ROD-20261111-057](rodadas/LICITA-ROD-20261111-057-jwks-unavailable-prod.md) | JWT presente e Access configurado, mas Worker não obtém JWKS público | EM_EXECUCAO (testar endpoint público certs no navegador) | [diagnóstico sem bypass](rodadas/LICITA-ROD-20261111-057-jwks-unavailable-prod.md) |
