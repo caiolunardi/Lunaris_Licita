@@ -37,7 +37,8 @@ function hmlUUID(){
     old.r2_buckets[0].binding!=="R2"||
     old.r2_buckets[0].bucket_name!=="lunaris-licita-hml-anexos"||
     old.assets?.binding!=="ASSETS"||
-    old.assets?.run_worker_first!==true||
+    JSON.stringify(old.assets?.run_worker_first)!==
+      JSON.stringify(["/*","!/assets/*"])||
     old.assets?.not_found_handling!=="single-page-application"||
     old.vars!==undefined||old.routes!==undefined||old.route!==undefined||
     old.triggers!==undefined||old.env!==undefined)
