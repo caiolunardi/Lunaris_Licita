@@ -1,3 +1,9 @@
+## ESTADO CANÔNICO — 11/11/2026: D1 PROD com 49 tabelas, próximo primeiro ADMIN
+
+Operador confirmou `git pull --ff-only` em fast-forward até `6e0e55f` após preservar a configuração local e consultar remotamente o D1 `lunaris-licita-prod` (UUID `8f844480-af15-4917-9d48-1a0b40e9f7ec`): **49 tabelas**, **0 empresas**, **0 usuários**, **0 vínculos**. Rodada 046 já havia demonstrado **13/13 migrations ✅**. Banco estruturado e vazio; **não repetir migrations**. O código produtivo tem binding `DB` na main; primeiro ADMIN, secrets Access, deploy funcional e primeira gravação ainda pendentes, portanto F1–F7 NÃO são declaradas operacionais.
+
+Por decisão do responsável, F0–F10 visuais já concluídas; focar **oito entregas funcionais restantes**: (1) F1/F2 em produção; (2) F3 financeiro; (3) F4/F5 licitações/compras; (4) F6/F7 recebimentos/entregas; (5) F8 documentos R2/Drive; (6) F9/F10 administração/Gabi; (7) migração legado Apps Script; (8) auditoria final E5/E6 e aceite. [Rodada 047 e evidência](contexto/rodadas/LICITA-ROD-20261111-047-schema-verificado-plano-funcional.md). O objetivo imediato é primeira empresa/ADMIN e fornecedor persistente no D1.
+
 ## M013 — D1 de produção recebeu todas as 13 migrations (11/11/2026)
 
 Evidência recebida do PowerShell: `npx wrangler d1 migrations apply lunaris-licita-prod --remote` aplicou sequencialmente **0001–0013**, com 13 ✅ no resultado final, banco UUID `8f844480-af15-4917-9d48-1a0b40e9f7ec`. **Não repetir migrations.** Antes disso, o `git pull --ff-only` falhou porque `wrangler.jsonc` tinha alterações locais; o checkout não foi atualizado. Na `main` canônica, o binding D1 produtivo já existe. Próximo: fazer backup local do `wrangler.jsonc`, restaurar só este arquivo para o HEAD, executar `git pull --ff-only`, preparar primeiro ADMIN, configurar autenticação Access e publicar Worker. Integridade remota via PRAGMAs, bootstrap/usuario/empresa e API produtiva ainda não foram comprovados. [Rodada 046](contexto/rodadas/LICITA-ROD-20261111-046-migrations-producao.md). Auditoria ampla e legado ficam para o fim.
@@ -631,7 +637,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261111-046`
+- **Última rodada reconhecida:** `LICITA-ROD-20261111-047`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
