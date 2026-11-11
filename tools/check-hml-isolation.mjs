@@ -15,21 +15,34 @@ export function inspectHmlIsolation({ productionConfig, hmlConfig, hmlCode, ci, 
   } catch {
     return { ok: false, issues: ["invalid_json_config"] };
   }
-  if (prod?.name !== "lunaris-licita" ||
-      ![
-        "./web/src/index.js",
-        "./web/ui/worker/index.mjs"
-      ].includes(prod?.main) ||
-      prod?.workers_dev !== false || prod?.preview_urls !== false ||
-      (prod?.d1_databases?.length ?? 0) !== 0 ||
-      (prod?.r2_buckets?.length ?? 0) !== 0 ||
-      prod?.assets?.binding !== "ASSETS" ||
-      (prod?.main === "./web/ui/worker/index.mjs" &&
-       (prod?.assets?.directory !== "./web/ui/dist/client" ||
-        !Array.isArray(prod?.assets?.run_worker_first) ||
-        prod.assets.run_worker_first.join(",") !== "/api,/api/*,/health" ||
-        Object.hasOwn(prod,"vars")))) {
-    issues.push("production_bootstrap_modified");
+  // Produção já possui D1 real (etapa 047). O isolamento HML exige
+  // NÃO COMPARTILHAR o banco, não manter produção artificialmente sem D1.
+  const prodDb=prod?.d1_databases?.[0];
+  const prodDatabaseValid=Array.isArray(prod?.d1_databases) &&
+    prod.d1_databases.length===1 &&
+    prodDb?.binding==="DB" &&
+    prodDb?.database_name==="lunaris-licita-prod" &&
+    prodDb?.database_id==="8f844480-af15-4917-9d48-1a0b40e9f7ec" &&
+    prodDb?.migrations_dir==="migrations";
+  const productionVarsValid=prod?.vars?.APP_ORIGIN==="https://licita.lunaris.dev.br" &&
+    prod.vars.LICITA_PROD_F1F2_ENABLED==="f1_f2_live" &&
+    prod.vars.LICITA_PROD_F3F7_ENABLED==="f3_f7_live" &&
+    !["A1_HML_ENABLED","A1_HML_STAGE","A1_HML_ORIGIN",
+       "A2_HML_ENABLED","A2_HML_STAGE","A2_HML_SCOPE","ACCESS_JWKS_PIN"].some(
+      key=>Object.hasOwn(prod.vars,key));
+  const prodBuckets=prod?.r2_buckets??[];
+  if (prod?.name!=="lunaris-licita" ||
+      prod?.main!=="./web/ui/worker/index.mjs" ||
+      prod?.workers_dev!==false || prod?.preview_urls!==false ||
+      prod?.keep_vars!==true || !prodDatabaseValid ||
+      !productionVarsValid || !Array.isArray(prodBuckets) ||
+      prodBuckets.some(b=>typeof b?.bucket_name!=="string"||
+        b.bucket_name.includes("-hml")||b.binding==="DB") ||
+      prod?.assets?.binding!=="ASSETS" ||
+      prod?.assets?.directory!=="./web/ui/dist/client" ||
+      !Array.isArray(prod?.assets?.run_worker_first) ||
+      prod.assets.run_worker_first.join(",")!=="/api,/api/*,/health") {
+    issues.push("production_binding_or_isolation_invalid");
   }
   if (hml?.name !== "lunaris-licita-hml" ||
       hml?.name === prod?.name ||
