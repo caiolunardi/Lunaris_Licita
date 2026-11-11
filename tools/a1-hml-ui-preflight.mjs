@@ -4,7 +4,7 @@
 import {readFileSync,existsSync} from "node:fs";
 import {resolve,dirname,relative,isAbsolute} from "node:path";
 import {fileURLToPath,pathToFileURL} from "node:url";
-import {validateManifest} from "./a1-hml-ui-manifest.mjs";
+import {validateManifest,A1_HML_WORKER_ROUTES} from "./a1-hml-ui-manifest.mjs";
 const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const UI=resolve(ROOT,"web/ui");
 const INPUT=resolve(UI,".wrangler/a1-hml.jsonc");
@@ -42,7 +42,9 @@ export function verifyGenerated(input,generated){
  check("r2_buckets.binding",generated?.r2_buckets?.[0]?.binding==="R2");
  check("r2_buckets.bucket_name",generated?.r2_buckets?.[0]?.bucket_name==="lunaris-licita-hml-anexos");
  check("assets.binding",generated?.assets?.binding==="ASSETS");
- check("assets.run_worker_first",generated?.assets?.run_worker_first===true);
+ check("assets.run_worker_first",Array.isArray(generated?.assets?.run_worker_first)&&
+  generated.assets.run_worker_first.length===A1_HML_WORKER_ROUTES.length&&
+  generated.assets.run_worker_first.every((value,i)=>value===A1_HML_WORKER_ROUTES[i]));
  check("assets.not_found_handling",generated?.assets?.not_found_handling==="single-page-application");
  check("assets.directory",typeof generated?.assets?.directory==="string");
  check("main",typeof generated?.main==="string");
@@ -65,7 +67,7 @@ function main(){
  if(!inside(resolve(UI,"dist"),server)||!existsSync(server)||!inside(resolve(UI,"dist"),client)||!existsSync(resolve(client,"index.html")))
   throw Error("A1_HML_ASSETS_OU_WORKER_NAO_EXISTEM");
  console.log("A1_HML_BUILD_PREFLIGHT_OK (OFFLINE, NAO DEPLOYED)");
- console.log("Target exclusivo: lunaris-licita-hml; DB/R2 HML; keep_vars; SPA worker-first.");
+ console.log("Target exclusivo: lunaris-licita-hml; DB/R2 HML; keep_vars; assets /assets/* nativos; paginas e API worker-first.");
  console.log("NEXT GATE: npx wrangler deploy --dry-run (de web/ui); validar Access e DNS ANTES do deploy real.");
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
