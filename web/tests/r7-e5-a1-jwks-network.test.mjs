@@ -22,3 +22,41 @@ test("A1 JWKS: resposta HTTP nao-ok vira 503, sem revelar corpo externo",async()
   error=>error instanceof SecurityError && error.status===503 && error.code==="access_keys_unavailable"
  );
 });
+
+async function captureProductionJwksLogs(call){
+ const events=[],saved=console.warn;
+ console.warn=(...args)=>events.push(args);
+ try{
+   await assert.rejects(call,error=>error instanceof SecurityError &&
+     error.code==="access_keys_unavailable"&&error.status===503);
+ }finally{console.warn=saved;}
+ return events;
+}
+const productionEnv={
+ ...env,
+ APP_ORIGIN:"https://licita.lunaris.dev.br",
+ LICITA_PROD_F1F2_ENABLED:"f1_f2_live"
+};
+test("PROD: erro de egress gera somente diagnóstico estático, sem token ou exceção",async()=>{
+ const events=await captureProductionJwksLogs(()=>
+  authenticateAccess(request,productionEnv,async()=>{
+   throw Error("PRIVATE_NETWORK_DETAIL_DO_NOT_LOG");
+  }));
+ assert.deepEqual(events,[["LICITA_PROD_JWKS_FETCH","fetch_rejected"]]);
+ assert.ok(!JSON.stringify(events).includes("PRIVATE_NETWORK_DETAIL"));
+ assert.ok(!JSON.stringify(events).includes(issuer));
+ assert.ok(!JSON.stringify(events).includes("synthetic.not-a.jwt"));
+});
+test("PROD: erro HTTP revela só status numérico; não libera autenticação",async()=>{
+ const events=await captureProductionJwksLogs(()=>
+  authenticateAccess(request,productionEnv,async()=>new Response(
+   "SENSITIVE_RESPONSE_DO_NOT_LOG",{status:403}
+  )));
+ assert.deepEqual(events,[["LICITA_PROD_JWKS_FETCH","http_403"]]);
+ assert.ok(!JSON.stringify(events).includes("SENSITIVE_RESPONSE"));
+});
+test("HML e ambientes sem flags PROD não emitem diagnóstico do PROD",async()=>{
+ const events=await captureProductionJwksLogs(()=>
+  authenticateAccess(request,env,async()=>{throw Error("network");}));
+ assert.deepEqual(events,[]);
+});
