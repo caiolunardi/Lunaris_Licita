@@ -2,6 +2,52 @@
 
 # Ativação funcional — D1 de produção e primeiro administrador
 
+> **Atualização F1/F2 — 11/11/2026, etapa 048:** já existe D1 `lunaris-licita-prod` com **13/13 migrations e 49 tabelas; 0 empresas, 0 usuários, 0 vínculos** comprovados pelo responsável. `git pull` local foi concluído com sucesso. Não criar banco, repetir migrations nem resetar Git. A `main` inclui agora health diagnóstico, isolamento dos dados fictícios e remoção dos verificadores visual-only obsoletos. **Código ainda não foi publicado por esta etapa; bootstrap real ainda não executado.**
+
+## Continuação direta: publicar identidade F1/F2
+
+Na raiz do repositório privado, após obter a `main` atualizada:
+
+```powershell
+cd C:\Users\olive\Lunaris_Licita
+git pull --ff-only
+npm --prefix web/ui run build
+if ($LASTEXITCODE -ne 0) { throw "Build falhou; não publicar" }
+npx wrangler deploy
+```
+
+Confirmar que o deploy cita o Worker **`lunaris-licita`** e binding **`DB` → `lunaris-licita-prod`**; não publicar `lunaris-licita-hml` ou `lunaris-licita-f0-laboratorio` por engano.
+
+Abrir a URL de diagnóstico **`https://licita.lunaris.dev.br/health`**. Com o D1 ligado e tabelas instaladas, o JSON esperado é aproximadamente:
+
+```json
+{"status":"ok","phase":"prod_initialization","databaseSchema":"installed","accessConfiguration":"missing","firstAdministrator":"missing","ready":false}
+```
+
+`accessConfiguration` pode aparecer `present` se os segredos já estiverem configurados. O health reporta **somente estado**, sem dados pessoais, tokens, AUD, issuer ou segredo. `ready:true` significa que esquema/Access/ADMIN parecem configurados, **não prova operações financeiras nem substitui o primeiro cadastro real**.
+
+Para verificar as **nomes** dos segredos já disponíveis, sem valores:
+
+```powershell
+npx wrangler secret list
+```
+
+No Worker produtivo `lunaris-licita`, são necessários **`ACCESS_TEAM_DOMAIN`** e **`ACCESS_AUD`**, correspondendo à aplicação Access que protege `licita.lunaris.dev.br`. Cloudflare Zero Trust → Access controls → Applications → editar aplicação → Additional settings → Application Audience (AUD) Tag; Team Domain é o emissor `https://<nome-da-equipe>.cloudflareaccess.com`. Configurar valores como secrets do Worker no painel **Workers & Pages → lunaris-licita → Settings → Variables and Secrets** ou interativamente via `npx wrangler secret put ACCESS_TEAM_DOMAIN` e `npx wrangler secret put ACCESS_AUD`. **O comando `secret put` publica uma nova versão imediatamente**; por isso configurar após o deploy correto. Nunca colar esses valores, JWTs ou informações pessoais no Git/chat.
+
+Quando `accessConfiguration` aparecer `present` e houver login Google pelo Access, abrir **`https://licita.lunaris.dev.br/api/v1/setup/identity`**: só retorna `issuer` e `subject` da própria sessão com JWT RS256 validado. A resposta não concede ADMIN. Usar os dois campos localmente no terminal:
+
+```powershell
+node --experimental-sqlite tools/prod-bootstrap.mjs
+```
+
+Preencher dados reais da primeira empresa e administrador **somente no terminal local**. O gerador faz ensaio SQLite com as 13 migrations e produz `.wrangler/prod-bootstrap.sql` (não versionado). Com o banco de produção ainda vazio e o destino explicitamente correto, aplicar **uma vez**:
+
+```powershell
+npx wrangler d1 execute lunaris-licita-prod --remote --file=".wrangler/prod-bootstrap.sql"
+```
+
+Depois abrir `https://licita.lunaris.dev.br/identidade`, selecionar empresa e criar um fornecedor em `/fornecedores`. Recarregar a página e confirmar a persistência. Só então considerar **F1/F2 operacionais** e prosseguir ao F3 financeiro. No ambiente produtivo as telas não exibem mais fixtures de identidade/cadastro antes da consulta real.
+
 > **Atualização 11/11/2026 — banco de produção já criado.** O responsável informou o UUID do D1 `lunaris-licita-prod`: `8f844480-af15-4917-9d48-1a0b40e9f7ec`. O binding `DB`, `migrations_dir` e as flags F1–F7 já foram incorporados ao `wrangler.jsonc` da `main`, commit `9003cdfcba034dbf2071765eeb4ee50962010bcb`. **Não executar novamente `d1 create` nem `prod-d1-bind.mjs`.** Próxima execução: `git pull --ff-only` + `npx wrangler d1 migrations apply lunaris-licita-prod --remote` na raiz. Ainda não foi executada nenhuma migration remota ou bootstrap produtivo pelo assistente; não implantar uma versão assumindo tabelas/usuários prontos.
 
 
