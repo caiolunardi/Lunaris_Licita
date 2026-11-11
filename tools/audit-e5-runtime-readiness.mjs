@@ -47,7 +47,7 @@ export function inspectActivationSource(root,{reader=read}={}){
   a2Candidate.includes("a2ValidateSyntheticMutation(request)")&&
   a2Gate.includes("A2_HML_SCOPE")&&a2Gate.includes("a1IsHmlReady(request,env)")&&
   a2Gate.includes("TESTE - ")&&
-  a2Gate.includes('https://licita.lunaris.dev.br');
+  a2Gate.includes("LICITA_PROD_ORIGIN");
  const allTenPhasesCannotRunOnProduction=!(
   manifest.d1_databases?.[0]?.database_name==="lunaris-licita-prod" &&
   manifest.vars?.LICITA_PROD_F1F2_ENABLED==="f1_f2_live"
