@@ -84,7 +84,7 @@ export function useIdentity(){
     }catch(error){
       if(generation.current===current&&!abort.signal.aborted)
         setState(blank(errorStage(error),"server",
-          errorStage(error)==="denied"?"Sessão expirada ou acesso não autorizado.":"Não foi possível obter a identidade autenticada. Confirme a configuração da A1 e o vínculo no D1 HML."));
+          errorStage(error)==="denied"?"Sessão expirada ou acesso não autorizado.":"Não foi possível obter sua identidade e suas empresas. Confirme o acesso e o cadastro no sistema."));
     }
   },[invalidate]);
 
