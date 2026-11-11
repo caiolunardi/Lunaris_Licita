@@ -1,3 +1,11 @@
+## RODADA 048 — F1/F2 produtivos preparados para deploy/primeiro ADMIN (11/11/2026)
+
+**Banco comprovado:** `lunaris-licita-prod` UUID `8f844480-af15-4917-9d48-1a0b40e9f7ec`, 13/13 migrations, 49 tabelas, 0 empresas, 0 usuários, 0 vínculos. Não repetir D1/migrations.
+
+**Código integrado na main:** `GET /health` agora mostra `databaseSchema`, `accessConfiguration`, `firstAdministrator` e `ready` sem revelar segredos; `/api/v1/setup/identity` segue protegido por JWT e limitado à própria sessão; telas de identidade/dashboard e órgão/fornecedor deixaram de mostrar fixtures no domínio de produção, mas mantêm demonstração local. Atualizados testes e verificadores/CI que incorretamente exigiam `wrangler.jsonc` sem D1 ou deploy exclusivamente visual. `web/ui/worker/index.mjs` documenta runtime correto. Os novos testes **não foram executados pelo agente** nesta rodada; deploy do commit, Access vars e bootstrap ainda NÃO realizados.
+
+**Próxima ação operacional:** `git pull --ff-only`, `npm --prefix web/ui run build`, `npx wrangler deploy`, conferir `https://licita.lunaris.dev.br/health` e presença dos secrets `ACCESS_TEAM_DOMAIN` e `ACCESS_AUD`; depois executar bootstrap local do primeiro ADMIN/empresa e provar cadastro de fornecedor que persista após recarregar. Só então declarar F1/F2 operacionais. Seguir diretamente a F3. [Rodada 048](contexto/rodadas/LICITA-ROD-20261111-048-f1f2-preparacao-operacional.md) · [runbook atualizado](docs/operations/ATIVACAO_D1_PRODUCAO_V1.md).
+
 ## ESTADO CANÔNICO — 11/11/2026: D1 PROD com 49 tabelas, próximo primeiro ADMIN
 
 Operador confirmou `git pull --ff-only` em fast-forward até `6e0e55f` após preservar a configuração local e consultar remotamente o D1 `lunaris-licita-prod` (UUID `8f844480-af15-4917-9d48-1a0b40e9f7ec`): **49 tabelas**, **0 empresas**, **0 usuários**, **0 vínculos**. Rodada 046 já havia demonstrado **13/13 migrations ✅**. Banco estruturado e vazio; **não repetir migrations**. O código produtivo tem binding `DB` na main; primeiro ADMIN, secrets Access, deploy funcional e primeira gravação ainda pendentes, portanto F1–F7 NÃO são declaradas operacionais.
@@ -637,7 +645,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261111-047`
+- **Última rodada reconhecida:** `LICITA-ROD-20261111-048`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
