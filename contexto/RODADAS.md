@@ -120,3 +120,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-060](rodadas/LICITA-ROD-20261111-060-jwt-prod-verificado-bootstrap-pendente.md) | Endpoint setup/identity confirmou verified:true com JWT Access RS256 no PROD | EM_EXECUCAO (primeira empresa/ADMIN e fornecedor real pendentes) | [evidência e preparação local](rodadas/LICITA-ROD-20261111-060-jwt-prod-verificado-bootstrap-pendente.md) |
 
 | [LICITA-ROD-20261111-061](rodadas/LICITA-ROD-20261111-061-bootstrap-primeiro-admin-prod.md) | Bootstrap inicial aplicado no D1 produtivo, 3 queries/7 escritas confirmadas | EM_EXECUCAO (contagens 1/1/1 e F1/F2 UI pendentes) | [comprovação e sequência](rodadas/LICITA-ROD-20261111-061-bootstrap-primeiro-admin-prod.md) |
+
+| [LICITA-ROD-20261111-062](rodadas/LICITA-ROD-20261111-062-bootstrap-contagens-confirmadas.md) | Consulta D1 PROD confirma primeira empresa, usuário e vínculo ADMIN | EM_EXECUCAO (health e UI F1/F2 pendentes) | [evidência e continuidade](rodadas/LICITA-ROD-20261111-062-bootstrap-contagens-confirmadas.md) |
