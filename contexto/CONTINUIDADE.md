@@ -1,3 +1,7 @@
+## ÚLTIMO MARCO A1 — JWT Cloudflare Access realmente validado no HML (10/11/2026)
+
+O operador enviou captura do GET sem query `/api/v1/a1/bootstrap-identity` retornando **`verified:true`**, após alinhar o `ACCESS_AUD` ao Audience Tag da aplicação Access do **domínio customizado `licita-hml`** (e mantendo pin pública temporária `ACCESS_JWKS_PIN`). **A1_JWT_REAL=PASS; sessão/revogação D1 consultada; não copiar issuer/subject/JWT para Git/chat.** O 503 JWKS/401 AUD foi superado. Ainda **não** há usuário/empresas sintéticos nem CRUD F2 comprovado. Próxima ação mínima: proteger cópia independente/off-device do dump `.wrangler/a1-prebootstrap.sql` já testado 49 tabelas/hash, então gerar SQL sintético com `node --experimental-sqlite tools/a1-hml-bootstrap.mjs` no PC, colando issuer/subject apenas localmente, validar sem gravar D1. Depois conferir estado remoto D1 HML vazio e autorizar separadamente SQL remoto único. Pin expira 16/11/2026; corrigir acesso JWKS Worker→Access antes de produção. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 
 ## A1 — 20/20 testes do fallback JWKS e pin local preparada (10/11/2026)
 
