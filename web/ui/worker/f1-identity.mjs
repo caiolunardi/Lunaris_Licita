@@ -1,6 +1,5 @@
-// F1: BFF identidade Workerd/D1 local ou candidato sintético A1 HML.
-// Reutiliza autenticação e revogação R7, sem duplicar lógica de segurança.
-// Produção é proibida; HML exige host fixo, flags isoladas e JWT Access RS256.
+// F1: identidade validada por Cloudflare Access e segregada por empresa no D1.
+// Modos: Workerd local, HML sintético e produção com flags explícitas.
 import { authenticateAccess, requireCompanyRole, SecurityError } from "../../src/r7/security.mjs";
 import { assertSessionActive, revokeCurrentSession } from "../../src/r7/iam.mjs";
 import { DomainError } from "../../src/r7/domain.mjs";
@@ -60,12 +59,45 @@ async function parseLogout(request) {
   return body;
 }
 
+// Apenas diagnóstico de ativação: não revela dados pessoais, claims ou segredos.
+// "ready" confirma configuração inicial, NÃO substitui testes de operação.
+export async function initialProductionReadiness(request,env) {
+  if(a1RuntimeMode(request,env,"F1")!=="prod")
+    return {status:"ok",phase:"f0_visual_only",connected:false};
+  const team=typeof env.ACCESS_TEAM_DOMAIN==="string"
+    ?env.ACCESS_TEAM_DOMAIN.replace(/\/$/,""):"";
+  const accessConfigured=/^https:\/\/[a-z0-9][a-z0-9-]*\.cloudflareaccess\.com$/.test(team)
+    &&typeof env.ACCESS_AUD==="string"&&env.ACCESS_AUD.length>0
+    &&env.ACCESS_AUD.length<=256;
+  let schema="unavailable",administrator="unknown";
+  try {
+    const row=await env.DB.prepare(
+      "SELECT (SELECT COUNT(*) FROM sqlite_master WHERE type='table' "+
+      "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' "+
+      "AND name<>'d1_migrations') AS tables, "+
+      "EXISTS(SELECT 1 FROM usuarios u "+
+      "JOIN usuarios_empresas ue ON ue.usuario_id=u.id "+
+      "JOIN empresas e ON e.id=ue.empresa_id "+
+      "WHERE u.ativo=1 AND ue.ativo=1 AND e.ativo=1 "+
+      "AND ue.papel='ADMIN') AS admin_exists"
+    ).first();
+    if(Number(row?.tables)===49) {
+      schema="installed";
+      administrator=Number(row?.admin_exists)===1?"present":"missing";
+    }
+  }catch {/* O health não expõe SQL, stack ou detalhes do D1. */}
+  return {status:"ok",phase:"prod_initialization",
+    databaseSchema:schema,accessConfiguration:accessConfigured?"present":"missing",
+    firstAdministrator:administrator,
+    ready: schema==="installed"&&accessConfigured&&administrator==="present"};
+}
+
 export function createF1Handler({fetchKeys}={}) {
   return async function handle(request,env) {
     const url=new URL(request.url), method=request.method.toUpperCase();
     if(url.pathname==="/health") {
       if(method!=="GET"&&method!=="HEAD") return json({error:"method_not_allowed"},405,method);
-      return json({status:"ok",phase:"f0_visual_only",connected:false},200,method);
+      return json(await initialProductionReadiness(request,env),200,method);
     }
     const contextMatch=ROUTE_COMPANY.exec(url.pathname);
     const isMe=url.pathname==="/api/v1/me";
