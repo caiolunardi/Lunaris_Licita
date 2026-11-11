@@ -152,8 +152,8 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
   try{const result=await mutate(endpoint,payload);
    if(result.intentId!==id)throw Error("unconfirmed_intent");
    intent.current=null;setScreen("list");setRefresh(x=>x+1);
-   setMessage(invoice?"Nota e parcelas registradas no D1 local — nenhum crédito confirmado.":
-    "Remessa registrada no D1 local — não representa entrega aceita.");
+   setMessage(invoice?"Nota e parcelas registradas no D1 autorizado — nenhum crédito confirmado.":
+    "Remessa registrada no D1 autorizado — não representa entrega aceita.");
   }catch(err){setError(errorText((err as {status?:number}).status));}
   finally{setPending(false);}
  }
@@ -187,7 +187,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
     {intentId:id,expectedVersion:record.versao,...fields},"PATCH");
    if(result.intentId!==id)throw Error("unconfirmed_intent");
    intent.current=null;setScreen("detail");setRefresh(x=>x+1);
-   setMessage("Metadados versionados no D1 local.");
+   setMessage("Metadados versionados no D1 autorizado.");
   }catch(err){setError(errorText((err as {status?:number}).status));}
   finally{setPending(false);}
  }
@@ -290,10 +290,10 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
    <h1>{label}</h1><p>{invoice?"Faturamento, parcelas e conciliação por empenho.":
    "Remessas fracionadas, rastreamento e aceite/recusa de entrega."}</p></div>
    {invoice?<FileText size={32}/>:<Truck size={32}/>}</div>
-  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — envios e notas D1 HML":preview?"Demonstração sintética":"API restrita a Workerd/D1 local"}>
+  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — envios e notas D1 HML":preview?"Demonstração sintética":"Envios e notas com acesso autenticado"}>
    {a2SyntheticOrigin(window.location.origin)?"Somente registros TESTE -, sem chave fiscal real, rastreio externo, documentos, contatos ou arquivos. Emissões e créditos reais permanecem proibidos; o Worker aplica as permissões.":
     preview?"Demonstração sintética; sem persistência no banco.":
-    "Nenhuma API F6 está habilitada em produção. E5/E6 aguardam homologação."}</Notice>
+    "O Worker revalida empresa e permissões; alterações confirmadas geram histórico no D1."}</Notice>
   <div className="f4-company"><span><PackageCheck size={21}/></span><div><small>Empresa ativa</small>
    <strong>{company.name} · {company.role}</strong></div>
    <Button variant="secondary" onClick={onIdentity}>Trocar empresa</Button></div>
@@ -429,7 +429,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
      <input aria-label={title} type={["emissao","apresentadaEm","dataDespacho","previsaoEntrega",
       "dataEntrega"].includes(field)?"date":"text"} value={meta[field]}
       onChange={e=>setMeta(x=>({...x,[field]:e.target.value}))}/></label>)}
-    <div className="f4-submit f5-full"><span>CAS, journal e auditoria D1 local.</span>
+    <div className="f4-submit f5-full"><span>CAS, journal e auditoria D1 autorizado.</span>
      <Button disabled={!writable||pending} type="submit">Salvar metadados</Button></div>
    </form></Card>}
   {screen==="rectify"&&detail&&invoice&&<Card className="f4-form-card">
