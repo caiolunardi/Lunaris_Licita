@@ -1,3 +1,9 @@
+## MANDATO VIGENTE — main/produção continuamente, auditoria ampla no final (10/11/2026)
+
+O responsável estabeleceu a diretriz prioritária do Licita: **todas as novas implementações visuais devem ser integradas à `main` e publicadas em produção assim que prontas**, seguindo o modelo de entrega contínua do Acervo e do Site. **Concluir todas as funcionalidades é a meta central.** O laboratório público, PRs draft empilhadas, testes E2E totais e auditorias independentes NÃO bloqueiam a publicação de UI. Empregar build/smoke breve por entrega, manter documentação curta e concentrar auditoria adversarial/segurança abrangente/E5/E6 na etapa final. API/dados reais entram conforme ficarem funcionais com controles essenciais de autenticação, autorização por empresa e integridade de dados; sem declarar uma UI visual como integrada. Migração do legado só ao final.
+
+**Git:** PR privado #41 integrado na `main` em 10/11/2026, commit `9d44137db38ca612f57fa6860614bb112c2b44e8`. `wrangler.jsonc` de produção continua sem D1/R2, logo A2 não está funcional remotamente em produção. **Deploy Cloudflare do SHA ainda não foi comprovado nesta rodada.** [Política vigente](docs/operations/POLITICA_ENTREGA_CONTINUA_MAIN_PRODUCAO.md) · [Rodada 042](contexto/rodadas/LICITA-ROD-20261110-042-entrega-continua-main-producao.md).
+
 ## A2 — implementação candidata React F3–F7 promovida ao privado, SEM DEPLOY (10/11/2026)
 
 A1 no HML foi visualmente confirmada pelo responsável (sessão, 3 empresas, fornecedor `TESTE - Fornecedor A1` persistente na Empresa Azul e ausência na Empresa Verde). Isso não equivale a auditoria adversarial das permissões. O responsável autorizou explicitamente a próxima **implementação** A2 em vez de repetir testes A1.
@@ -605,7 +611,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261110-041`
+- **Última rodada reconhecida:** `LICITA-ROD-20261110-042`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
