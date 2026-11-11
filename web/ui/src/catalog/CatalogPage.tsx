@@ -42,7 +42,7 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
   const demo=identity.source==="fixture"&&identity.stage==="preview"&&company!==null;
   const live=identity.source==="server"&&identity.stage==="verified"&&company!==null;
   const canWrite=Boolean(company?.permissions.canWrite);
-  const [items,setItems]=useState<CatalogItem[]>(()=>demoCatalog(kind,company?.id||""));
+  const [items,setItems]=useState<CatalogItem[]>(()=>demo?demoCatalog(kind,company?.id||""):[]);
   const [query,setQuery]=useState("");
   const [search,setSearch]=useState("");
   const [status,setStatus]=useState<"active"|"inactive"|"all">("active");
