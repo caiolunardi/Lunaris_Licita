@@ -122,3 +122,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-061](rodadas/LICITA-ROD-20261111-061-bootstrap-primeiro-admin-prod.md) | Bootstrap inicial aplicado no D1 produtivo, 3 queries/7 escritas confirmadas | EM_EXECUCAO (contagens 1/1/1 e F1/F2 UI pendentes) | [comprovação e sequência](rodadas/LICITA-ROD-20261111-061-bootstrap-primeiro-admin-prod.md) |
 
 | [LICITA-ROD-20261111-062](rodadas/LICITA-ROD-20261111-062-bootstrap-contagens-confirmadas.md) | Consulta D1 PROD confirma primeira empresa, usuário e vínculo ADMIN | EM_EXECUCAO (health e UI F1/F2 pendentes) | [evidência e continuidade](rodadas/LICITA-ROD-20261111-062-bootstrap-contagens-confirmadas.md) |
+
+| [LICITA-ROD-20261111-063](rodadas/LICITA-ROD-20261111-063-health-prod-ready.md) | /health PROD confirma schema, Access, primeiro ADMIN e ready:true | EM_EXECUCAO (verificar UI /identidade e fornecedor real) | [evidência e próximo passo](rodadas/LICITA-ROD-20261111-063-health-prod-ready.md) |
