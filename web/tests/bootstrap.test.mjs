@@ -21,7 +21,7 @@ test("assets recebem proteção e ausência de binding falha de modo fechado", a
   assert.match(r.headers.get("content-security-policy"), /frame-ancestors 'none'/);
   assert.equal((await call("/", "GET", {})).status, 503);
 });
-test("deploy mantém workers.dev e preview desativados, sem banco", () => {
+test("deploy mantém Workers protegido e DB exclusivo de produção", () => {
   const cfg = JSON.parse(readFileSync(new URL("../../wrangler.jsonc", import.meta.url), "utf8"));
   assert.equal(cfg.name, "lunaris-licita");
   assert.equal(cfg.workers_dev, false);
@@ -29,7 +29,13 @@ test("deploy mantém workers.dev e preview desativados, sem banco", () => {
   assert.deepEqual(cfg.assets.run_worker_first, ["/api","/api/*","/health"]);
   assert.equal(cfg.main,"./web/ui/worker/index.mjs");
   assert.equal(cfg.assets.directory,"./web/ui/dist/client");
-  assert.equal(cfg.vars,undefined);
-  assert.equal(cfg.d1_databases, undefined);
-  assert.equal(cfg.r2_buckets, undefined);
+  assert.equal(cfg.keep_vars,true);
+  assert.equal(cfg.vars.APP_ORIGIN,"https://licita.lunaris.dev.br");
+  assert.equal(cfg.vars.LICITA_PROD_F1F2_ENABLED,"f1_f2_live");
+  assert.equal(cfg.vars.LICITA_PROD_F3F7_ENABLED,"f3_f7_live");
+  assert.equal(cfg.d1_databases.length,1);
+  assert.equal(cfg.d1_databases[0].binding,"DB");
+  assert.equal(cfg.d1_databases[0].database_name,"lunaris-licita-prod");
+  assert.equal(cfg.d1_databases[0].database_id,"8f844480-af15-4917-9d48-1a0b40e9f7ec");
+  assert.equal(cfg.r2_buckets,undefined);
 });
