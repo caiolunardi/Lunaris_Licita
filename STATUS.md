@@ -1,3 +1,7 @@
+## RODADA 057 — JWT recebido, Cloudflare JWKS remoto indisponível no Worker (11/11/2026)
+
+Screenshot do responsável na rota exata `/api/v1/setup/identity` retorna `{"error":"access_keys_unavailable"}`, após /health confirmar `accessConfiguration=present` e D1 instalado. O código `web/src/r7/security.mjs` só devolve esse erro se já encontrou o header `Cf-Access-Jwt-Assertion` e a requisição `fetch(issuer + "/cdn-cgi/access/certs")` falhou ou trouxe status HTTP não OK (fallback HML proibido em PROD). Portanto autenticação está bloqueada por **obtenção de chaves públicas**, não há prova de problema no AUD ou assinatura. **Próximo:** usuário abre `https://morning-sound-8dad.cloudflareaccess.com/cdn-cgi/access/certs` diretamente no navegador e informa somente se apareceu JSON com `keys` ou erro — não copiar chave/JSON. Se browser OK, investigar egress do Worker com diagnóstico seguro; se browser falha, investigar endpoint/Team Domain. Não usar pin HML em produção, não remover verificação RS256 nem criar ADMIN antes de JWT validado. [Rodada 057](contexto/rodadas/LICITA-ROD-20261111-057-jwks-unavailable-prod.md).
+
 ## RODADA 056 — /health PROD indica Access PRESENTE (11/11/2026)
 
 Após regravar `ACCESS_TEAM_DOMAIN` com URL completa no Wrangler, screenshot do usuário mostra `/health` no domínio oficial com **`phase=prod_initialization`, `databaseSchema=installed`, `accessConfiguration=present`, `firstAdministrator=missing`, `ready=false`**. Resolvido problema de formato/presença dos secrets. **Isso NÃO comprova JWT**; próximo passo `https://licita.lunaris.dev.br/api/v1/setup/identity` digitado manualmente, sem UTM, reportar só `verified:true` ou erro, NÃO enviar `issuer`/`subject`/JWT. Se validado, criar primeiro ADMIN+empresa via `tools/prod-bootstrap.mjs` local e verificar F2 com fornecedor real persistente. Não repetir schema/migrations ou alterar DNS. [Rodada 056](contexto/rodadas/LICITA-ROD-20261111-056-health-access-presente.md).
@@ -677,7 +681,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261111-056`
+- **Última rodada reconhecida:** `LICITA-ROD-20261111-057`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
