@@ -1,3 +1,9 @@
+## F1–F7 — integração de runtime produtivo iniciada na main (10/11/2026)
+
+Conforme prioridade expressa: F0–F10 visuais estão prontas; foco daqui em diante é **tornar funções reais**, não criar ou homologar novas telas. Os serviços F1/F2 (identidade, órgãos, fornecedores) e F3–F7 (financeiro e ciclo comercial) já têm handlers e frontends. Foram adicionados na `main` os modos produtivos dos gates `a1-runtime-gate.mjs` e `a2-runtime-gate.mjs` e atualizadas mensagens da UI; HML sintética preservada. Testes novos de contrato F1–F7 adicionados mas **ainda não executados** nesta rodada.
+
+**Estado:** código de ligação F1–F7 na main; `wrangler.jsonc` produtivo ainda não possui binding D1 e as flags produtivas não estão configuradas, portanto **a função remota F1–F7 ainda não está ativa**. Nenhuma migration, bootstrap ou deploy Cloudflare desta rodada foi realizado pelo assistente. Próximo: provisionar D1 separado em produção, schema 0013, identidade/vínculo de ADMIN e ativação expressa dos modos, e então seguir F8–F10. Auditoria geral e migração legada ao final. [Plano técnico curto](docs/operations/INTEGRACAO_FUNCIONAL_F1_F7_PRODUCAO.md) · [Rodada 043](contexto/rodadas/LICITA-ROD-20261110-043-integracao-funcional-producao.md).
+
 ## MANDATO VIGENTE — main/produção continuamente, auditoria ampla no final (10/11/2026)
 
 O responsável estabeleceu a diretriz prioritária do Licita: **todas as novas implementações visuais devem ser integradas à `main` e publicadas em produção assim que prontas**, seguindo o modelo de entrega contínua do Acervo e do Site. **Concluir todas as funcionalidades é a meta central.** O laboratório público, PRs draft empilhadas, testes E2E totais e auditorias independentes NÃO bloqueiam a publicação de UI. Empregar build/smoke breve por entrega, manter documentação curta e concentrar auditoria adversarial/segurança abrangente/E5/E6 na etapa final. API/dados reais entram conforme ficarem funcionais com controles essenciais de autenticação, autorização por empresa e integridade de dados; sem declarar uma UI visual como integrada. Migração do legado só ao final.
@@ -611,7 +617,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261110-042`
+- **Última rodada reconhecida:** `LICITA-ROD-20261110-043`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
