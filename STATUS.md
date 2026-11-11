@@ -1,3 +1,7 @@
+## A1 — F1 identidade consultada com sucesso na UI HML, F2 E2E em teste (11/11/2026 BRT)
+
+Captura da tela identidade confirmou sessão validada, usuário de teste e 3 empresas com papéis ADMIN/OPERADOR/CONSULTA, Verde selecionada e permissões informativas coerentes. `A1_F1_LEITURA_UI_HML=PASS_VISUAL`. **Não há ainda prova de troca ACL/negações nem CRUD persistente F2**, então A1 não homologada E2E. Próximo teste: Azul/ADMIN > Fornecedores > registrar `TESTE - Fornecedor A1` > Ctrl+F5 e comprovar persistência. Sem novo deploy/SQL bootstrap. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 ## A1 — BOOTSTRAP D1 HML REMOTO PASS; F1/F2 UI E2E AINDA PENDENTES (10/11/2026 BRT)
 
 Gravação única no banco remoto `lunaris-licita-hml`: 3 instruções executadas/15 linhas escritas contabilizadas pelo D1, sem falha. SELECT posterior comprovou **3 empresas, 1 usuário, 3 vínculos, 0 órgãos e 0 fornecedores**. Backup off-device previamente confirmado pelo operador. **Não executar novamente `.wrangler/a1-bootstrap.sql` nem migrations.** A1 JWT real `verified:true`, mas **F1/F2 ainda não homologadas pela interface**. Próximo passo: abrir /identidade HML, confirmar 3 empresas ADMIN/OPERADOR/CONSULTA, testar órgãos/fornecedores `TESTE -` com reload/persistência, negações CONSULTA, isolamento e auditoria. `main` e produção intocadas; pin JWKS vence 16/11 e exige solução permanente antes de produção. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
