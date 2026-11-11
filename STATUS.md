@@ -1,3 +1,7 @@
+## D1 produtivo criado e vinculado — 11/11/2026
+
+UUID informado pelo responsável para `lunaris-licita-prod`: `8f844480-af15-4917-9d48-1a0b40e9f7ec`. Configuração `wrangler.jsonc` em `main` atualizada no commit `9003cdfc` com binding `DB`, pasta das migrations e flags de runtime F1–F7. **Próximo passo concreto:** operador atualizar checkout `main` e executar `npx wrangler d1 migrations apply lunaris-licita-prod --remote`. Não foi executado SQL remoto pelo assistente, nem criado ADMIN, nem demonstrada persistência produtiva. HML separado. [Rodada 045](contexto/rodadas/LICITA-ROD-20261111-045-d1-prod-binding.md) · [runbook](docs/operations/ATIVACAO_D1_PRODUCAO_V1.md).
+
 ## ETAPA ATUAL — preparação do D1 e primeiro ADMIN produtivos (10/11/2026)
 
 Após autorização do responsável para avançar e concluir funcionalidades, foi implementado diretamente na `main` o setup do primeiro administrador, vinculação segura de D1 produtivo real e testes novos. Código: `GET /api/v1/setup/identity` com JWT Access assinado e somente leitura (sem atribuir ADMIN); `tools/prod-bootstrap.mjs` gera SQL local da primeira empresa/ADMIN e valida SQLite com 13 migrations; `tools/prod-d1-bind.mjs` constrói o `wrangler.jsonc` produtivo a partir de UUID D1 real, sem usar D1 HML; testes `web/tests/prod-d1-bootstrap.test.mjs` e `web/tests/prod-identity-setup.test.mjs`. **Testes novos ainda não executados no SHA privado.**
@@ -623,7 +627,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261110-044`
+- **Última rodada reconhecida:** `LICITA-ROD-20261111-045`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
