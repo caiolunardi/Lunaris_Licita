@@ -100,3 +100,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-050](rodadas/LICITA-ROD-20261111-050-health-prod-confirmado.md) | Screenshot /health confirma Worker atualizado e 49 tabelas D1 no domínio; Access/ADMIN ausentes | EM_EXECUCAO (F1/F2 não operacionais sem JWT e bootstrap) | [JSON confirmado e próxima ação](rodadas/LICITA-ROD-20261111-050-health-prod-confirmado.md) |
 
 | [LICITA-ROD-20261111-051](rodadas/LICITA-ROD-20261111-051-secrets-access-ausentes.md) | Wrangler secret list retornou []; faltam ACCESS_TEAM_DOMAIN e ACCESS_AUD em PROD | EM_EXECUCAO (Access JWT e ADMIN ainda pendentes) | [Procedimento sem divulgar valores](rodadas/LICITA-ROD-20261111-051-secrets-access-ausentes.md) |
+
+| [LICITA-ROD-20261111-052](rodadas/LICITA-ROD-20261111-052-secrets-access-configurados.md) | ACCESS_TEAM_DOMAIN e ACCESS_AUD cadastrados no Worker PROD; JWT ainda não comprovado | EM_EXECUCAO (health/identity/primeiro ADMIN pendentes) | [Registro de secrets e próximo teste](rodadas/LICITA-ROD-20261111-052-secrets-access-configurados.md) |
