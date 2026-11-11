@@ -1,3 +1,7 @@
+## CONTINUIDADE 066 — F3 CONTAS A PAGAR: LISTAGEM VAZIA SEM ERRO (11/11/2026)
+
+O responsável enviou print de `/contas-pagar` em PROD: empresa Lunaris DEV, ADMIN, D1 autorizado, competência novembro/2026, filtro Em aberto, mensagem `Nenhum compromisso encontrado` e botão `Nova conta` ativo, sem erro visível. Junto com resumo F3 da rodada 065, constitui **prova inicial de leitura** no módulo financeiro, não prova de escrita ou baixa. Próximo passo: clicar `Nova conta` e enviar print do formulário **sem salvar**; só gravar obrigação real sob controle, ou testar dados sintéticos em HML. Não repetir bootstrap/migrations/deploy. [Rodada 066](rodadas/LICITA-ROD-20261111-066-f3-contas-pagar-lista-prod.md).
+
 ## CONTINUIDADE 065 — F3 FLUXO MENSAL EM PROD RESPONDE, ESCRITA PENDENTE (11/11/2026)
 
 Print da tela `/financeiro` comprova sessão ADMIN Lunaris DEV validada, D1 autorizado, resumo de novembro/2026 preenchido com `R$ 0,00`, `Conferência completa` e 0 compromissos, sem erros visíveis. Código do frontend consulta endpoint `/finance/monthly` para construir o resumo. **F3 leitura inicial observada**, mas **nenhuma despesa/baixa persistente comprovada**. Próxima etapa apenas abrir `/contas-pagar` e verificar lista/erro; depois, somente se houver despesa real apropriada, cadastrá-la sem baixa e testar F5 e impacto no resumo. Caso não haja, usar HML sintética para escrita. Não repetir bootstrap/migrations/deploy. [rodada 065](rodadas/LICITA-ROD-20261111-065-f3-financeiro-consulta-prod.md).
