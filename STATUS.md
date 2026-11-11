@@ -1,3 +1,7 @@
+## RODADA 053 — identity?utm_source rejeitado por contrato; Access missing persiste (11/11/2026)
+
+Screenshots do responsável após `secret put` confirmam `/health?utm_source=chatgpt.com` respondendo `accessConfiguration:"missing"` e `firstAdministrator:"missing"`, mas `databaseSchema:"installed"`. `/api/v1/setup/identity?utm_source=chatgpt.com` deu `{"error":"not_found"}` porque o Worker rejeita QUALQUER query na rota antes da validação JWT; não é prova de autenticação quebrada. **Próximo:** abrir URL exata `https://licita.lunaris.dev.br/api/v1/setup/identity` MANUALMENTE (sem `?`/utm); no PowerShell executar `npx wrangler deployments status` para identificar versão ativa após `secret put`, sem expor JWT ou secrets. Se necessário verificar formato de `ACCESS_TEAM_DOMAIN` só no painel (https://<team>.cloudflareaccess.com), e AUD da app correta. D1 49 tabelas, primeiro ADMIN não criado. [Rodada 053](contexto/rodadas/LICITA-ROD-20261111-053-health-missing-e-query-de-identidade.md).
+
 ## RODADA 052 — secrets Access PROD cadastrados; validação JWT pendente (11/11/2026)
 
 Console do responsável confirmou `npx wrangler secret put ACCESS_TEAM_DOMAIN` e `npx wrangler secret put ACCESS_AUD` com sucesso. `npx wrangler secret list` mostra os dois nomes (`secret_text`), sem divulgar valores. **Ainda não há prova de `accessConfiguration=present` ou `/api/v1/setup/identity` com JWT válido**, e primeiro ADMIN/empresa continuam não criados. O Worker e D1 PROD já responderam com 49 tabelas no `/health` da rodada 050. Próximo: abrir `/health`, verificar `accessConfiguration=present`; em seguida `/api/v1/setup/identity` em sessão Access (enviar somente status, NÃO issuer/subject/JWT). Com `verified:true`, seguir bootstrap offline e fornecedor real. A proteção Access de Worker pode cobrir custom domain conforme documentação da Cloudflare; não criar outra aplicação sem evidência. [Rodada 052](contexto/rodadas/LICITA-ROD-20261111-052-secrets-access-configurados.md).
@@ -661,7 +665,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261111-052`
+- **Última rodada reconhecida:** `LICITA-ROD-20261111-053`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
