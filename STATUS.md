@@ -1,3 +1,11 @@
+## A2 — implementação candidata React F3–F7 promovida ao privado, SEM DEPLOY (10/11/2026)
+
+A1 no HML foi visualmente confirmada pelo responsável (sessão, 3 empresas, fornecedor `TESTE - Fornecedor A1` persistente na Empresa Azul e ausência na Empresa Verde). Isso não equivale a auditoria adversarial das permissões. O responsável autorizou explicitamente a próxima **implementação** A2 em vez de repetir testes A1.
+
+No laboratório público, PR #13 em `caiolunardi/Lunaris_Licita_Public`, HEAD `5fb38f2567ba20b0d3494443857c8dd9e18fb204`, CI push `42942488734` e PR `42942519698` **SUCCESS** (Node/Workerd, migrações/SQLite, UI TypeScript/Vitest/build, secret scan, isolamento e Wrangler dry-run). Na branch privada `feat/a2-ui-hml-20261110` foi promovido seletivamente o gateway React+API A2, cliente sintético e cinco interfaces, com App reconciliado, manifesto/preflight A2 somente D1, script de predeploy *sem deploy*, testes adicionais e [rodada 041](contexto/rodadas/LICITA-ROD-20261110-041-a2-ui-financeiro-hml.md).
+
+**Status:** `A2_CANDIDATO_IMPLEMENTADO`; scripts privados de pré-publicação ainda precisam prova local. Nenhum SQL, bootstrap, deploy, merge `main` ou produção foi executado. A2 remota/E5/E6 **não homologadas**. A1 publicada fica intocada. R2 é intencionalmente proibido no runtime A2 e a troca de binding no HML só ocorrerá com revisão e aceite específicos. JWKS pin temporária vence 16/11; corrigir permanentemente antes de produção.
+
 ## A1 — simplificação assets e modo opt-in de deploy HML prontos em PR #39, SEM EXECUÇÃO (11/11/2026 BRT)
 
 Problema inicial de F2 reload: JS/CSS respondiam 503. Causa arquitetural provável é a interceptação de todos assets via Worker; patch privado usa `assets.run_worker_first:["/*","!/assets/*"]` e garante Cloudflare Access/Worker em páginas/API, com testes/manifest/preflight atualizados. `tools/a1-hml-predeploy-check.mjs --deploy-hml` pode validar branch/working tree, testes Node, context, build, preflight/dry-run e fazer UMA publicação HML só se gates PASS; preserva antiga config local como entrada de migração. **Ainda não executado**. Solicitar ao operador um único bloco PowerShell para pull + script, observar resultado. Banco D1 3/1/3 inicial e fornecedor salvo na UI não devem sofrer nova gravação bootstrap. Prod/main bloqueadas; pin JWKS temporária requer correção futura. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
@@ -597,7 +605,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261110-040`
+- **Última rodada reconhecida:** `LICITA-ROD-20261110-041`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
