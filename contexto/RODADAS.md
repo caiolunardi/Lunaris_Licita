@@ -118,3 +118,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-059](rodadas/LICITA-ROD-20261111-059-fix-workerd-redirect-jwks.md) | Causa raiz JWKS: Workerd não suporta redirect:error; corrigido para manual, mantém RS256 e nega 3xx | EM_EXECUCAO (testes novos/deploy pendentes) | [código, evidência e continuidade](rodadas/LICITA-ROD-20261111-059-fix-workerd-redirect-jwks.md) |
 
 | [LICITA-ROD-20261111-060](rodadas/LICITA-ROD-20261111-060-jwt-prod-verificado-bootstrap-pendente.md) | Endpoint setup/identity confirmou verified:true com JWT Access RS256 no PROD | EM_EXECUCAO (primeira empresa/ADMIN e fornecedor real pendentes) | [evidência e preparação local](rodadas/LICITA-ROD-20261111-060-jwt-prod-verificado-bootstrap-pendente.md) |
+
+| [LICITA-ROD-20261111-061](rodadas/LICITA-ROD-20261111-061-bootstrap-primeiro-admin-prod.md) | Bootstrap inicial aplicado no D1 produtivo, 3 queries/7 escritas confirmadas | EM_EXECUCAO (contagens 1/1/1 e F1/F2 UI pendentes) | [comprovação e sequência](rodadas/LICITA-ROD-20261111-061-bootstrap-primeiro-admin-prod.md) |
