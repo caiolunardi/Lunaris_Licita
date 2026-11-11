@@ -13,5 +13,19 @@
       "/health"
     ],
     "not_found_handling": "single-page-application"
+  },
+  "keep_vars": true,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lunaris-licita-prod",
+      "database_id": "8f844480-af15-4917-9d48-1a0b40e9f7ec",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    "APP_ORIGIN": "https://licita.lunaris.dev.br",
+    "LICITA_PROD_F1F2_ENABLED": "f1_f2_live",
+    "LICITA_PROD_F3F7_ENABLED": "f3_f7_live"
   }
 }
