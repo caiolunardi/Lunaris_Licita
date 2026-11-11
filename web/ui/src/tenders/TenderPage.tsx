@@ -251,7 +251,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
    const recordId=editing?id!:response.id;
    if(!recordId)throw new Error("record_id_missing");
    current.current=recordId;setSelectedId(recordId);
-   success(response.replayed?"Intenção anterior reconhecida.":"Licitação registrada e auditada no D1 local.");
+   success(response.replayed?"Intenção anterior reconhecida.":"Licitação registrada e auditada no D1 autorizado.");
    setScreen("detail");setRefresh(n=>n+1);
   }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
  }
@@ -350,7 +350,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
   event.preventDefault();if(!canWrite||saving||!detail)return;
   if(!documentId.trim()){setError("Informe o identificador do documento já cadastrado.");return;}
   if(demo){
-   setMessage("Vínculo documental não simulado: requer documento real autorizado em D1 local.");
+   setMessage("Vínculo documental não simulado: requer documento real autorizado em D1 autorizado.");
    setScreen("detail");return;
   }
   const intentId=createIntent();
@@ -371,10 +371,10 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
   <div className="page-intro"><div><p className="eyebrow">F4 · Gestão comercial</p>
    <h1>Licitações</h1><p>Da análise do edital à decisão por item, sem inventar empenhos ou receitas.</p></div>
    <span className="intro-decoration" aria-hidden="true"><BriefcaseBusiness size={36}/></span></div>
-  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — licitações no D1 HML":demo?"Dados fictícios — somente nesta sessão":verified?"Licitações verificadas no D1 local":"Acesso protegido"}>
+  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — licitações no D1 HML":demo?"Dados fictícios — somente nesta sessão":verified?"Licitações conectadas ao D1":"Acesso protegido"}>
    {a2SyntheticOrigin(window.location.origin)?"Registre apenas licitações e itens TESTE -, sem documentos, URLs ou dados de órgãos reais. Escritas exigem JWT, permissão e autorização sintética no Worker. Vinculação de documentos aguarda A3.":
     demo?"As licitações, decisões e alterações são simuladas em memória. Não persistem após atualizar.":
-    verified?"As consultas e comandos exigem empresa, sessão e permissões válidas. Nenhuma API remota está liberada.":
+    verified?"As consultas e operações exigem empresa, sessão e permissão válidas no Worker.":
     "Escolha uma empresa na Identidade e acesso. Sem contexto autorizado não carregamos processos."}
   </Notice>
   {!ready?<Card className="f4-unavailable">
@@ -384,7 +384,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
   </Card>:<>
    <div className="f4-company"><span><Landmark size={19}/></span>
     <div><small>Empresa ativa</small><strong>{company!.name}</strong></div>
-    <Badge tone={demo?"warning":"info"}>{demo?"Simulação":"D1 local"}</Badge>
+    <Badge tone={demo?"warning":"info"}>{demo?"Simulação":"D1 autorizado"}</Badge>
     <Button variant="ghost" onClick={onIdentity}>Trocar empresa</Button>
    </div>
    {error&&<p className="f4-error" role="alert">{error}</p>}
@@ -597,7 +597,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
        {saving?"Executando…":screen==="close"?"Encerrar processo":"Reabrir processo"}</Button></div>
     </form>}
     {screen==="document"&&<form className="f4-form" onSubmit={e=>void submitDocument(e)}>
-     <p className="f4-wide f4-note">Vincula um documento já existente, previamente autorizado no D1 local. Envio de novos PDFs aguarda homologação documental E5/E6.</p>
+     <p className="f4-wide f4-note">Vincula um documento já existente, previamente autorizado no D1 autorizado. Envio de novos PDFs aguarda homologação documental E5/E6.</p>
      <Field label="ID do documento já autorizado *" required value={documentId} onChange={setDocumentId}/>
      <Field label="Papel do documento"><select aria-label="Papel do documento" value={documentRole}
       onChange={e=>setDocumentRole(e.target.value as "EDITAL"|"PROPOSTA")}>
