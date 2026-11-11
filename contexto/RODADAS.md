@@ -94,3 +94,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-047](rodadas/LICITA-ROD-20261111-047-schema-verificado-plano-funcional.md) | D1 PROD 49 tabelas, empresas/usuários/vínculos zerados, git sincronizado e 8 entregas funcionais até conclusão | ENCERRADA (evidência registrada; ativação funcional em andamento) | [Plano e evidência](rodadas/LICITA-ROD-20261111-047-schema-verificado-plano-funcional.md) |
 
 | [LICITA-ROD-20261111-048](rodadas/LICITA-ROD-20261111-048-f1f2-preparacao-operacional.md) | F1/F2: health produtivo, identidade sem fixtures, cadastros D1 e gates históricos corrigidos | EM_EXECUCAO (código em main; deploy/Access/primeiro ADMIN e cadastro real pendentes) | [runbook](../docs/operations/ATIVACAO_D1_PRODUCAO_V1.md) |
+
+| [LICITA-ROD-20261111-049](rodadas/LICITA-ROD-20261111-049-build-deploy-sem-alvo.md) | Build/UI OK e upload do Worker com DB produtivo; Wrangler indica "No targets deployed" | EM_EXECUCAO (URL /health não confirmada; ADMIN pendente) | [Evidência e próximo diagnóstico](rodadas/LICITA-ROD-20261111-049-build-deploy-sem-alvo.md) |
