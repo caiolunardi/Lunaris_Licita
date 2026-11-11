@@ -1,6 +1,8 @@
 // A1 HML: bloco unico para prova LOCAL, SEM deploy real e SEM alteracao remota D1/R2.
-// Execucao: node tools/a1-hml-predeploy-check.mjs (na branch privada feat/a1-ui-hml-20261110)
-// A ferramenta so invoca testes, build Vite, preflight e "wrangler deploy --dry-run".
+// Execucao: node tools/a1-hml-predeploy-check.mjs [--deploy-hml]
+// Sem argumento: testes/build/preflight/dry-run, SEM publicar.
+// --deploy-hml: somente apos todos os gates, publica UMA vez o Worker HML.
+// Produção e root wrangler.jsonc não são usados.
 import {readFileSync,writeFileSync,existsSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {resolve,dirname} from "node:path";
@@ -45,9 +47,23 @@ function hmlUUID(){
   throw Error("MANIFEST_LOCAL_HML_INVALIDO: nao prosseguir");
  return id;
 }
+function verifyDeploySource(){
+ const branch=spawnSync("git",["branch","--show-current"],{
+  cwd:ROOT,encoding:"utf8",windowsHide:true
+ });
+ if(branch.status!==0||branch.stdout.trim()!=="feat/a1-ui-hml-20261110")
+  throw Error("DEPLOY_HML_BLOQUEADO: branch privada A1 incorreta");
+ const changes=spawnSync("git",["status","--porcelain","--untracked-files=no"],{
+  cwd:ROOT,encoding:"utf8",windowsHide:true
+ });
+ if(changes.status!==0||changes.stdout.trim())
+  throw Error("DEPLOY_HML_BLOQUEADO: existem alteracoes tracked locais; preservar e revisar antes de publicar");
+}
 function main(){
- if(process.argv.length!==2)
-  throw Error("USO: node tools/a1-hml-predeploy-check.mjs (sem parametros)");
+ const go=process.argv.length===3&&process.argv[2]==="--deploy-hml";
+ if(!(process.argv.length===2||go))
+  throw Error("USO: node tools/a1-hml-predeploy-check.mjs [--deploy-hml]");
+ if(go)verifyDeploySource();
  const id=hmlUUID(); // UUID ja conferido e salvo no manifesto privado, nao imprimir.
  const tests=[
   "web/tests/r7-e5-a1-auth-stage.test.mjs",
@@ -75,7 +91,14 @@ function main(){
  run(process.execPath,["tools/a1-hml-ui-preflight.mjs"]);
  console.log("A1_HML_CHECK: apenas wrangler --dry-run, nunca publicacao");
  run("npx",["--no-install","wrangler","deploy","--dry-run"],{cwd:UI});
- console.log("A1_HML_PREDEPLOY_PASS: SEM DEPLOY REAL, SEM D1 SQL, SEM PRODUCAO");
+ console.log("A1_HML_PREDEPLOY_PASS: testes, build e --dry-run OK; nenhum SQL ou producao");
+ if(go){
+  console.log("A1_HML_DEPLOY: publicando exclusivamente lunaris-licita-hml, com DB/R2 HML e keep_vars");
+  run("npx",["--no-install","wrangler","deploy"],{cwd:UI});
+  console.log("A1_HML_DEPLOY_EXECUTADO: conferir custom domain e teste no navegador; nenhuma prova funcional automatica");
+ }else{
+  console.log("Somente teste local. Para PUBLICAR HML uma vez, use --deploy-hml.");
+ }
 }
 try{main();}catch(error){
  console.error(error instanceof Error?error.message:"GATE_REPROVADO");
