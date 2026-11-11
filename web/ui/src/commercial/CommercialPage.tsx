@@ -298,7 +298,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
    if(result.intentId!==intentId)throw new Error("intent_unconfirmed");
    intent.current=null;setScreen("detail");setRefresh(n=>n+1);
    setNotice(result.replayed?"Reenvio da intenção anterior reconhecido.":
-    "Custos e prazos confirmados no D1 local, com auditoria e sem emitir boleto.");
+    "Custos e prazos confirmados no D1 autorizado, com auditoria e sem emitir boleto.");
   }catch(error){setError(errors((error as {status?:number}).status));}
   finally{setPending(false);}
  }
@@ -310,7 +310,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
     <p>{label.description}</p></div>
    <span className="intro-decoration" aria-hidden="true">{kind==="commitments"?<ClipboardList size={34}/>:<ShoppingCart size={34}/>}</span>
   </div>
-  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — empenhos/compras D1 HML":demo?"Demonstração sintética; sem persistência":verified?"Operações protegidas no D1 local":"Acesso protegido"}>
+  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — empenhos/compras D1 HML":demo?"Demonstração sintética; sem persistência":verified?"Operações protegidas no D1 da empresa":"Acesso protegido"}>
    {a2SyntheticOrigin(window.location.origin)?"Somente empenhos e compras fictícios, com números e campos textuais TESTE -. Sem fornecedores, endereços ou documentos reais; o Worker confere empresa, versões, saldos e idempotência.":
     demo?"Estes registros são fictícios e as ações existem somente na memória do navegador. Não criam dinheiro, boleto ou NF.":
     verified?"O servidor confere empresa, JWT, ACL e quantidade restante antes de confirmar uma operação.":
@@ -321,7 +321,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
    <Button onClick={onIdentity}>Identidade e acesso <ArrowRight size={16}/></Button></Card>:<>
    <div className="f4-company"><span>{kind==="commitments"?<Building2 size={19}/>:<Truck size={19}/>}</span>
     <div><small>Empresa ativa</small><strong>{company!.name}</strong></div>
-    <Badge tone={demo?"warning":"info"}>{demo?"Exemplo":"D1 local"}</Badge>
+    <Badge tone={demo?"warning":"info"}>{demo?"Exemplo":"D1 autorizado"}</Badge>
     <Button variant="ghost" onClick={onIdentity}>Trocar empresa</Button>
    </div>
    <div className="f5-switch" aria-label="Fluxo operacional">
