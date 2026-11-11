@@ -1,3 +1,7 @@
+## A1 — autenticação JWT real em HML VALIDADA; bootstrap D1 sintético pendente (10/11/2026)
+
+Captura do operador no endpoint `/api/v1/a1/bootstrap-identity` mostrou `verified:true`, após corrigir `ACCESS_AUD` para a aplicação Access `licita-hml` do custom domain e usar JWKS pin pública temporária. **Autenticação RS256/issuer/aud/exp e consulta revogação D1 passaram no HML real.** Não confundir com F1/F2 inteiras homologadas: usuário e três empresas fictícias ainda não foram vinculados, endpoints /me e UI CRUD ainda sem prova. Gate anterior: backup local `.wrangler/a1-prebootstrap.sql` SHA256 validado/49 tabelas/quick_check=ok/FK=0; segunda cópia independente protegida ainda sem comprovação. Próximo: copiar backup fora do PC, gerar SQL offline de teste usando issuer/subject apenas no PC e validar, depois inspeção remota D1 read-only antes de aprovar INSERT exclusivo HML. Pin JWKS expira 16/11; não transferir esse mecanismo provisório à produção. Sem merge main, migration ou produção. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 
 ## A1 — fallback JWKS TESTADO (20/20) e arquivo local pronto; sem publicação do patch (10/11/2026)
 
