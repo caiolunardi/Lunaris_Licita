@@ -98,3 +98,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-049](rodadas/LICITA-ROD-20261111-049-build-deploy-sem-alvo.md) | Build/UI OK e upload do Worker com DB produtivo; Wrangler indica "No targets deployed" | EM_EXECUCAO (URL /health não confirmada; ADMIN pendente) | [Evidência e próximo diagnóstico](rodadas/LICITA-ROD-20261111-049-build-deploy-sem-alvo.md) |
 
 | [LICITA-ROD-20261111-050](rodadas/LICITA-ROD-20261111-050-health-prod-confirmado.md) | Screenshot /health confirma Worker atualizado e 49 tabelas D1 no domínio; Access/ADMIN ausentes | EM_EXECUCAO (F1/F2 não operacionais sem JWT e bootstrap) | [JSON confirmado e próxima ação](rodadas/LICITA-ROD-20261111-050-health-prod-confirmado.md) |
+
+| [LICITA-ROD-20261111-051](rodadas/LICITA-ROD-20261111-051-secrets-access-ausentes.md) | Wrangler secret list retornou []; faltam ACCESS_TEAM_DOMAIN e ACCESS_AUD em PROD | EM_EXECUCAO (Access JWT e ADMIN ainda pendentes) | [Procedimento sem divulgar valores](rodadas/LICITA-ROD-20261111-051-secrets-access-ausentes.md) |
