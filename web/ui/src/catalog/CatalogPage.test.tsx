@@ -47,3 +47,22 @@ it("F2 alternar status filtra inativos apenas na empresa selecionada",()=>{
  expect(screen.getByText("Fundação Desativada — fictícia")).toBeTruthy();
  expect(screen.queryByText("Instituto Aurora — fictício")).toBeNull();
 });
+
+it("F2 real não mostra fornecedores ou órgãos fictícios antes do D1",async()=>{
+ const fetchSpy=vi.spyOn(globalThis,"fetch").mockResolvedValue(
+  new Response(JSON.stringify({items:[],nextCursor:null,limit:25}),{
+    status:200,headers:{"content-type":"application/json"}
+  }));
+ const actual:IdentityState={
+  stage:"verified",source:"server",pending:false,message:null,
+  profile:{id:"usuario-real",name:"Administrador",email:"usuario@example.org"},
+  companies:[{id:"empresa-real",name:"Empresa Real",role:"ADMIN"}],
+  active:{id:"empresa-real",name:"Empresa Real",role:"ADMIN",
+    permissions:{canRead:true,canWrite:true,canApprove:true}}
+ };
+ render(<CatalogPage kind="orgaos" identity={actual} onIdentity={vi.fn()}/>);
+ expect(screen.queryByText("Instituto Aurora — fictício")).toBeNull();
+ expect(screen.queryByText("Fundação Desativada — fictícia")).toBeNull();
+ await waitFor(()=>expect(fetchSpy).toHaveBeenCalledTimes(1));
+ fetchSpy.mockRestore();
+});
