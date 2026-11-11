@@ -106,3 +106,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-053](rodadas/LICITA-ROD-20261111-053-health-missing-e-query-de-identidade.md) | /health Access missing após secret put; identity retornou 404 pela query utm_source acrescentada | EM_EXECUCAO (diagnóstico de versão ativa e JWT sem query) | [registro da evidência](rodadas/LICITA-ROD-20261111-053-health-missing-e-query-de-identidade.md) |
 
 | [LICITA-ROD-20261111-054](rodadas/LICITA-ROD-20261111-054-access-not-configured-diagnostico.md) | URL identity sem tracking confirma access_not_configured; possíveis formato/team domain ou versão sem secrets | EM_EXECUCAO (deployments status pendente) | [diagnóstico literal do código](rodadas/LICITA-ROD-20261111-054-access-not-configured-diagnostico.md) |
+
+| [LICITA-ROD-20261111-055](rodadas/LICITA-ROD-20261111-055-deployment-status-access.md) | Deploy ativo 100% confirmado após secrets; health continua Access missing | EM_EXECUCAO (checar formato de ACCESS_TEAM_DOMAIN) | [evidência e próximo passo](rodadas/LICITA-ROD-20261111-055-deployment-status-access.md) |
