@@ -1,3 +1,11 @@
+## PRIORIDADE FUNCIONAL — F1–F7 código de produção na main, D1 remoto não conectado (10/11/2026)
+
+O responsável esclareceu: **F0–F10 estão visualmente concluídas**. O objetivo agora é conectar interfaces ao backend/banco e entregar funcionalidades completas uma após outra, publicando na `main`. Não criar nova fase visual, não exigir auditoria geral durante o desenvolvimento. A auditoria abrangente e migração legado ficam para a etapa final.
+
+Nesta rodada, `a1-runtime-gate.mjs` recebeu modo `prod` para F1/F2, e `a2-runtime-gate.mjs` recebeu modo `prod` para F3–F7. São reutilizados os handlers com JWT Cloudflare Access, vínculo/ACL por empresa, journal e versão, sem replicar código de domínio. Telas tiveram linguagem local/HML corrigida para produção. Testes novos `web/tests/f1f2-production-gate.test.mjs` e `web/tests/f3f7-production-gate.test.mjs`; sem execução de CI no SHA privado. **A configuração produtiva ainda não tem D1**, portanto nada funcional foi habilitado em Cloudflare. Não afirmar F1–F7 live, não rodar migration real ou importação implicitamente. Detalhes: [plano operacional](../docs/operations/INTEGRACAO_FUNCIONAL_F1_F7_PRODUCAO.md) e [rodada 043](rodadas/LICITA-ROD-20261110-043-integracao-funcional-producao.md).
+
+Próxima atividade objetiva: conectar D1 produtivo separado, aplicar migrations 0001–0013 ao banco vazio, cadastrar identidade do primeiro ADMIN + vínculo de empresa de forma controlada, configurar Access e flags produtivas, conferir com uma operação por módulo. Depois ativar F8 documentos (R2), F9 e F10. Nenhum teste repetitivo de A1 HML deve interromper esse fluxo.
+
 ## DIRETRIZ ATUAL DO RESPONSÁVEL — entrega contínua em main/produção (10/11/2026)
 
 O responsável explicitou, após sucessivos gates A1/A2, que **todas as implementações visuais do Lunaris Licita vão diretamente para `main` e produção**, como `Lunaris_Acervo` e `Lunaris_Site`. A premissa fundamental é **entregar todas as funcionalidades**, deixar auditorias completas/revisões de segurança independentes/E5/E6 para o FINAL, não ficar exigindo novos ciclos manuais de homologação para interfaces. O mandato anterior mais restritivo sobre A0–A6/HML é histórico e NÃO deve impedir novas publicações visuais.
