@@ -7,6 +7,7 @@ import {
 import { Badge, Button, Card, EmptyState, IconButton, Notice, ProgressPill, SearchInput, SectionHeading, Skeleton, StatCard } from "./components/UI";
 import { exampleBars, exampleProcesses, phases } from "./fixtures";
 import { useIdentity } from "./identity/session";
+import {isIdentityDemoHost} from "./identity/preview-mode";
 
 const GabiPanel = lazy(() => import("./components/GabiPanel"));
 const IdentityPage = lazy(() => import("./identity/IdentityPage"));
@@ -46,6 +47,7 @@ const nav = [
   { page: "performance" as const, label: "Desempenho", icon: Gauge }
 ];
 const isA1Hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
+const isLocalDemo=isIdentityDemoHost(window.location.hostname);
 const navigation=isA1Hml?nav.filter(item=>["overview","identity","orgaos","fornecedores",
   "finance","titles","recurrences","tenders","commitments","purchases",
   "shipments","invoices","receivables"].includes(item.page)):nav;
@@ -213,7 +215,7 @@ export default function App() {
     <CashPage key={"dashboard:" + identity.state.active.id + ":" + identity.state.source}
       mode="dashboard" identity={identity.state} onIdentity={()=>goTo("identity")}
       onNavigate={goTo}/>
-  </Suspense> : isA1Hml?<Card><SectionHeading title="Homologação A2 — F1–F7"/><Notice title="Banco HML sintético">Entre em Identidade e acesso para escolher uma empresa de teste antes de usar o financeiro.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade <ArrowRight size={16}/></Button></Card>:<Dashboard/>) : page === "identity" ?
+  </Suspense> : isA1Hml?<Card><SectionHeading title="Homologação A2 — F1–F7"/><Notice title="Banco HML sintético">Entre em Identidade e acesso para escolher uma empresa de teste antes de usar o financeiro.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade <ArrowRight size={16}/></Button></Card>:isLocalDemo?<Dashboard/>:<Card><SectionHeading title="Acesso ao espaço de trabalho"/><Notice title="Identidade e empresa necessárias">O painel será carregado com seus dados reais após a validação do usuário e a seleção de uma empresa autorizada. Nenhuma informação demonstrativa é apresentada neste ambiente.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade <ArrowRight size={16}/></Button></Card>) : page === "identity" ?
           <Suspense fallback={<Skeleton lines={3}/>}><IdentityPage state={identity.state} onLoad={identity.load} onPreview={identity.preview} onSelect={identity.selectCompany} onLogout={identity.logout}/></Suspense> :
           page === "orgaos" || page === "fornecedores" ?
             <Suspense fallback={<Skeleton lines={3}/>}><CatalogPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
