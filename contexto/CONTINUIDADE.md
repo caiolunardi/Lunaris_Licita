@@ -1,3 +1,9 @@
+## ETAPA 044 — D1 PROD configurável e primeiro ADMIN preparado, SEM escrita remota (10/11/2026 BRT)
+
+O próximo passo pedido pelo responsável é tornar F1–F7 realmente funcionais em produção. Código diretamente em `main`: endpoint `GET /api/v1/setup/identity` disponível somente em modo `prod` e após JWT Access verificado, sem atribuição de privilégio; `tools/prod-d1-bind.mjs` prepara a inclusão do banco `lunaris-licita-prod` no Wrangler e das flags F1–F7; `tools/prod-bootstrap.mjs` cria primeira empresa/usuario/ADMIN localmente e valida integridade aplicando as 13 migrations em SQLite. Testes Node adicionados, **não executados ainda**. [Rodada 044](rodadas/LICITA-ROD-20261110-044-setup-d1-prod.md) e [procedimento](../docs/operations/ATIVACAO_D1_PRODUCAO_V1.md).
+
+Não alegar D1 ou F1–F7 operacionais: ainda não foi obtido UUID do banco produtivo e `wrangler.jsonc` ainda não tem binding `DB`, sem aplicação de migrations/SQL reais nesta rodada. O usuário tem sessão Wrangler Cloudflare no Windows; pedir somente `npx wrangler d1 list` (se banco não existe, `npx wrangler d1 create lunaris-licita-prod` uma única vez). **NÃO pedir JWT, AUD, email, subject ou secrets no chat**. Assim que UUID do DB PROD for conhecido, promover binding real no Git, configurar o Access no painel, aplicar migrations no banco novo e bootstrap local/real em sequência. Não reabrir A1 HML nem reconstruir F0–F10 visuais. Audit/E5/E6 ampla e importação legado seguem ao final.
+
 ## PRIORIDADE FUNCIONAL — F1–F7 código de produção na main, D1 remoto não conectado (10/11/2026)
 
 O responsável esclareceu: **F0–F10 estão visualmente concluídas**. O objetivo agora é conectar interfaces ao backend/banco e entregar funcionalidades completas uma após outra, publicando na `main`. Não criar nova fase visual, não exigir auditoria geral durante o desenvolvimento. A auditoria abrangente e migração legado ficam para a etapa final.
