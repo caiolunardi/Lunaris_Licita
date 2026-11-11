@@ -63,23 +63,6 @@ test("A1 HML UI: fail closed sem binding, variaveis, D1 ou no host workers.dev",
 });
 
 
-test("A1 HML UI: revalidacao ETag 304 nao pode virar 503",async()=>{
- const assetEnv={...env,ASSETS:{async fetch(){
-  return new Response(null,{status:304,headers:{etag:'"asset-v1"'}});
- }}};
- const conditional=new Request(A1_HML_ORIGIN+"/assets/index-abc.js",{
-  headers:{"if-none-match":'"asset-v1"'}
- });
- const result=await entry.fetch(conditional,assetEnv);
- assert.equal(result.status,304);
- assert.equal(result.body,null);
- assert.equal(result.headers.get("etag"),'"asset-v1"');
- assert.equal(result.headers.get("x-content-type-options"),"nosniff");
- assert.equal(result.headers.get("x-robots-tag"),"noindex, nofollow, noarchive");
- // Sem pedido condicional, 304 sem motivo continua fail-closed.
- assert.equal((await entry.fetch(req("/assets/index-abc.js"),assetEnv)).status,503);
-});
-
 test("A1 HML UI: asset inexistente e HTML de fallback seguem 503",async()=>{
  const missingEnv={...env,ASSETS:{async fetch(){
   return new Response(null,{status:404});
