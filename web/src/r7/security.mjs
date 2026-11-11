@@ -106,8 +106,9 @@ async function getRemoteKeys(issuer, fetchFn, nowMs = Date.now(), env = null) {
   if (cached && cached.expires > nowMs) return cached.keys;
   let response;
   try {
+    // Workerd não suporta redirect:"error"; manual mantém bloqueio de 3xx.
     response = await fetchFn(issuer + "/cdn-cgi/access/certs", {
-      method: "GET", redirect: "error", headers: { accept: "application/json" }
+      method: "GET", redirect: "manual", headers: { accept: "application/json" }
     });
   } catch {
     // Não expor exceções, nomes de hosts, tokens ou dados pessoais.
