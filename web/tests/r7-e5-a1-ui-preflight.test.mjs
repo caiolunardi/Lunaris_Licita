@@ -18,6 +18,10 @@ test("A1 output Vite valido apenas com Worker, vars, DB, R2, SPA e gate corretos
   {triggers:{crons:["*/5 * * * *"]}},{triggers:{crons:[]}},{triggers:[]},{triggers:null},
   {workers_dev:true},{preview_urls:true},
   {assets:{...good.assets,run_worker_first:false}},
+  {assets:{...good.assets,run_worker_first:true}},
+  {assets:{...good.assets,run_worker_first:["/*"]}},
+  {assets:{...good.assets,run_worker_first:["/*","!/api/*"]}},
+  {assets:{...good.assets,run_worker_first:["/*","!/assets/*","!/api/*"]}},
   {d1_databases:[{...good.d1_databases[0],database_id:"aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"}]},
   {r2_buckets:[{binding:"R2",bucket_name:"bucket-prod"}]},
   {routes:["*/*"]},{env:{production:{}}}
