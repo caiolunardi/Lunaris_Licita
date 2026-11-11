@@ -198,8 +198,8 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
   return <div className="catalog-page">
     <div className="page-intro"><div><p className="eyebrow">F2 · Base de cadastros</p><h1>{info.title}</h1>
       <p>{info.description}</p></div><span className="intro-decoration"><info.icon size={34}/></span></div>
-    <Notice title={demo?"Demonstração sem persistência":live?(hml?"Homologação A1 — persistência no D1 HML":"Operação local de laboratório"):"Acesso protegido"}>
-      {demo?sourceNotice:live?(hml?"As operações são gravadas no banco de homologação, somente com nomes iniciados por TESTE - e sem contatos ou outros dados pessoais. Produção segue bloqueada.":"Identidade e empresa conferidas pelo Worker/D1 local. Produção permanece bloqueada."):"Abra Identidade e acesso, valide sua sessão e selecione uma empresa autorizada antes de consultar cadastros."}
+    <Notice title={demo?"Demonstração sem persistência":live?(hml?"Homologação A1 — persistência no D1 HML":"Cadastro integrado à produção"):"Acesso protegido"}>
+      {demo?sourceNotice:live?(hml?"As operações são gravadas no banco de homologação, somente com nomes iniciados por TESTE - e sem contatos ou outros dados pessoais. Produção segue bloqueada.":"Consultas e alterações passam pelo Worker e pelo D1 da empresa; gravações autorizadas são versionadas e auditadas."):"Abra Identidade e acesso, valide sua sessão e selecione uma empresa autorizada antes de consultar cadastros."}
     </Notice>
     {!company||!(demo||live)?
       <Card className="catalog-locked"><ShieldAlert size={28} aria-hidden="true"/><h2>Nenhuma empresa autorizada ativa</h2><p>Os registros não são carregados fora de um contexto permitido. Você pode abrir uma simulação claramente fictícia na tela de identidade.</p>
@@ -207,7 +207,7 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
       </Card>:
       <>
       <div className="catalog-company-context"><span className="catalog-company-icon"><info.icon size={21}/></span>
-        <div><span>Empresa selecionada</span><strong>{company.name}</strong><small>Perfil: {company.role==="CONSULTA"?"Consulta":company.role==="ADMIN"?"Administrador":"Operador"} · {demo?"simulação":hml?"D1 HML":"D1 local"}</small></div>
+        <div><span>Empresa selecionada</span><strong>{company.name}</strong><small>Perfil: {company.role==="CONSULTA"?"Consulta":company.role==="ADMIN"?"Administrador":"Operador"} · {demo?"simulação":hml?"D1 HML":"D1 produção"}</small></div>
         <Badge tone={demo?"warning":"info"}>{demo?"Fictício":"Acesso conferido"}</Badge>
         <Button variant="ghost" onClick={onIdentity}>Trocar empresa <ChevronRight size={16}/></Button>
       </div>
