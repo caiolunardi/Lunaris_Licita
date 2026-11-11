@@ -2,7 +2,7 @@
 
 Usuário solicitou diretamente **prosseguir à implementação**, sem repetir testes manuais de A1. As duas capturas A1 mostraram fornecedor existente na Empresa Azul e nenhum na Verde; a identidade multiempresa estava validada. A2 foi preparada na branch privada `feat/a2-ui-hml-20261110`, baseada na A1 `feat/a1-ui-hml-20261110`, nunca em `main`.
 
-Laboratório público: PR #13 branch `feat/a2-react-api-synthetic-20261110`, SHA `5fb38f2567ba20b0d3494443857c8dd9e18fb204`, runs CI `42942488734` (push) e `42942519698` (PR) SUCCESS. Foi introduzido `web/src/hml/a2-ui-entry.mjs`, ligando páginas F1–F7 com `a2-candidate.mjs`, mantendo F8–F10 em 503. Clientes F3–F7 mandam `X-Lunaris-Synthetic-Only: confirmed` e intentId `a2-test-...` só no hostname HML HTTPS, sem relaxar segurança da API. Regressões publicadas e aprovadas.
+Laboratório público: PR #13 branch `feat/a2-react-api-synthetic-20261110`, SHA `263f5a5b88111f136a2686d114502ea5dd67f36a`, runs CI `42943712385` (push) e `42943716066` (PR) SUCCESS. Foi introduzido `web/src/hml/a2-ui-entry.mjs`, ligando páginas F1–F7 com `a2-candidate.mjs`, mantendo F8–F10 em 503. Clientes F3–F7 mandam `X-Lunaris-Synthetic-Only: confirmed` e intentId `a2-test-...` só no hostname HML HTTPS, sem relaxar segurança da API. Regressões publicadas e aprovadas.
 
 Promoção privada seletiva preservou código de todas as cinco páginas F3–F7, helper e testes, Worker entry e reconciliou `App.tsx` já especializado na A1. Scripts privados para manifesto/preflight estrito A2 SEM R2 e pré-deploy offline adicionados, ainda não executados na conta Cloudflare. Ver [rodada 041](rodadas/LICITA-ROD-20261110-041-a2-ui-financeiro-hml.md) e [handoff](HANDOFF_A2_UI_HML_20261110.md).
 
