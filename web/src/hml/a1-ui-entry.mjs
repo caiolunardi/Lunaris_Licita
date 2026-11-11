@@ -23,7 +23,8 @@ export default {
  async fetch(request,env) {
   let url;
   try{url=new URL(request.url);}catch{return deny(request);}
-  // Inclui /assets e /identidade: nenhum asset pode responder num host alternativo.
+  // HTML/API chegam ao Worker. Os assets normais usam o roteamento estatico
+  // nativo do hostname HML, ainda protegido pelo Cloudflare Access.
   if(url.origin!==ORIGIN||!a1IsHmlReady(request,env))return deny(request);
   if(url.pathname.startsWith("/api/"))return API(request,env);
   if(request.method!=="GET"&&request.method!=="HEAD")return deny(request);
@@ -39,22 +40,13 @@ export default {
   // ausentes nem publicar rotas futuras por fallback.
   try{
    const response=await env.ASSETS.fetch(request);
-   // Cloudflare Static Assets usa ETag + revalidacao condicional (HTTP 304).
-   // Response.ok=false para 304, mas 304 NAO e falha: browser reaproveita
-   // seu JS/CSS cacheado. Antes este caso virava 503 e quebrava o reload.
-   const isConditional=request.headers.has("if-none-match")||
-    request.headers.has("if-modified-since");
-   if(isAsset&&isConditional&&response?.status===304){
-    const headers=new Headers(response.headers);
-    headers.set("x-robots-tag","noindex, nofollow, noarchive");
-    headers.set("x-content-type-options","nosniff");
-    return new Response(null,{status:304,headers});
-   }
+   // /assets/* e servido nativamente pela Cloudflare quando o arquivo existe.
+   // O binding aqui so e contingencia para requisicoes que alcancem o Worker.
    if(!response?.ok){
     // Diagnostico sem caminho, query, JWT ou identificadores pessoais:
-    // se nao for revalidacao 304, distinguir asset ausente/erro interno.
+    // identificar asset ausente/erro interno caso chegue ao Worker.
     if(isAsset)console.warn("A1_HML_STATIC_DIAG","asset_unavailable",
-      response?.status===304?"unconditional_304":response?.status??"missing_response");
+      response?.status??"missing_response");
     return deny(request);
    }
    if(isAsset&&(response.headers.get("content-type")||"").toLowerCase().includes("text/html")){
