@@ -1,9 +1,10 @@
 // R7 E5 A2: guard de homologação financeira sintética. Nunca para produção.
-import {a1IsHmlReady,A1_HML_ORIGIN} from "./a1-runtime-gate.mjs";
+import {a1IsHmlReady,a1RuntimeMode,A1_HML_ORIGIN,LICITA_PROD_ORIGIN} from "./a1-runtime-gate.mjs";
 const LOCAL=new Set(["licita.local.test","localhost","127.0.0.1"]);
 export const A2_HML_ENABLED="f3_f7_synthetic_only";
 export const A2_HML_STAGE="a2_synthetic_financial";
 export const A2_HML_SCOPE="isolated_hml_d1_only";
+export const LICITA_PROD_F3F7_ENABLE="f3_f7_live";
 const PHASES=new Set(["F3","F4","F5","F6","F7"]);
 export function a2RuntimeMode(request,env,phase){
  if(!PHASES.has(phase)||!env?.DB?.prepare||!env.DB.batch)return null;
@@ -11,6 +12,15 @@ export function a2RuntimeMode(request,env,phase){
  if(url.username||url.password||url.hash)return null;
  if(LOCAL.has(url.hostname))return env.F1_RUNTIME_ENABLED==="test_local_only"&&
   env[phase+"_RUNTIME_ENABLED"]==="test_local_only"?"local":null;
+ // Produção: os handlers F3–F7 continuam verificando JWT, sessão, empresa,
+ // autorização por operação e transações D1. Não usa as regras sintéticas do HML.
+ if(url.origin===LICITA_PROD_ORIGIN&&url.protocol==="https:"&&
+    a1RuntimeMode(request,env,"F1")==="prod"&&
+    env.LICITA_PROD_F3F7_ENABLED===LICITA_PROD_F3F7_ENABLE&&
+    env.A2_HML_ENABLED===undefined&&env.A2_HML_STAGE===undefined&&
+    env.A2_HML_SCOPE===undefined&&env.ACCESS_JWKS_PIN===undefined&&
+    [...PHASES].every(p=>env[p+"_RUNTIME_ENABLED"]===undefined))
+    return "prod";
  if(url.origin!==A1_HML_ORIGIN||!a1IsHmlReady(request,env)||
    env.A2_HML_ENABLED!==A2_HML_ENABLED||env.A2_HML_STAGE!==A2_HML_STAGE||
    env.A2_HML_SCOPE!==A2_HML_SCOPE||
