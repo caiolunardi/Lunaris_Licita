@@ -7,7 +7,7 @@
 - `STATUS.md`, `contexto/CONTINUIDADE.md`, `contexto/PENDENCIAS.md`, `contexto/rodadas/LICITA-ROD-20261110-041-a2-ui-financeiro-hml.md`.
 - `web/src/hml/a2-candidate.mjs` reúne endpoints existentes F3–F7; `web/src/hml/a2-ui-entry.mjs` entrega SPA mais handler.
 - `web/ui/src/hml/a2-synthetic.ts` injeta contrato test-only, sem inventar dados ou liberar autenticação.
-- PR #13 no laboratório público, SHA `5fb38f2567ba20b0d3494443857c8dd9e18fb204`, CI push/PR aprovada (runs `42942488734` e `42942519698`).
+- PR #13 no laboratório público, SHA `263f5a5b88111f136a2686d114502ea5dd67f36a`, CI push/PR aprovada (runs `42943712385` e `42943716066`).
 - Não reprovar A2 por ausência de testes manuais repetidos da A1; reconhecer resultados de UI F1 e isolamento visual já recebidos.
 
 ## Invariantes operacionais
