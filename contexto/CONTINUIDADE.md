@@ -1,3 +1,7 @@
+## D1 PROD na main — 11/11/2026; migrations remotas são a próxima operação
+
+Operador criou D1 `lunaris-licita-prod`, UUID `8f844480-af15-4917-9d48-1a0b40e9f7ec`. O agente integrou a configuração à `main`, commit `9003cdfcba034dbf2071765eeb4ee50962010bcb`, usando o Worker atual com binding `DB`, `migrations_dir`, `keep_vars`, `APP_ORIGIN` e flags `f1_f2_live`/`f3_f7_live`. Nenhum secret gravado em Git, HML não alterado. Próximo: `git pull --ff-only` e `npx wrangler d1 migrations apply lunaris-licita-prod --remote` na raiz; operador deve compartilhar apenas resultado do comando, não credenciais. Em seguida Access/ADMIN inicial, Worker deploy e cadastro real persistente. Não declarar F1–F7 operacionais sem essas provas. [Rodada 045](rodadas/LICITA-ROD-20261111-045-d1-prod-binding.md).
+
 ## ETAPA 044 — D1 PROD configurável e primeiro ADMIN preparado, SEM escrita remota (10/11/2026 BRT)
 
 O próximo passo pedido pelo responsável é tornar F1–F7 realmente funcionais em produção. Código diretamente em `main`: endpoint `GET /api/v1/setup/identity` disponível somente em modo `prod` e após JWT Access verificado, sem atribuição de privilégio; `tools/prod-d1-bind.mjs` prepara a inclusão do banco `lunaris-licita-prod` no Wrangler e das flags F1–F7; `tools/prod-bootstrap.mjs` cria primeira empresa/usuario/ADMIN localmente e valida integridade aplicando as 13 migrations em SQLite. Testes Node adicionados, **não executados ainda**. [Rodada 044](rodadas/LICITA-ROD-20261110-044-setup-d1-prod.md) e [procedimento](../docs/operations/ATIVACAO_D1_PRODUCAO_V1.md).
