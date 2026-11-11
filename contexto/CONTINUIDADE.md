@@ -1,3 +1,7 @@
+## A1 — D1 HML read-only confirmou 5 tabelas vazias (10/11/2026 BRT)
+
+O operador resolveu OAuth D1 10000 com `npx wrangler login` e executou SELECT remoto confirmado no banco `lunaris-licita-hml`: empresas=0, usuarios=0, usuarios_empresas/vinculos=0, orgaos=0, fornecedores=0. Arquivo sintético `.wrangler/a1-bootstrap.sql` foi preparado e validado offline, **não aplicado remotamente**. Falta confirmar cópia protegida/off-device do backup exportado `.wrangler/a1-prebootstrap.sql` antes de autorização do INSERT único HML. Depois execução remota, testar F1/F2 e roles. [Rodada 040](rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 
 ## D1 HML SELECT remoto bloqueado por OAuth Wrangler 10000 — sem mutação (11/11/2026 UTC / 10/11 BRT)
 
