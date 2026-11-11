@@ -39,9 +39,28 @@ export default {
   // ausentes nem publicar rotas futuras por fallback.
   try{
    const response=await env.ASSETS.fetch(request);
-   if(!response?.ok)return deny(request);
-   if(isAsset&&(response.headers.get("content-type")||"").toLowerCase().includes("text/html"))
+   // Cloudflare Static Assets usa ETag + revalidacao condicional (HTTP 304).
+   // Response.ok=false para 304, mas 304 NAO e falha: browser reaproveita
+   // seu JS/CSS cacheado. Antes este caso virava 503 e quebrava o reload.
+   const isConditional=request.headers.has("if-none-match")||
+    request.headers.has("if-modified-since");
+   if(isAsset&&isConditional&&response?.status===304){
+    const headers=new Headers(response.headers);
+    headers.set("x-robots-tag","noindex, nofollow, noarchive");
+    headers.set("x-content-type-options","nosniff");
+    return new Response(null,{status:304,headers});
+   }
+   if(!response?.ok){
+    // Diagnostico sem caminho, query, JWT ou identificadores pessoais:
+    // se nao for revalidacao 304, distinguir asset ausente/erro interno.
+    if(isAsset)console.warn("A1_HML_STATIC_DIAG","asset_unavailable",
+      response?.status===304?"unconditional_304":response?.status??"missing_response");
     return deny(request);
+   }
+   if(isAsset&&(response.headers.get("content-type")||"").toLowerCase().includes("text/html")){
+    console.warn("A1_HML_STATIC_DIAG","asset_html_fallback");
+    return deny(request);
+   }
    const headers=new Headers(response.headers);
    headers.set("x-robots-tag","noindex, nofollow, noarchive");
    headers.set("x-content-type-options","nosniff");
