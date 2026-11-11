@@ -69,18 +69,25 @@ export function createF1Handler({fetchKeys}={}) {
     }
     const contextMatch=ROUTE_COMPANY.exec(url.pathname);
     const isMe=url.pathname==="/api/v1/me";
+    const isSetupIdentity=url.pathname==="/api/v1/setup/identity";
     const isCompanies=url.pathname==="/api/v1/companies";
     const isLogout=url.pathname==="/api/v1/session/logout";
-    if(url.search || !(isMe||isCompanies||contextMatch||isLogout))return json({error:"not_found"},404,method);
+    if(url.search || !(isMe||isSetupIdentity||isCompanies||contextMatch||isLogout))return json({error:"not_found"},404,method);
     if((isLogout&&method!=="POST")||(!isLogout&&method!=="GET"&&method!=="HEAD"))
       return json({error:"method_not_allowed"},405,method);
     try {
       // Sem F1_RUNTIME_ENABLED no manifest: bloqueio mesmo que alguém publique o código por engano.
-      if(!a1RuntimeMode(request,env,"F1"))
-        throw new SecurityError("f1_not_enabled",503);
+      const runtime=a1RuntimeMode(request,env,"F1");
+      if(!runtime)throw new SecurityError("f1_not_enabled",503);
+      // Primeira instalação produtiva: identifica somente o próprio usuário
+      // com JWT assinado, antes do cadastro inicial de empresas no D1.
+      // Nunca concede ADMIN nem cria registros automaticamente.
+      if(isSetupIdentity&&runtime!=="prod")return json({error:"not_found"},404,method);
       if(isLogout) sameOrigin(request,env);
       const principal=await authenticateAccess(request,env,fetchKeys||fetch);
       await assertSessionActive(env.DB,principal);
+      if(isSetupIdentity)return json({verified:true,issuer:principal.issuer,
+        subject:principal.subject,expiresAt:principal.expiresAt},200,method);
       const user=await env.DB.prepare(
         "SELECT id,nome,email_normalizado FROM usuarios "+
         "WHERE access_issuer=? AND access_subject=? AND ativo=1 LIMIT 1"
