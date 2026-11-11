@@ -1,3 +1,5 @@
+> **Prioridade operacional atual (10/11/2026):** F0–F10 estão **visual e estruturalmente prontas**. Não criar mais fases de design. Entregar funcionalidades reais por módulo, ligando frontend ao Worker, D1 e R2 quando aplicável, integrando imediatamente o código à `main`. Os gates de produção F1–F7 foram implementados, mas ainda exigem D1 próprio, schema, primeiro admin/empresa e configuração de Access; não dizer que funcionam remotamente sem estes passos. [Integração F1–F7](docs/operations/INTEGRACAO_FUNCIONAL_F1_F7_PRODUCAO.md) e [rodada 043](contexto/rodadas/LICITA-ROD-20261110-043-integracao-funcional-producao.md). Auditoria geral e migração do legado apenas no fim. Concentre esforço na funcionalidade, não nos antigos relatórios A1/A2.
+
 # Instruções de agentes — Licita
 
 ## MANDATO VIGENTE — prioridade de entrega (10/11/2026)
