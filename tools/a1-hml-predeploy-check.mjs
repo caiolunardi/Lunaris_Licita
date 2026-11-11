@@ -39,8 +39,9 @@ function hmlUUID(){
     old.r2_buckets[0].binding!=="R2"||
     old.r2_buckets[0].bucket_name!=="lunaris-licita-hml-anexos"||
     old.assets?.binding!=="ASSETS"||
-    JSON.stringify(old.assets?.run_worker_first)!==
-      JSON.stringify(["/*","!/assets/*"])||
+    !(old.assets?.run_worker_first===true||
+      JSON.stringify(old.assets?.run_worker_first)===
+       JSON.stringify(["/*","!/assets/*"]))||
     old.assets?.not_found_handling!=="single-page-application"||
     old.vars!==undefined||old.routes!==undefined||old.route!==undefined||
     old.triggers!==undefined||old.env!==undefined)
@@ -64,6 +65,8 @@ function main(){
  if(!(process.argv.length===2||go))
   throw Error("USO: node tools/a1-hml-predeploy-check.mjs [--deploy-hml]");
  if(go)verifyDeploySource();
+ // Aceita apenas o manifesto HML legado worker-first ou o novo seletivo;
+ // recria sempre o manifesto com a nova rota estática antes do build.
  const id=hmlUUID(); // UUID ja conferido e salvo no manifesto privado, nao imprimir.
  const tests=[
   "web/tests/r7-e5-a1-auth-stage.test.mjs",
