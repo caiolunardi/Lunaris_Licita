@@ -1,6 +1,6 @@
 // Pré-auditoria REPRODUZÍVEL de código/manifest de ativação, sem rede ou segredos.
 // Não atesta configuração Cloudflare; não lê planilhas, arquivos nem D1 remoto.
-// Exit 0 em --expect-visual-only indica isolamento correto, NÃO prontidão financeira.
+// Produção já possui D1. Um relatório offline nunca comprova operação remota.
 import {readFileSync} from "node:fs";
 import {resolve} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -37,7 +37,7 @@ export function inspectActivationSource(root,{reader=read}={}){
   gate.includes('https://licita-hml.lunaris.dev.br')&&
   gate.includes("A1_HML_STAGE")&&gate.includes("A1_HML_ENABLED")&&
   gate.includes('env.APP_ORIGIN!==A1_HML_ORIGIN')&&
-  !gate.includes('https://licita.lunaris.dev.br');
+  gate.includes('https://licita.lunaris.dev.br');
  let a2Candidate="",a2Gate="";
  try{a2Candidate=reader(root,"web/src/hml/a2-candidate.mjs");
      a2Gate=reader(root,"web/ui/worker/a2-runtime-gate.mjs");}
@@ -47,8 +47,11 @@ export function inspectActivationSource(root,{reader=read}={}){
   a2Candidate.includes("a2ValidateSyntheticMutation(request)")&&
   a2Gate.includes("A2_HML_SCOPE")&&a2Gate.includes("a1IsHmlReady(request,env)")&&
   a2Gate.includes("TESTE - ")&&
-  !a2Gate.includes('https://licita.lunaris.dev.br');
- const allTenPhasesCannotRunOnProduction=moduleGates.every(x=>
+  a2Gate.includes('https://licita.lunaris.dev.br');
+ const allTenPhasesCannotRunOnProduction=!(
+  manifest.d1_databases?.[0]?.database_name==="lunaris-licita-prod" &&
+  manifest.vars?.LICITA_PROD_F1F2_ENABLED==="f1_f2_live"
+ )&&moduleGates.every(x=>
    x.localOnly||(x.hmlCandidate&&safeHmlCandidate)||
    (x.a2Candidate&&safeA2Candidate));
  const visualOnly=manifest.name==="lunaris-licita"&&
@@ -58,6 +61,15 @@ export function inspectActivationSource(root,{reader=read}={}){
   manifest.workers_dev===false&&manifest.preview_urls===false&&
   !["d1_databases","r2_buckets","vars","env","routes","route","durable_objects","services"]
    .some(key=>Object.hasOwn(manifest,key));
+ const prodDb=manifest.d1_databases?.[0];
+ const prodConfigured=manifest.name==="lunaris-licita"&&
+  manifest.main==="./web/ui/worker/index.mjs"&&
+  manifest.workers_dev===false&&manifest.preview_urls===false&&
+  prodDb?.binding==="DB"&&prodDb?.database_name==="lunaris-licita-prod"&&
+  prodDb?.database_id==="8f844480-af15-4917-9d48-1a0b40e9f7ec"&&
+  manifest.vars?.APP_ORIGIN==="https://licita.lunaris.dev.br"&&
+  manifest.vars?.LICITA_PROD_F1F2_ENABLED==="f1_f2_live"&&
+  manifest.vars?.LICITA_PROD_F3F7_ENABLED==="f3_f7_live";
  const hmlPlaceholder=hml.d1_databases?.[0]?.database_id===
   "00000000-0000-4000-8000-000000000000"&&
   hml.r2_buckets?.[0]?.bucket_name==="lunaris-licita-hml-r2-not-provisioned";
@@ -66,8 +78,9 @@ export function inspectActivationSource(root,{reader=read}={}){
   migration.includes("synthetic_document_count_invalid")&&
   migration.includes("migrationExecuted:false");
  const blockers=[];
- if(visualOnly)blockers.push("PROD_SEM_D1_R2_COMO_ESPERADO_VISUAL");
- else blockers.push("MANIFEST_PRODUCAO_PRECISA_AUDITORIA");
+ if(prodConfigured)blockers.push("PROD_D1_CONFIGURADO_SEM_PROVA_OPERACIONAL");
+ else if(visualOnly)blockers.push("PROD_SEM_D1_R2_COMO_ESPERADO_VISUAL");
+ else blockers.push("MANIFEST_PRODUCAO_NAO_RECONHECIDO");
  if(moduleGates.every(x=>x.localOnly))
   blockers.push("BFF_F1_F10_HOST_LOCAL_ONLY");
  else if(safeHmlCandidate&&moduleGates[0].hmlCandidate&&moduleGates[1].hmlCandidate){
@@ -87,7 +100,7 @@ export function inspectActivationSource(root,{reader=read}={}){
  blockers.push("BACKUP_RESTORE_E_DOCUMENTOS_NAO_ATTESTADOS");
  return Object.freeze({
   version:1,source:"local_repository_only",
-  operationalReady:false,releaseMode:visualOnly?"visual_only":"unverified",
+  operationalReady:false,releaseMode:prodConfigured?"prod_configured_unverified":visualOnly?"visual_only":"unverified",
   visualIsolationVerified:visualOnly,
   allTenPhasesLocalOnly:moduleGates.every(x=>x.localOnly),
   allTenPhasesCannotRunOnProduction,
