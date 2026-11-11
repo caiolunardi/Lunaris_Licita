@@ -116,3 +116,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-058](rodadas/LICITA-ROD-20261111-058-jwks-egress-diagnostico.md) | Certificados JWKS acessíveis no navegador; diagnóstico de egress/HTTP sem dados sensíveis adicionado ao F1 PROD | EM_EXECUCAO (teste e deploy pendentes) | [rodada e comandos](rodadas/LICITA-ROD-20261111-058-jwks-egress-diagnostico.md) |
 
 | [LICITA-ROD-20261111-059](rodadas/LICITA-ROD-20261111-059-fix-workerd-redirect-jwks.md) | Causa raiz JWKS: Workerd não suporta redirect:error; corrigido para manual, mantém RS256 e nega 3xx | EM_EXECUCAO (testes novos/deploy pendentes) | [código, evidência e continuidade](rodadas/LICITA-ROD-20261111-059-fix-workerd-redirect-jwks.md) |
+
+| [LICITA-ROD-20261111-060](rodadas/LICITA-ROD-20261111-060-jwt-prod-verificado-bootstrap-pendente.md) | Endpoint setup/identity confirmou verified:true com JWT Access RS256 no PROD | EM_EXECUCAO (primeira empresa/ADMIN e fornecedor real pendentes) | [evidência e preparação local](rodadas/LICITA-ROD-20261111-060-jwt-prod-verificado-bootstrap-pendente.md) |
