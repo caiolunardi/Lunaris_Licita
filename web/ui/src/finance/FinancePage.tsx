@@ -235,7 +235,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
    const outcome=await post(newKind==="title"?titlesURL:recURL,payload);
    if(outcome.intentId!==intentId)throw Error("write_not_confirmed");
    writeSuccess(outcome.replayed?"Lançamento já confirmado; lista atualizada.":
-      "Compromisso registrado e auditado no D1 local.");
+      "Compromisso registrado e auditado no D1 autorizado.");
   }catch(error){setError(readable((error as {status?:number}).status||503));}
   finally{setSaving(false);}
  }
@@ -321,7 +321,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
   try{
    const result=await post(url,payload);
    if(result.intentId!==intentId)throw Error("write_not_confirmed");
-   writeSuccess(result.replayed?"Ação anteriormente registrada.":"Ação concluída com trilha auditável no D1 local.");
+   writeSuccess(result.replayed?"Ação anteriormente registrada.":"Ação concluída com trilha auditável no D1 autorizado.");
   }catch(error){setError(readable((error as {status?:number}).status||503));}
   finally{setSaving(false);}
  }
@@ -336,10 +336,10 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
   <div className="page-intro"><div><p className="eyebrow">F3 · {labels[mode].eyebrow}</p>
    <h1>{labels[mode].title}</h1><p>{labels[mode].sub}</p></div>
    <span className="intro-decoration"><WalletCards size={34}/></span></div>
-  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — financeiro no D1 HML":demo?"Laboratório fictício — sem persistência":verified?"Financeiro validado no D1 local":"Financeiro protegido"}>
+  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — financeiro no D1 HML":demo?"Laboratório fictício — sem persistência":verified?"Financeiro conectado ao D1":"Financeiro protegido"}>
    {a2SyntheticOrigin(window.location.origin)?"Somente dados fictícios: nomes, descrições e motivos precisam começar com TESTE -. Sem pagamentos bancários, dados pessoais ou documentos reais. Operações autorizadas são registradas no D1 de homologação.":
     demo?"Valores e pagamentos demonstrativos, sem movimento real ou dados bancários.":
-    verified?"Sessão e empresa verificadas no Worker/D1 sintético local. Ninguém está publicando operações financeiras.":
+    verified?"Sessão e empresa verificadas. Os lançamentos e as baixas autorizadas são persistidos e auditados no D1.":
     "Valide sua identidade e escolha uma empresa para consultar o financeiro. Prévia fictícia disponível no seletor de identidade."}
   </Notice>
   <div className="f3-navigation" aria-label="Módulos financeiros">
@@ -356,7 +356,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
    <>
     <div className="f3-company-strip"><span className="f3-company-symbol"><Landmark size={20}/></span>
      <div><small>Empresa ativa</small><strong>{company!.name}</strong><span>{demo?"Simulação local":"Empresa validada pelo Worker"} · {company!.role}</span></div>
-     <Badge tone={demo?"warning":"info"}>{demo?"Fictício":"D1 local"}</Badge>
+     <Badge tone={demo?"warning":"info"}>{demo?"Fictício":"D1 autorizado"}</Badge>
      <Button variant="ghost" onClick={onIdentity}>Trocar empresa <ChevronRight size={16}/></Button>
     </div>
     <FinancialNotes/>
