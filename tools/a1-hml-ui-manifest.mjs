@@ -10,6 +10,13 @@ const ROOT=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const TARGET=resolve(ROOT,"web/ui/.wrangler/a1-hml.jsonc");
 const SHA_UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BAD_ID="00000000-0000-4000-8000-000000000000";
+// Roteamento nativo Cloudflare: JS/CSS em /assets não atravessam o Worker.
+// O Worker continua interceptando páginas, API e rotas não liberadas;
+// Cloudflare Access no hostname HML protege a origem inteira.
+export const A1_HML_WORKER_ROUTES=Object.freeze(["/*","!/assets/*"]);
+const matchesRouting=routes=>Array.isArray(routes)&&
+ routes.length===A1_HML_WORKER_ROUTES.length&&
+ routes.every((route,index)=>route===A1_HML_WORKER_ROUTES[index]);
 
 export function createManifest(databaseId){
  if(typeof databaseId!=="string"||!SHA_UUID.test(databaseId)||databaseId===BAD_ID)
@@ -24,9 +31,11 @@ export function createManifest(databaseId){
   // Manter o padrão de logs já habilitado no dashboard HML.
   // O primeiro deploy A1 exibiu drift de observability/logs true -> false.
   observability:{enabled:true,logs:{enabled:true}},
-  // Em HML, tudo passa pelo script: impede que a SPA desvie rotas ou
-  // assets da verificacao de host/flags antes de servir HTML/JS.
-  assets:{binding:"ASSETS",not_found_handling:"single-page-application",run_worker_first:true},
+  // HTML/API/rotas futuras ainda passam pelo Worker HML.
+  // JS/CSS em /assets são entregues pelo serviço estático da Cloudflare;
+  // não interceptar ETag/304, MIME e cache pelo nosso código.
+  assets:{binding:"ASSETS",not_found_handling:"single-page-application",
+   run_worker_first:[...A1_HML_WORKER_ROUTES]},
   d1_databases:[{binding:"DB",database_name:"lunaris-licita-hml",database_id:databaseId}],
   r2_buckets:[{binding:"R2",bucket_name:"lunaris-licita-hml-anexos"}]
  };
@@ -40,7 +49,7 @@ export function validateManifest(manifest){
     manifest.routes!==undefined||manifest.route!==undefined||
     manifest.triggers!==undefined||
     manifest.assets?.binding!=="ASSETS"||
-    manifest.assets?.run_worker_first!==true||
+    !matchesRouting(manifest.assets?.run_worker_first)||
     manifest.assets?.not_found_handling!=="single-page-application"||
     manifest.d1_databases?.length!==1||
     manifest.d1_databases[0].binding!=="DB"||
@@ -69,7 +78,7 @@ function main(){
  mkdirSync(dirname(TARGET),{recursive:true});
  writeFileSync(TARGET,JSON.stringify(manifest,null,2)+"\n",{flag:"w",mode:0o600});
  console.log("A1_HML_MANIFESTO_GERADO: web/ui/.wrangler/a1-hml.jsonc");
- console.log("Worker/DB/R2 exclusivos HML; keep_vars=true; assets worker-first; sem rotas publicas.");
+ console.log("Worker/DB/R2 exclusivos HML; keep_vars=true; JS/CSS nativos em /assets; paginas e APIs passam pelo Worker.");
  console.log("NAO executar deploy sem inspecionar o build, Access All traffic e rollback 503.");
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
