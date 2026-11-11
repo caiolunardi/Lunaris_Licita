@@ -84,7 +84,7 @@ export function useIdentity(){
     }catch(error){
       if(generation.current===current&&!abort.signal.aborted)
         setState(blank(errorStage(error),"server",
-          errorStage(error)==="denied"?"Sessão expirada ou acesso não autorizado.":"A identidade ainda não está disponível neste laboratório."));
+          errorStage(error)==="denied"?"Sessão expirada ou acesso não autorizado.":"Não foi possível obter a identidade autenticada. Confirme a configuração da A1 e o vínculo no D1 HML."));
     }
   },[invalidate]);
 

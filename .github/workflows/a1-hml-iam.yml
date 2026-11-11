@@ -1,0 +1,42 @@
+name: R7 E5 A1 — HML identidade e cadastros isolados
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  a1-hml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dependências APENAS locais (sem credenciais Cloudflare)
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Provas Workerd D1 0013 JWT RS256, tenants, ACL, CAS, synthetic
+        run: node --test web/integration/e5-a1-hml-miniflare.test.mjs
+      - name: Regressão F1 e F2 local original
+        run: node --test web/integration/f1-miniflare.test.mjs web/integration/f2-miniflare.test.mjs
+      - name: Bundle Worker A1 OFFLINE; nenhum deploy remoto
+        run: |
+          unset CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
+          npx wrangler deploy --dry-run --config tests/wrangler-a1-hml-dryrun.jsonc --outdir "$RUNNER_TEMP/a1-hml"
+      - name: Padrões de isolamento produção, HML e candidato
+        run: |
+          node tools/check-hml-isolation.mjs
+          node tools/audit-e5-runtime-readiness.mjs --expect-visual-only
+          node --input-type=module <<'NODE'
+          import {readFileSync} from "node:fs";
+          const c=JSON.parse(readFileSync("tests/wrangler-a1-hml-dryrun.jsonc","utf8"));
+          const p=JSON.parse(readFileSync("wrangler.jsonc","utf8"));
+          const h=JSON.parse(readFileSync("wrangler.hml.jsonc","utf8"));
+          if(c.name==="lunaris-licita"||c.name===h.name||
+             c.d1_databases?.[0]?.database_id!=="00000000-0000-4000-8000-000000000000"||
+             c.workers_dev!==false||c.preview_urls!==false||c.routes||c.vars||
+             p.d1_databases||p.r2_buckets||p.vars||
+             h.main!=="./web/src/hml/index.mjs")
+             throw Error("A1_F1F2_HML_ISOLATION_FAILED");
+          console.log("A1_HML_DRYRUN_ONLY_NEVER_PUBLIC");
+          NODE
+      - name: Context v1
+        run: node tools/verify-context.mjs . context.config.json

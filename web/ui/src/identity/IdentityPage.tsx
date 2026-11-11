@@ -20,6 +20,7 @@ function PreviewControls({onPreview}:Pick<Props,"onPreview">){
 }
 export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:Props){
   useEffect(()=>{if(state.stage==="idle")void onLoad();},[state.stage,onLoad]);
+  const hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
   const verified=state.stage==="verified";
   const preview=state.stage==="preview"||state.source==="fixture";
   const canShow=verified||state.stage==="preview";
@@ -29,11 +30,11 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
       <p>As permissões são verificadas pelo Worker em cada empresa; a interface nunca determina direitos por conta própria.</p></div>
       <span className="intro-decoration"><LockKeyhole size={34} aria-hidden="true"/></span>
     </div>
-    <Notice title={preview?"Simulação explícita":verified?"Identidade local validada":"Backend operacional indisponível"}>
-      {preview?"Perfis e empresas nesta página são totalmente fictícios; nenhuma permissão simulada autoriza operações.":verified?"Perfil e permissões verificados no Worker/D1 local. Isso não libera homologação remota.":"A F1 só utiliza D1 e JWT em testes locais. HML e produção continuam bloqueados até os gates R7 E5/E6."}
+    <Notice title={preview?"Simulação explícita":verified?(hml?"Identidade validada no HML":"Identidade local validada"):"Backend de identidade indisponível"}>
+      {preview?"Perfis e empresas nesta página são totalmente fictícios; nenhuma permissão simulada autoriza operações.":verified?(hml?"Identidade e vínculos retornados pelo Worker/D1 da homologação A1. Somente empresas e dados de teste; produção não habilitada.":"Perfil e permissões verificados no Worker/D1 local. Homologação remota ainda separada."):(hml?"Cloudflare Access protege a entrada. O usuário também precisa de cadastro sintético e vínculo autorizado no D1 HML para acessar a F1.":"F1 não está ativa neste ambiente. Nenhum dado de empresa foi carregado.")}
     </Notice>
     <div className="identity-actions">
-      <Badge tone={verified?"success":preview?"warning":"info"}>{verified?"Identidade validada no Worker local":preview?"Cenário fictício":"Aguardando identidade"}</Badge>
+      <Badge tone={verified?"success":preview?"warning":"info"}>{verified?(hml?"Sessão HML validada":"Identidade validada no Worker local"):preview?"Cenário fictício":"Aguardando identidade"}</Badge>
       <Button variant="secondary" onClick={()=>void onLoad()}><RefreshCcw size={16}/> Validar sessão novamente</Button>
     </div>
     {state.stage==="loading"&&<Card role="status"><SectionHeading title="Verificando sessão e empresas"/><Skeleton lines={3}/></Card>}
@@ -45,14 +46,14 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
           state.stage==="signed-out"?"Sessão revogada":"Acesso não autorizado"}</h2>
         <p>{state.message||"Nenhuma informação de empresa foi disponibilizada."}</p>
         <p>O login Google é administrado pelo Cloudflare Access; esta interface não solicita senha nem recebe tokens diretamente.</p>
-        <PreviewControls onPreview={onPreview}/>
+        {!hml&&<PreviewControls onPreview={onPreview}/>}
       </Card>}
     {canShow&&state.profile&&<>
       <div className="identity-grid">
         <Card className="identity-profile">
-          <SectionHeading eyebrow="Perfil" title="Identificação de usuário"><Badge tone={preview?"warning":"success"}>{preview?"Fictício":"Local verificado"}</Badge></SectionHeading>
+          <SectionHeading eyebrow="Perfil" title="Identificação de usuário"><Badge tone={preview?"warning":"success"}>{preview?"Fictício":hml?"HML verificado":"Local verificado"}</Badge></SectionHeading>
           <div className="identity-user"><span className="identity-user__avatar"><UserRound size={24}/></span><div><strong>{state.profile.name}</strong><p>{state.profile.email}</p></div></div>
-          <p className="identity-note"><ShieldCheck size={16}/> {preview?"Dados inventados para demonstração.":"Dados fornecidos pelo cadastro autorizado do D1 local."}</p>
+          <p className="identity-note"><ShieldCheck size={16}/> {preview?"Dados inventados para demonstração.":hml?"Dados fornecidos pelo cadastro sintético autorizado do D1 HML.":"Dados fornecidos pelo cadastro autorizado do D1 local."}</p>
           {state.active&&<div className="identity-active" role="status"><CheckCircle2 size={17}/><div><small>Empresa ativa em memória</small><strong>{state.active.name}</strong><span>{roleName(state.active.role)}</span></div></div>}
           {!state.active&&<p className="identity-warning">Nenhuma empresa ativa. Nenhuma consulta de negócio está autorizada nesta sessão.</p>}
         </Card>
@@ -76,7 +77,7 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
         <Badge tone={state.active.permissions.canWrite?"success":"warning"}>Alterações: {state.active.permissions.canWrite?"permitidas":"negadas"}</Badge>
         <Badge tone={state.active.permissions.canApprove?"success":"warning"}>Aprovação: {state.active.permissions.canApprove?"permitida":"negada"}</Badge></div>
         <p>Estas permissões são informativas. O Worker revalida JWT, papel e ACL em cada operação, sem confiar nesta tela.</p>
-        <Button variant="secondary" onClick={()=>void onLogout()}><LogOut size={16}/>{preview?"Sair da simulação":"Revogar minha sessão local"}</Button>
+        <Button variant="secondary" onClick={()=>void onLogout()}><LogOut size={16}/>{preview?"Sair da simulação":hml?"Revogar sessão A1":"Revogar minha sessão local"}</Button>
       </Card>}
       {preview&&<Card className="identity-previews"><SectionHeading title="Outros cenários de demonstração"/><PreviewControls onPreview={onPreview}/></Card>}
     </>}

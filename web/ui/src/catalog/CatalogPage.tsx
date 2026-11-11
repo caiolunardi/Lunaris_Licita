@@ -38,6 +38,7 @@ function Field({label,value,onChange,required=false,maxLength=180,wide=false,typ
 }
 export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
   const info=labels[kind],company=identity.active;
+  const hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
   const demo=identity.source==="fixture"&&identity.stage==="preview"&&company!==null;
   const live=identity.source==="server"&&identity.stage==="verified"&&company!==null;
   const canWrite=Boolean(company?.permissions.canWrite);
@@ -132,6 +133,11 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
     event.preventDefault();
     if(!company||!editor||!canWrite||saving)return;
     if(!draft.nome.trim()){setError("Informe o nome do cadastro.");return;}
+    if(hml&&(!/^TESTE - [^\s]/i.test(draft.nome.trim())||
+      Object.entries(draft).some(([field,value])=>field!=="nome"&&value.trim()!==""))){
+      setError("No HML, use nome iniciado por TESTE - e deixe os demais campos vazios.");
+      return;
+    }
     setSaving(true);setError(null);setFlash(null);
     const intentId=saveIntent.current??crypto.randomUUID();
     saveIntent.current=intentId;
@@ -192,8 +198,8 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
   return <div className="catalog-page">
     <div className="page-intro"><div><p className="eyebrow">F2 · Base de cadastros</p><h1>{info.title}</h1>
       <p>{info.description}</p></div><span className="intro-decoration"><info.icon size={34}/></span></div>
-    <Notice title={demo?"Demonstração sem persistência":live?"Operação local de laboratório":"Acesso protegido"}>
-      {demo?sourceNotice:live?"Identidade e empresa conferidas pelo Worker/D1 local. Produção e HML permanecem bloqueadas.":"Abra Identidade e acesso, valide sua sessão e selecione uma empresa autorizada antes de consultar cadastros."}
+    <Notice title={demo?"Demonstração sem persistência":live?(hml?"Homologação A1 — persistência no D1 HML":"Operação local de laboratório"):"Acesso protegido"}>
+      {demo?sourceNotice:live?(hml?"As operações são gravadas no banco de homologação, somente com nomes iniciados por TESTE - e sem contatos ou outros dados pessoais. Produção segue bloqueada.":"Identidade e empresa conferidas pelo Worker/D1 local. Produção permanece bloqueada."):"Abra Identidade e acesso, valide sua sessão e selecione uma empresa autorizada antes de consultar cadastros."}
     </Notice>
     {!company||!(demo||live)?
       <Card className="catalog-locked"><ShieldAlert size={28} aria-hidden="true"/><h2>Nenhuma empresa autorizada ativa</h2><p>Os registros não são carregados fora de um contexto permitido. Você pode abrir uma simulação claramente fictícia na tela de identidade.</p>
@@ -201,7 +207,7 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
       </Card>:
       <>
       <div className="catalog-company-context"><span className="catalog-company-icon"><info.icon size={21}/></span>
-        <div><span>Empresa selecionada</span><strong>{company.name}</strong><small>Perfil: {company.role==="CONSULTA"?"Consulta":company.role==="ADMIN"?"Administrador":"Operador"} · {demo?"simulação":"D1 local"}</small></div>
+        <div><span>Empresa selecionada</span><strong>{company.name}</strong><small>Perfil: {company.role==="CONSULTA"?"Consulta":company.role==="ADMIN"?"Administrador":"Operador"} · {demo?"simulação":hml?"D1 HML":"D1 local"}</small></div>
         <Badge tone={demo?"warning":"info"}>{demo?"Fictício":"Acesso conferido"}</Badge>
         <Button variant="ghost" onClick={onIdentity}>Trocar empresa <ChevronRight size={16}/></Button>
       </div>
@@ -270,10 +276,10 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
         <SectionHeading eyebrow={editor.id?"Edição controlada por versão":"Novo cadastro"} title={editor.id?`Editar ${info.singular}`:`Cadastrar ${info.singular}`}>
           <Button variant="ghost" disabled={saving} onClick={cancelEdit}>Cancelar</Button>
         </SectionHeading>
-        <p className="catalog-help">Campos com asterisco são obrigatórios. {demo?"Nesta simulação as alterações não são gravadas.":"Toda gravação real exige autorização do Worker e gera trilha de auditoria."}</p>
+        <p className="catalog-help">Campos com asterisco são obrigatórios. {demo?"Nesta simulação as alterações não são gravadas.":hml?"Somente cadastros fictícios: informe TESTE - no início do nome. Os demais campos ficam indisponíveis no HML; toda alteração será gravada no D1 de homologação e auditada.":"Toda gravação real exige autorização do Worker e gera trilha de auditoria."}</p>
         <form onSubmit={e=>void save(e)} className="catalog-form">
           <Field label="Nome *" value={draft.nome} onChange={v=>editField("nome",v)} required/>
-          <Field label="CNPJ" value={draft.cnpj} onChange={v=>editField("cnpj",v)} maxLength={25}/>
+          {!hml&&<><Field label="CNPJ" value={draft.cnpj} onChange={v=>editField("cnpj",v)} maxLength={25}/>
           {kind==="orgaos"&&<Field label="UASG" value={draft.uasg} onChange={v=>editField("uasg",v)} maxLength={40}/>}
           <Field label="Contato" value={draft.contato} onChange={v=>editField("contato",v)} maxLength={140}/>
           <Field label="E-mail" type="email" value={draft.email} onChange={v=>editField("email",v)} maxLength={254}/>
@@ -281,7 +287,7 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
           {kind==="orgaos"&&<Field label="Endereço de entrega padrão" value={draft.endereco_entrega_padrao} onChange={v=>editField("endereco_entrega_padrao",v)} maxLength={700} wide/>}
           <label className="form-field catalog-field-wide">Observações
             <textarea value={draft.observacoes} maxLength={2400} rows={3}
-              onChange={e=>editField("observacoes",e.target.value)} placeholder="Opcional"/></label>
+              onChange={e=>editField("observacoes",e.target.value)} placeholder="Opcional"/></label></>}
           <div className="catalog-submit">
             <span>{editor.id?`Versão esperada: ${editor.versao}`:"Identificação gerada no servidor"}</span>
             <Button disabled={saving||!canWrite} type="submit">{saving?"Salvando…":"Salvar cadastro"} <ArrowRight size={16}/></Button>

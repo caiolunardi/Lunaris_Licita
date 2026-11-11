@@ -21,7 +21,7 @@ const split=sql=>{
  "  if l.lstrip().startswith('--'):continue","  s+=l",
  "  if sqlite3.complete_statement(s.strip()):result.append(s.strip());s=''",
  "if s.strip():raise Exception('incomplete')","print(json.dumps(result))"].join("\n");
- return JSON.parse(execFileSync("python3",["-c",py],{input:sql,encoding:"utf8",maxBuffer:12000000}));
+ return JSON.parse(execFileSync(process.env.LICITA_PYTHON || (process.platform==="win32" ? "python" : "python3"),["-c",py],{input:sql,encoding:"utf8",maxBuffer:12000000}));
 };
 let mf,db,ep1,ep2,purchase1;
 function jwt(sub="operator-a",claims={},valid=true){

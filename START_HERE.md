@@ -1,10 +1,40 @@
-## F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
+## Continuação prioritária — A1 F1/F2 UI + API integradas (10/11/2026 UTC)
 
-**Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
+Branch privada `feat/a1-ui-hml-20261110` ([PR #39 draft](https://github.com/caiolunardi/Lunaris_Licita/pull/39), base `prep/a1-hml-20261109`, PR #38 draft; A0 PR #37 draft). A autorização do responsável foi **avançar à implementação funcional F1/F2**, não promover produção. A rodada 040 implementou um Worker gateway exclusivo HML para a SPA React e APIs identidade/órgãos/fornecedores, com host exato, JWT/D1, dados exclusivamente `TESTE - ...`, F3–F10 503. Manifesto local `web/ui/.wrangler/a1-hml.jsonc` gerado por ferramenta, preflight de saída Vite, `keep_vars` e assets worker-first, bootstrap SQL sintético offline. **O operador executou 8/8 testes Node e 50/50 testes React, typecheck e build padrão laboratório com F0_BUDGET_PASS; corrigimos 5 erros editoriais do contexto, aguardando reexecução do verificador. Build HML específico, dry-run, deploy e gravação remota NÃO executados**; preparar testes `node --test`, `npm --prefix web/ui run check`, build específico e Wrangler `--dry-run` no Windows, sem Python. Infra HML Access/D1/R2 anterior já validada; backup D1 exportado com SHA e restauro local 49 tabelas/FK/quick_check PASS, segunda cópia protegida ainda pendente. Não repetir migrations nem testes de infraestrutura. Continuar pelo [handoff](contexto/HANDOFF_A1_UI_HML_20261110.md), [runbook](docs/operations/A1_F1_F2_HML_DEPLOY_CONTROLE_V1.md) e [rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md). Produção `lunaris-licita` continua F0–F10 visual, R7 E5/E6 abertas.
+
+## Continuação atual — A1 preparada (09/11/2026)
+
+A0 foi aceita pelo responsável no escopo da consolidação, registrada na rodada 038, com verificador do PowerShell `ok=true`/36 rodadas/44 arquivos/0 erros e CI pública 507/507. A PR privada #37 continua draft; nenhum merge/deploy. **A1** agora tem preparação em branch privada `prep/a1-hml-20261109` (rodada 039 `PREPARADA`) com [plano de gates G0–G6](docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md) e [handoff](contexto/HANDOFF_A1_HML_PREPARACAO_20261109.md). Access, domínio, D1 HML/identidade, prova remota e rollback NÃO executados. Não acionar Cloudflare nem migrations antes de autorização específica. O histórico abaixo descreve checkpoints anteriores.
+
+## Retomada imediata — consolidação A0 (09/11/2026)
+
+## Atualização — execução A0 no laboratório público (09/11/2026)
+
+A suíte funcional foi executada no repositório público sanitizado pela [PR #12](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. [Run push #42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035): **SUCCESS**, Gitleaks aprovado, 507/507 testes Node/Workerd PASS (0 falhas/0 skips), Python/SQLite, gates estáticos, UI/build e Wrangler dry-runs aprovados. A cópia pública usa domínios `.invalid`, emissores JWT sintéticos com JWKS injetado, D1 UUID zero e sem contexto privado. Nenhum deploy, migration remota ou operação com dados reais.
+
+PR pública #12 permanece draft; PR privada #37 permanece draft. O run de evento pull_request #42694295239 também concluiu SUCCESS no mesmo SHA. A CI pública comprova apenas comportamento local/sintético. Não comprova E5 remoto, E6, Drive/backup/restore, migração histórica ou cutover.
+
+**F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
+
+**A0:** branch `a0-consolidacao-20261109`, baseada na `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`, incorporando a cadeia técnica das PRs #33–#36 até `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. A PR draft de consolidação é [PR #37](https://github.com/caiolunardi/Lunaris_Licita/pull/37). As PRs originais permanecem preservadas para rastreabilidade.
+
+**Estado dos gates:**
+- A1: candidato F1/F2 validado no laboratório público; suíte consolidada 507/507 PASS; homologação remota ainda aberta.
+- A2: candidato F3–F7 validado no laboratório público; suíte consolidada 507/507 PASS; HML remota aberta.
+- A3.1: gate Node 5/5, Workerd/D1/R2 6/6 e regressões pós-stream aprovados na CI pública (507/507 global); A3.2 (Drive, backup independente e restore) aberta.
+- A4: inventário preliminar existe; importador real ainda não existe.
+- A5: auditoria independente E6 não iniciada.
+- A6: ensaio de migração e corte produtivo não iniciados.
+
+**Próxima ação:** revisar o diff da PR privada #37 e executar `node tools/verify-context.mjs . context.config.json` localmente. Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+
+## Marco anterior — F10 Gabi consultiva e release visual de F0–F10 (08/11/2026)
+
+**Mandato do marco anterior:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Esse marco foi concluído pela PR #32. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
 
 A Gabi em F10 é read-only: diálogo com demonstração sem rede, requisições somente local Workerd/D1 autorizadas por JWT+tenant+ACL, fatos/verificação de fonte no servidor, anti-injection e Gemini opcional somente com `GEMINI_API_KEY` secreta e flags locais test_local_only. O `wrangler.jsonc` da raiz entrega a UI React em `web/ui/dist/client`, mas não tem D1/R2, flags de runtime ou chave Gemini; o Worker remoto serve apenas rotas visuais/health e recusa APIs reais 503. Cloudflare Workers Builds deve executar **Build command: `npm run build:visual`**, **Deploy command: `npx wrangler deploy`**, branch main e diretório raiz. O painel Cloudflare/Access e a prova do deploy são gates externos independentes do GitHub.
 
-**Próximos passos:** validar **13/13 workflows no HEAD definitivo F10**, verificador context/v1 zero erros, criar merge consolidado para main sem bypass e sem mudança de bindings, observar Cloudflare build e validar acesso autorizado/não autorizado. Se não houver acesso ao painel, declarar `DEPLOY_NAO_VERIFICADO`; não fingir que main significa produção publicada. Em seguida, levantamento visual humano e rodadas de auditoria R7 E5 funcional e E6 independente, incluindo validação Gemini para uso real em etapa distinta.
+**Resultado do marco visual:** a PR #32 integrou F0–F10 à `main` em 08/11/2026 (merge commit `406c679d7fd61512172eb79a5ce6556e79a15508`). O baseline visual foi integrado para inspeção protegida por Access; isso não homologou o backend financeiro, R7 E5 ou E6. A `main` atual avançou até `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`; a retomada funcional é A0–A6. O estado do deploy Cloudflare continua sujeito à evidência externa registrada neste STATUS.
 
 **Registros:** [rodada 033](contexto/rodadas/LICITA-ROD-20261108-033-f10-gabi-visual.md) · [decisão F10](docs/frontend/ADR_F10_GABI_READONLY_V1.md) · [contrato](docs/frontend/F10_API_CONTRACT_V1.md) · [provas](docs/frontend/F10_TEST_MATRIX_V1.md) · [runbook de produção visual](docs/operations/RELEASE_VISUAL_F10_V1.md) · [handoff para auditorias](contexto/HANDOFF_F10_AUDITORIAS_20261108.md).
 

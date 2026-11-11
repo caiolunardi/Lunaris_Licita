@@ -27,7 +27,7 @@ function jwt(sub="operator-a",claims={},valid=true){
 }
 function split(sql){
  const py=["import sys,sqlite3,json","s='';parts=[]","for line in sys.stdin:","  if line.lstrip().startswith('--'):continue","  s+=line","  if sqlite3.complete_statement(s.strip()): parts.append(s.strip());s=''","if s.strip():raise ValueError('SQL_INCOMPLETO')","print(json.dumps(parts))"].join("\n");
- return JSON.parse(execFileSync("python3",["-c",py],{input:sql,encoding:"utf8",maxBuffer:13000000}));
+ return JSON.parse(execFileSync(process.env.LICITA_PYTHON || (process.platform==="win32" ? "python" : "python3"),["-c",py],{input:sql,encoding:"utf8",maxBuffer:13000000}));
 }
 const base=(company="e1")=>"/api/v1/companies/"+company+"/licitacoes";
 const tender=(id,company="e1")=>base(company)+(id?"/"+id:"");

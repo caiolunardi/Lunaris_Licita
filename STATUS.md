@@ -1,3 +1,171 @@
+## A2 — implementação candidata React F3–F7 promovida ao privado, SEM DEPLOY (10/11/2026)
+
+A1 no HML foi visualmente confirmada pelo responsável (sessão, 3 empresas, fornecedor `TESTE - Fornecedor A1` persistente na Empresa Azul e ausência na Empresa Verde). Isso não equivale a auditoria adversarial das permissões. O responsável autorizou explicitamente a próxima **implementação** A2 em vez de repetir testes A1.
+
+No laboratório público, PR #13 em `caiolunardi/Lunaris_Licita_Public`, HEAD `263f5a5b88111f136a2686d114502ea5dd67f36a`, CI push `42943712385` e PR `42943716066` **SUCCESS** (Node/Workerd, migrações/SQLite, UI TypeScript/Vitest/build, secret scan, isolamento e Wrangler dry-run). Na branch privada `feat/a2-ui-hml-20261110` foi promovido seletivamente o gateway React+API A2, cliente sintético e cinco interfaces, com App reconciliado, manifesto/preflight A2 somente D1, script de predeploy *sem deploy*, testes adicionais e [rodada 041](contexto/rodadas/LICITA-ROD-20261110-041-a2-ui-financeiro-hml.md).
+
+**Status:** `A2_CANDIDATO_IMPLEMENTADO`; scripts privados de pré-publicação ainda precisam prova local. Nenhum SQL, bootstrap, deploy, merge `main` ou produção foi executado. A2 remota/E5/E6 **não homologadas**. A1 publicada fica intocada. R2 é intencionalmente proibido no runtime A2 e a troca de binding no HML só ocorrerá com revisão e aceite específicos. JWKS pin temporária vence 16/11; corrigir permanentemente antes de produção.
+
+## A1 — simplificação assets e modo opt-in de deploy HML prontos em PR #39, SEM EXECUÇÃO (11/11/2026 BRT)
+
+Problema inicial de F2 reload: JS/CSS respondiam 503. Causa arquitetural provável é a interceptação de todos assets via Worker; patch privado usa `assets.run_worker_first:["/*","!/assets/*"]` e garante Cloudflare Access/Worker em páginas/API, com testes/manifest/preflight atualizados. `tools/a1-hml-predeploy-check.mjs --deploy-hml` pode validar branch/working tree, testes Node, context, build, preflight/dry-run e fazer UMA publicação HML só se gates PASS; preserva antiga config local como entrada de migração. **Ainda não executado**. Solicitar ao operador um único bloco PowerShell para pull + script, observar resultado. Banco D1 3/1/3 inicial e fornecedor salvo na UI não devem sofrer nova gravação bootstrap. Prod/main bloqueadas; pin JWKS temporária requer correção futura. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 HML — correção arquitetural da entrega de assets, substitui workaround 304 (11/11/2026 BRT)
+
+Após diversas capturas de tela em branco por erros 503 em `/assets/*.js` e CSS, usuário questionou legitimamente o excesso de ajustes incrementais. Auditoria de configuração confirmou: `assets.run_worker_first:true` forçava **todos** os JS/CSS a atravessarem a lógica de gate/custom `env.ASSETS.fetch(request)` do Worker. A documentação atual Cloudflare Workers Static Assets orienta servir arquivos estáticos diretamente via plataforma e permite `run_worker_first` com padrões de inclusão/negação. A intercepção desnecessária introduziu fragilidade em ETag/cache/headers/MIME no caminho crítico de carga.
+
+**Simplificação candidata implementada SOMENTE na branch privada `feat/a1-ui-hml-20261110`:** `tools/a1-hml-ui-manifest.mjs` passa a gerar `assets.run_worker_first: ["/*","!/assets/*"]`, de modo que Cloudflare sirva JavaScript/CSS comuns nativamente sem processá-los pelo Worker e sua condicional `!response.ok`. O padrão `/*` mantém páginas, APIs e rotas não liberadas passando pelo Worker com gate HML, autorização, Origin e bloqueio de F3–F10. `workers_dev:false`, `preview_urls:false`, `keep_vars:true`, binding D1/R2 HML e aplicação Cloudflare Access abrangendo o hostname HML são preservados; verificar proteção de assets pelo Access na prova remota. O workaround 304 anteriormente escrito no entrypoint foi **retirado**, porque a arquitetura não deve forçar 304 a atravessar Worker. O fallback de emergência ainda nega HTML no lugar de JS/CSS e loga status de arquivo ausente sem paths, JWT ou PII.
+
+Foram atualizados os contratos de validação e testes em `web/tests/r7-e5-a1-ui-manifest.test.mjs` e `web/tests/r7-e5-a1-ui-preflight.test.mjs` para **exigir exatas duas regras e impedir bypass de APIs/páginas ou workers_dev público**. O teste obsoleto de 304 foi removido do teste do entrypoint. **Novo patch NÃO FOI executado, compilado nem implantado**: não declarar solução funcional ainda, não alegar que 304 era causa única; pode haver asset inexistente ou outro problema. Antes de deploy: operador executa em sua branch `git pull --ff-only`, depois `node tools/a1-hml-predeploy-check.mjs` no root (testes + context verifier + Vite build + preflight da config gerada + wrangler --dry-run), só então GO separado para deploy HML via `web/ui`. **Não executar `wrangler deploy` no root; não tocar produção/main**. Se o preflight acusar normalização inesperada da regra pelo plugin Vite, corrigir compatibilidade em vez de contornar guardas.
+
+Depois de deploy HML validado, verificar reload normal e com cache habilitado, identidade/JS/CSS, criação anterior `TESTE - Fornecedor A1` na Empresa Azul (não recadastrar), e Access All traffic incluindo /assets. Confirmar CADASTRO persistente antes de seguir CRUD; SQL de bootstrap já foi aplicado uma única vez e não pode ser repetido. Pin JWKS temporária vence 16/11/2026, correção permanente continua pendente para release produtivo.
+
+## A1 — reload de F2 falha por assets 503; patch 304 candidate, SEM deploy (11/11/2026)
+
+Captura pós-Ctrl+F5: tela em branco, JS/CSS /assets/* 503, import dinâmico falha e CSS MIME JSON. O Worker HML tinha defect real `!response.ok` que trata 304 condicional como 503; o 304 é uma **hipótese plausível** da causa remota, não comprovado sem log/rede. Patch HML-only permite 304 validado por request condicional, mantém fail-closed para assets ausentes e acrescenta log de diagnóstico sem paths/segredos; testes adicionados PR #39. **Ainda sem teste/predeploy/implantação deste patch**. Operador deve primeiro executar `git pull --ff-only` e `node tools/a1-hml-predeploy-check.mjs`; não fazer deploy automaticamente. Não repetir bootstrap, D1 do fornecedor não foi reconsultado após reload. Sem promoção prod/main. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## F2 Fornecedores — criação pela interface HML com sucesso (11/11/2026 BRT)
+
+Captura do operador após clicar Salvar em Fornecedores, com empresa **TESTE - Empresa Azul / ADMIN** selecionada: aviso verde **"Cadastro salvo com auditoria e versão."**, listagem **1 registro** com nome **TESTE - Fornecedor A1**, documento em branco, estado **Ativo**, **versão 1**, ações **Ficha / Editar / Desativar** visíveis. Isso demonstra caminho UI→Worker/API com retorno de gravação bem-sucedida e atualização de lista; não se deve ainda considerar **persistência após reload** comprovada só por esta captura, nem auditoria transacional/ACL negativa isoladamente provadas. **Próxima prova única:** Ctrl+F5 em /fornecedores, conferir que Empresa Azul segue selecionada e o registro Ativo versão 1 permanece; se persistir, registrar F2 CREATE + READ DURABLE, depois testar isolamento Azul→Verde e permissão CONSULTA, edição versionada e desativação. Não repetir CREATE se sumir: primeiro analisar estado e erros. Nenhum deploy/SQL/migration ou prod necessária.
+
+## A1 — F1 identidade consultada com sucesso na UI HML, F2 E2E em teste (11/11/2026 BRT)
+
+Captura da tela identidade confirmou sessão validada, usuário de teste e 3 empresas com papéis ADMIN/OPERADOR/CONSULTA, Verde selecionada e permissões informativas coerentes. `A1_F1_LEITURA_UI_HML=PASS_VISUAL`. **Não há ainda prova de troca ACL/negações nem CRUD persistente F2**, então A1 não homologada E2E. Próximo teste: Azul/ADMIN > Fornecedores > registrar `TESTE - Fornecedor A1` > Ctrl+F5 e comprovar persistência. Sem novo deploy/SQL bootstrap. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — BOOTSTRAP D1 HML REMOTO PASS; F1/F2 UI E2E AINDA PENDENTES (10/11/2026 BRT)
+
+Gravação única no banco remoto `lunaris-licita-hml`: 3 instruções executadas/15 linhas escritas contabilizadas pelo D1, sem falha. SELECT posterior comprovou **3 empresas, 1 usuário, 3 vínculos, 0 órgãos e 0 fornecedores**. Backup off-device previamente confirmado pelo operador. **Não executar novamente `.wrangler/a1-bootstrap.sql` nem migrations.** A1 JWT real `verified:true`, mas **F1/F2 ainda não homologadas pela interface**. Próximo passo: abrir /identidade HML, confirmar 3 empresas ADMIN/OPERADOR/CONSULTA, testar órgãos/fornecedores `TESTE -` com reload/persistência, negações CONSULTA, isolamento e auditoria. `main` e produção intocadas; pin JWKS vence 16/11 e exige solução permanente antes de produção. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — backup externo confirmado, execução única de bootstrap HML instruída (11/11/2026)
+
+O operador declarou ter guardado segunda cópia protegida fora do computador; demais gates previamente verificados: backup original íntegro/restaurável, JWT HML `verified:true`, SQL bootstrap sintético local validado, SELECT D1 HML remoto nas cinco tabelas zero. Orientada execução **única** do bootstrap no banco `lunaris-licita-hml` e checagem read-only de contagens 3/1/3/0/0. **Ainda não recebida prova de INSERT remoto**; se erro não repetir. A1 E2E UI ainda pendente, produção não alterada. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — SELECT remoto D1 HML comprovou cinco contagens zero; bootstrap remoto pendente (10/11/2026 BRT)
+
+Após `wrangler login` renovar OAuth, comando remoto `d1 execute lunaris-licita-hml --remote --command=SELECT` executou com sucesso: empresas=0, usuarios=0, vinculos=0, orgaos=0, fornecedores=0. Backup local e arquivo bootstrap sintético validados; **nenhum INSERT remoto ainda**. Resta confirmar segunda cópia protegida do dump fora deste computador e, só então, autorizar bootstrap remoto único e testar interface F1/F2. Sem produção, migrations ou novo deploy. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — bootstrap SQL LOCAL validado; D1 remoto ainda não atualizado (10/11/2026)
+
+Operador confirmou `BOOTSTRAP_SQL_LOCAL_VALIDADO` com 3 empresas fictícias, 1 usuário sintético e vínculos ADMIN/OPERADOR/CONSULTA em arquivo local ignorado `.wrangler/a1-bootstrap.sql`. O script executou validação SQLite em memória com backup original; **nenhuma escrita remota ocorreu**. Próximo gate: backup off-device protegido (ainda sem confirmação) + query read-only em D1 `lunaris-licita-hml` para contagens zero, e só então autorizar escrita única do bootstrap. Não executar migrations nem produção, nem copiar subject/arquivo SQL para Git. JWT HML real já verificado; F1/F2 CRUD e E5/E6 ainda pendentes. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — autenticação JWT real em HML VALIDADA; bootstrap D1 sintético pendente (10/11/2026)
+
+Captura do operador no endpoint `/api/v1/a1/bootstrap-identity` mostrou `verified:true`, após corrigir `ACCESS_AUD` para a aplicação Access `licita-hml` do custom domain e usar JWKS pin pública temporária. **Autenticação RS256/issuer/aud/exp e consulta revogação D1 passaram no HML real.** Não confundir com F1/F2 inteiras homologadas: usuário e três empresas fictícias ainda não foram vinculados, endpoints /me e UI CRUD ainda sem prova. Gate anterior: backup local `.wrangler/a1-prebootstrap.sql` SHA256 validado/49 tabelas/quick_check=ok/FK=0; segunda cópia independente protegida ainda sem comprovação. Próximo: copiar backup fora do PC, gerar SQL offline de teste usando issuer/subject apenas no PC e validar, depois inspeção remota D1 read-only antes de aprovar INSERT exclusivo HML. Pin JWKS expira 16/11; não transferir esse mecanismo provisório à produção. Sem merge main, migration ou produção. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+
+## A1 — fallback JWKS TESTADO (20/20) e arquivo local pronto; sem publicação do patch (10/11/2026)
+
+O operador concluiu `A1_HML_PREDEPLOY_PASS`: 20/20 testes Node, contexto 0 erros, Vite HML, preflight, F0_BUDGET e Wrangler `--dry-run` HML aprovados. Gerador JWKS retornou `JWKS_PIN_HML_PREPARADO`, duas chaves públicas, expiração 2026-11-16T23:26:46.301Z; pin só em `.wrangler/a1-hml-jwks-pin.json`, não enviada ao Git. O log contém deploy anterior versão `b8a39da1-1395-4990-95b2-8c071dcf8969`, mas **não houve deploy real posterior ao patch de pin**; Secret `ACCESS_JWKS_PIN` não comprovada. Escopo atual: reduzir operações repetitivas e desbloquear F1 no HML; criar Secret apenas HML, publicar candidato testado HML, testar JWT; não publicar em main/prod nem depender de pin vencida. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+## A1 — script de predeploy HML em comando único adicionado (10/11/2026)
+
+Novo `tools/a1-hml-predeploy-check.mjs` permite ao operador executar testes A1 + novo tracing JWT/D1, verify-context, regeneração do manifesto local HML com observability/logs, build Vite, preflight e **somente --dry-run** em uma etapa. Ele lê ID D1 do manifesto já ignorado, não hardcode/pública UUID e não executa SQL nem deployment real. Ainda não executado/provado. Após PASS, separar revisão do output e eventual publicação HML; não confundir com produção, que segue visual e com release A1 não apto. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — JWKS teste local 2/2 PASS; logging seguro ainda não implantado (10/11/2026)
+
+Resultado operador `node --test web/tests/r7-e5-a1-jwks-network.test.mjs`: **2/2 pass, 0 fail** na branch #39. O Worker remoto HML ainda devolve 503 `identity_unavailable` e não contém esse patch. Implementado em PR #39 diagnóstico seguro da rota bootstrap que registra apenas **estágio JWT ou session_revocation e código permitido**, sem valores ou dados do usuário, e criado `web/tests/r7-e5-a1-auth-stage.test.mjs` com prova negativa. Novos testes não executados e mudança não publicada. Próximos gates: teste Node, manifesto HML/regeneração, Vite build + preflight + Wrangler dry-run e, com evidências verdes, deploy exclusivo HML/logs. **main e produção intocadas, D1 bootstrap não executado**, F1/F2 E2E/E5/E6 ainda abertos. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — promoção para main/produção bloqueada por erro 503 e contrato exclusivamente HML (10/11/2026)
+
+Inspeção da solicitação de merge+produção: `main` → branch #39 são **181 commits/92 arquivos** (A0/A1 e candidatos A2/A3), cadeia de PRs #37/#38/#39 em draft. `main/wrangler.jsonc` e branch #39 ainda usam `web/ui/worker/index.mjs` (visual) para produção. A1 efetiva `web/src/hml/a1-ui-entry.mjs` exige domínio HML exato e flags HML; não funciona na origem produtiva. Serviço de autenticação HML ainda responde HTTP 503 `identity_unavailable`. **Sem merge e sem deploy produtivo**, para não transformar problema conhecido em indisponibilidade de produção. Novo patch de diagnóstico (somente Git privado #39) captura falha de fetch JWKS como `access_keys_unavailable` e adiciona 2 regressões, NÃO testado nem implantado. Próximo: executar teste Node do patch e diagnóstico HML controlado antes de criar release produtivo isolado. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — GET autenticador sem query responde 503 identity_unavailable (10/11/2026)
+
+Operador abriu URL `/api/v1/a1/bootstrap-identity` manualmente, sem query/utm, e obteve HTTP 503 `{"error":"identity_unavailable"}`. **Gate HML e rota bootstrap estão respondendo; a falha é no bloco de autenticação/consulta subsequente**, não mais no filtro de query/CSP. Pelo código, 503 pode resultar de ACCESS_TEAM_DOMAIN/AUD ausentes, indisponibilidade JWKS, exceção fetch ou D1 revogação; não concluir causa específica sem evidência. Próximo teste **somente leitura**: painel Cloudflare HML > Settings > Variables and Secrets: verificar presença dos seis nomes (especialmente ACCESS_TEAM_DOMAIN/AUD), sem expor valores; observar logs/observability. Sem deploy adicional nem bootstrap SQL; identidade F1/F2 não homologada, produção preservada. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — diagnóstico JWT ainda não iniciado; DevTools bloqueado por CSP intencional (10/11/2026)
+
+Tentativa de `fetch` read-only no Console da página JSON foi bloqueada por `Content-Security-Policy: default-src 'none'`, resultando `TypeError: Failed to fetch`. A chamada não chegou ao Worker, logo não é evidência de erro AUD/JWT/D1. O 503 anterior foi provocado pela query `?utm_source=chatgpt.com` rejeitada explicitamente pela rota. Próxima prova: digitar manualmente `https://licita-hml.lunaris.dev.br/api/v1/a1/bootstrap-identity` sem parâmetros, compartilhando apenas `verified:true` ou `error`. Preservar CSP e não reexecutar deploy/migration ou bootstrap D1. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — domínio HML e React F1/F2 online; backend de identidade F1 indisponível (10/11/2026)
+
+Capturas do responsável confirmam `https://licita-hml.lunaris.dev.br/identidade` servindo SPA A1 com navegação só F1/F2 e Cloudflare Domains registrando `licita-hml.lunaris.dev.br` no Worker `lunaris-licita-hml`; `workers.dev` Production/Preview aparecem desativados. **Isso resolve a dúvida sobre domínio associado, não comprova JWT ou acesso a dados.** Na própria UI constam “Backend de identidade indisponível” e “Serviço de identidade indisponível”: F1 ainda bloqueada. Pelo código, 403 por usuário não cadastrado levaria a estado “denied”, não “unavailable”; falta conhecer HTTP/JSON real de `/api/v1/me`. Próxima prova sem mutação é `/api/v1/a1/bootstrap-identity`, no mesmo navegador já autenticado, compartilhando apenas status e campo error/verified, nunca subject/token/issuer. Após isso investigar AUD/JWKS/vars/logs. Sem novo deploy/SQL/produção; backup independente off-device pendente. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — patch preventivo para preservar logs no próximo deploy (10/11/2026)
+
+Após o warning do upload da versão HML `a13bfeaf-15b3-42d9-802a-cb9119c06f73`, PR #39 recebeu mudança **somente de código**: o gerador `tools/a1-hml-ui-manifest.mjs` agora inclui `observability.enabled=true` e `observability.logs.enabled=true`, com preflight/testes exigindo ambos. **Patch não foi testado/buildado nem implantado**; o Worker remoto pode continuar com logs desativados. Inspecionar Dashboard (versão ativa, Domains & Routes/Access, seis variáveis e observabilidade) antes de decidir nova publicação; novo deploy requer regenerar manifest, build HML e dry-run sob o SHA atualizado. D1 SQL ainda proibido. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — upload do Worker HML efetuado; tráfego, variáveis e observabilidade ainda não confirmados (10/11/2026)
+
+Operador `npx wrangler deploy` em `web/ui`: `Uploaded lunaris-licita-hml`, version `a13bfeaf-15b3-42d9-802a-cb9119c06f73`, 38 assets enviados, bindings D1 HML/R2 HML/ASSETS. **`No targets deployed`**: não presumir associação de domínio/versão ativa. Warning de drift remoto/local: `workers_dev:true→false` (planejado), `compatibility_date` alterada, seis vars no dashboard omitidas da config (keep_vars=true local, verificar presença efetiva) e observability/logs `enabled:true→false`. Gate atual: inspecionar Deployments, Domains & Routes/Access All traffic, seis nomes de variáveis e Observability, e só então navegador HML. Não publicar novamente nem executar SQL sintético, migration ou produção; backup local provado, segunda cópia off-device pendente. E5/E6 continuam ABERTAS. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — GATE LOCAL DE PUBLICAÇÃO HML APROVADO (10/11/2026)
+
+Operador Windows confirmou `node --test web/tests/r7-e5-a1-ui-preflight.test.mjs` **1/1 PASS**, preflight real **`A1_HML_BUILD_PREFLIGHT_OK`** e `npx wrangler deploy --dry-run` **PASS** em `web/ui`. Wrangler 4.158.0 usou `dist/worker/wrangler.json` gerado pela Vite, identificou 40 assets e bindings `DB -> lunaris-licita-hml`, `R2 -> lunaris-licita-hml-anexos`, `ASSETS`. O gate local A1 está **APROVADO**; ainda **nenhum deploy real, teste JWT/AUD HML pós-deploy, bootstrap SQL sintético ou prova E2E CRUD**. Publicação HML supervisionada é a próxima operação, respeitando Access All traffic, `keep_vars`, rollback 503, custom domain e produção intocada. Cópia independente off-device do dump continua sem confirmação e é pré-condição para *gravações* no D1. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — preflight Vite identificado: vars/triggers, correção estritamente vazia preparada (10/11/2026)
+
+Build HML no Windows já compilado com sucesso. Diagnóstico reportou `A1_HML_PREFLIGHT_BLOQUEADO (campos: vars, triggers)`. PR #39 foi ajustada para aceitar estes campos somente ausentes ou `{}` vazio; qualquer chave, especialmente `triggers.crons: []` (que removeria agendamentos) ou vars efetivas, continua bloqueada. Adicionados testes positivos/negativos. **A aprovação do preflight e dry-run para esse SHA ainda não foram evidenciados; não publicar HML.** Próximo: `git pull --ff-only`, `node --test web/tests/r7-e5-a1-ui-preflight.test.mjs`, `node tools/a1-hml-ui-preflight.mjs` e, se todos PASS, `npx wrangler deploy --dry-run` de `web/ui`. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — build HML compilou, preflight bloqueou config gerada (10/11/2026 local)
+
+Verificador de contexto atualizado passou `ok=true`, 38 rodadas/46 arquivos, 0 erros. Manifesto HML local PASS; build Vite com configuração HML produziu Worker 11 módulos/38,42kB, client 1603 módulos, `F0_BUDGET_PASS`. **O preflight compilado BLOQUEOU** com erro genérico `build/manifest divergente` (campos divergentes ainda desconhecidos). Um patch diagnóstico foi aplicado na PR #39 para listar **apenas nomes dos campos**, preservando as verificações. Operador deve `git pull --ff-only` e repetir **somente** `node tools/a1-hml-ui-preflight.mjs`, sem repetir build/migrations. Dry-run e deploy continuam **BLOQUEADOS** até revisar e sanar a configuração gerada. Produção/HML remoto inalterados, A1 E2E pendente. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+## A1 — UI F1/F2 integrada ao backend D1/JWT em branch, ainda NÃO publicada (10/11/2026 UTC)
+
+Branch privada `feat/a1-ui-hml-20261110` ([PR #39 draft](https://github.com/caiolunardi/Lunaris_Licita/pull/39), base da preparação #38) implementa gateway React SPA + Worker A1 (apenas identidade, órgãos, fornecedores, ativos `TESTE - ...` no HML) em `web/src/hml/a1-ui-entry.mjs`. Demais APIs F3–F10 503, sem Gabi/produção. Novos geradores de manifest local HML com `keep_vars` e `assets.run_worker_first`, preflight do build e SQL bootstrap sintético offline após JWT real; nenhum arquivo sensível/ID real registrado. **ESTADO:** código candidato pronto na branch; **8/8 testes Node PASS, 50/50 Vitest PASS, typecheck PASS e build Vite laboratório + F0_BUDGET_PASS no Windows**, mas **build específico HML, preflight de bundle HML e Wrangler dry-run NÃO executados**, nenhuma publicação/INSERT remoto nem E2E da UI. Pré-requisito: Access/D1 49 tabelas/R2 historicamente validados, backup export+restauração Node memória PASS; cópia protegida off-device ainda não confirmada. Próximo: teste no Windows, build HML e --dry-run, depois GO específico para deploy HML e SQL sintético; sem tocar `main`/prod/migrations/legado. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md) · [runbook](docs/operations/A1_F1_F2_HML_DEPLOY_CONTROLE_V1.md) · [handoff](contexto/HANDOFF_A1_UI_HML_20261110.md).
+
+## A1 — backup D1 exportado e restaurado com sucesso localmente (09/11/2026 local)
+
+O operador concluiu o ensaio do backup `.wrangler/a1-prebootstrap.sql` com Node `--experimental-sqlite`: `SHA256_OK: true`, `TABELAS: 49`, `QUICK_CHECK: ok`, `FK_ERRORS: 0`, `BACKUP_LOCAL_VALIDADO`. Arquivo exportado: 206233 bytes, SHA256 `74E8A2A74490EA1541B2D93CCCD8E10CBA8B5355036595407FB19FC0E3182B4C`. **Backup/export e restauração SQLite em memória aprovados; cópia independente fora do disco ainda não comprovada.** Não confundir esse ensaio com restore D1 remoto. Próximo gate: preservar cópia protegida off-device, revisar manifesto HML com `keep_vars` e bindings corretos, confirmar AUD do JWT real e rollback 503 antes de autorizar implantação A1. A1 remoto, E5 e E6 seguem abertos, produção preservada. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
+## A1 — backup exportado, restauração ainda não validada (09/11/2026 local)
+
+Export Cloudflare D1 do HML realizada com sucesso no Wrangler 4.135.0 após OAuth renovado. Banco `lunaris-licita-hml` (49 tabelas por `d1 info`), arquivo local `.wrangler/a1-prebootstrap.sql`, 206233 bytes, SHA256 `74E8A2A74490EA1541B2D93CCCD8E10CBA8B5355036595407FB19FC0E3182B4C`. Erro 10000 anterior resolvido para a exportação. **Backup obtido mas restauração/integridade ainda não provadas;** segunda cópia protegida pendente. Próximo: ensaio SQLite totalmente local, não repetir migrations, depois manter G3 AUD/JWT e G5 rollback antes de autorizar deploy A1 somente HML. Nenhuma publicação ou gravação de bootstrap ocorreu. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
+## A1 — OAuth Wrangler renovado, export pré-bootstrap pendente (09/11/2026 local)
+
+Operador reportou `wrangler login`, `d1 info lunaris-licita-hml` com 49 tabelas e 1,27 MB; depois `logout`/`login` e nova consulta `d1 info` também bem-sucedida. Erro 10000 da tentativa anterior de export ainda **não teve desfecho por uma nova tentativa de export**. A1 não pode iniciar gravações sintéticas sem dump local íntegro/snapshot; um único novo export remoto está indicado, e se falhar investigar endpoint/versão/escopo sem insistir. Worker/produção/DDL inalterados. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
+## A1 — G4 configurado; G3 requer compatibilidade AUD/JWT (09/11/2026)
+
+Imagem atual comprova as seis variáveis cadastradas em `lunaris-licita-hml > Settings > Production`. G4 preparado/configurado; valor de `ACCESS_AUD` existe, mas parece proveniente do Worker-level Access, enquanto o hostname HML é protegido por política específica. **Não declarar validação de audiência JWT sem prova funcional ou comparação com app do hostname**. A aplicação A1 não foi implantada; Worker continua presumidamente entrypoint fail-closed 503 até evidência contrária. Não atualizar Wranglers de produção/HML placeholder com bloco do painel, nem reexecutar migrations. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
+## Atualização corretiva A1 — G1/G2 históricas recuperadas (09/11/2026)
+
+Ao invés de reexecutar testes Access e D1/R2, foram recuperadas evidências dos registros históricos da rodada 020: login Google/Allow/Block, Worker Access All traffic, D1 HML 0013 com 49 tabelas e verificações, R2 HML com teste sintético put/get/SHA/delete e rollback 503. Estas evidências, associadas às capturas atuais, permitem avançar a **G3/G4 (configuração de identidade e runtime HML)** sem voltar à infraestrutura básica. Faltam snapshot/restore antes de gravação D1 funcional, validação AUD/issuer da aplicação HML e seis variáveis de runtime. **A1_REMOTE ainda NÃO EXECUTADA**; nenhuma nova publicação/SQL/Cloudflare foi realizada no registro. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
+## Gate Cloudflare A1 — proteção configurada, não homologada (09/11/2026)
+
+Capturas fornecidas pelo operador confirmam visualmente `lunaris-licita-hml` com domínio customizado HML e Worker Access `All traffic` (`Administradores HML` Allow). URL `workers.dev` ativa com indicação de proteção, preview `workers.dev` desligado; Custom Domain listado como `Production and Preview`. Settings revela `DB`/D1 e `R2` existentes, mas destinos truncados, e nenhuma runtime variable. **G1=PARCIAL** (falta prova de recusa real em janela anônima/identidade negada e rotas alternativas); **G2/G3/G4=PENDENTES**. Nenhum deploy ou alteração Cloudflare. A1 remota continua NÃO EXECUTADA; próxima ação: teste negativo de acesso nas URLs HML, sem alterar configuração. [Rodada 039](contexto/rodadas/LICITA-ROD-20261109-039-a1-preparacao-hml.md).
+
+## Retomada imediata — A1 preparada no privado (09/11/2026)
+
+**Rodada 039:** `LICITA-ROD-20261109-039`, `PREPARADA`; branch privada `prep/a1-hml-20261109`, dependente de A0 aceita na rodada 038/PR draft #37. [Plano de preparação](docs/operations/R7_E5_A1_PREPARACAO_HML_20261109.md) e [handoff A1](contexto/HANDOFF_A1_HML_PREPARACAO_20261109.md). Nenhuma alteração de produção, deploy HML, migração remota ou provisionamento real nesta rodada.
+
+**A1_LOCAL=VALIDADO_SINTETICAMENTE:** PR pública #12, 507/507 testes gerais PASS no SHA `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. **A1_REMOTE=NAO_EXECUTADA:** confirmação de Access All traffic, hostname/rotas alternativas, D1 HML e snapshot, audiência/JWKS, identidades sintéticas, testes HTTP e rollback 503 pendentes; mudar Worker HML depende de aprovação específica futura. **A0=ENCERRADA_NO_ESCOPO, PR #37 draft**, sem merge; **E5/E6=ABERTAS, produção financeira=BLOCKED.**
+
+## Estado atual — A0 aceita no escopo, A1 em preparação (09/11/2026)
+
+**Aceite humano A0:** responsável determinou expressamente em 09/11/2026 registrar aceite de A0 e preparar A1. Rodada `LICITA-ROD-20261109-038` encerrada somente quanto à consolidação técnica; não é E5/E6, nem autorização para merge/deploy. PR privada #37 permanece draft. O verificador de contexto na branch A0 atualizada reportou `ok=true`, 36 rodadas, 44 arquivos, 0 erros; revisão do diff privado de 74 arquivos sem alterações a Wrangler produção/HML e migrations. CI pública #12 em push e PR no mesmo SHA: 507/507 PASS. **Essas evidências pertencem ao snapshot anterior a este commit documental.**
+
+**Prioridade:** A1 HML (identidade F1/F2), apenas preparação operacional neste momento. Conferir segurança Access All traffic, domínio HML, vínculo D1 segregado, audiência JWT, identidades sintéticas, testes negativos e rollback 503 antes de solicitar autorização específica para qualquer operação remota. Produção, E5/E6, importação e Drive/backup permanecem pendentes.
+
+## Histórico anterior — consolidação A0 (09/11/2026)
+
+## Atualização A0 — CI executada no laboratório público (09/11/2026)
+
+**Evidência:** [PR #12 no `Lunaris_Licita_Public`](https://github.com/caiolunardi/Lunaris_Licita_Public/pull/12), branch `ci/a0-functional-lab-20261109`, HEAD `08c675b7fd1396e7517f472ee03b3b9d1df6a690`. A execução push [#42694285035](https://github.com/caiolunardi/Lunaris_Licita_Public/actions/runs/42694285035) terminou **SUCCESS**: Gitleaks passou; **507/507 testes Node/Workerd PASS, 0 falhas, 0 skips**; Python/SQLite, gates estáticos, guard de laboratório, typecheck/UI/build e Wrangler dry-runs passaram. Inclui A1, A2, A3.1, F8 e regressão de drenagem de streams.
+
+**Sanitização:** a cópia pública usa origens `.invalid`, emissores JWT sintéticos com JWKS injetado localmente, D1 UUID zero e nome de banco sintético. Não contém domínios reais de produção/HML, credenciais, contexto, inventário do legado, documentos reais ou configurações de produção. A entrada HML pública continua 503. A CI só faz `--dry-run`; nenhum deploy ou migration remota ocorreu.
+
+**Limite:** PR #12 continua draft e a branch é apenas laboratório; `Lunaris_Licita` privado continua fonte oficial. PR privada #37 continua draft. A execução pública comprova comportamento local sintético, não homologação E5 remota, E6 independente, backup/restore externo, migração ou corte. O run de evento `pull_request` #42694295239 também concluiu SUCCESS no mesmo SHA.
+
+**Pendência A0 (resolvida posteriormente):** diff da PR #37 revisado e verificador privado reportou 0 erros, conforme novo estado prioritário no início deste arquivo. Não disparar Actions no privado enquanto o bloqueio de cobrança/cota persistir.
+
+**F0–F10 não serão reiniciadas.** A interface e os componentes visuais foram integrados à `main` pela PR #32. Essa entrega é o baseline visual, não homologação funcional do sistema.
+
+**A0:** branch `a0-consolidacao-20261109`, baseada na `main` atual `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`, incorporando a cadeia técnica das PRs #33–#36 até `4dccdd1d554baa001ae32fe9eb53b2893ffa8997`. A PR draft de consolidação é [PR #37](https://github.com/caiolunardi/Lunaris_Licita/pull/37). As PRs originais permanecem preservadas para rastreabilidade.
+
+**Estado dos gates:**
+- A1: candidato F1/F2 validado no laboratório público; suíte consolidada 507/507 PASS; homologação remota ainda aberta.
+- A2: candidato F3–F7 validado no laboratório público; suíte consolidada 507/507 PASS; HML remota aberta.
+- A3.1: gate Node 5/5, integração Workerd/D1/R2 6/6 PASS e regressões pós-stream aprovadas na CI pública (507/507 global); A3.2 (Drive, backup independente e restore) aberta.
+- A4: inventário preliminar existe; importador real ainda não existe.
+- A5: auditoria independente E6 não iniciada.
+- A6: ensaio de migração e corte produtivo não iniciados.
+
+**Próxima ação:** revisar o diff da PR privada #37 e executar o verificador de contexto privado localmente. A suíte funcional já passou no laboratório público pela PR #12. Nenhuma ação de deploy, migration remota, cópia de dados reais ou alteração no legado faz parte da A0.
+
 ## Governança de repositórios — laboratório público e fonte oficial privada (09/11/2026)
 
 **Decisão aprovada:** `Lunaris_Licita_Public` é exclusivamente laboratório de desenvolvimento e CI; `Lunaris_Licita` permanece privado, fonte de verdade, repositório oficial de contexto/continuidade e única origem autorizada para deploy Cloudflare. Contexto, STATUS, CONTINUIDADE, decisões, rodadas, auditorias e handoffs são gravados somente no privado.
@@ -6,17 +174,17 @@
 
 **Actions privado:** 13 workflows alterados para `workflow_dispatch` somente, evitando execução automática duplicada durante promoções. Execuções privadas serão manuais e seletivas. Cloudflare Workers Builds permanece independente e ligado ao privado/`main`.
 
-**Processo obrigatório:** [PROMOCAO_LAB_PUBLICO_PARA_PRIVADO](docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md). Promoção seletiva e auditável, nunca espelhamento; registrar SHA público, SHA privado base, diff, testes, revisão e PR privada. Não promover Wrangler de laboratório nem inferir autorização de deploy/migration a partir de CI verde.
+**Processo obrigatório:** [processo de promoção do laboratório ao privado](docs/operations/PROMOCAO_LAB_PUBLICO_PARA_PRIVADO.md). Promoção seletiva e auditável, nunca espelhamento; registrar SHA público, SHA privado base, diff, testes, revisão e PR privada. Não promover Wrangler de laboratório nem inferir autorização de deploy/migration a partir de CI verde.
 
-**Prioridade:** continuar implementações funcionais. R7 E5 funcional e E6 serão tratadas após a conclusão das implementações, na homologação e auditorias finais.
+**Prioridade:** F0–F10 visuais já estão integradas. Concluir A0 e avançar A1–A6 para homologação funcional, migração e corte, sem reabrir o desenvolvimento visual nem antecipar produção.
 
-## Estado atual — F10 — Gabi consultiva e release visual de F0–F10 (08/11/2026)
+## Marco anterior — F10 Gabi consultiva e release visual de F0–F10 (08/11/2026)
 
-**Mandato humano atual:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para uma inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
+**Mandato do marco anterior:** implementar F10, integrar a aplicação na `main` e disponibilizar o frontend para inspeção visual protegida pelo Access **antes** da homologação humana e das auditorias funcionais. Esse marco foi concluído pela PR #32. Isso NÃO autoriza D1/R2 real, Google Drive, e-mails, pagamento, Gemini real ou mutações de IAM. [PR F10 #31](https://github.com/caiolunardi/Lunaris_Licita/pull/31) empilhada na F9 final `80c7bf58a0633e86af46ad1b041e037530746136`.
 
 A Gabi em F10 é read-only: diálogo com demonstração sem rede, requisições somente local Workerd/D1 autorizadas por JWT+tenant+ACL, fatos/verificação de fonte no servidor, anti-injection e Gemini opcional somente com `GEMINI_API_KEY` secreta e flags locais test_local_only. O `wrangler.jsonc` da raiz entrega a UI React em `web/ui/dist/client`, mas não tem D1/R2, flags de runtime ou chave Gemini; o Worker remoto serve apenas rotas visuais/health e recusa APIs reais 503. Cloudflare Workers Builds deve executar **Build command: `npm run build:visual`**, **Deploy command: `npx wrangler deploy`**, branch main e diretório raiz. O painel Cloudflare/Access e a prova do deploy são gates externos independentes do GitHub.
 
-**Próximos passos:** validar **13/13 workflows no HEAD definitivo F10**, verificador context/v1 zero erros, criar merge consolidado para main sem bypass e sem mudança de bindings, observar Cloudflare build e validar acesso autorizado/não autorizado. Se não houver acesso ao painel, declarar `DEPLOY_NAO_VERIFICADO`; não fingir que main significa produção publicada. Em seguida, levantamento visual humano e rodadas de auditoria R7 E5 funcional e E6 independente, incluindo validação Gemini para uso real em etapa distinta.
+**Resultado do marco visual:** a PR #32 integrou F0–F10 à `main` em 08/11/2026 (merge commit `406c679d7fd61512172eb79a5ce6556e79a15508`). O baseline visual foi integrado para inspeção protegida por Access; isso não homologou o backend financeiro, R7 E5 ou E6. A `main` atual avançou até `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb`; a retomada funcional é A0–A6. O estado do deploy Cloudflare continua sujeito à evidência externa registrada neste STATUS.
 
 **Registros:** [rodada 033](contexto/rodadas/LICITA-ROD-20261108-033-f10-gabi-visual.md) · [decisão F10](docs/frontend/ADR_F10_GABI_READONLY_V1.md) · [contrato](docs/frontend/F10_API_CONTRACT_V1.md) · [provas](docs/frontend/F10_TEST_MATRIX_V1.md) · [runbook de produção visual](docs/operations/RELEASE_VISUAL_F10_V1.md) · [handoff para auditorias](contexto/HANDOFF_F10_AUDITORIAS_20261108.md).
 
@@ -433,13 +601,13 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Corte:** `2026-11-08`
+- **Corte:** `2026-11-10`
 - **Fuso do corte:** America/Sao_Paulo
-- **Código-base referenciado:** `3f93422aa8fa033041ffe3c69fccef1bd661f66e` (`main`, observado antes desta rodada; **SHA exato do deploy Cloudflare não comprovado**).
+- **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261108-033`
+- **Última rodada reconhecida:** `LICITA-ROD-20261110-041`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
-- **Estado de produção:** `VERIFICADO` quanto à **disponibilidade da página inicial HTTPS**, login autorizado e rejeição de conta não autorizada, pelas capturas fornecidas pelo responsável; testes de segurança completos e versão implantada seguem `NAO_VERIFICADO`.
+- **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
 ## Atualização do gate de recuperação D1 — bookmark obtido
 
@@ -564,3 +732,12 @@ Confirmar a revogação da credencial OAuth anterior, cuja substituição foi de
 
 ## Fontes
 [rodada 016 — R3 integridade NATIVO](contexto/rodadas/LICITA-ROD-20261107-016-remediacao-r3-integridade-nativa.md) · [rodada 015 — R2 legado](contexto/rodadas/LICITA-ROD-20261107-015-remediacao-r2-fidelidade-legado.md) · [rodada 014 — R1 documental](contexto/rodadas/LICITA-ROD-20261107-014-remediacao-r1-documentos.md) · [rodada de remediação V1-R](contexto/rodadas/LICITA-ROD-20261106-011-remediacao-ddl.md) · [rodada de DDL V1](contexto/rodadas/LICITA-ROD-20261106-010-ddl-v1-local.md) · [rodada do modelo v1](contexto/rodadas/LICITA-ROD-20261106-009-modelo-relacional-v1.md) · [Registro dos endpoints](contexto/rodadas/LICITA-ROD-20261106-005-smoke-endpoints.md) · [Registro da substituição OAuth](contexto/rodadas/LICITA-ROD-20261106-004-confirmacao-oauth.md) · [Registro do smoke de acesso](contexto/rodadas/LICITA-ROD-20261106-003-smoke-access.md) · [Registro do merge e CI](contexto/rodadas/LICITA-ROD-20261106-002-merge-ci.md) · [Rodadas](contexto/RODADAS.md) · [Pendências](contexto/PENDENCIAS.md) · [Deploy](docs/DEPLOY_CLOUDFLARE.md). O SHA de introdução deste STATUS é recuperável pelo Git; não inventar SHA autorreferente.
+
+## A1 — novo candidato diagnóstico HML passou predeploy; publicação ainda pendente (10/11/2026, 20h)
+
+Operador obteve 14/14 testes Node, contexto 0 erros, build Vite HML, F0_BUDGET_PASS, preflight e Wrangler dry-run PASS (DB/R2 HML, 40 assets). `A1_HML_PREDEPLOY_PASS` indica apenas preparo local, não deploy. Aviso DEP0190 Node shell:true não bloqueou. Próximo: publicar apenas em HML, revisar eventual WARNING de drift, checar logs/vars/Access e observar somente A1_HML_AUTH_DIAG stage/code depois de GET bootstrap para isolar 503. Sem main/produção/D1 SQL; backup independente ainda sem confirmação. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
+
+## A1 — erro concreto JWKS no HML; solução temporária em branch, sem deploy (10/11/2026)
+
+Log remoto real `A1_HML_AUTH_DIAG jwt access_keys_unavailable` confirma que o Worker HML falhou ao obter chaves JWT antes de D1. Por código pode ser fetch exception ou resposta HTTP não-ok; o acesso JWKS do navegador não equivale a acesso do Worker. No PR #39 foi implementado modo HML de contingência `ACCESS_JWKS_PIN` (chaves públicas RS256 estritas com vencimento de até 7 dias, só após fetch remoto indisponível, preservando verificação de assinatura, issuer, AUD e exp, sem usar em produção). Gerador `tools/a1-hml-jwks-pin.mjs` faz arquivo local ignorado com TTL 6 dias, 6 testes adicionais inseridos no predeploy. **Sem testes dessa alteração, sem novo deploy, sem secret criada, sem gravação D1 ou merge main.** Próximo: prova predeploy de branch atual, configuração pin exclusiva HML, publicação controlada, verificação de bootstrap. Falha original de egress ainda deve ser diagnosticada antes de produção. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
