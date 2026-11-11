@@ -1,3 +1,7 @@
+## A1 — BOOTSTRAP D1 HML REMOTO PASS; F1/F2 UI E2E AINDA PENDENTES (10/11/2026 BRT)
+
+Gravação única no banco remoto `lunaris-licita-hml`: 3 instruções executadas/15 linhas escritas contabilizadas pelo D1, sem falha. SELECT posterior comprovou **3 empresas, 1 usuário, 3 vínculos, 0 órgãos e 0 fornecedores**. Backup off-device previamente confirmado pelo operador. **Não executar novamente `.wrangler/a1-bootstrap.sql` nem migrations.** A1 JWT real `verified:true`, mas **F1/F2 ainda não homologadas pela interface**. Próximo passo: abrir /identidade HML, confirmar 3 empresas ADMIN/OPERADOR/CONSULTA, testar órgãos/fornecedores `TESTE -` com reload/persistência, negações CONSULTA, isolamento e auditoria. `main` e produção intocadas; pin JWKS vence 16/11 e exige solução permanente antes de produção. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
+
 ## A1 — backup externo confirmado, execução única de bootstrap HML instruída (11/11/2026)
 
 O operador declarou ter guardado segunda cópia protegida fora do computador; demais gates previamente verificados: backup original íntegro/restaurável, JWT HML `verified:true`, SQL bootstrap sintético local validado, SELECT D1 HML remoto nas cinco tabelas zero. Orientada execução **única** do bootstrap no banco `lunaris-licita-hml` e checagem read-only de contagens 3/1/3/0/0. **Ainda não recebida prova de INSERT remoto**; se erro não repetir. A1 E2E UI ainda pendente, produção não alterada. [Rodada 040](contexto/rodadas/LICITA-ROD-20261110-040-a1-ui-funcional-hml.md).
