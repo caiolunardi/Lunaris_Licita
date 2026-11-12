@@ -1,3 +1,7 @@
+## CONTINUIDADE 078 — F4 NOVA LICITAÇÃO: FORMULÁRIO ABERTO, SEM ESCRITA (11/11/2026)
+
+Print do formulário `Nova licitação` mostra busca/seletor de `Órgão *`, número de processo, ano 2026, modalidade, portal/URL HTTPS, responsável, datas, decisão PENDENTE, situação Em análise, objeto e observações; sem erro visual evidente na região capturada. **Nenhuma licitação foi cadastrada.** Código do frontend busca órgãos ativos da empresa e exige `orgaoId`, mas o seletor está fechado no print: **não sabemos se há órgãos cadastrados**. Próximo: abrir seletor `Órgão` e conferir opções; se vazio e houver órgão legítimo, cadastrá-lo antes da licitação. Usar HML para dados sintéticos, não gravar dados inventados em PROD. [Rodada 078](rodadas/LICITA-ROD-20261111-078-f4-formulario-licitacao-prod.md).
+
 ## CONTINUIDADE 077 — F4 BUG VISUAL CONFIRMADO RESOLVIDO EM PROD (11/11/2026)
 
 Operador enviou screenshot atualizado de `/licitacoes` e declarou **“resolvido”**. Selo `D1 autorizado` e botão `Trocar empresa` aparecem agora separados e alinhados; lista de licitações ativas vazia sem erros visíveis. Correção da rodada 076 demonstrada em produção por captura; **não houve acesso a logs de build, Playwright ou SHA de deploy**. Próximo: clicar `Nova licitação` e enviar print do formulário, sem salvar dados fictícios no D1 PROD. Sem mudanças adicionais de código ou banco. [Rodada 077](rodadas/LICITA-ROD-20261111-077-f4-correcao-visual-validada-prod.md).
