@@ -148,3 +148,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-074](rodadas/LICITA-ROD-20261111-074-f3-recorrencias-lista-prod.md) | F3 recorrências: lista de ativas vazia em PROD, empresa ADMIN reconhecida | LEITURA INICIAL OBSERVADA (formulário, escrita/materialização pendentes) | [print e próximo passo](rodadas/LICITA-ROD-20261111-074-f3-recorrencias-lista-prod.md) |
 
 | [LICITA-ROD-20261111-075](rodadas/LICITA-ROD-20261111-075-f3-formulario-recorrencia-prod.md) | F3 Nova recorrência abre com campos esperados; sem gravação | INSPEÇÃO VISUAL F3 CONCLUÍDA (recorrências e baixas pendentes) | [evidência e próximo F4](rodadas/LICITA-ROD-20261111-075-f3-formulario-recorrencia-prod.md) |
+
+| [LICITA-ROD-20261111-076](rodadas/LICITA-ROD-20261111-076-f4-layout-selo-d1.md) | F4 bug visual sobreposição badge D1/Trocar empresa — seletor CSS corrigido e teste E2E acrescido | PATCH NA MAIN (build/deploy e verificação produção pendentes) | [causa raiz, alterações e instruções](rodadas/LICITA-ROD-20261111-076-f4-layout-selo-d1.md) |
