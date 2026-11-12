@@ -1,3 +1,7 @@
+## CONTINUIDADE 071 — F3 CANCELAR TÍTULO: FORMULÁRIO ABERTO, SEM ENVIO (11/11/2026)
+
+Print comprova formulário R7 `Cancelar título` para lançamento de R$ 100,00, versão 1, NATIVO · VALIDADO, sem baixas; justificativa mínima de 5 caracteres, confirmação e aviso de CAS/journal. **Ainda não houve cancelamento** nem prova de mudança no resumo. Próximo: se título apenas de teste, preencher motivo e confirmar uma única vez; conferir mensagem, F5, filtro `Canceladas`, e `/financeiro` novembro/2026. Se obrigação legítima, não cancelar. Sem pagamentos fictícios ou SQL direto. [Rodada 071](rodadas/LICITA-ROD-20261111-071-f3-formulario-cancelamento-prod.md).
+
 ## CONTINUIDADE 070 — F3 FICHA DE CONTA: DETALHES RECUPERADOS (11/11/2026)
 
 Print de `/contas-pagar` comprova abertura da ficha do título de R$ 100,00, versão 1, vencimento 15/11/2026, origem NATIVO · VALIDADO, sem baixas registradas e com ações de registrar pagamento, revisar, cancelar e observações. **Consulta de detalhes confirmada; nenhuma dessas ações foi executada**. Próximo: se for apenas teste, clicar `Cancelar conta` e enviar print do formulário sem confirmar; validar justificativa, depois cancelamento auditado, filtro de canceladas e reflexo no fluxo. Nunca registrar pagamento fictício. [Rodada 070](rodadas/LICITA-ROD-20261111-070-f3-ficha-titulo-prod.md).
