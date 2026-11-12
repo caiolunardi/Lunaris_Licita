@@ -1,3 +1,7 @@
+## CONTINUIDADE 073 — F3 CANCELAMENTO RECONCILIADO NO FLUXO MENSAL (11/11/2026)
+
+Após prova do título R$ 100,00 como `Cancelado` no filtro próprio (rodada 072), novo print de `/financeiro` em novembro/2026 comprova **R$ 0,00**, **0 compromissos computados** e `Conferência completa`, sem linhas ativas. Comparado com a rodada 069 (R$ 100,00/1 ABERTO), o cancelamento retirou corretamente o compromisso do total, preservando a conta no histórico. **Ciclo F3 básico criar/consultar/consolidar/cancelar/reconciliar comprovado no cenário**, sem homologar baixas, recorrências, testes de ACL negativos ou E5/E6. Próximo: abrir `/recorrencias` para leitura da UI de produção; não criar recorrência fictícia no D1 real. [Rodada 073](rodadas/LICITA-ROD-20261111-073-f3-cancelamento-reflexo-mensal-prod.md).
+
 ## CONTINUIDADE 072 — F3 TÍTULO CANCELADO APARECE EM CANCELADAS (11/11/2026)
 
 Após cancelamento pelo operador, captura mostra em `/contas-pagar` filtro `Canceladas` com o mesmo título de R$ 100,00, vencimento 15/11/2026, situação `Cancelado`, ainda consultável pela ficha. O registro desaparecera do filtro `Em aberto`, conforme relato. **Cancelamento refletido e preservação do registro comprovados na UI**, porém ainda falta prova de retorno do total do fluxo mensal a R$ 0,00 e não se verificou journal diretamente. Próximo: abrir `/financeiro` novembro/2026 e confirmar total e composição, sem nova escrita. [Rodada 072](rodadas/LICITA-ROD-20261111-072-f3-cancelamento-listado-prod.md).
