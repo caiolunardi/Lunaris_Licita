@@ -138,3 +138,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-069](rodadas/LICITA-ROD-20261111-069-f3-resumo-atualizado-pos-recarga.md) | F3 título criado em PROD refletido no fluxo novembro/2026 R$ 100,00, 1 ABERTO | PROVA BÁSICA APROVADA (baixa/cancelamento e E5/E6 pendentes) | [evidência pós-recarga e próximos passos](rodadas/LICITA-ROD-20261111-069-f3-resumo-atualizado-pos-recarga.md) |
 
 | [LICITA-ROD-20261111-070](rodadas/LICITA-ROD-20261111-070-f3-ficha-titulo-prod.md) | F3 ficha recuperada em PROD com versão, vencimento, origem e ausência de baixas | DETALHE CONFIRMADO (cancelamento pendente) | [evidência visual e próximo teste](rodadas/LICITA-ROD-20261111-070-f3-ficha-titulo-prod.md) |
+
+| [LICITA-ROD-20261111-071](rodadas/LICITA-ROD-20261111-071-f3-formulario-cancelamento-prod.md) | F3 comando Cancelar título apresentado com justificativa e versão 1 | FORMULÁRIO VALIDADO VISUALMENTE (execução pendente) | [captura e próximo passo](rodadas/LICITA-ROD-20261111-071-f3-formulario-cancelamento-prod.md) |
