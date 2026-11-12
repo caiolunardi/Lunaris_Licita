@@ -130,3 +130,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-065](rodadas/LICITA-ROD-20261111-065-f3-financeiro-consulta-prod.md) | F3 fluxo mensal em PROD consulta competência novembro/2026 vazia sem erro | LEITURA INICIAL CONFIRMADA (escrita/baixa pendentes) | [evidência visual e próximo passo](rodadas/LICITA-ROD-20261111-065-f3-financeiro-consulta-prod.md) |
 
 | [LICITA-ROD-20261111-066](rodadas/LICITA-ROD-20261111-066-f3-contas-pagar-lista-prod.md) | F3 Contas a pagar: listagem vazia em novembro/2026 sem erro visível | LEITURA INICIAL CONFIRMADA (inspeção formulário e escrita pendentes) | [evidência e próximo passo](rodadas/LICITA-ROD-20261111-066-f3-contas-pagar-lista-prod.md) |
+
+| [LICITA-ROD-20261111-067](rodadas/LICITA-ROD-20261111-067-f3-formulario-nova-conta-prod.md) | F3: formulário Nova conta mostrado sem erro, nenhuma escrita | RENDERIZAÇÃO CONFIRMADA (persistência e baixa pendentes) | [print e próximo passo seguro](rodadas/LICITA-ROD-20261111-067-f3-formulario-nova-conta-prod.md) |
