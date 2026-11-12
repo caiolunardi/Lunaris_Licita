@@ -22,6 +22,27 @@ const DATA_ERROR=(status?:number)=>{
 };
 const STATUS=["EM_ANALISE","EM_PREPARACAO","AGUARDANDO_DISPUTA","RESULTADO_PENDENTE","CANCELADA"] as const;
 const DECISIONS=["PENDENTE","PARTICIPAR","NAO_PARTICIPAR"] as const;
+// Preserva a classificação gravada (texto) no D1; tipos legados fora da lista
+// seguem selecionáveis na edição e nunca são normalizados silenciosamente.
+const PROCUREMENT_TYPES=[
+ {label:"Modalidades de licitação",values:[
+  {value:"Pregão eletrônico",label:"Pregão eletrônico"},
+  {value:"Pregão presencial",label:"Pregão presencial"},
+  {value:"Concorrência eletrônica",label:"Concorrência eletrônica"},
+  {value:"Concorrência presencial",label:"Concorrência presencial"},
+  {value:"Concurso",label:"Concurso"},
+  {value:"Leilão",label:"Leilão"},
+  {value:"Diálogo competitivo",label:"Diálogo competitivo"}]},
+ {label:"Contratação direta",values:[
+  {value:"Dispensa",label:"Dispensa de licitação"},
+  {value:"Inexigibilidade",label:"Inexigibilidade"}]},
+ {label:"Procedimentos auxiliares",values:[
+  {value:"Credenciamento",label:"Credenciamento"},
+  {value:"Pré-qualificação",label:"Pré-qualificação"},
+  {value:"Manifestação de interesse",label:"Manifestação de interesse"}]}
+] as const;
+const knownProcurementType=(value:string)=>PROCUREMENT_TYPES.some(group=>
+ group.values.some(option=>option.value===value));
 const normalize=(s:string)=>s.normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
 const isTender=(v:unknown):v is Tender=>{
  const t=v as Partial<Tender>|null;
@@ -527,8 +548,18 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
        onChange={v=>setForm(o=>({...o,ano:v}))}/>
      </>}
      {screen==="edit"&&<p className="f4-wide f4-note">Órgão, número e ano são a identidade do processo e não podem ser alterados nesta edição. Versão atual: {detail?.item.versao}.</p>}
-     <Field label="Modalidade" value={form.modalidade}
-      onChange={v=>setForm(o=>({...o,modalidade:v}))}/>
+     <Field label="Modalidade / forma de contratação">
+      <select aria-label="Modalidade / forma de contratação" value={form.modalidade}
+       onChange={e=>setForm(o=>({...o,modalidade:e.target.value}))}>
+       <option value="">Não informada</option>
+       {PROCUREMENT_TYPES.map(group=><optgroup key={group.label} label={group.label}>
+        {group.values.map(item=><option key={item.value} value={item.value}>
+         {item.label}</option>)}
+       </optgroup>)}
+       {form.modalidade&&!knownProcurementType(form.modalidade)&&
+        <option value={form.modalidade}>{form.modalidade} (valor já cadastrado)</option>}
+      </select>
+     </Field>
      <Field label="Portal" value={form.portal} onChange={v=>setForm(o=>({...o,portal:v}))}/>
      <Field label="URL HTTPS do processo" value={form.urlProcesso}
       onChange={v=>setForm(o=>({...o,urlProcesso:v}))} maxLength={1000}/>
