@@ -1,3 +1,7 @@
+## CONTINUIDADE 075 — F3 RECORRÊNCIAS: FORMULÁRIO ABERTO, SEM GRAVAÇÃO (11/11/2026)
+
+Print comprova `Nova regra recorrente` em `/recorrencias`: beneficiário, categoria, valor mensal, dia de vencimento (15), primeiro vencimento (15/11/2026), descrição, `Salvar com auditoria`, sem erro visível. **Nenhuma recorrência foi gravada.** Encerrada **inspeção visual F3**; criação/materialização/deduplicação, revisões, baixas e estornos seguem pendentes de prova sintética em HML. Próximo: abrir `/licitacoes` (F4) em produção para consulta inicial, sem criar dados fictícios. [Rodada 075](rodadas/LICITA-ROD-20261111-075-f3-formulario-recorrencia-prod.md).
+
 ## CONTINUIDADE 074 — F3 RECORRÊNCIAS: LISTAGEM INICIAL SEM ERRO (11/11/2026)
 
 Print de `/recorrencias` mostra empresa Lunaris DEV/ADMIN e D1 autorizado, consulta por regras `Ativas` sem registros, botão `Nova recorrência` habilitado e nenhuma falha visível. **Leitura/listagem inicial verificada no cenário; criação, materialização, deduplicação, reajuste e encerramento ainda não testados.** Próximo: abrir formulário `Nova recorrência` e enviar print sem salvar; não criar regra fictícia na produção. [Rodada 074](rodadas/LICITA-ROD-20261111-074-f3-recorrencias-lista-prod.md).
