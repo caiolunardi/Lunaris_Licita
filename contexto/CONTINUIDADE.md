@@ -1,3 +1,7 @@
+## CONTINUIDADE 069 — F3 CRIAÇÃO E CONSOLIDAÇÃO MENSAL CONFIRMADAS (11/11/2026)
+
+Após primeira conta R$ 100,00 em aberto (rodada 068) e orientação de F5 + navegação, novo print de `/financeiro` mostra novembro/2026 com **R$ 100,00**, **1 compromisso computado**, linha `Conta lançada / ABERTO / R$ 100,00` e `Conferência completa`. **F3 operação básica de criação/consulta e reflexo mensal comprovada**; sem teste de baixa/cancelamento, recorrências, ACL negativa ou auditoria geral. Se lançamento for fictício, próximo teste pode ser cancelamento auditado pela ficha, nunca simulação de pagamento. Não mexer em D1 por SQL nem repetir infraestrutura. [Rodada 069](rodadas/LICITA-ROD-20261111-069-f3-resumo-atualizado-pos-recarga.md).
+
 ## CONTINUIDADE 068 — F3 PRIMEIRO LANÇAMENTO VISÍVEL; ISOLAMENTO POR EMPRESA (11/11/2026)
 
 Print de `/contas-pagar` indica sucesso da gravação com auditoria no D1 e exibe imediatamente conta **R$ 100,00, em aberto, vencimento 15/11/2026**, da Lunaris DEV. **F5 e reflexo no fluxo mensal ainda não verificados**; não afirmar persistência financeira completa. O código confirma isolamento por `empresa_id`, identidade Access e vínculo ativo; outro Google login não gera automaticamente empresa, usuário ou vínculo: novo usuário só terá workspace próprio após provisionamento seguro. Se valor for lançamento fictício, preferir cancelamento auditado, nunca baixa falsa. Próximo: F5 e consulta `/financeiro` novembro/2026. [rodada 068](rodadas/LICITA-ROD-20261111-068-f3-primeira-escrita-e-escopo-empresa.md).
