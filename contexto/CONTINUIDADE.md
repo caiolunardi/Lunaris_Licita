@@ -1,3 +1,7 @@
+## CONTINUIDADE 076 — F4 CORREÇÃO DO SELO D1/SWITCH NA MAIN, DEPLOY PENDENTE (11/11/2026)
+
+Print em `/licitacoes` mostra badge `D1 autorizado` sobreposto ao botão `Trocar empresa`. Causa raiz no CSS: `.f4-company>span` estiliza tanto o ícone quanto o Badge (ambos `span`), aplicando largura 40px ao selo. Corrigidos JSX com `f4-company-icon`, CSS seletor específico e flex dos controles, com regressão Playwright 390/768/1280. **Mudança já na main**, checagem estática pontual PASS; **não houve build/e2e remoto/deploy**. Próximo para operador: `git pull --ff-only`, `npm --prefix web/ui run build`, `npx wrangler deploy` na raiz somente se build OK; F5 `/licitacoes` e conferir alinhamento. Sem refazer bootstrap, migrations ou alterar D1. [Rodada 076](rodadas/LICITA-ROD-20261111-076-f4-layout-selo-d1.md).
+
 ## CONTINUIDADE 075 — F3 RECORRÊNCIAS: FORMULÁRIO ABERTO, SEM GRAVAÇÃO (11/11/2026)
 
 Print comprova `Nova regra recorrente` em `/recorrencias`: beneficiário, categoria, valor mensal, dia de vencimento (15), primeiro vencimento (15/11/2026), descrição, `Salvar com auditoria`, sem erro visível. **Nenhuma recorrência foi gravada.** Encerrada **inspeção visual F3**; criação/materialização/deduplicação, revisões, baixas e estornos seguem pendentes de prova sintética em HML. Próximo: abrir `/licitacoes` (F4) em produção para consulta inicial, sem criar dados fictícios. [Rodada 075](rodadas/LICITA-ROD-20261111-075-f3-formulario-recorrencia-prod.md).
