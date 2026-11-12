@@ -134,3 +134,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-067](rodadas/LICITA-ROD-20261111-067-f3-formulario-nova-conta-prod.md) | F3: formulário Nova conta mostrado sem erro, nenhuma escrita | RENDERIZAÇÃO CONFIRMADA (persistência e baixa pendentes) | [print e próximo passo seguro](rodadas/LICITA-ROD-20261111-067-f3-formulario-nova-conta-prod.md) |
 
 | [LICITA-ROD-20261111-068](rodadas/LICITA-ROD-20261111-068-f3-primeira-escrita-e-escopo-empresa.md) | F3 primeira conta R$ 100 visível com mensagem de gravação; separação de usuários por empresa analisada | ESCRITA INDICADA NA UI (F5/resumo pendentes; onboarding nova empresa pendente) | [evidência e delimitação técnica](rodadas/LICITA-ROD-20261111-068-f3-primeira-escrita-e-escopo-empresa.md) |
+
+| [LICITA-ROD-20261111-069](rodadas/LICITA-ROD-20261111-069-f3-resumo-atualizado-pos-recarga.md) | F3 título criado em PROD refletido no fluxo novembro/2026 R$ 100,00, 1 ABERTO | PROVA BÁSICA APROVADA (baixa/cancelamento e E5/E6 pendentes) | [evidência pós-recarga e próximos passos](rodadas/LICITA-ROD-20261111-069-f3-resumo-atualizado-pos-recarga.md) |
