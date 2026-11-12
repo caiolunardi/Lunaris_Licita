@@ -35,9 +35,11 @@ for(const width of [390,768,1280]){
   await page.getByRole("combobox",{name:"Órgão *"}).selectOption("f4-demo-a-org1");
   await page.getByRole("textbox",{name:"Número do processo *"}).fill("Pregão F4 "+width);
   await page.getByRole("spinbutton",{name:"Ano *"}).fill("2027");
+  await page.getByRole("combobox",{name:"Modalidade / forma de contratação"}).selectOption("Dispensa");
   await page.getByRole("textbox",{name:"Objeto da licitação"}).fill("Equipamentos fictícios de teste");
   await page.getByRole("button",{name:"Salvar licitação"}).click();
   await expect(page.getByRole("heading",{name:"Pregão F4 "+width})).toBeVisible();
+  await expect(page.getByText("Dispensa",{exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Novo item"}).click();
   await page.getByRole("textbox",{name:"Número do item *"}).fill("1");
   await page.getByRole("textbox",{name:"Descrição exigida *"}).fill("Computador sintético");
