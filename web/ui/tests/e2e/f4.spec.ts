@@ -11,6 +11,19 @@ for(const width of [390,768,1280]){
   };
   await nav("Licitações");
   await expect(page.getByRole("heading",{name:"Licitações",exact:true})).toBeVisible();
+  // Regressão: o selo de empresa não pode herdar a largura de 40px do ícone.
+  const badge=page.locator(".f4-company > .badge");
+  const changeCompany=page.locator(".f4-company > .button");
+  await expect(badge).toBeVisible();
+  await expect(changeCompany).toBeVisible();
+  const badgeSize=await badge.evaluate(el=>({width:el.clientWidth,content:el.scrollWidth}));
+  expect(badgeSize.content).toBeLessThanOrEqual(badgeSize.width);
+  const bb=await badge.boundingBox(),cb=await changeCompany.boundingBox();
+  expect(bb).not.toBeNull();
+  expect(cb).not.toBeNull();
+  const overlaps=bb!.x<cb!.x+cb!.width&&bb!.x+bb!.width>cb!.x&&
+    bb!.y<cb!.y+cb!.height&&bb!.y+bb!.height>cb!.y;
+  expect(overlaps).toBe(false);
   await expect(page.getByText(/Dados fictícios — somente nesta sessão/)).toBeVisible();
   const seedRow=page.getByRole("row",{name:/Pregão 042\/2027/});
   await seedRow.getByRole("button",{name:"Abrir ficha"}).click();
