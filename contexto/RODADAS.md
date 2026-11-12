@@ -144,3 +144,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-072](rodadas/LICITA-ROD-20261111-072-f3-cancelamento-listado-prod.md) | F3 título de R$ 100 cancelado, consultável no filtro Canceladas | CANCELAMENTO VISÍVEL (reconciliação do resumo pendente) | [evidência e continuidade](rodadas/LICITA-ROD-20261111-072-f3-cancelamento-listado-prod.md) |
 
 | [LICITA-ROD-20261111-073](rodadas/LICITA-ROD-20261111-073-f3-cancelamento-reflexo-mensal-prod.md) | F3 pós-cancelamento: resumo novembro/2026 R$ 0,00, 0 compromissos, conferência completa | CICLO BÁSICO APROVADO (baixas, recorrências, ACL e E5/E6 pendentes) | [captura e próximo passo](rodadas/LICITA-ROD-20261111-073-f3-cancelamento-reflexo-mensal-prod.md) |
+
+| [LICITA-ROD-20261111-074](rodadas/LICITA-ROD-20261111-074-f3-recorrencias-lista-prod.md) | F3 recorrências: lista de ativas vazia em PROD, empresa ADMIN reconhecida | LEITURA INICIAL OBSERVADA (formulário, escrita/materialização pendentes) | [print e próximo passo](rodadas/LICITA-ROD-20261111-074-f3-recorrencias-lista-prod.md) |
