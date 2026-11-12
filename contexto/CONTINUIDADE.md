@@ -1,3 +1,7 @@
+## CONTINUIDADE 074 — F3 RECORRÊNCIAS: LISTAGEM INICIAL SEM ERRO (11/11/2026)
+
+Print de `/recorrencias` mostra empresa Lunaris DEV/ADMIN e D1 autorizado, consulta por regras `Ativas` sem registros, botão `Nova recorrência` habilitado e nenhuma falha visível. **Leitura/listagem inicial verificada no cenário; criação, materialização, deduplicação, reajuste e encerramento ainda não testados.** Próximo: abrir formulário `Nova recorrência` e enviar print sem salvar; não criar regra fictícia na produção. [Rodada 074](rodadas/LICITA-ROD-20261111-074-f3-recorrencias-lista-prod.md).
+
 ## CONTINUIDADE 073 — F3 CANCELAMENTO RECONCILIADO NO FLUXO MENSAL (11/11/2026)
 
 Após prova do título R$ 100,00 como `Cancelado` no filtro próprio (rodada 072), novo print de `/financeiro` em novembro/2026 comprova **R$ 0,00**, **0 compromissos computados** e `Conferência completa`, sem linhas ativas. Comparado com a rodada 069 (R$ 100,00/1 ABERTO), o cancelamento retirou corretamente o compromisso do total, preservando a conta no histórico. **Ciclo F3 básico criar/consultar/consolidar/cancelar/reconciliar comprovado no cenário**, sem homologar baixas, recorrências, testes de ACL negativos ou E5/E6. Próximo: abrir `/recorrencias` para leitura da UI de produção; não criar recorrência fictícia no D1 real. [Rodada 073](rodadas/LICITA-ROD-20261111-073-f3-cancelamento-reflexo-mensal-prod.md).
