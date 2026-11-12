@@ -1,3 +1,7 @@
+## CONTINUIDADE 067 — F3 FORMULÁRIO NOVA CONTA ABERTO, SEM GRAVAÇÃO (11/11/2026)
+
+Screenshot da tela `/contas-pagar` confirma formulário `Nova conta` de produção apresentado sem erros, com tipo de despesa, beneficiário, categoria, valor, vencimento, descrição opcional e observações; botão `Salvar com auditoria` visível. **Ainda não houve submissão**, logo F3 escrita, reflexo no fluxo, baixa e ACL negativa estão pendentes. Próximo: cadastrar somente obrigação real legítima da Lunaris DEV e verificar persistência após F5 e total do mês; sem despesa verdadeira, fazer escrita sintética isolada em HML. [Rodada 067](rodadas/LICITA-ROD-20261111-067-f3-formulario-nova-conta-prod.md).
+
 ## CONTINUIDADE 066 — F3 CONTAS A PAGAR: LISTAGEM VAZIA SEM ERRO (11/11/2026)
 
 O responsável enviou print de `/contas-pagar` em PROD: empresa Lunaris DEV, ADMIN, D1 autorizado, competência novembro/2026, filtro Em aberto, mensagem `Nenhum compromisso encontrado` e botão `Nova conta` ativo, sem erro visível. Junto com resumo F3 da rodada 065, constitui **prova inicial de leitura** no módulo financeiro, não prova de escrita ou baixa. Próximo passo: clicar `Nova conta` e enviar print do formulário **sem salvar**; só gravar obrigação real sob controle, ou testar dados sintéticos em HML. Não repetir bootstrap/migrations/deploy. [Rodada 066](rodadas/LICITA-ROD-20261111-066-f3-contas-pagar-lista-prod.md).
