@@ -158,3 +158,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-079](rodadas/LICITA-ROD-20261111-079-f2-orgaos-integrados-f4.md) | F2: dois órgãos cadastrados aparecem no seletor da Nova licitação F4 | INTEGRAÇÃO DE LEITURA COMPROVADA (F5 e escrita F4 pendentes) | [captura e próximo passo](rodadas/LICITA-ROD-20261111-079-f2-orgaos-integrados-f4.md) |
 
 | [LICITA-ROD-20261111-080](rodadas/LICITA-ROD-20261111-080-f2-orgaos-f5-f4-proxima-licitacao.md) | Dois órgãos F2 disponíveis no seletor F4 mesmo após F5 | PERSISTÊNCIA F2 CONFIRMADA (licitação F4 a cadastrar) | [declaração do responsável e próximo passo](rodadas/LICITA-ROD-20261111-080-f2-orgaos-f5-f4-proxima-licitacao.md) |
+
+| [LICITA-ROD-20261111-081](rodadas/LICITA-ROD-20261111-081-f4-dropdown-precificacao.md) | F4: dropdown modalidades na main; ficha de licitação e item ganho visíveis; necessidade de precificação por item | PATCH FRONTEND (build/deploy pendentes); F9 calculadora existente, integração futura | [evidência, patch e plano de custos](rodadas/LICITA-ROD-20261111-081-f4-dropdown-precificacao.md) |
