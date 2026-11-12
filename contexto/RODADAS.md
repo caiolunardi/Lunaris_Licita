@@ -140,3 +140,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-070](rodadas/LICITA-ROD-20261111-070-f3-ficha-titulo-prod.md) | F3 ficha recuperada em PROD com versão, vencimento, origem e ausência de baixas | DETALHE CONFIRMADO (cancelamento pendente) | [evidência visual e próximo teste](rodadas/LICITA-ROD-20261111-070-f3-ficha-titulo-prod.md) |
 
 | [LICITA-ROD-20261111-071](rodadas/LICITA-ROD-20261111-071-f3-formulario-cancelamento-prod.md) | F3 comando Cancelar título apresentado com justificativa e versão 1 | FORMULÁRIO VALIDADO VISUALMENTE (execução pendente) | [captura e próximo passo](rodadas/LICITA-ROD-20261111-071-f3-formulario-cancelamento-prod.md) |
+
+| [LICITA-ROD-20261111-072](rodadas/LICITA-ROD-20261111-072-f3-cancelamento-listado-prod.md) | F3 título de R$ 100 cancelado, consultável no filtro Canceladas | CANCELAMENTO VISÍVEL (reconciliação do resumo pendente) | [evidência e continuidade](rodadas/LICITA-ROD-20261111-072-f3-cancelamento-listado-prod.md) |
