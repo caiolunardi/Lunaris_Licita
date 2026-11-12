@@ -154,3 +154,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-077](rodadas/LICITA-ROD-20261111-077-f4-correcao-visual-validada-prod.md) | F4 selo D1 e Trocar empresa sem sobreposição em screenshot de produção | BUG VISUAL RESOLVIDO (funcionalidades F4 a verificar) | [evidência visual e próximo passo](rodadas/LICITA-ROD-20261111-077-f4-correcao-visual-validada-prod.md) |
 
 | [LICITA-ROD-20261111-078](rodadas/LICITA-ROD-20261111-078-f4-formulario-licitacao-prod.md) | F4: formulário Nova licitação aberto, pré-requisito Órgão identificado | INSPEÇÃO VISUAL OK (cadastro e persistência pendentes) | [evidência e próximo passo](rodadas/LICITA-ROD-20261111-078-f4-formulario-licitacao-prod.md) |
+
+| [LICITA-ROD-20261111-079](rodadas/LICITA-ROD-20261111-079-f2-orgaos-integrados-f4.md) | F2: dois órgãos cadastrados aparecem no seletor da Nova licitação F4 | INTEGRAÇÃO DE LEITURA COMPROVADA (F5 e escrita F4 pendentes) | [captura e próximo passo](rodadas/LICITA-ROD-20261111-079-f2-orgaos-integrados-f4.md) |
