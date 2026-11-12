@@ -1,3 +1,7 @@
+## CONTINUIDADE 072 — F3 TÍTULO CANCELADO APARECE EM CANCELADAS (11/11/2026)
+
+Após cancelamento pelo operador, captura mostra em `/contas-pagar` filtro `Canceladas` com o mesmo título de R$ 100,00, vencimento 15/11/2026, situação `Cancelado`, ainda consultável pela ficha. O registro desaparecera do filtro `Em aberto`, conforme relato. **Cancelamento refletido e preservação do registro comprovados na UI**, porém ainda falta prova de retorno do total do fluxo mensal a R$ 0,00 e não se verificou journal diretamente. Próximo: abrir `/financeiro` novembro/2026 e confirmar total e composição, sem nova escrita. [Rodada 072](rodadas/LICITA-ROD-20261111-072-f3-cancelamento-listado-prod.md).
+
 ## CONTINUIDADE 071 — F3 CANCELAR TÍTULO: FORMULÁRIO ABERTO, SEM ENVIO (11/11/2026)
 
 Print comprova formulário R7 `Cancelar título` para lançamento de R$ 100,00, versão 1, NATIVO · VALIDADO, sem baixas; justificativa mínima de 5 caracteres, confirmação e aviso de CAS/journal. **Ainda não houve cancelamento** nem prova de mudança no resumo. Próximo: se título apenas de teste, preencher motivo e confirmar uma única vez; conferir mensagem, F5, filtro `Canceladas`, e `/financeiro` novembro/2026. Se obrigação legítima, não cancelar. Sem pagamentos fictícios ou SQL direto. [Rodada 071](rodadas/LICITA-ROD-20261111-071-f3-formulario-cancelamento-prod.md).
