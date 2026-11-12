@@ -146,3 +146,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261111-073](rodadas/LICITA-ROD-20261111-073-f3-cancelamento-reflexo-mensal-prod.md) | F3 pós-cancelamento: resumo novembro/2026 R$ 0,00, 0 compromissos, conferência completa | CICLO BÁSICO APROVADO (baixas, recorrências, ACL e E5/E6 pendentes) | [captura e próximo passo](rodadas/LICITA-ROD-20261111-073-f3-cancelamento-reflexo-mensal-prod.md) |
 
 | [LICITA-ROD-20261111-074](rodadas/LICITA-ROD-20261111-074-f3-recorrencias-lista-prod.md) | F3 recorrências: lista de ativas vazia em PROD, empresa ADMIN reconhecida | LEITURA INICIAL OBSERVADA (formulário, escrita/materialização pendentes) | [print e próximo passo](rodadas/LICITA-ROD-20261111-074-f3-recorrencias-lista-prod.md) |
+
+| [LICITA-ROD-20261111-075](rodadas/LICITA-ROD-20261111-075-f3-formulario-recorrencia-prod.md) | F3 Nova recorrência abre com campos esperados; sem gravação | INSPEÇÃO VISUAL F3 CONCLUÍDA (recorrências e baixas pendentes) | [evidência e próximo F4](rodadas/LICITA-ROD-20261111-075-f3-formulario-recorrencia-prod.md) |
