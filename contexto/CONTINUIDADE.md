@@ -1,3 +1,7 @@
+## CONTINUIDADE 068 — F3 PRIMEIRO LANÇAMENTO VISÍVEL; ISOLAMENTO POR EMPRESA (11/11/2026)
+
+Print de `/contas-pagar` indica sucesso da gravação com auditoria no D1 e exibe imediatamente conta **R$ 100,00, em aberto, vencimento 15/11/2026**, da Lunaris DEV. **F5 e reflexo no fluxo mensal ainda não verificados**; não afirmar persistência financeira completa. O código confirma isolamento por `empresa_id`, identidade Access e vínculo ativo; outro Google login não gera automaticamente empresa, usuário ou vínculo: novo usuário só terá workspace próprio após provisionamento seguro. Se valor for lançamento fictício, preferir cancelamento auditado, nunca baixa falsa. Próximo: F5 e consulta `/financeiro` novembro/2026. [rodada 068](rodadas/LICITA-ROD-20261111-068-f3-primeira-escrita-e-escopo-empresa.md).
+
 ## CONTINUIDADE 067 — F3 FORMULÁRIO NOVA CONTA ABERTO, SEM GRAVAÇÃO (11/11/2026)
 
 Screenshot da tela `/contas-pagar` confirma formulário `Nova conta` de produção apresentado sem erros, com tipo de despesa, beneficiário, categoria, valor, vencimento, descrição opcional e observações; botão `Salvar com auditoria` visível. **Ainda não houve submissão**, logo F3 escrita, reflexo no fluxo, baixa e ACL negativa estão pendentes. Próximo: cadastrar somente obrigação real legítima da Lunaris DEV e verificar persistência após F5 e total do mês; sem despesa verdadeira, fazer escrita sintética isolada em HML. [Rodada 067](rodadas/LICITA-ROD-20261111-067-f3-formulario-nova-conta-prod.md).
