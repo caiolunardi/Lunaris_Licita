@@ -1,3 +1,7 @@
+## CONTINUIDADE 079 — F2 ÓRGÃOS APARECEM NO F4 (11/11/2026)
+
+Usuário confirmou cadastro de dois órgãos em PROD e enviou print do seletor `Órgão *` em `Nova licitação`, com Instituto de Matemática e Estatística da USP e Instituto de Psicologia da USP. **Leitura integrada F2 → F4 comprovada visualmente**. Não há confirmação de F5 após inclusão nem cadastro de licitação/itens; não declarar CRUD F4 concluído. Próximo: uma recarga F5 e reabrir Nova licitação para confirmar opções; depois avançar com licitação legítima, ou usar HML para escrita sintética. Não criar registros falsos na PROD. [Rodada 079](rodadas/LICITA-ROD-20261111-079-f2-orgaos-integrados-f4.md).
+
 ## CONTINUIDADE 078 — F4 NOVA LICITAÇÃO: FORMULÁRIO ABERTO, SEM ESCRITA (11/11/2026)
 
 Print do formulário `Nova licitação` mostra busca/seletor de `Órgão *`, número de processo, ano 2026, modalidade, portal/URL HTTPS, responsável, datas, decisão PENDENTE, situação Em análise, objeto e observações; sem erro visual evidente na região capturada. **Nenhuma licitação foi cadastrada.** Código do frontend busca órgãos ativos da empresa e exige `orgaoId`, mas o seletor está fechado no print: **não sabemos se há órgãos cadastrados**. Próximo: abrir seletor `Órgão` e conferir opções; se vazio e houver órgão legítimo, cadastrá-lo antes da licitação. Usar HML para dados sintéticos, não gravar dados inventados em PROD. [Rodada 078](rodadas/LICITA-ROD-20261111-078-f4-formulario-licitacao-prod.md).
