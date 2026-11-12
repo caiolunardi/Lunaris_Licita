@@ -1,3 +1,7 @@
+## CONTINUIDADE 070 — F3 FICHA DE CONTA: DETALHES RECUPERADOS (11/11/2026)
+
+Print de `/contas-pagar` comprova abertura da ficha do título de R$ 100,00, versão 1, vencimento 15/11/2026, origem NATIVO · VALIDADO, sem baixas registradas e com ações de registrar pagamento, revisar, cancelar e observações. **Consulta de detalhes confirmada; nenhuma dessas ações foi executada**. Próximo: se for apenas teste, clicar `Cancelar conta` e enviar print do formulário sem confirmar; validar justificativa, depois cancelamento auditado, filtro de canceladas e reflexo no fluxo. Nunca registrar pagamento fictício. [Rodada 070](rodadas/LICITA-ROD-20261111-070-f3-ficha-titulo-prod.md).
+
 ## CONTINUIDADE 069 — F3 CRIAÇÃO E CONSOLIDAÇÃO MENSAL CONFIRMADAS (11/11/2026)
 
 Após primeira conta R$ 100,00 em aberto (rodada 068) e orientação de F5 + navegação, novo print de `/financeiro` mostra novembro/2026 com **R$ 100,00**, **1 compromisso computado**, linha `Conta lançada / ABERTO / R$ 100,00` e `Conferência completa`. **F3 operação básica de criação/consulta e reflexo mensal comprovada**; sem teste de baixa/cancelamento, recorrências, ACL negativa ou auditoria geral. Se lançamento for fictício, próximo teste pode ser cancelamento auditado pela ficha, nunca simulação de pagamento. Não mexer em D1 por SQL nem repetir infraestrutura. [Rodada 069](rodadas/LICITA-ROD-20261111-069-f3-resumo-atualizado-pos-recarga.md).
