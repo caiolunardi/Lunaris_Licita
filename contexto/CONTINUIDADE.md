@@ -1,3 +1,7 @@
+## CONTINUIDADE 077 — F4 BUG VISUAL CONFIRMADO RESOLVIDO EM PROD (11/11/2026)
+
+Operador enviou screenshot atualizado de `/licitacoes` e declarou **“resolvido”**. Selo `D1 autorizado` e botão `Trocar empresa` aparecem agora separados e alinhados; lista de licitações ativas vazia sem erros visíveis. Correção da rodada 076 demonstrada em produção por captura; **não houve acesso a logs de build, Playwright ou SHA de deploy**. Próximo: clicar `Nova licitação` e enviar print do formulário, sem salvar dados fictícios no D1 PROD. Sem mudanças adicionais de código ou banco. [Rodada 077](rodadas/LICITA-ROD-20261111-077-f4-correcao-visual-validada-prod.md).
+
 ## CONTINUIDADE 076 — F4 CORREÇÃO DO SELO D1/SWITCH NA MAIN, DEPLOY PENDENTE (11/11/2026)
 
 Print em `/licitacoes` mostra badge `D1 autorizado` sobreposto ao botão `Trocar empresa`. Causa raiz no CSS: `.f4-company>span` estiliza tanto o ícone quanto o Badge (ambos `span`), aplicando largura 40px ao selo. Corrigidos JSX com `f4-company-icon`, CSS seletor específico e flex dos controles, com regressão Playwright 390/768/1280. **Mudança já na main**, checagem estática pontual PASS; **não houve build/e2e remoto/deploy**. Próximo para operador: `git pull --ff-only`, `npm --prefix web/ui run build`, `npx wrangler deploy` na raiz somente se build OK; F5 `/licitacoes` e conferir alinhamento. Sem refazer bootstrap, migrations ou alterar D1. [Rodada 076](rodadas/LICITA-ROD-20261111-076-f4-layout-selo-d1.md).
