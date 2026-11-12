@@ -391,8 +391,9 @@ tbody tr:last-child td{border-bottom:0}
 .f4-page{max-width:1280px}
 .f4-company{display:flex;align-items:center;gap:12px;background:var(--surface);
  border:1px solid var(--line);border-radius:var(--radius);padding:13px 16px;margin:17px 0}
-.f4-company>span{display:grid;place-items:center;width:40px;height:40px;
+.f4-company>.f4-company-icon{display:grid;place-items:center;width:40px;height:40px;
  background:var(--accent-soft);color:var(--accent);border-radius:11px;flex:none}
+.f4-company>.badge,.f4-company>.button{flex:none}
 .f4-company>div{flex:1;min-width:0}
 .f4-company small,.f4-company strong{display:block}
 .f4-company small{font-size:10px;color:var(--muted)}
