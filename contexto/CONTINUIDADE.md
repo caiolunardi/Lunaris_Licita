@@ -1,3 +1,7 @@
+## CONTINUIDADE 080 — F2 ÓRGÃOS PERSISTEM APÓS F5; TESTE ESCRITA F4 A SEGUIR (11/11/2026)
+
+Responsável confirmou: `dei f5 e os orgaos estao la, vou cadastrar uma licitaçao`. Os dois órgãos anteriormente exibidos no seletor da `Nova licitação` (IME-USP e IPUSP) permaneceram disponíveis após recarga: **persistência operacional F2 e consulta integrada F4 comprovadas** no cenário. **Ainda não há resultado de criação de licitação**: instruído cadastrar processo legítimo com dados corretos, salvar, F5 e abrir ficha para comprovar persistência/detalhes. Sem simular vitórias, empenhos ou receitas. [Rodada 080](rodadas/LICITA-ROD-20261111-080-f2-orgaos-f5-f4-proxima-licitacao.md).
+
 ## CONTINUIDADE 079 — F2 ÓRGÃOS APARECEM NO F4 (11/11/2026)
 
 Usuário confirmou cadastro de dois órgãos em PROD e enviou print do seletor `Órgão *` em `Nova licitação`, com Instituto de Matemática e Estatística da USP e Instituto de Psicologia da USP. **Leitura integrada F2 → F4 comprovada visualmente**. Não há confirmação de F5 após inclusão nem cadastro de licitação/itens; não declarar CRUD F4 concluído. Próximo: uma recarga F5 e reabrir Nova licitação para confirmar opções; depois avançar com licitação legítima, ou usar HML para escrita sintética. Não criar registros falsos na PROD. [Rodada 079](rodadas/LICITA-ROD-20261111-079-f2-orgaos-integrados-f4.md).
