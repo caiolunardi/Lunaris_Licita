@@ -382,7 +382,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
    <p>As informações comerciais são separadas por empresa e perfil.</p>
    <Button onClick={onIdentity}>Identidade e acesso <ArrowRight size={16}/></Button>
   </Card>:<>
-   <div className="f4-company"><span><Landmark size={19}/></span>
+   <div className="f4-company"><span className="f4-company-icon"><Landmark size={19}/></span>
     <div><small>Empresa ativa</small><strong>{company!.name}</strong></div>
     <Badge tone={demo?"warning":"info"}>{demo?"Simulação":"D1 autorizado"}</Badge>
     <Button variant="ghost" onClick={onIdentity}>Trocar empresa</Button>
