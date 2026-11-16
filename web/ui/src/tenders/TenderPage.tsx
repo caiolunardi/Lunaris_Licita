@@ -613,12 +613,11 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
      screen==="new"?"Nova licitação":screen==="edit"?"Editar licitação":
      screen==="item-new"?"Novo item":screen==="item-edit"?"Editar item":
      screen==="award"?"Registrar resultado do item":
-     screen==="pricing"?"Precificação e rentabilidade do item":
      screen==="close"?"Encerrar ciclo comercial":
      screen==="reopen"?"Reabrir ciclo comercial":"Vincular documento existente"
     }>
      <Button variant="ghost" onClick={()=>setScreen(detail?"detail":"list")} disabled={saving}>
-      {screen==="pricing"?"Voltar à ficha":"Cancelar"}</Button>
+      Cancelar</Button>
     </SectionHeading>
     {(screen==="new"||screen==="edit")&&<form className="f4-form" onSubmit={e=>void submitTender(e)}>
      {screen==="new"&&<>
