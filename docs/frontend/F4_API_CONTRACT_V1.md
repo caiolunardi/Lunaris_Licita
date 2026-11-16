@@ -10,6 +10,8 @@
 | PATCH | `/:id` | `intentId,expectedVersion` + os mesmos metadados opcionais, **sem** identidade `orgaoId,numero,ano`; CAS; bloqueia LEGADO/ciclo fechado |
 | POST | `/:id/items` | `intentId,numeroItem,lote,descricaoExigida,unidade,quantidadePrevistaMil,valorPropostaUnitCent,produtoOfertado,marcaOfertada,modeloOfertado,observacoes`. Registra item PENDENTE com unicidade R4; não cria empenho |
 | PATCH | `/:id/items/:itemId` | Campos acima + `expectedVersion`; item PENDENTE de origem NATIVO, sem empenho e ciclo aberto; não aceita campo `resultado`/prêmio |
+| GET | `/:id/items/:itemId/pricing` | `{items,hasMore}`; histórico de snapshots imutáveis `COTACAO`, filtrado por empresa/licitação/item e sujeito a ACL do pai, item e cotação |
+| POST | `/:id/items/:itemId/pricing` | `intentId,descricao?,fornecedorTexto?,referenciaTexto?,quantityMil,costUnitCent,extraCostCent,taxBps,otherFeeBps,targetMarginBps,saleUnitCent?`; recalcula no Worker e salva snapshot append-only em `cotacoes_precos`, vinculado a licitação/item, com journal e auditoria; não cria venda ou título financeiro |
 | POST | `/:id/items/:itemId/award` | Reutiliza R7 `decideAwardItem`: `intentId,expectedVersion,resultado` = `GANHO`/`PERDIDO`/`CANCELADO`. GANHO exige `quantidadeGanhaMil>0`, `valorFinalUnitCent>0`; sem GANHO ambos nulos. Resultado ganho parcial pode ser menor que previsto |
 | POST | `/:id/cycle/close` | Reutiliza R7 `closeCommercialCycle`: `intentId,expectedVersion,motivo` (6..2000). Bloqueia escrita após fechar |
 | POST | `/:id/cycle/:cycleId/reopen` | Reutiliza R7 `reopenCommercialCycle`: `intentId,expectedVersion,motivo`; ADMIN, história não apagada |
@@ -20,6 +22,7 @@
 - Datas opcionalmente `null` ou ISO UTC `YYYY-MM-DDTHH:mm:ss.sssZ`. `urlProcesso` opcional HTTPS sem credenciais embutidas.
 - Quantidade milésimos `Number.isSafeInteger(q)&&q>0`; valor centavos inteiro. Não mandar número decimal monetário; converter no cliente com validação estrita.
 - Resultados parciais existem **somente por item**. A F4 não gera empenho e não transforma proposta/resultado em receita ou saldo.
+- Precificação do item usa centavos, milésimos e fórmula v2: tributos estimados (`taxBps`) e comissões/outras taxas (`otherFeeBps`) são informados separadamente e calculados sobre receita; custo unitário e despesas adicionais compõem custo efetivo. O usuário informa alíquota efetiva; não há apuração tributária automática. Cada salvamento é snapshot histórico imutável em `cotacoes_precos`, com `licitacao_id` e `item_licitacao_id`; nenhuma cotação altera resultado, empenho, conta a pagar/receber ou saldo. A lista mostra as 50 mais recentes e informa se há mais.
 - Escritas F4 usam D1.batch entidade+operacao+journal auditoria, hash da intenção; resultado e ciclo usam journal CAS R7. Respostas não replay tipicamente 200/201; replay 200 com `replayed:true`, sem novo evento. Não reutilizar novo `intentId` ao repetir uma resposta incerta.
 
 ### Segurança e HTTP
