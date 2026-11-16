@@ -474,6 +474,36 @@ tbody tr:last-child td{border-bottom:0}
  .f4-section .section-heading{align-items:flex-start}
 }
 
+/* F4 — análise de preço vinculada ao item da licitação */
+.f4-pricing-layout{display:grid;gap:18px;margin-bottom:18px}
+.f4-price-context{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.f4-price-context>div,.f4-price-results>div{min-width:0;padding:13px;border:1px solid var(--line);
+ background:var(--surface-soft);border-radius:10px}
+.f4-price-context small,.f4-price-context strong,.f4-price-results small,
+.f4-price-results strong,.f4-price-results span{display:block}
+.f4-price-context small,.f4-price-results small{font-size:10px;color:var(--muted);margin-bottom:5px}
+.f4-price-context strong{font-size:12px;color:var(--ink);overflow-wrap:anywhere}
+.f4-price-results{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
+.f4-price-results strong{font-size:19px;line-height:1.3;color:var(--ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.f4-price-results span{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.5}
+.f4-price-breakdown{display:flex;flex-wrap:wrap;gap:9px 18px;padding:12px 0;border-top:1px solid var(--line)}
+.f4-price-breakdown span{font-size:11px;color:var(--muted)}
+.f4-price-breakdown strong{color:var(--ink);font-variant-numeric:tabular-nums}
+.f4-price-history{display:grid;gap:8px}
+.f4-price-history>article{display:grid;grid-template-columns:minmax(180px,1.7fr) repeat(4,minmax(110px,1fr));
+ gap:12px;align-items:center;padding:12px;border:1px solid var(--line);
+ background:var(--surface-soft);border-radius:10px;min-width:0}
+.f4-price-history article>div{min-width:0}
+.f4-price-history strong,.f4-price-history small{display:block;overflow-wrap:anywhere}
+.f4-price-history strong{font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}
+.f4-price-history small{font-size:10px;color:var(--muted);margin-bottom:4px}
+@media(max-width:900px){.f4-price-results{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .f4-price-history>article{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:660px){.f4-price-context{grid-template-columns:1fr}
+ .f4-price-results{grid-template-columns:1fr 1fr}
+ .f4-price-history>article{grid-template-columns:1fr 1fr}
+ .f4-price-breakdown{display:grid;grid-template-columns:1fr 1fr}}
+ 
 /* F5 Empenhos/Compras — reaproveita componentes F0 e tabela F4 */
 .f5-page{max-width:1280px}
 .f5-switch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 16px}
