@@ -72,7 +72,7 @@ export function simulateItemPricing(input:ItemPricingInput):ItemPricingCalculati
   const revenue=round(unit*q,1000n),profit=revenue-total-selling(revenue);
   return profit>=0n&&(revenue>0n||margin===0n)&&profit*10000n>=revenue*margin;
  };
- if(!meets(minimum))minimum=ceil(ceil((total+1n)*10000n,denominator)*1000n,q);
+ if(!meets(minimum))minimum=ceil(ceil((total+2n)*10000n,denominator)*1000n,q);
  for(let attempts=0;!meets(minimum)&&attempts<5;attempts++)minimum++;
  if(!meets(minimum))throw new Error("Não foi possível alcançar a margem com os arredondamentos.");
  const chosen=input.saleUnitCent===null?minimum:BigInt(input.saleUnitCent);
