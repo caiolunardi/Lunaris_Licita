@@ -17,6 +17,15 @@ describe("F4 precificação por item",()=>{
    taxBps:600,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:120000
   });
  });
+ it("aceita moeda brasileira com separador de milhar",()=>{
+  const fields=blankItemPricing(1000,null);
+  fields.cost="1.200,00";fields.extra="250,00";fields.tax="6,00";
+  fields.otherFees="2,00";fields.margin="20,00";fields.sale="3.200,00";
+  expect(parseItemPricing(fields)).toEqual({
+   quantityMil:1000,costUnitCent:120000,extraCostCent:25000,
+   taxBps:600,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:320000
+  });
+ });
  it("separa tributos e outras taxas e calcula preço mínimo com margem",()=>{
   const result=simulateItemPricing({quantityMil:5000,costUnitCent:80000,
    extraCostCent:10000,taxBps:600,otherFeeBps:200,targetMarginBps:2000,
