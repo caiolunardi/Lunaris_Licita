@@ -6,8 +6,8 @@
 - Branch: `fix/f4-tributo-compra-percentual-v3`.
 - Commit funcional: `df986126abdd5e86091bba8c7402da0c7b81cde2`.
 - PR: [#42 — F4 tributo de compra por percentual](https://github.com/caiolunardi/Lunaris_Licita/pull/42), **DRAFT**, sem merge.
-- Estado: **IMPLEMENTAÇÃO PROPOSTA; TESTES LOCAIS PENDENTES; NÃO PUBLICADA**.
-- Produção/D1: nenhum deploy, migration, SQL remoto, bootstrap ou alteração de configuração executados.
+- Estado: **ENTREGA INCREMENTAL PUBLICADA E INSPECIONADA VISUALMENTE EM PRODUÇÃO; ACEITE AUTOMATIZADO E2E PENDENTE**.
+- Produção/D1: Worker `lunaris-licita` publicado manualmente pelo responsável na versão `7fe99e7b-b2e1-4dc7-b12e-0db99b898a7f` (100%); bindings para D1 PROD preservados. Não houve migration, bootstrap ou SQL remoto nesta entrega.
 
 ## Decisão aprovada
 
@@ -42,6 +42,22 @@ Substituir na precificação F4 o campo monetário de tributos não recuperávei
 - Testes Vitest, Node/Worker D1 sintético e Playwright F4 atualizados.
 - ADRs F4/F9, contrato API e matriz de testes atualizados.
 
+## Evidências de implantação recebidas e classificação do aceite (16/11/2026)
+
+- **Vitest:** 15 arquivos, 64/64 testes aprovados, zero falhas no commit `63e527c` da PR #42.
+- **Node + Workerd/Miniflare:** 32/32 testes aprovados, incluindo V3, compatibilidade V2/V1, snapshot e integridade.
+- **Build Windows:** `npm run build:visual` aprovado com TypeScript, Vite e `F0_BUDGET_PASS` após regeneração **local** do lockfile incompleto.
+- **Cloudflare:** `npx wrangler deploy --config wrangler.jsonc` no computador de casa; `npx wrangler deployments status --name lunaris-licita` exibiu versão `7fe99e7b-b2e1-4dc7-b12e-0db99b898a7f` ativa a 100%.
+- **Prova visual de produção:** formulário exibe tributo de compra `(%)`, prévia R$10.000 × 4% = R$400, rótulo explícito `Resultado da fórmula V3`; com quantidade 4, custo unitário R$2.500, frete R$100, venda unitária R$3.200, tributo sobre venda 5% e margem 10%, resultado R$10.500 de custo, R$3.088,24 mínimo/un e R$1.660 lucro estimado. Capturas fornecidas pelo operador.
+- **Limite:** capturas e tests sintéticos não comprovam gravação da análise no D1 PROD, ACL negativa real ou efeitos financeiros completos. Não inserir teste fictício na produção.
+
+## Pendências técnicas mantidas sem reabrir a implementação F4
+
+- Playwright Chromium 390/768/1280 não chegou a executar no primeiro computador por binário `chromium_headless_shell-1254` ausente. Expressão de preço mínimo do teste corrigida neste incremento antes do aceite automatizado; executar em clone com navegador instalado.
+- `web/ui/package-lock.json` do repositório está incompleto para `npm ci` em clone limpo. O operador regenerou **localmente** no segundo computador usando `npm --prefix web/ui install --include=optional`, mas o arquivo não foi versionado neste PR. Promover em correção independente, preservando conteúdo local exato, sem inferir integridades ou versões.
+- O PR #42 ainda precisa ser integrado à `main` para impedir desvio entre código implantado e repositório; **nenhum novo deploy da `main` antiga**.
+- R7 E5/E6 funcional, auditoria adversarial, migração de legado e testes externos ficam no cronograma de homologação final.
+
 ## Validação local pendente
 
 Executar no clone Windows após obter a branch:
@@ -55,4 +71,4 @@ O assistente não executou essas suítes neste ambiente; não declarar aprovaç�
 
 ## Próximo passo
 
-Revisar o PR #42, executar as quatro validações locais e inspecionar a prévia/resultado na F4 com dados sintéticos. Só depois decidir merge e eventual deploy; esta rodada não autoriza publicação em produção.
+Revisar o PR #42, executar as quatro validações locais e inspecionar a prévia/resultado na F4 com dados sintéticos. A versão operacional foi publicada, e a integração do código à main é autorizada pelo responsável na retomada para F5, mantendo os débitos técnicos identificados.
