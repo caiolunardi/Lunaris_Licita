@@ -45,10 +45,12 @@ export function priceQuote(input){
   return net>=0n&&(gross>0n||target===0n)&&net*10000n>=gross*target;
  };
  // Margem de segurança cobre arredondamentos independentes dos componentes.
- if(!meetsTarget(minUnit))
-  minUnit=ceil(ceil((total+1n)*10000n,denominator)*1000n,q);
- // Mantém exatamente o comportamento histórico da fórmula v1 do F9.
- // A v2 pode precisar de ajustes adicionais por arredondar cada componente separado.
+ if(!meetsTarget(minUnit)){
+  const roundingReserve=split?2n:1n;
+  minUnit=ceil(ceil((total+roundingReserve)*10000n,denominator)*1000n,q);
+ }
+ // A v1 mantém sua reserva histórica de 1 centavo; a v2 reserva 2
+ // para a soma de dois arredondamentos independentes (tributos e taxas).
  if(split)for(let attempts=0;!meetsTarget(minUnit)&&attempts<5;attempts++)minUnit++;
  if(!meetsTarget(minUnit))throw new DomainError("margin_unachievable",409);
  const chosen=input.saleUnitCent==null?minUnit:
