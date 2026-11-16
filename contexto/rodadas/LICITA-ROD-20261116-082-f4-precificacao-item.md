@@ -18,7 +18,7 @@ A fórmula v1 do F9 (`saleFeeBps` agregado) permanece com seu comportamento hist
 - custo unitário de aquisição;
 - despesas extras totais (frete, seguro, embalagem e outros);
 - tributos não recuperáveis da compra (valor total em centavos);
-- comissões/outras taxas sobre a venda (`otherFeeBps`);
+- tributos estimados sobre a venda (`taxBps`) e comissões/outras taxas (`otherFeeBps`);
 - margem-alvo;
 - preço de proposta/venda unitário opcional.
 
