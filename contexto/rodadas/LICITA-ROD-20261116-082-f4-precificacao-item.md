@@ -45,7 +45,7 @@ Segurança e integridade:
 
 - Cada item nativo tem ação **Precificar**.
 - A tela usa quantidade ganha e preço final como valores iniciais quando o item já foi marcado GANHO; nos demais casos, usa quantidade prevista e preço de proposta.
-- Formulário com custo unitário, despesas extras totais, tributos, comissões/taxas, margem-alvo, preço unitário, fornecedor e referência do orçamento.
+- Formulário com custo unitário, despesas extras totais, tributos não recuperáveis da compra, tributos estimados sobre a venda, comissões/taxas, margem-alvo, preço unitário, fornecedor e referência do orçamento.
 - Resultado exibe custo total, preço mínimo, preço considerado, receita, tributos, taxas, lucro estimado, margem e markup.
 - Cada salvamento cria novo snapshot no histórico do item; nunca altera o resultado GANHO/PERDIDO ou o preço real do processo.
 - Requisições de histórico cancelam chamadas obsoletas; layout responsivo incluído.
