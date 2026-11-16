@@ -226,6 +226,30 @@ test("F4 precificação do item separa tributos/taxas, salva snapshot e não cri
   .bind(licitacaoId).first()).n,0);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM contas_receber").first()).n,0);
 });
+test("F4 precificação v3 calcula tributo da compra por percentual e mantém snapshot auditável",async()=>{
+ const payload={intentId:"item-price-v3",descricao:"Precificação percentual sintética do item 2",
+  fornecedorTexto:"Fornecedor Beta",referenciaTexto:"Orçamento 2027",
+  quantityMil:2000,costUnitCent:80000,extraCostCent:0,purchaseTaxPpm:1250,
+  taxBps:600,otherFeeBps:200,targetMarginBps:1000,saleUnitCent:130000};
+ const saved=await call(pricing(licitacaoId,item2),"POST",payload);
+ assert.equal(saved.status,201,await saved.clone().text());
+ const result=await saved.json();
+ assert.equal(result.calculation.formulaVersion,3);
+ assert.equal(result.calculation.purchaseTaxPpm,1250);
+ assert.equal(result.calculation.baseCostCent,160000);
+ assert.equal(result.calculation.purchaseTaxCent,200);
+ assert.equal(result.calculation.totalCostCent,160200);
+ assert.equal(result.calculation.belowTargetMargin,false);
+ const row=await db.prepare("SELECT * FROM cotacoes_precos WHERE id=?").bind(result.cotacaoId).first();
+ assert.equal(row.versao_calculo,3);
+ assert.equal(JSON.parse(row.entrada_json).purchaseTaxPpm,1250);
+ assert.equal(Object.hasOwn(JSON.parse(row.entrada_json),"purchaseTaxCent"),false);
+ assert.equal(JSON.parse(row.resultado_json).purchaseTaxCent,200);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM empenhos WHERE licitacao_id=?")
+  .bind(licitacaoId).first()).n,0);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM contas_receber").first()).n,0);
+ assert.equal((await call(pricing(licitacaoId,item2),"GET")).status,200);
+});
 test("F4 ACL negativa específica da cotação bloqueia a leitura sem apagar o histórico",async()=>{
  const quote=await db.prepare("SELECT id FROM cotacoes_precos WHERE item_licitacao_id=?")
   .bind(item1).first();

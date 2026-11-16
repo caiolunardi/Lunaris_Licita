@@ -125,14 +125,21 @@ const PRICING_COLUMNS="id,descricao,fornecedor_texto,referencia_texto,quantidade
  "licitacao_id,item_licitacao_id";
 function pricingForm(body){
  exact(body,["intentId","descricao","fornecedorTexto","referenciaTexto",
-  "quantityMil","costUnitCent","extraCostCent","purchaseTaxCent","taxBps","otherFeeBps",
-  "targetMarginBps","saleUnitCent"]);
+  "quantityMil","costUnitCent","extraCostCent","purchaseTaxCent","purchaseTaxPpm",
+  "taxBps","otherFeeBps","targetMarginBps","saleUnitCent"]);
+ const hasPurchaseTaxAmount=Object.hasOwn(body,"purchaseTaxCent");
+ const hasPurchaseTaxRate=Object.hasOwn(body,"purchaseTaxPpm");
+ if(hasPurchaseTaxAmount===hasPurchaseTaxRate)throw new DomainError("invalid_pricing");
  const intentId=identifier(body.intentId);
  const entry={quantityMil:qty(body.quantityMil),costUnitCent:body.costUnitCent,
-  extraCostCent:body.extraCostCent,purchaseTaxCent:body.purchaseTaxCent,
+  extraCostCent:body.extraCostCent,
+  ...(hasPurchaseTaxAmount?{purchaseTaxCent:body.purchaseTaxCent}:{purchaseTaxPpm:body.purchaseTaxPpm}),
   taxBps:body.taxBps,otherFeeBps:body.otherFeeBps,
   targetMarginBps:body.targetMarginBps,saleUnitCent:body.saleUnitCent??null};
- if(!money(entry.costUnitCent)||!money(entry.extraCostCent)||!money(entry.purchaseTaxCent)||
+ if(!money(entry.costUnitCent)||!money(entry.extraCostCent)||
+   (hasPurchaseTaxAmount&&!money(entry.purchaseTaxCent))||
+   (hasPurchaseTaxRate&&(!Number.isSafeInteger(entry.purchaseTaxPpm)||
+    entry.purchaseTaxPpm<0||entry.purchaseTaxPpm>1000000))||
    !Number.isSafeInteger(entry.taxBps)||entry.taxBps<0||entry.taxBps>9999||
    !Number.isSafeInteger(entry.otherFeeBps)||entry.otherFeeBps<0||entry.otherFeeBps>9999||
    !Number.isSafeInteger(entry.targetMarginBps)||entry.targetMarginBps<0||

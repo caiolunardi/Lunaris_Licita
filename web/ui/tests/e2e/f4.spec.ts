@@ -51,14 +51,14 @@ for(const width of [390,768,1280]){
   await expect(page.getByRole("heading",{name:"Precificação do item"})).toBeVisible();
   await page.getByRole("textbox",{name:"Custo de aquisição por unidade (R$) *"}).fill("800,00");
   await page.getByRole("textbox",{name:"Frete, seguro, embalagem e outros custos (total R$) *"}).fill("100,00");
-  await page.getByRole("textbox",{name:"Tributos não recuperáveis na compra (total R$) *"}).fill("0,00");
+  await page.getByRole("textbox",{name:"Tributos não recuperáveis na compra (%) *"}).fill("0,1250");
   await page.getByRole("textbox",{name:"Tributos estimados sobre a venda (%) *"}).fill("6,00");
   await page.getByRole("textbox",{name:"Comissões e outras taxas sobre a venda (%) *"}).fill("2,00");
   await page.getByRole("textbox",{name:"Margem de lucro desejada (%) *"}).fill("20,00");
   await page.getByRole("textbox",{name:"Preço de proposta / venda unitário (R$)"}).fill("1200,00");
   await page.getByRole("button",{name:"Calcular preço"}).click();
   await expect(page.getByText("Preço mínimo por unidade")).toBeVisible();
-  await expect(page.getByText(/1\\.138,89/)).toBeVisible();
+  await expect(page.getByText(/1\\.140,28/)).toBeVisible();
   await page.getByRole("button",{name:"Salvar análise no histórico"}).click();
   await expect(page.getByText("Análise guardada somente nesta demonstração")).toBeVisible();
   await expect(page.getByText("Análises de preço deste item")).toBeVisible();

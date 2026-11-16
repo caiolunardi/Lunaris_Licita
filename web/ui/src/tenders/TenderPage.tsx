@@ -10,8 +10,9 @@ import {blankItem,blankTender,integerMil,itemResult,localTime,
  milToText,tenderStatus,toISO,type Agency,type ItemResult,type Tender,
  type TenderDetail,type TenderDocument,type TenderForm,type TenderItem,
  type TenderItemForm,type TenderProps} from "./types";
-import {blankItemPricing,parseItemPricing,simulateItemPricing,validItemPricingList,
- type ItemPricingCalculation,type ItemPricingFields,type ItemPricingQuote} from "./pricing";
+import {blankItemPricing,estimatePurchaseTax,formatPurchaseTaxRate,parseItemPricing,
+ simulateItemPricing,validItemPricingList,type ItemPricingCalculation,type ItemPricingFields,
+ type ItemPricingQuote} from "./pricing";
 type Choice="list"|"detail"|"new"|"edit"|"item-new"|"item-edit"|"award"|"close"|"reopen"|"document"|"pricing";
 type F4Error=Error&{status?:number};
 const DATA_ERROR=(status?:number)=>{
@@ -56,13 +57,14 @@ const isDetail=(v:unknown):v is TenderDetail=>{
  return !!d&&isTender(d.item)&&Array.isArray(d.items)&&
   Array.isArray(d.cycles)&&Array.isArray(d.documents)&&Array.isArray(d.commitments);
 };
-function Field({label,children,value,onChange,required=false,type="text",maxLength=240}:{
+function Field({label,children,value,onChange,required=false,type="text",maxLength=240,hint}:{
  label:string;children?:ReactNode;value?:string;onChange?:(v:string)=>void;
- required?:boolean;type?:string;maxLength?:number
+ required?:boolean;type?:string;maxLength?:number;hint?:ReactNode
 }){
  return <label className="f4-field"><span>{label}</span>
   {children||<input type={type} maxLength={maxLength} value={value||""}
    onChange={e=>onChange?.(e.target.value)} required={required} autoComplete="off"/>}
+  {hint&&<small className="f4-note">{hint}</small>}
  </label>;
 }
 function renderDecision(status:string){
@@ -121,6 +123,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
  const detailAbort=useRef<AbortController|null>(null),pricingAbort=useRef<AbortController|null>(null);
  const intent=useRef<string|null>(null);
  const current=useRef(selectedId);current.current=selectedId;
+ const purchaseTaxPreview=estimatePurchaseTax(pricingFields);
  const chooseScreen=(next:Choice)=>{
   intent.current=null;setScreen(next);setError(null);setMessage(null);
  };
@@ -754,8 +757,12 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
         onChange={v=>changePricing("cost",v)}/>
        <Field label="Frete, seguro, embalagem e outros custos (total R$) *" value={pricingFields.extra}
         onChange={v=>changePricing("extra",v)}/>
-       <Field label="Tributos não recuperáveis na compra (total R$) *" value={pricingFields.purchaseTax}
-        onChange={v=>changePricing("purchaseTax",v)}/>
+       <Field label="Tributos não recuperáveis na compra (%) *" value={pricingFields.purchaseTaxRate}
+        onChange={v=>changePricing("purchaseTaxRate",v)}
+        hint={purchaseTaxPreview?
+         "Base de incidência: "+formatMoney(purchaseTaxPreview.baseCostCent)+
+         " · Tributo estimado: "+formatMoney(purchaseTaxPreview.purchaseTaxCent):
+         "Informe quantidade, custo unitário e percentual para visualizar o tributo estimado."}/>
        <Field label="Tributos estimados sobre a venda (%) *" value={pricingFields.tax}
         onChange={v=>changePricing("tax",v)}/>
        <Field label="Comissões e outras taxas sobre a venda (%) *" value={pricingFields.otherFees}
@@ -769,13 +776,13 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
        <Field label="Referência do orçamento (opcional)" value={pricingFields.reference}
         onChange={v=>changePricing("reference",v)}/>
        <div className="f4-submit">
-        <span>Tributos não recuperáveis da compra entram no custo; tributos de venda e outras taxas são percentuais da receita.</span>
+        <span>O percentual da compra incide sobre quantidade × custo unitário. Frete, seguro e demais custos são somados separadamente.</span>
         <Button type="submit" disabled={saving}><Calculator size={16}/> Calcular preço</Button>
        </div>
       </form>
      </Card>
      {pricingResult&&<Card className="f4-section">
-      <SectionHeading eyebrow="Resultado da fórmula v2" title="Viabilidade econômica estimada">
+      <SectionHeading eyebrow="Resultado da fórmula v3" title="Viabilidade econômica estimada">
        <Badge tone={pricingResult.belowTargetMargin?"warning":"success"}>
         {pricingResult.belowTargetMargin?"Abaixo da margem desejada":"Meta de margem atendida"}
        </Badge>
@@ -791,7 +798,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
         <span>Após custos, tributos e taxas estimadas</span></div>
       </div>
       <div className="f4-price-breakdown">
-       <span>Tributos não recuperáveis na compra: <strong>{formatMoney(pricingResult.purchaseTaxCent)}</strong></span>
+       <span>Tributos não recuperáveis na compra ({formatPurchaseTaxRate(pricingResult.purchaseTaxPpm)}): <strong>{formatMoney(pricingResult.purchaseTaxCent)}</strong></span>
        <span>Tributos estimados sobre a venda: <strong>{formatMoney(pricingResult.taxCostCent)}</strong></span>
        <span>Comissões e taxas: <strong>{formatMoney(pricingResult.otherFeesCent)}</strong></span>
        <span>Receita estimada: <strong>{formatMoney(pricingResult.revenueCent)}</strong></span>

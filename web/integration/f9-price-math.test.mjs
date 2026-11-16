@@ -75,6 +75,30 @@ test("F4 fórmula v2 separa tributos e demais taxas sem alterar o legado F9",()=
  assert.equal(p.isEstimate,true);
  assert.equal(p.realSaleConfirmed,false);
 });
+test("F4 fórmula v3 converte percentual da compra em centavos e preserva v2",()=>{
+ const p=priceQuote({quantityMil:5000,costUnitCent:80000,extraCostCent:10000,
+  purchaseTaxPpm:1250,taxBps:600,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:120000});
+ assert.equal(p.formulaVersion,3);
+ assert.equal(p.purchaseTaxPpm,1250);
+ assert.equal(p.purchaseTaxCent,500);
+ assert.equal(p.baseCostCent,400000);
+ assert.equal(p.totalCostCent,410500);
+ assert.equal(p.minimumUnitCent,114028);
+ assert.equal(p.taxCostCent,36000);
+ assert.equal(p.otherFeesCent,12000);
+ assert.equal(p.profitCent,141500);
+ assert.equal(p.actualMarginBps,2358);
+ assert.equal(p.belowTargetMargin,false);
+ assert.equal(p.isEstimate,true);
+ assert.equal(p.realSaleConfirmed,false);
+});
+test("F4 fórmula v3 rejeita percentuais inválidos e campos de compra misturados",()=>{
+ const base={quantityMil:1000,costUnitCent:8000,extraCostCent:0,purchaseTaxPpm:1250,
+  taxBps:500,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:null};
+ assert.throws(()=>priceQuote({...base,purchaseTaxCent:100}));
+ assert.throws(()=>priceQuote({...base,purchaseTaxPpm:1000001}));
+ assert.throws(()=>priceQuote({...base,purchaseTaxPpm:1.5}));
+});
 test("F4 fórmula v2 garante margem com arredondamento separado dos componentes",()=>{
  for(const q of [1,3,17,333,1000,1500,3333,5000]){
   for(const cost of [0,1,7,99,999]){
