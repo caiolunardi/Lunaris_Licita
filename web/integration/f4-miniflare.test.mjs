@@ -182,6 +182,7 @@ test("F4 precificação do item separa tributos/taxas, salva snapshot e não cri
  assert.equal(result.calculation.taxCostCent,36000);
  assert.equal(result.calculation.otherFeesCent,12000);
  assert.equal(result.calculation.purchaseTaxCent,20000);
+ assert.equal(result.calculation.totalCostCent,430000);
  assert.equal(result.calculation.profitCent,122000);
  assert.equal(result.saleConfirmed,false);
  const row=await db.prepare("SELECT * FROM cotacoes_precos WHERE id=?").bind(result.cotacaoId).first();
