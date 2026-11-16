@@ -25,3 +25,16 @@ Na F5, `CommercialPage.start()` chama `GET /api/v1/companies/:id/licitacoes?limi
 4. Em produção, consultar `/empenhos`, `/compras`, abrir `Registrar empenho`, conferir processo real e saldo; **não confirmar qualquer registro fictício**. Com um empenho legítimo, validar persistência, fornecedor ativo, compra e custos, sem gerar boleto/pagamento automaticamente.
 
 R7 E5/E6, auditoria adversarial, documentos externos e migração do legado seguem fora do aceite desta rodada.
+
+## Evidências recebidas — 16/11/2026, clone Windows 11/PowerShell 5.1
+
+- Branch de teste: `fix/f5-parent-selector-prod-20261116` no HEAD funcional `53393bd54da28eca14a84464073f3ea764e5b881` (checkout após `git fetch`).
+- `npm --prefix web/ui test`: **15 arquivos, 65/65 testes PASS**, incluindo novo teste `parseParentOption` da F5.
+- `npm --prefix web/ui run build`: **PASS**, TypeScript sem erro, build Vite de Worker e client, `F0_BUDGET_PASS` (inicial 72.570/122.880, JS total 173.905/245.760, lazy máximo 13.767/40.960 e CSS 11.092/32.768 bytes gzip).
+- Primeira tentativa de `node --test web/integration/f5-miniflare.test.mjs`: não executou por ausência de `miniflare` na raiz. Após `npm install --no-save --no-package-lock miniflare@4.20260730.0`, segunda tentativa bloqueou no `before()` por alias `python` da Microsoft Store; todos os testes foram contabilizados como falhos, mas não chegaram aos contratos.
+- O operador informou `py -3 --version` = Python 3.12.0 e ajustou `LICITA_PYTHON` para o executável descoberto por `py -3 -c "import sys; print(sys.executable)"`.
+- Após configurar Python, `node --test web/integration/f5-miniflare.test.mjs`: **21/21 PASS, 0 falhas**, duração ~23,1 s. Provas incluem JWT, ACL negativa/tenant, ganho parcial, empenhos/compras fracionados, idempotência, limites e custos CAS/journal.
+- **Total comprovado:** 86 testes PASS (65 Vitest + 21 Workerd/Miniflare), build PASS. A versão testada é o código funcional da PR antes deste adendo documental.
+- **Ainda não executado nesta rodada:** Playwright F5 390/768/1280, CI do HEAD documental, `verify-context` completo e provas de gravação produtiva. `web/ui/package-lock.json` segue modificado **localmente** no computador do operador, sem commit/merge; preservar.
+
+**Próximo gate:** integração à main e deploy explícito somente após conferir o HEAD final, depois inspeção de `Registrar empenho` com licitação real sem criar registro fictício.
