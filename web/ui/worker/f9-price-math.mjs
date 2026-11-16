@@ -11,19 +11,21 @@ const ceil=(a,b)=>(a+b-1n)/b;
 const round=(a,b)=>(a+b/2n)/b;
 function safe(v){if(v< -LIM||v>LIM)throw new DomainError("price_overflow",409);return Number(v);}
 export const PRICING_FORMULA_VERSION=1;
-export const ITEM_PRICING_FORMULA_VERSION=2;
+export const ITEM_PRICING_FORMULA_VERSION=3;
 export function priceQuote(input){
- const allowed=["quantityMil","costUnitCent","extraCostCent","purchaseTaxCent","saleFeeBps",
+ const allowed=["quantityMil","costUnitCent","extraCostCent","purchaseTaxCent","purchaseTaxPpm","saleFeeBps",
   "taxBps","otherFeeBps","targetMarginBps","saleUnitCent"];
  if(!input||typeof input!=="object"||Array.isArray(input)||
    Object.keys(input).some(k=>!allowed.includes(k)))
   throw new DomainError("invalid_pricing",400);
  const legacy=Object.hasOwn(input,"saleFeeBps");
  const split=Object.hasOwn(input,"taxBps")||Object.hasOwn(input,"otherFeeBps");
- const hasPurchaseTax=Object.hasOwn(input,"purchaseTaxCent");
+ const hasPurchaseTaxAmount=Object.hasOwn(input,"purchaseTaxCent");
+ const hasPurchaseTaxRate=Object.hasOwn(input,"purchaseTaxPpm");
  if(legacy===split||(split&&(!Object.hasOwn(input,"taxBps")||
-    !Object.hasOwn(input,"otherFeeBps")||!hasPurchaseTax))||
-    (legacy&&hasPurchaseTax))
+    !Object.hasOwn(input,"otherFeeBps")||
+    hasPurchaseTaxAmount===hasPurchaseTaxRate))||
+    (legacy&&(hasPurchaseTaxAmount||hasPurchaseTaxRate)))
   throw new DomainError("invalid_pricing",400);
  const q=integer(input.quantityMil,1,MAX_Q),
   cost=integer(input.costUnitCent,0,9007199254740991),
@@ -31,10 +33,14 @@ export function priceQuote(input){
   target=integer(input.targetMarginBps,0,9999);
  const tax=split?integer(input.taxBps,0,9999):0n;
  const other=split?integer(input.otherFeeBps,0,9999):0n;
- const purchaseTax=split?integer(input.purchaseTaxCent,0,9007199254740991):0n;
+ const purchaseTaxRate=split&&hasPurchaseTaxRate?integer(input.purchaseTaxPpm,0,1000000):null;
  const fee=legacy?integer(input.saleFeeBps,0,9999):tax+other;
  if(fee+target>=10000n)throw new DomainError("margin_unachievable",400);
- const base=ceil(cost*q,1000n),total=base+extra+purchaseTax;
+ const base=ceil(cost*q,1000n);
+ const purchaseTax=split?(hasPurchaseTaxRate?
+  ceil(base*purchaseTaxRate,1000000n):
+  integer(input.purchaseTaxCent,0,9007199254740991)):0n;
+ const total=base+extra+purchaseTax;
  if(total>LIM)throw new DomainError("price_overflow",409);
  // Na F2, tributos e taxas são arredondados separadamente para cima.
  // A soma é conservadora e permite exibir cada componente sem esconder a taxa.
@@ -65,9 +71,10 @@ export function priceQuote(input){
  const margin=revenue===0n?null:safe(profit*10000n/revenue);
  const markup=total===0n?null:safe(profit*10000n/total);
  return Object.freeze({
-  formulaVersion:split?ITEM_PRICING_FORMULA_VERSION:PRICING_FORMULA_VERSION,
+  formulaVersion:split?(hasPurchaseTaxRate?ITEM_PRICING_FORMULA_VERSION:2):PRICING_FORMULA_VERSION,
   quantityMil:safe(q),costUnitCent:safe(cost),extraCostCent:safe(extra),
   saleFeeBps:safe(fee),...(split?{purchaseTaxCent:safe(purchaseTax),
+   ...(hasPurchaseTaxRate?{purchaseTaxPpm:safe(purchaseTaxRate)}:{}),
    taxBps:safe(tax),otherFeeBps:safe(other),taxCostCent:safe(taxCost),
    otherFeesCent:safe(otherCost)}:{}),
   targetMarginBps:safe(target),baseCostCent:safe(base),totalCostCent:safe(total),
