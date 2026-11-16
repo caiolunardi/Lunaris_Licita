@@ -1,5 +1,5 @@
-// F4 licitações: BFF local-only com contratos R7 já auditados.
-// Sem D1 local, hostname de laboratório e flag explícita, retorna 503.
+// F4 licitações: BFF protegido por gates A2, autenticação Access e ACL.
+// Local exige flags test_local_only; produção exige gates A1/A2 e D1 autorizado.
 import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive,requireEntityPermission,requireDocumentPermission} from "../../src/r7/iam.mjs";
