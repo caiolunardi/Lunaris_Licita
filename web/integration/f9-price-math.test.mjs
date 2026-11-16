@@ -59,17 +59,18 @@ test("F9 segurança contra arredondamento de centavos em lotes de milésimos e t
 });
 
 test("F4 fórmula v2 separa tributos e demais taxas sem alterar o legado F9",()=>{
- const p=priceQuote({quantityMil:5000,costUnitCent:80000,extraCostCent:10000,
+ const p=priceQuote({quantityMil:5000,costUnitCent:80000,extraCostCent:10000,purchaseTaxCent:20000,
   taxBps:600,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:120000});
  assert.equal(p.formulaVersion,2);
  assert.equal(p.saleFeeBps,800);
  assert.equal(p.taxCostCent,36000);
  assert.equal(p.otherFeesCent,12000);
  assert.equal(p.saleFeesCent,48000);
- assert.equal(p.totalCostCent,410000);
- assert.equal(p.minimumUnitCent,113889);
- assert.equal(p.profitCent,142000);
- assert.equal(p.actualMarginBps,2366);
+ assert.equal(p.purchaseTaxCent,20000);
+ assert.equal(p.totalCostCent,430000);
+ assert.equal(p.minimumUnitCent,119445);
+ assert.equal(p.profitCent,122000);
+ assert.equal(p.actualMarginBps,2033);
  assert.equal(p.belowTargetMargin,false);
  assert.equal(p.isEstimate,true);
  assert.equal(p.realSaleConfirmed,false);
@@ -82,7 +83,7 @@ test("F4 fórmula v2 garante margem com arredondamento separado dos componentes"
      for(const other of [0,1,217,700]){
       for(const target of [0,1,333,2000,4000]){
        if(tax+other+target>=10000)continue;
-       const x=priceQuote({quantityMil:q,costUnitCent:cost,extraCostCent:extra,
+       const x=priceQuote({quantityMil:q,costUnitCent:cost,extraCostCent:extra,purchaseTaxCent:0,
         taxBps:tax,otherFeeBps:other,targetMarginBps:target,saleUnitCent:null});
        assert.equal(x.belowTargetMargin,false,JSON.stringify({q,cost,extra,tax,other,target,x}));
        assert.ok(x.actualMarginBps===null||x.actualMarginBps>=target);
@@ -94,7 +95,7 @@ test("F4 fórmula v2 garante margem com arredondamento separado dos componentes"
  }
 });
 test("F4 fórmula v2 rejeita campos misturados e percentuais que inviabilizam a margem",()=>{
- const base={quantityMil:1000,costUnitCent:8000,extraCostCent:0,
+ const base={quantityMil:1000,costUnitCent:8000,extraCostCent:0,purchaseTaxCent:0,
   taxBps:500,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:null};
  assert.throws(()=>priceQuote({...base,saleFeeBps:700}));
  assert.throws(()=>priceQuote({...base,otherFeeBps:undefined}));
