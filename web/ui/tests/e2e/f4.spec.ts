@@ -51,6 +51,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByRole("heading",{name:"Precificação do item"})).toBeVisible();
   await page.getByRole("textbox",{name:"Custo de aquisição por unidade (R$) *"}).fill("800,00");
   await page.getByRole("textbox",{name:"Frete, seguro, embalagem e outros custos (total R$) *"}).fill("100,00");
+  await page.getByRole("textbox",{name:"Tributos não recuperáveis na compra (total R$) *"}).fill("0,00");
   await page.getByRole("textbox",{name:"Tributos estimados sobre a venda (%) *"}).fill("6,00");
   await page.getByRole("textbox",{name:"Comissões e outras taxas sobre a venda (%) *"}).fill("2,00");
   await page.getByRole("textbox",{name:"Margem de lucro desejada (%) *"}).fill("20,00");
