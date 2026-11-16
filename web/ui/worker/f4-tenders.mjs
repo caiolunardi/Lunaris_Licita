@@ -125,13 +125,14 @@ const PRICING_COLUMNS="id,descricao,fornecedor_texto,referencia_texto,quantidade
  "licitacao_id,item_licitacao_id";
 function pricingForm(body){
  exact(body,["intentId","descricao","fornecedorTexto","referenciaTexto",
-  "quantityMil","costUnitCent","extraCostCent","taxBps","otherFeeBps",
+  "quantityMil","costUnitCent","extraCostCent","purchaseTaxCent","taxBps","otherFeeBps",
   "targetMarginBps","saleUnitCent"]);
  const intentId=identifier(body.intentId);
  const entry={quantityMil:qty(body.quantityMil),costUnitCent:body.costUnitCent,
-  extraCostCent:body.extraCostCent,taxBps:body.taxBps,otherFeeBps:body.otherFeeBps,
+  extraCostCent:body.extraCostCent,purchaseTaxCent:body.purchaseTaxCent,
+  taxBps:body.taxBps,otherFeeBps:body.otherFeeBps,
   targetMarginBps:body.targetMarginBps,saleUnitCent:body.saleUnitCent??null};
- if(!money(entry.costUnitCent)||!money(entry.extraCostCent)||
+ if(!money(entry.costUnitCent)||!money(entry.extraCostCent)||!money(entry.purchaseTaxCent)||
    !Number.isSafeInteger(entry.taxBps)||entry.taxBps<0||entry.taxBps>9999||
    !Number.isSafeInteger(entry.otherFeeBps)||entry.otherFeeBps<0||entry.otherFeeBps>9999||
    !Number.isSafeInteger(entry.targetMarginBps)||entry.targetMarginBps<0||
