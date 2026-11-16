@@ -38,3 +38,15 @@ R7 E5/E6, auditoria adversarial, documentos externos e migração do legado segu
 - **Ainda não executado nesta rodada:** Playwright F5 390/768/1280, CI do HEAD documental, `verify-context` completo e provas de gravação produtiva. `web/ui/package-lock.json` segue modificado **localmente** no computador do operador, sem commit/merge; preservar.
 
 **Próximo gate:** integração à main e deploy explícito somente após conferir o HEAD final, depois inspeção de `Registrar empenho` com licitação real sem criar registro fictício.
+
+## Prova visual produtiva pós-merge — 16/11/2026
+
+- PR [#43](https://github.com/caiolunardi/Lunaris_Licita/pull/43) mesclado à `main` pelo commit `888fc419075b3f72b88969f041eee34b60838429`.
+- O operador atualizou clone Windows com `git switch main; git pull --ff-only`; HEAD `888fc41`. O arquivo `web/ui/package-lock.json` continua modificado localmente, sem perda.
+- `npm run build:visual`: TypeScript/Vite/budget **PASS** (F0_BUDGET_PASS).
+- `npx wrangler deploy --config wrangler.jsonc`: compilação já gerada foi publicada, sem alteração D1/migrations/segredos; versão Cloudflare `bbf7c839-bc3a-4412-ad63-9cd2d8686422`. `npx wrangler deployments status --name lunaris-licita` confirma **100%** desta versão.
+- Capturas do navegador **produtivo** `/empenhos`, sessão válida, empresa ativa `Lunaris DEV`, fonte "D1 autorizado". O formulário **Registrar empenho** abre e mostra licitação real `123456789` com órgão Instituto de Matemática e Estatística da USP, sem erro de contrato F4/F5.
+- Ao selecionar a licitação, a API apresentou item 1 `ar condicionado split 9000 btu`, ganho **4 UN**, já empenhado **0**, disponível **4**, valor unitário **R$ 3.200,00**, versão de origem 1. Total indicado R$ 0,00 e botão `Registrar empenho` desabilitado enquanto quantidade é zero. Isso **confirma leitura da origem/saldo em produção** e funcionamento do seletor.
+- **Nenhuma gravação** de empenho ou compra foi feita. Não declarar homologação de escrita produtiva, consumo de saldo, persistência, custo de compras, baixa financeira ou F5 integral. O documento/licitacao exibido pode ser de testes; não utilizá-lo para lançamento fictício no D1 PROD.
+- **Próximo aceite operacional F5:** inspecionar `/compras` em leitura; se houver empenho e compra legítimos, executar registro explícito e validar saldos/persistência após F5, sem dados artificiais. Testes sintéticos permanecem limitados a D1 local/HML. E2E Chromium e lockfile continuam pendentes.
+
