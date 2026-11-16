@@ -47,7 +47,9 @@ export function priceQuote(input){
  // Margem de segurança cobre arredondamentos independentes dos componentes.
  if(!meetsTarget(minUnit))
   minUnit=ceil(ceil((total+1n)*10000n,denominator)*1000n,q);
- for(let attempts=0;!meetsTarget(minUnit)&&attempts<5;attempts++)minUnit++;
+ // Mantém exatamente o comportamento histórico da fórmula v1 do F9.
+ // A v2 pode precisar de ajustes adicionais por arredondar cada componente separado.
+ if(split)for(let attempts=0;!meetsTarget(minUnit)&&attempts<5;attempts++)minUnit++;
  if(!meetsTarget(minUnit))throw new DomainError("margin_unachievable",409);
  const chosen=input.saleUnitCent==null?minUnit:
   integer(input.saleUnitCent,0,9007199254740991);
