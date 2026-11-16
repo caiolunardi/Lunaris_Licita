@@ -39,9 +39,9 @@ export const blankItemPricing=(quantityMil:number,saleUnitCent:number|null):Item
  sale:saleUnitCent===null?"":moneyInput(saleUnitCent),vendor:"",reference:""
 });
 function parseMoneyInput(value:string):number|null{
- const normalized=value.trim().replace(/^R\\$\\s*/i,"");
- const grouped=/^[0-9]{1,3}(?:\\.[0-9]{3})+(?:,[0-9]{1,2})?$/.test(normalized);
- return moneyFromPtBR(grouped?normalized.replace(/\\./g,""):normalized);
+ const normalized=value.trim().replace(/^R\$\s*/i,"");
+ const grouped=/^[0-9]{1,3}(?:\.[0-9]{3})+(?:,[0-9]{1,2})?$/.test(normalized);
+ return moneyFromPtBR(grouped?normalized.replace(/\./g,""):normalized);
 }
 export function parseItemPricing(fields:ItemPricingFields):ItemPricingInput|null{
  const quantityMil=integerMil(fields.quantity),costUnitCent=parseMoneyInput(fields.cost),
