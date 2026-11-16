@@ -1,7 +1,21 @@
 import {describe,it,expect} from "vitest";
-import {safeRemaining,sumValue,blankLine,moneyText} from "./types";
+import {safeRemaining,sumValue,blankLine,moneyText,parseParentOption} from "./types";
 import {demoCommercial,demoAvailable,demoParents,demoSuppliers} from "./fixtures";
 describe("F5 quantidades e fonte do vínculo",()=>{
+ it("aceita a listagem real de licitações da F4 sem exigir situacao de empenho",()=>{
+  const tender={id:"licitacao-1",numero:"123456789/2026",versao:3,
+   situacao_participacao:"RESULTADO_PENDENTE",origem_dado:"NATIVO",orgao_nome:"IME-USP"};
+  expect(parseParentOption(tender,"commitments")).toEqual({id:"licitacao-1",
+   numero:"123456789/2026",versao:3,label:"123456789/2026 · IME-USP"});
+  expect(parseParentOption(tender,"purchases")).toBeNull();
+  const commitment={id:"empenho-1",numero:"NE 001/2026",versao:1,
+   situacao:"CONFIRMADO",origem_dado:"NATIVO",licitacao_numero:"123456789/2026"};
+  expect(parseParentOption(commitment,"purchases")).toEqual({id:"empenho-1",
+   numero:"NE 001/2026",versao:1,label:"NE 001/2026 · 123456789/2026"});
+  expect(parseParentOption(commitment,"commitments")).toBeNull();
+  expect(parseParentOption({...tender,versao:"3"},"commitments")).toBeNull();
+  expect(parseParentOption({...tender,origem_dado:"INJETADO"},"commitments")).toBeNull();
+ });
  it("subtrai valores inteiros sem arredondar e falha em estado impossível",()=>{
   expect(safeRemaining(6000,5000)).toBe(1000);
   expect(()=>safeRemaining(3000,4000)).toThrow();

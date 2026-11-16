@@ -1,5 +1,5 @@
 // F5: BFF comercial para leitura autorizada e comandos R7 sobre Workerd/D1 local.
-// Nenhum endpoint comercial é publicado remotamente por este Worker.
+// Produção: F5 responde somente após gate a2, D1, JWT/sessão e ACL.
 import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive,requireEntityPermission,assertEntityNotBlocked} from "../../src/r7/iam.mjs";

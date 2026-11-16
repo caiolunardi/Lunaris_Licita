@@ -1,4 +1,4 @@
-# API F5 V1 — Empenhos e compras; somente Workerd D1 local
+# API F5 V1 — Empenhos e compras (contrato local e gate de produção autenticado)
 
 **Prefixo:** `/api/v1/companies/:companyId/commercial`. O backend deriva ator da identidade Cloudflare Access JWT RS256/JWKS, sessão R7 ativa, vínculo e papel no D1 e ACL negativa por entidade. `GET/HEAD` ADMIN/OPERADOR/CONSULTA, `POST/PATCH` ADMIN/OPERADOR. Sem DELETE nem alteração de registros históricos.
 
@@ -22,3 +22,7 @@
 - **Defeito R7 remediado:** `hashIntent("CRIAR_PURCHASE")` agora inclui `fornecedorId`. Isso impede reenvio com outro fornecedor mesmo se `compras.operacao_id` já foi atualizado pelo comando de custos; alteração pontual no próprio `web/src/r7/commercial-steps.mjs`. Cobertura obrigatória na suíte F5.
 
 **Gates local-only:** hostname local, `F1_RUNTIME_ENABLED=F5_RUNTIME_ENABLED=test_local_only`, D1 local, token JWT testado; Worker publicado não possui F5 habilitada e responde 503. Não dar deploy, merge, binding D1/R2 remoto nem migrations sem aprovação específica.
+
+## Estado operacional atualizado — 16/11/2026
+
+O texto `local-only` acima descreve o contrato de laboratório de 08/11. O código atual `a2RuntimeMode` permite os handlers F3–F7 em produção com domínio oficial, D1, validação F1/Access e `LICITA_PROD_F3F7_ENABLED=f3_f7_live`, desde que não haja flags HML. O formulário F5 consome a lista de licitações F4 com `situacao_participacao` e a lista de empenhos F5 com `situacao`; essas respostas não são intercambiáveis. A entrada em produção permanece **sem homologação operacional F5** nesta rodada. [Registro](../../contexto/rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md).

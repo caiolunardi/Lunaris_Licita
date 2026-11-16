@@ -5,7 +5,7 @@ import {ArrowLeft,ArrowRight,Box,Building2,ClipboardList,
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {parseMoneyBRL} from "../finance/types";
 import {integerMil,milToText} from "../tenders/types";
-import {blankLine,moneyText,sumValue,type CommercialProps,type Kind,
+import {blankLine,moneyText,sumValue,parseParentOption,type CommercialProps,type Kind,
  type Detail,type RecordRow,type ParentAvailable,type ParentOption,
  type Supplier,type DraftLine} from "./types";
 import {demoCommercial,demoSuppliers,demoParents,demoAvailable,type DemoState} from "./fixtures";
@@ -143,10 +143,9 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
    if(!Array.isArray(options.items)||options.items.length>50)
     throw new Error("invalid_options");
    const list:ParentOption[]=options.items.map(raw=>{
-    const t=raw as RecordRow&{orgao_nome?:string};
-    if(!isRecord(t))throw new Error("invalid_option");
-    return {id:t.id,numero:displayName(t),versao:t.versao,
-     label:displayName(t)+" · "+(t.orgao_nome||t.licitacao_numero||"Processo")};
+    const option=parseParentOption(raw,kind);
+    if(!option)throw new Error("invalid_option");
+    return option;
    });
    setParents(list);
    if(kind==="purchases"){

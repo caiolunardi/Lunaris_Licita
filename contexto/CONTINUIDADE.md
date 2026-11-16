@@ -1,3 +1,7 @@
+## CONTINUIDADE 084 — F5 SELETOR REAL DE EMPENHO, PATCH EM BRANCH (16/11/2026)
+
+A F4 V3 foi integrada à `main` via PR #42 (`76422dc`), após comprovação visual na produção. A F5 já existe na `main` (UI, Worker e R7), mas o formulário `Registrar empenho` validava a lista da API F4 como se fosse um empenho: exigia `situacao` embora F4 devolva `situacao_participacao`. A branch `fix/f5-parent-selector-prod-20261116` corrige o parser conforme origem, acrescenta teste Vitest e não altera D1, JWT, ACL, rotas ou comandos financeiros. **Teste, build, merge e deploy deste patch ainda pendentes**. Próximo passo: testar em clone e inspecionar listas e formulário de F5 em produção sem gravar dados fictícios. [Rodada 084](rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md).
+
 ## CONTINUIDADE 083 — F4 V3 PUBLICADA; INTEGRAÇÃO À MAIN E ENTRADA F5 (16/11/2026)
 
 A F4 de precificação percentual por item foi publicada manualmente no Worker `lunaris-licita` e observada no domínio oficial com a versão `7fe99e7b-b2e1-4dc7-b12e-0db99b898a7f` recebendo 100% do tráfego. O responsável confirmou visualmente o campo de tributação da compra em percentual, a prévia em reais e a fórmula V3. O cálculo 4 × R$2.500, mais 4% sobre R$10.000 e R$100 de despesas, resulta em custo total de R$10.500; venda de 4 × R$3.200, tributo da venda 5% e lucro estimado R$1.660. Os testes reportados no clone foram 64/64 Vitest + 32/32 Node/Workerd; build TypeScript/Vite/budget verde. **Não confundir com homologação integral da gravação remota.**
