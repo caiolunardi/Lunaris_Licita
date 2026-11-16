@@ -72,3 +72,11 @@ O assistente não executou essas suítes neste ambiente; não declarar aprovaç�
 ## Próximo passo
 
 Revisar o PR #42, executar as quatro validações locais e inspecionar a prévia/resultado na F4 com dados sintéticos. A versão operacional foi publicada, e a integração do código à main é autorizada pelo responsável na retomada para F5, mantendo os débitos técnicos identificados.
+
+## Fechamento editorial pós-merge — 16/11/2026
+
+- O registro inicial acima conserva o estado **DRAFT**, sem publicação, no momento de criação da PR; não o interpretar como estado atual.
+- PR [#42](https://github.com/caiolunardi/Lunaris_Licita/pull/42) passou a Ready for Review e foi **integrada à main** pelo merge commit `76422dcec8f749cedef5239749ac488521c2ee96`.
+- Entrega F4 V3 **encerrada no escopo incremental**: versão produtiva `7fe99e7b-b2e1-4dc7-b12e-0db99b898a7f` confirmada com 100% e prints da fórmula V3; testes anteriores 64 Vitest + 32 Node/Workerd, build/budget aprovado.
+- **Débitos remanescentes explicitamente não homologados**: Playwright Chromium 390/768/1280 sobre o HEAD final, lockfile regenerado localmente mas ainda não promovido à main, escrita real de snapshots/ACL adversarial remota. Não executar testes sintéticos no D1 PROD.
+- A frente F5 prossegue em branch própria `fix/f5-parent-selector-prod-20261116`; nenhuma necessidade de reabrir F4 para desenvolvê-la.
