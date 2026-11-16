@@ -13,7 +13,7 @@
 | Edição | Metadados CAS por versão; identidade imutável; LEGADO não editável |
 | Item | Quantidade em milésimos e dinheiro em centavos, dois itens, unicidade por lote/número, CAS e veto após resultado |
 | Resultado | Um item GANHO apenas parcialmente, outro PERDIDO; prêmio excedente rejeitado; nenhum `empenho` ou `conta_receber` inventado |
-| Precificação por item | Tributos e taxas separados, fórmula v2, snapshot append-only ligado ao item/licitação, replay, ACL COTACAO, nenhum empenho/recebível criado |
+| Precificação por item | Custo unitário, despesas extras, tributos não recuperáveis da compra, tributos da venda e demais taxas separados; fórmula v2, snapshot append-only ligado ao item/licitação, replay, ACL COTACAO, nenhum empenho/recebível criado |
 | Documento | Somente vínculo autorizado `EDITAL`/`PROPOSTA` de metadados; outro tenant 404; papel único 409 |
 | ACL e ficha | LICITACAO negada oculta lista/ficha e cursor; bloqueio LICITACAO_ITEM impede ficha completa; ADMIN sem bloqueio vê |
 | Ciclo | Encerramento R7 com motivo e CAS bloqueia criação; OPERADOR não reabre, ADMIN reabre preservando histórico |
