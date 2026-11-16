@@ -819,6 +819,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
         <div><strong>{q.descricao}</strong><small>{q.criado_em?
          new Date(q.criado_em).toLocaleString("pt-BR"):"Data não informada"}
          {q.fornecedor_texto?" · "+q.fornecedor_texto:""}</small></div>
+        <div><small>Custo total</small><strong>{formatMoney(q.custo_efetivo_total_cent)}</strong></div>
         <div><small>Preço mínimo</small><strong>{formatMoney(q.preco_minimo_unit_cent)}</strong></div>
         <div><small>Preço considerado</small><strong>{formatMoney(q.preco_venda_unit_cent)}</strong></div>
         <div><small>Lucro estimado</small><strong>{formatMoney(q.lucro_total_cent)}</strong></div>
