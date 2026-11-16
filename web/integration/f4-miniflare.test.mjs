@@ -189,6 +189,7 @@ test("F4 precificação do item separa tributos/taxas, salva snapshot e não cri
  assert.equal(row.empresa_id,"e1");
  assert.equal(row.licitacao_id,licitacaoId);
  assert.equal(row.item_licitacao_id,item1);
+ assert.equal(row.custo_efetivo_total_cent,430000);
  assert.equal(row.objetivo,"PRECIFICACAO_ITEM_F4");
  assert.equal(row.versao_calculo,2);
  assert.equal(row.origem_dado,"NATIVO");
