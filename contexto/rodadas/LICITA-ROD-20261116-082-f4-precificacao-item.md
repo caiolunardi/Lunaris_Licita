@@ -17,7 +17,7 @@ Reutilizar o motor compartilhado `web/ui/worker/f9-price-math.mjs` e a tabela `c
 A fórmula v1 do F9 (`saleFeeBps` agregado) permanece com seu comportamento histórico. A fórmula v2 usada pelo F4 recebe separadamente:
 - custo unitário de aquisição;
 - despesas extras totais (frete, seguro, embalagem e outros);
-- tributos estimados sobre a venda (`taxBps`);
+- tributos não recuperáveis da compra (valor total em centavos);
 - comissões/outras taxas sobre a venda (`otherFeeBps`);
 - margem-alvo;
 - preço de proposta/venda unitário opcional.
