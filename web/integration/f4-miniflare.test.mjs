@@ -33,6 +33,7 @@ const base=(company="e1")=>"/api/v1/companies/"+company+"/licitacoes";
 const tender=(id,company="e1")=>base(company)+(id?"/"+id:"");
 const items=(id)=>tender(id)+"/items";
 const item=(id,i)=>items(id)+"/"+i;
+const pricing=(id,i)=>item(id,i)+"/pricing";
 const form=(intentId="new-tender",extra={})=>({
  intentId,orgaoId:"o1",numero:"Pregão 001/2027",ano:2027,modalidade:"Pregão eletrônico",
  objeto:"Aquisição sintética de equipamentos",portal:"Portal fictício",
@@ -166,6 +167,64 @@ test("F4 item duplicado mesmo lote+número bloqueado e CAS protege edição",asy
  assert.equal(edit.status,200,await edit.clone().text());
  assert.equal((await call(item(licitacaoId,item1),"PATCH",
   {...itemBody("item-stale"),expectedVersion:1})).status,409);
+});
+test("F4 precificação do item separa tributos/taxas, salva snapshot e não cria financeiro",async()=>{
+ const payload={intentId:"item-price-1",descricao:"Precificação sintética do item 1",
+  fornecedorTexto:"Fornecedor Alfa",referenciaTexto:"Orçamento 2027",
+  quantityMil:5000,costUnitCent:80000,extraCostCent:10000,
+  taxBps:600,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:120000};
+ const saved=await call(pricing(licitacaoId,item1),"POST",payload);
+ assert.equal(saved.status,201,await saved.clone().text());
+ const result=await saved.json();
+ assert.equal(result.cotacaoId,result.id);
+ assert.equal(result.calculation.formulaVersion,2);
+ assert.equal(result.calculation.minimumUnitCent,113889);
+ assert.equal(result.calculation.taxCostCent,36000);
+ assert.equal(result.calculation.otherFeesCent,12000);
+ assert.equal(result.calculation.profitCent,142000);
+ assert.equal(result.saleConfirmed,false);
+ const row=await db.prepare("SELECT * FROM cotacoes_precos WHERE id=?").bind(result.cotacaoId).first();
+ assert.equal(row.empresa_id,"e1");
+ assert.equal(row.licitacao_id,licitacaoId);
+ assert.equal(row.item_licitacao_id,item1);
+ assert.equal(row.objetivo,"PRECIFICACAO_ITEM_F4");
+ assert.equal(row.versao_calculo,2);
+ assert.equal(row.origem_dado,"NATIVO");
+ assert.equal(row.conferencia,"VALIDADO");
+ assert.equal(JSON.parse(row.entrada_json).taxBps,600);
+ assert.equal(JSON.parse(row.resultado_json).otherFeesCent,12000);
+ const history=await call(pricing(licitacaoId,item1));
+ assert.equal(history.status,200);
+ const listed=await history.json();
+ assert.equal(listed.items.length,1);
+ assert.equal(listed.items[0].id,result.cotacaoId);
+ assert.equal((await call(pricing(licitacaoId,item1),"GET",null,{sub:"reader-a"})).status,200);
+ assert.equal((await call(pricing(licitacaoId,item1),"POST",
+  {...payload,intentId:"reader-price"} ,{sub:"reader-a"})).status,403);
+ const replay=await call(pricing(licitacaoId,item1),"POST",payload);
+ assert.equal(replay.status,200);
+ assert.equal((await replay.json()).replayed,true);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM cotacoes_precos "+
+  "WHERE empresa_id='e1' AND item_licitacao_id=?").bind(item1).first()).n,1);
+ assert.equal((await call(pricing(licitacaoId,item2),"GET")).status,200);
+ assert.equal((await (await call(pricing(licitacaoId,item2),"GET")).json()).items.length,0);
+ assert.throws(()=>db.prepare("UPDATE cotacoes_precos SET descricao='alterada' WHERE id=?")
+  .bind(result.cotacaoId).run());
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM empenhos WHERE licitacao_id=?")
+  .bind(licitacaoId).first()).n,0);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM contas_receber").first()).n,0);
+});
+test("F4 ACL negativa específica da cotação bloqueia a leitura sem apagar o histórico",async()=>{
+ const quote=await db.prepare("SELECT id FROM cotacoes_precos WHERE item_licitacao_id=?")
+  .bind(item1).first();
+ assert.ok(quote);
+ for(const sql of [
+  "INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado) VALUES('block-quote-op','e1','R7_BLOQUEIO_ENTIDADE','hash','u4','CONCLUIDA')",
+  "INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) "+
+   "VALUES('block-quote','e1','u3','COTACAO','"+quote.id+"','READ','Bloqueio de análise','u4','block-quote-op')"
+ ])await db.prepare(sql).run();
+ assert.equal((await call(pricing(licitacaoId,item1),"GET",null,{sub:"reader-a"})).status,404);
+ assert.equal((await call(pricing(licitacaoId,item1),"GET")).status,200);
 });
 test("F4 resultado R7 por item: ganho parcial legítimo e perda sem empenho fictício",async()=>{
  const a=await call(item(licitacaoId,item1)+"/award","POST",{
