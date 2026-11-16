@@ -50,3 +50,14 @@ R7 E5/E6, auditoria adversarial, documentos externos e migração do legado segu
 - **Nenhuma gravação** de empenho ou compra foi feita. Não declarar homologação de escrita produtiva, consumo de saldo, persistência, custo de compras, baixa financeira ou F5 integral. O documento/licitacao exibido pode ser de testes; não utilizá-lo para lançamento fictício no D1 PROD.
 - **Próximo aceite operacional F5:** inspecionar `/compras` em leitura; se houver empenho e compra legítimos, executar registro explícito e validar saldos/persistência após F5, sem dados artificiais. Testes sintéticos permanecem limitados a D1 local/HML. E2E Chromium e lockfile continuam pendentes.
 
+
+## Prova de escrita F5 em produção (capturas do operador, 16/11/2026)
+
+- A UI autenticada da empresa `Lunaris DEV` exibiu confirmação R7 após o cadastro explícito do empenho nº `908080`, ID `fc22e4b5-f302-43c8-91c9-6797e20b981`, vinculado à licitação nº `123456789`. O documento apareceu na lista de empenhos com situação `CONFIRMADO`.
+- Na tela `Registrar compra`, a origem nº `908080` apresentou item 1 `ar condicionado split 9000 btu`, quantidade empenhada 4 UN, já comprada 0 e disponível 4. O fornecedor ativo escolhido foi `Anagato Informática`. Antes da confirmação, a UI mostrava **R$ 3.200,00 por unidade**, valor herdado do empenho.
+- A UI exibiu confirmação R7 da compra nº `534534543`, ID `d40fc047-a928-4eb0-9f59-12bf0dcd2324`; a lista de compras mostrou situação `CONFIRMADA`, empenho nº `908080` e o fornecedor escolhido.
+- Essas capturas são **evidência de criação e leitura na interface produtiva**. Ainda não há prova de persistência após F5/reload, de custo efetivamente gravado, da quantidade de compra confirmada, do decremento posterior do saldo nem de edição de custos e prazos. Não declarar homologação F5 completa.
+- **Achado financeiro F5:** `blankLine` em `web/ui/src/commercial/types.ts` usa `row.valor_unit_cent ?? row.valor_final_unit_cent`. Para `kind=purchases`, a API disponível retorna `empenho_itens.valor_unit_cent` (valor de venda ao órgão), copiado como **preço da compra ao fornecedor**, que é conceito distinto. Preço de aquisição estimado na F4 havia sido R$ 2.500,00 por unidade, não os R$ 3.200,00 do empenho. Não se sabe qual preço o operador efetivamente confirmou na compra nº `534534543`. Abrir a ficha e conferir antes de tratar o valor como custo contábil.
+- Correção planejada: preço da compra inicia em branco e exige preenchimento explícito com custo real do fornecedor, sem alterar documentos já confirmados; testes regressivos e interface devem distinguir custo de compra e preço de venda do empenho.
+- Se os documentos registrados forem apenas demonstração, eles permanecem **registros confirmados no D1 PROD** até retificação auditável; não inserir dados fictícios adicionais nem executar SQL destrutivo para apagá-los.
+
