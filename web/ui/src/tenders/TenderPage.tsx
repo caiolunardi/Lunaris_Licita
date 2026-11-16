@@ -493,7 +493,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
    </div>
    {error&&<p className="f4-error" role="alert">{error}</p>}
    {message&&<p className="f4-success" role="status">{message}</p>}
-   {!active&&<div className="f4-back">
+   {!active&&screen!=="pricing"&&<div className="f4-back">
     <Button variant="ghost" onClick={onBack}><ArrowLeft size={16}/> Voltar à lista</Button>
    </div>}
    {active&&<Card className="f4-list">
