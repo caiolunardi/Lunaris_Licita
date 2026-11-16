@@ -6,6 +6,7 @@ import {assertSessionActive,requireEntityPermission,requireDocumentPermission} f
 import {DomainError,strictlyObject,identifier,positiveInt,money,hashIntent,replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
 import {decideAwardItem} from "../../src/r7/business-commands.mjs";
 import {closeCommercialCycle,reopenCommercialCycle} from "../../src/r7/commercial-cycles.mjs";
+import {priceQuote} from "./f9-price-math.mjs";
 
 const LOCAL=new Set(["licita.local.test","localhost","127.0.0.1"]);
 const PATH=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/licitacoes(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([a-z-]+))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([a-z-]+))?$/;
@@ -19,7 +20,8 @@ const ERROR_CODES=new Set(["f4_not_enabled","app_origin_not_configured","invalid
  "invalid_licitation_cycle","commercial_closure_conflict","commercial_reopen_conflict",
  "entity_unavailable","document_owner_unavailable","access_token_required","invalid_token",
  "invalid_session","session_revoked","forbidden","idempotency_conflict","version_conflict",
- "create_conflict","tender_conflict","item_conflict","document_link_conflict","too_many_links",
+ "create_conflict","tender_conflict","item_conflict","document_link_conflict","quote_conflict",
+ "invalid_pricing","margin_unachievable","price_overflow","too_many_links",
  "access_not_configured","access_keys_unavailable","access_keys_invalid"]);
 const json=(data,status=200,method="GET")=>new Response(method==="HEAD"?null:JSON.stringify(data),{status,headers:HEADERS});
 const normalize=s=>s.normalize("NFKD").replace(/\p{M}/gu,"").replace(/\s+/g," ").toLocaleLowerCase("pt-BR").trim();
@@ -115,6 +117,100 @@ function itemForm(body,editing=false){
   modelo_ofertado:phrase(body.modeloOfertado,180),
   observacoes:phrase(body.observacoes,2000)};
  return {intentId,expectedVersion:body.expectedVersion??null,fields:x};
+}
+const PRICING_COLUMNS="id,descricao,fornecedor_texto,referencia_texto,quantidade_mil,"+
+ "custo_unit_cent,custo_efetivo_total_cent,preco_minimo_unit_cent,preco_venda_unit_cent,"+
+ "receita_total_cent,custos_venda_total_cent,lucro_total_cent,margem_percentual_escala,"+
+ "lucro_sobre_custo_escala,entrada_json,resultado_json,versao_calculo,criado_em,"+
+ "licitacao_id,item_licitacao_id";
+function pricingForm(body){
+ exact(body,["intentId","descricao","fornecedorTexto","referenciaTexto",
+  "quantityMil","costUnitCent","extraCostCent","taxBps","otherFeeBps",
+  "targetMarginBps","saleUnitCent"]);
+ const intentId=identifier(body.intentId);
+ const entry={quantityMil:qty(body.quantityMil),costUnitCent:body.costUnitCent,
+  extraCostCent:body.extraCostCent,taxBps:body.taxBps,otherFeeBps:body.otherFeeBps,
+  targetMarginBps:body.targetMarginBps,saleUnitCent:body.saleUnitCent??null};
+ if(!money(entry.costUnitCent)||!money(entry.extraCostCent)||
+   !Number.isSafeInteger(entry.taxBps)||entry.taxBps<0||entry.taxBps>9999||
+   !Number.isSafeInteger(entry.otherFeeBps)||entry.otherFeeBps<0||entry.otherFeeBps>9999||
+   !Number.isSafeInteger(entry.targetMarginBps)||entry.targetMarginBps<0||
+   entry.targetMarginBps>9999||
+   (entry.saleUnitCent!==null&&!money(entry.saleUnitCent)))
+  throw new DomainError("invalid_pricing");
+ const descricao=phrase(body.descricao,150);
+ const fornecedorTexto=phrase(body.fornecedorTexto,120);
+ const referenciaTexto=phrase(body.referenciaTexto,120);
+ const calculation=priceQuote(entry);
+ return {intentId,descricao,fornecedorTexto,referenciaTexto,entry,calculation};
+}
+async function assertItemParent(db,company,tenderId,itemId){
+ const row=await db.prepare("SELECT i.id FROM licitacao_itens i "+
+  "JOIN licitacoes l ON l.id=i.licitacao_id AND l.empresa_id=i.empresa_id "+
+  "WHERE i.id=? AND i.licitacao_id=? AND i.empresa_id=?")
+  .bind(itemId,tenderId,company).first();
+ if(!row)throw new DomainError("entity_unavailable",404);
+}
+async function listItemPricing(db,principal,company,tenderId,itemId){
+ await assertItemParent(db,company,tenderId,itemId);
+ const rows=(await db.prepare("SELECT "+PRICING_COLUMNS+" FROM cotacoes_precos "+
+  "WHERE empresa_id=? AND licitacao_id=? AND item_licitacao_id=? "+
+  "ORDER BY coalesce(criado_em,'') DESC,id DESC LIMIT 51")
+  .bind(company,tenderId,itemId).all())?.results||[];
+ for(const row of rows)
+  await requireEntityPermission(db,principal,company,"COTACAO",row.id,"READ");
+ return {items:rows.slice(0,50),hasMore:rows.length>50};
+}
+async function saveItemPricing(db,principal,company,actor,tenderId,itemId,body){
+ requireBatch(db);
+ const cmd=pricingForm(body),type="F4_PRECIFICAR_ITEM";
+ await assertItemParent(db,company,tenderId,itemId);
+ const item=await db.prepare("SELECT numero_item,descricao_exigida FROM licitacao_itens "+
+  "WHERE id=? AND licitacao_id=? AND empresa_id=? AND origem_dado='NATIVO'")
+  .bind(itemId,tenderId,company).first();
+ if(!item)throw new DomainError("entity_unavailable",404);
+ const descricao=cmd.descricao||("Item "+item.numero_item+" — "+item.descricao_exigida).slice(0,150);
+ const hash=await hashIntent(type,[tenderId,itemId,descricao,cmd.fornecedorTexto,
+  cmd.referenciaTexto,cmd.entry]);
+ const prior=await replayOrConflict(db,company,cmd.intentId,hash,type);
+ if(prior){
+  const saved=await db.prepare("SELECT id,resultado_json FROM cotacoes_precos "+
+   "WHERE empresa_id=? AND licitacao_id=? AND item_licitacao_id=? AND operacao_id=?")
+   .bind(company,tenderId,itemId,cmd.intentId).first();
+  if(saved){
+   let calculation=null;try{calculation=JSON.parse(saved.resultado_json||"null");}catch{}
+   return {...prior,id:saved.id,cotacaoId:saved.id,calculation,saleConfirmed:false};
+  }
+  return prior;
+ }
+ const id=crypto.randomUUID(),now=new Date().toISOString(),result=cmd.calculation;
+ const cols=["id","empresa_id","descricao","fornecedor_texto","referencia_texto",
+  "licitacao_id","item_licitacao_id","quantidade_mil","custo_unit_cent",
+  "custo_efetivo_total_cent","preco_minimo_unit_cent","preco_venda_unit_cent",
+  "receita_total_cent","custos_venda_total_cent","lucro_total_cent",
+  "margem_percentual_escala","lucro_sobre_custo_escala","objetivo","entrada_json",
+  "resultado_json","versao_calculo","criado_em","atualizado_em","versao",
+  "operacao_id","origem_dado","conferencia"];
+ const values=[id,company,descricao,cmd.fornecedorTexto,cmd.referenciaTexto,
+  tenderId,itemId,result.quantityMil,result.costUnitCent,result.totalCostCent,
+  result.minimumUnitCent,result.saleUnitCent,result.revenueCent,result.saleFeesCent,
+  result.profitCent,result.actualMarginBps,result.markupOverCostBps,
+  "PRECIFICACAO_ITEM_F4",JSON.stringify(cmd.entry),JSON.stringify(result),
+  result.formulaVersion,now,now,1,cmd.intentId,"NATIVO","VALIDADO"];
+ const insert=db.prepare("INSERT INTO cotacoes_precos ("+cols.join(",")+") "+
+  "SELECT "+cols.map(()=>"?").join(",")+" WHERE "+memberSql+" "+
+  "AND EXISTS(SELECT 1 FROM licitacao_itens i JOIN licitacoes l "+
+  "ON l.id=i.licitacao_id AND l.empresa_id=i.empresa_id "+
+  "WHERE i.id=? AND i.licitacao_id=? AND i.empresa_id=? "+
+  "AND i.origem_dado='NATIVO' AND l.origem_dado='NATIVO') "+
+  "AND NOT EXISTS(SELECT 1 FROM operacoes WHERE id=?)")
+  .bind(...values,actor.userId,principal.issuer,principal.subject,company,
+   itemId,tenderId,company,cmd.intentId);
+ await commit3(db,[insert,journal(db,cmd.intentId,company,type,hash,actor,id,"cotacoes_precos",1),
+  audit(db,cmd.intentId,company,"COTACAO",id,actor,"PRECIFICAR_ITEM",tenderId)],
+  "quote_conflict");
+ return {id,cotacaoId:id,intentId:cmd.intentId,calculation:result,
+  saleConfirmed:false,replayed:false};
 }
 function filters(url){
  for(const k of url.searchParams.keys())
@@ -349,6 +445,8 @@ function route(parts,method){
   if(!child)return method==="POST"?{kind:"newItem",company,id}:null;
   if(!action)return method==="PATCH"?{kind:"editItem",company,id,child}:null;
   if(action==="award")return method==="POST"?{kind:"award",company,id,child}:null;
+  if(action==="pricing")return method==="GET"?{kind:"listPricing",company,id,child}:
+   method==="POST"?{kind:"savePricing",company,id,child}:null;
  }
  if(kind==="documents"&&!child)return method==="POST"?{kind:"linkDocument",company,id}:null;
  if(kind==="cycle"){
@@ -383,9 +481,14 @@ export function createF4Handler({fetchKeys}={}){
     r.kind==="reopen"?"approve":"write");
    if(r.kind==="list")return json(await listTenders(env.DB,r.company,actor,url),200,method);
    if(r.kind==="detail")return json(await detail(env.DB,principal,r.company,r.id),200,method);
+   if(r.kind==="listPricing"){
+    await requireEntityPermission(env.DB,principal,r.company,"LICITACAO",r.id,"READ");
+    await requireEntityPermission(env.DB,principal,r.company,"LICITACAO_ITEM",r.child,"READ");
+    return json(await listItemPricing(env.DB,principal,r.company,r.id,r.child),200,method);
+   }
    if(r.id){
     await requireEntityPermission(env.DB,principal,r.company,"LICITACAO",r.id,"WRITE");
-    if(r.child&&["award","editItem"].includes(r.kind))
+    if(r.child&&["award","editItem","savePricing"].includes(r.kind))
      await requireEntityPermission(env.DB,principal,r.company,"LICITACAO_ITEM",r.child,"WRITE");
    }
    const body=await bodyJSON(request);
@@ -396,6 +499,7 @@ export function createF4Handler({fetchKeys}={}){
    else if(r.kind==="editItem")data=await editItem(env.DB,principal,r.company,actor,r.id,r.child,body);
    else if(r.kind==="linkDocument")data=await linkDocument(env.DB,principal,r.company,actor,r.id,body);
    else if(r.kind==="award")data=await decideAwardItem(env.DB,principal,r.company,awardPayload(body,r.id,r.child));
+   else if(r.kind==="savePricing")data=await saveItemPricing(env.DB,principal,r.company,actor,r.id,r.child,body);
    else if(r.kind==="close")data=await closeCommercialCycle(env.DB,principal,r.company,cyclePayload(body,r.id));
    else if(r.kind==="reopen")data=await reopenCommercialCycle(env.DB,principal,r.company,cyclePayload(body,r.id,r.child));
    else throw new DomainError("invalid_fields");
