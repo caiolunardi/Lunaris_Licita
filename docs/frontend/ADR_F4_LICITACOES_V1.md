@@ -1,6 +1,6 @@
 # Decisão de arquitetura F4 — Licitações, itens, resultado parcial e vínculos
 
-**Data/corte:** 2026-11-08, America/Sao_Paulo. **PR:** [#25](https://github.com/caiolunardi/Lunaris_Licita/pull/25), draft, base F3 PR #24. **Ambiente:** somente Workerd/Miniflare com D1 sintético, sem deploy. **Fonte:** [plano F0–F10](PLANO_FRONTEND_F0_F10_V1.md), [contrato API](F4_API_CONTRACT_V1.md), [matriz de testes](F4_TEST_MATRIX_V1.md).
+**Data/corte original:** 2026-11-08, America/Sao_Paulo. **PR de implementação:** [#25](https://github.com/caiolunardi/Lunaris_Licita/pull/25), draft, base F3 PR #24. **Prova original:** Workerd/Miniflare com D1 sintético, sem deploy; o gate produtivo foi formalizado posteriormente na seção 10. **Fonte:** [plano F0–F10](PLANO_FRONTEND_F0_F10_V1.md), [contrato API](F4_API_CONTRACT_V1.md), [matriz de testes](F4_TEST_MATRIX_V1.md).
 
 ## Contratos arquiteturais
 
