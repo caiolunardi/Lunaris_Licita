@@ -770,7 +770,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
        <Field label="Referência do orçamento (opcional)" value={pricingFields.reference}
         onChange={v=>changePricing("reference",v)}/>
        <div className="f4-submit">
-        <span>Tributos e taxas são informados separadamente e calculados sobre a receita estimada.</span>
+        <span>Tributos não recuperáveis da compra entram no custo; tributos de venda e outras taxas são percentuais da receita.</span>
         <Button type="submit" disabled={saving}><Calculator size={16}/> Calcular preço</Button>
        </div>
       </form>
