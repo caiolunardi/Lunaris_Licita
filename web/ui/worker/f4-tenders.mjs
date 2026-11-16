@@ -155,6 +155,7 @@ async function listItemPricing(db,principal,company,tenderId,itemId){
  await assertItemParent(db,company,tenderId,itemId);
  const rows=(await db.prepare("SELECT "+PRICING_COLUMNS+" FROM cotacoes_precos "+
   "WHERE empresa_id=? AND licitacao_id=? AND item_licitacao_id=? "+
+  "AND objetivo='PRECIFICACAO_ITEM_F4' "+
   "ORDER BY coalesce(criado_em,'') DESC,id DESC LIMIT 51")
   .bind(company,tenderId,itemId).all())?.results||[];
  for(const row of rows)
