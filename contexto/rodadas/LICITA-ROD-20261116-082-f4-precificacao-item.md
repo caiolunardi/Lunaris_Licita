@@ -2,7 +2,7 @@
 
 - Data: 2026-11-16 (America/Sao_Paulo).
 - Repositório canônico: `caiolunardi/Lunaris_Licita`, branch `main`.
-- SHA do último commit de código/contrato funcional antes dos registros de continuidade: `d80bfc78bfd83fd7ab9d2210b33e20194b15610c`.
+- SHA do último commit de código/contrato funcional antes dos registros de continuidade: `5306776e79516b56477ce0a4b6134bd421318f07`.
 - Estado: **IMPLEMENTAÇÃO INCORPORADA NA MAIN; TESTES PÓS-IMPLEMENTAÇÃO E DEPLOY PENDENTES**.
 - Ambiente remoto: **nenhum deploy, migration ou comando D1 remoto executado nesta rodada**.
 
