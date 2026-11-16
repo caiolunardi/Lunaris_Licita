@@ -1,4 +1,6 @@
-# Contrato F4 V1 — Licitações e itens (API somente local)
+# Contrato F4 V1 — Licitações e itens (Workerd local e produção com gate)
+
+**Runtime:** testes locais usam `test_local_only`; produção é permitida somente pelo gate A1/A2 em `https://licita.lunaris.dev.br`, com binding D1 produtivo e autenticação/ACL Access. Não confundir este contrato com a configuração isolada `web/ui/wrangler.jsonc`.
 
 **Prefixo:** `/api/v1/companies/:companyId/licitacoes`; companyId vem da rota, nunca do payload. Workerd com JWT Cloudflare Access RS256/JWKS, sessão ativa e empresa/papel; `GET/HEAD` permite ADMIN/OPERADOR/CONSULTA, mutação somente ADMIN/OPERADOR; reabertura apenas ADMIN. ACL negativa por `LICITACAO`, `LICITACAO_ITEM`, `COTACAO`, `DOCUMENTO` e `EMPENHO`. Não gravar JWT no browser. Nenhuma rota de DELETE.
 
