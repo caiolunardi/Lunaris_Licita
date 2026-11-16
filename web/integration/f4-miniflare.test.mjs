@@ -171,17 +171,18 @@ test("F4 item duplicado mesmo lote+número bloqueado e CAS protege edição",asy
 test("F4 precificação do item separa tributos/taxas, salva snapshot e não cria financeiro",async()=>{
  const payload={intentId:"item-price-1",descricao:"Precificação sintética do item 1",
   fornecedorTexto:"Fornecedor Alfa",referenciaTexto:"Orçamento 2027",
-  quantityMil:5000,costUnitCent:80000,extraCostCent:10000,
+  quantityMil:5000,costUnitCent:80000,extraCostCent:10000,purchaseTaxCent:20000,
   taxBps:600,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:120000};
  const saved=await call(pricing(licitacaoId,item1),"POST",payload);
  assert.equal(saved.status,201,await saved.clone().text());
  const result=await saved.json();
  assert.equal(result.cotacaoId,result.id);
  assert.equal(result.calculation.formulaVersion,2);
- assert.equal(result.calculation.minimumUnitCent,113889);
+ assert.equal(result.calculation.minimumUnitCent,119445);
  assert.equal(result.calculation.taxCostCent,36000);
  assert.equal(result.calculation.otherFeesCent,12000);
- assert.equal(result.calculation.profitCent,142000);
+ assert.equal(result.calculation.purchaseTaxCent,20000);
+ assert.equal(result.calculation.profitCent,122000);
  assert.equal(result.saleConfirmed,false);
  const row=await db.prepare("SELECT * FROM cotacoes_precos WHERE id=?").bind(result.cotacaoId).first();
  assert.equal(row.empresa_id,"e1");
@@ -193,6 +194,7 @@ test("F4 precificação do item separa tributos/taxas, salva snapshot e não cri
  assert.equal(row.conferencia,"VALIDADO");
  assert.equal(row.operacao_id,"item-price-1");
  assert.equal(JSON.parse(row.entrada_json).taxBps,600);
+ assert.equal(JSON.parse(row.entrada_json).purchaseTaxCent,20000);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes WHERE id='item-price-1' AND tipo='F4_PRECIFICAR_ITEM'").first()).n,1);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM eventos_auditoria WHERE operacao_id='item-price-1' AND tipo_entidade='COTACAO' AND acao='PRECIFICAR_ITEM'").first()).n,1);
  assert.equal(JSON.parse(row.resultado_json).otherFeesCent,12000);
