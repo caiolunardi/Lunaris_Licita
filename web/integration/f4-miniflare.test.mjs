@@ -208,7 +208,7 @@ test("F4 precificação do item separa tributos/taxas, salva snapshot e não cri
   "WHERE empresa_id='e1' AND item_licitacao_id=?").bind(item1).first()).n,1);
  assert.equal((await call(pricing(licitacaoId,item2),"GET")).status,200);
  assert.equal((await (await call(pricing(licitacaoId,item2),"GET")).json()).items.length,0);
- assert.throws(()=>db.prepare("UPDATE cotacoes_precos SET descricao='alterada' WHERE id=?")
+ await assert.rejects(()=>db.prepare("UPDATE cotacoes_precos SET descricao='alterada' WHERE id=?")
   .bind(result.cotacaoId).run());
  assert.equal((await db.prepare("SELECT count(*) AS n FROM empenhos WHERE licitacao_id=?")
   .bind(licitacaoId).first()).n,0);
