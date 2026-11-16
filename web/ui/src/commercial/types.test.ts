@@ -36,7 +36,9 @@ describe("F5 quantidades e fonte do vínculo",()=>{
   const id=demoParents(company,"purchases",a)[0].id;
   expect(demoAvailable(company,"commitments",tenderId,a)?.items[0].remaining_mil).toBe(1000);
   expect(demoAvailable(company,"purchases",id,a)?.items[0].remaining_mil).toBe(1000);
-  const price=blankLine(demoAvailable(company,"purchases",id,a)!.items[0]).price;
-  expect(price).toContain(",");
+  const purchaseLine=demoAvailable(company,"purchases",id,a)!.items[0];
+  expect(blankLine(purchaseLine,"purchases").price).toBe("");
+  expect(blankLine(purchaseLine,"commitments").price).toContain(",");
+  expect(blankLine(demoAvailable(company,"commitments",tenderId,a)!.items[0],"commitments").price).toContain(",");
  });
 });
