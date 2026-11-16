@@ -38,11 +38,16 @@ export const blankItemPricing=(quantityMil:number,saleUnitCent:number|null):Item
  otherFees:"0,00",margin:"20,00",
  sale:saleUnitCent===null?"":moneyInput(saleUnitCent),vendor:"",reference:""
 });
+function parseMoneyInput(value:string):number|null{
+ const normalized=value.trim().replace(/^R\\$\\s*/i,"");
+ const grouped=/^[0-9]{1,3}(?:\\.[0-9]{3})+(?:,[0-9]{1,2})?$/.test(normalized);
+ return moneyFromPtBR(grouped?normalized.replace(/\\./g,""):normalized);
+}
 export function parseItemPricing(fields:ItemPricingFields):ItemPricingInput|null{
- const quantityMil=integerMil(fields.quantity),costUnitCent=moneyFromPtBR(fields.cost),
-  extraCostCent=moneyFromPtBR(fields.extra),taxBps=rateFromPtBR(fields.tax),
+ const quantityMil=integerMil(fields.quantity),costUnitCent=parseMoneyInput(fields.cost),
+  extraCostCent=parseMoneyInput(fields.extra),taxBps=rateFromPtBR(fields.tax),
   otherFeeBps=rateFromPtBR(fields.otherFees),targetMarginBps=rateFromPtBR(fields.margin),
-  saleUnitCent=fields.sale.trim()===""?null:moneyFromPtBR(fields.sale);
+  saleUnitCent=fields.sale.trim()===""?null:parseMoneyInput(fields.sale);
  if(quantityMil===null||quantityMil>1000000000000||costUnitCent===null||extraCostCent===null||
   taxBps===null||otherFeeBps===null||targetMarginBps===null||
   taxBps+otherFeeBps+targetMarginBps>=10000||
