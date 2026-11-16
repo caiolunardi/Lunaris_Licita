@@ -166,7 +166,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
   if(!id)return;
   if(demo){
    const a=demoAvailable(company!.id,kind,id,demoState);
-   setAvailable(a);setDraft(a?.items.map(blankLine)||[]);return;
+   setAvailable(a);setDraft(a?.items.map(item=>blankLine(item,kind))||[]);return;
   }
   const generation=parentSeq.current;
   setLoading(true);
@@ -175,7 +175,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
   try{
    const a=await fetchJSON<unknown>(location);
    if(!isAvailable(a))throw new Error("invalid_available");
-   if(generation===parentSeq.current){setAvailable(a);setDraft(a.items.map(blankLine));}
+   if(generation===parentSeq.current){setAvailable(a);setDraft(a.items.map(item=>blankLine(item,kind)));}
   }catch(e){if(generation===parentSeq.current)setError(errors((e as {status?:number}).status));}
   finally{if(generation===parentSeq.current)setLoading(false);}
  }
@@ -439,12 +439,13 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
        <strong>Origem: {available.parent.numero}</strong><small>Versão {available.parent.versao} · Quantidades expressas com até três casas decimais</small>
       </div></div>
       {!isWriteable(kind,available)&&<p className="f4-error">Origem histórica, encerrada ou não confirmada. Não é possível criar novos compromissos.</p>}
+      {kind==="purchases"&&<p className="f4-note">O valor unitário do empenho é o preço de venda ao órgão, não o custo da compra. Informe o custo unitário efetivamente cobrado pelo fornecedor.</p>}
       <div className="table-scroll"><table className="f4-table f5-balance-table"><thead><tr>
        <th>Item</th><th>Descrição</th><th>{kind==="commitments"?"Ganho":"Empenhado"}</th>
        <th>{kind==="commitments"?"Já empenhado":"Já comprado"}</th><th>Disponível</th>
-       <th>Nova quantidade</th><th>Valor unitário (R$)</th>
+       <th>Nova quantidade</th><th>{kind==="purchases"?"Custo unitário da compra (R$)":"Valor unitário (R$)"}</th>
       </tr></thead><tbody>{rows.map(item=>{
-       const line=draft.find(x=>x.id===item.id)||blankLine(item);
+       const line=draft.find(x=>x.id===item.id)||blankLine(item,kind);
        const won=item.quantidade_ganha_mil??item.quantidade_mil??0;
        return <tr key={item.id}><td>{item.numero_item}</td>
         <td className="f4-name">{item.descricao_exigida}</td>
@@ -454,7 +455,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
         <td><input className="f5-cell-input" aria-label={"Nova quantidade item "+item.numero_item}
          value={line.quantity} disabled={!canWrite||item.remaining_mil===0||pending}
          onChange={e=>update(item.id,"quantity",e.target.value)} placeholder="0,000"/></td>
-        <td><input className="f5-cell-input" aria-label={"Preço unitário item "+item.numero_item}
+        <td><input className="f5-cell-input" aria-label={(kind==="purchases"?"Custo unitário item ":"Preço unitário item ")+item.numero_item}
          value={line.price} disabled={!canWrite||item.remaining_mil===0||pending}
          onChange={e=>update(item.id,"price",e.target.value)} placeholder="0,00"/></td>
        </tr>;
