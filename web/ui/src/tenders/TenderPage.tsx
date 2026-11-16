@@ -1,8 +1,8 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {a2SyntheticIntent,a2SyntheticHeaders,a2SyntheticOrigin} from "../hml/a2-synthetic";
-import {ArrowLeft,ArrowRight,BriefcaseBusiness,CheckCircle2,ClipboardList,
+import {ArrowLeft,ArrowRight,BriefcaseBusiness,Calculator,CheckCircle2,ClipboardList,
  FileCheck2,FileText,Landmark,Link2,Plus,RefreshCcw,Search,
- ShieldAlert,Undo2} from "lucide-react";
+ ShieldAlert,TrendingUp,Undo2} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {formatMoney,parseMoneyBRL} from "../finance/types";
 import {demoAgencies,demoNewTender,demoTenders} from "./fixtures";
@@ -10,7 +10,9 @@ import {blankItem,blankTender,integerMil,itemResult,localTime,
  milToText,tenderStatus,toISO,type Agency,type ItemResult,type Tender,
  type TenderDetail,type TenderDocument,type TenderForm,type TenderItem,
  type TenderItemForm,type TenderProps} from "./types";
-type Choice="list"|"detail"|"new"|"edit"|"item-new"|"item-edit"|"award"|"close"|"reopen"|"document";
+import {blankItemPricing,parseItemPricing,simulateItemPricing,validItemPricingList,
+ type ItemPricingCalculation,type ItemPricingFields,type ItemPricingQuote} from "./pricing";
+type Choice="list"|"detail"|"new"|"edit"|"item-new"|"item-edit"|"award"|"close"|"reopen"|"document"|"pricing";
 type F4Error=Error&{status?:number};
 const DATA_ERROR=(status?:number)=>{
  if(status===401)return "Sua sessão expirou ou foi revogada. Valide sua identidade novamente.";
@@ -66,6 +68,8 @@ function Field({label,children,value,onChange,required=false,type="text",maxLeng
 function renderDecision(status:string){
  return status==="GANHO"?"success":status==="PERDIDO"||status==="CANCELADO"?"neutral":"warning";
 }
+const percentLabel=(bps:number|null)=>bps===null?"Indefinida":
+ new Intl.NumberFormat("pt-BR",{maximumFractionDigits:2}).format(bps/100)+"%";
 const fieldTender=(t:Tender):TenderForm=>({
  orgaoId:t.orgao_id,numero:t.numero,ano:String(t.ano),modalidade:t.modalidade||"",
  objeto:t.objeto||"",portal:t.portal||"",urlProcesso:t.url_processo||"",
@@ -105,6 +109,10 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
  const [wonQuantity,setWonQuantity]=useState(""),[finalPrice,setFinalPrice]=useState("");
  const [reason,setReason]=useState("");
  const [documentId,setDocumentId]=useState(""),[documentRole,setDocumentRole]=useState<"EDITAL"|"PROPOSTA">("EDITAL");
+ const [pricingFields,setPricingFields]=useState<ItemPricingFields>(()=>blankItemPricing(1000,null));
+ const [pricingResult,setPricingResult]=useState<ItemPricingCalculation|null>(null);
+ const [pricingHistory,setPricingHistory]=useState<ItemPricingQuote[]>([]);
+ const [pricingLoading,setPricingLoading]=useState(false),[pricingHasMore,setPricingHasMore]=useState(false);
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false);
  const [error,setError]=useState<string|null>(null),[message,setMessage]=useState<string|null>(null);
  const [refresh,setRefresh]=useState(0);
@@ -127,7 +135,8 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
    headers:{"content-type":"application/json","accept":"application/json",...a2SyntheticHeaders()},
    body:JSON.stringify(data)});
   if(!response.ok)throw Object.assign(new Error("write_failed"),{status:response.status});
-  return response.json() as Promise<{id?:string;newVersion?:number;intentId:string;replayed?:boolean;cicloId?:string}>;
+  return response.json() as Promise<{id?:string;newVersion?:number;intentId:string;replayed?:boolean;cicloId?:string;
+  cotacaoId?:string;calculation?:ItemPricingCalculation;saleConfirmed?:false}>;
  };
  const loadList=useCallback(async(nextCursor:string|null=null)=>{
   if(!verified)return;
@@ -194,6 +203,17 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
   },230);
   return ()=>{clearTimeout(timer);ctrl.abort();agencyGeneration.current++;};
  },[verified,base,agencyQuery,requestJSON]);
+ const loadItemPricing=async(itemId:string)=>{
+  if(!verified||!detail)return;
+  setPricingLoading(true);setError(null);
+  try{
+   const data=await requestJSON<unknown>(endpoint+"/"+encodeURIComponent(detail.item.id)+
+    "/items/"+encodeURIComponent(itemId)+"/pricing");
+   if(!validItemPricingList(data))throw new Error("invalid_item_pricing_contract");
+   setPricingHistory(data.items);setPricingHasMore(data.hasMore);
+  }catch(e){setError(DATA_ERROR((e as F4Error).status));}
+  finally{setPricingLoading(false);}
+ };
  const chooseTender=(id:string)=>{
   current.current=id;setSelectedId(id);
   if(demo)setDetail(demoDetails.find(x=>x.item.id===id)||null);
@@ -218,6 +238,60 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
  };
  const beginReason=(kind:"close"|"reopen")=>{setReason("");chooseScreen(kind);};
  const beginDocument=()=>{setDocumentId("");setDocumentRole("EDITAL");chooseScreen("document");};
+ const beginPricing=(item:TenderItem)=>{
+  setItemTarget(item);
+  const quantity=item.resultado==="GANHO"&&item.quantidade_ganha_mil!==null?
+   item.quantidade_ganha_mil:item.quantidade_prevista_mil;
+  setPricingFields(blankItemPricing(quantity,item.valor_final_unit_cent??item.valor_proposta_unit_cent));
+  setPricingResult(null);setPricingHistory([]);setPricingHasMore(false);
+  chooseScreen("pricing");if(!demo)void loadItemPricing(item.id);
+ };
+ const changePricing=(key:keyof ItemPricingFields,value:string)=>{
+  setPricingFields(old=>({...old,[key]:value}));setPricingResult(null);
+  intent.current=null;setError(null);setMessage(null);
+ };
+ function calculateItemPrice(event:FormEvent<HTMLFormElement>){
+  event.preventDefault();setError(null);setMessage(null);
+  const input=parseItemPricing(pricingFields);
+  if(!input){setError("Revise quantidade, custos e percentuais. Tributos + taxas + margem precisam ficar abaixo de 100%.");return;}
+  try{setPricingResult(simulateItemPricing(input));
+   setMessage("Estimativa calculada. Confira os custos e a tributação antes de usar na proposta.");}
+  catch(e){setPricingResult(null);setError(e instanceof Error?e.message:"Não foi possível calcular.");}
+ }
+ async function saveItemPrice(){
+  if(!canWrite||saving||!detail||!itemTarget||!pricingResult)return;
+  const input=parseItemPricing(pricingFields);
+  if(!input){setError("Revise os valores antes de salvar a análise.");return;}
+  const intentId=createIntent(),descricao=("Item "+itemTarget.numero_item+" — "+itemTarget.descricao_exigida).slice(0,150);
+  const payload={intentId,descricao,fornecedorTexto:pricingFields.vendor.trim()||null,
+   referenciaTexto:pricingFields.reference.trim()||null,...input};
+  setSaving(true);setError(null);setMessage(null);
+  if(demo){
+   const calc=pricingResult,id="demo-price-"+crypto.randomUUID();
+   const quote:ItemPricingQuote={id,descricao,fornecedor_texto:pricingFields.vendor.trim()||null,
+    referencia_texto:pricingFields.reference.trim()||null,quantidade_mil:calc.quantityMil,
+    custo_unit_cent:calc.costUnitCent,custo_efetivo_total_cent:calc.totalCostCent,
+    preco_minimo_unit_cent:calc.minimumUnitCent,preco_venda_unit_cent:calc.saleUnitCent,
+    receita_total_cent:calc.revenueCent,custos_venda_total_cent:calc.saleFeesCent,
+    lucro_total_cent:calc.profitCent,margem_percentual_escala:calc.actualMarginBps,
+    lucro_sobre_custo_escala:calc.markupOverCostBps,entrada_json:JSON.stringify(input),
+    resultado_json:JSON.stringify(calc),versao_calculo:calc.formulaVersion,
+    criado_em:new Date().toISOString(),licitacao_id:detail.item.id,item_licitacao_id:itemTarget.id};
+   setPricingHistory(old=>[quote,...old]);
+   success("Análise guardada somente nesta demonstração. Nenhum dado foi enviado ao banco.");
+   return;
+  }
+  try{
+   const result=await post(endpoint+"/"+encodeURIComponent(detail.item.id)+"/items/"+
+    encodeURIComponent(itemTarget.id)+"/pricing",payload);
+   if(result.intentId!==intentId||!result.cotacaoId||!result.calculation)
+    throw new Error("pricing_not_confirmed");
+   setPricingResult(result.calculation);
+   await loadItemPricing(itemTarget.id);
+   success("Análise de preço registrada no histórico da licitação. Não é venda nem receita.");
+  }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
+ }
+
  const createIntent=()=>{const value=intent.current||a2SyntheticIntent(crypto.randomUUID());intent.current=value;return value;};
  function success(note:string){setMessage(note);setError(null);intent.current=null;setSaving(false);}
  function mutateDemo(id:string,fn:(d:TenderDetail)=>TenderDetail):TenderDetail|null{
@@ -483,6 +557,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
         {canWrite&&mutable&&it.origem_dado==="NATIVO"&&
          <>
           {it.resultado==="PENDENTE"&&<Button variant="ghost" onClick={()=>editItem(it)}>Editar</Button>}
+          <Button variant="secondary" onClick={()=>beginPricing(it)}><Calculator size={14}/> Precificar</Button>
           <Button variant="secondary" onClick={()=>award(it)}>Resultado</Button>
          </>}
        </td>
@@ -529,10 +604,12 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
      screen==="new"?"Nova licitação":screen==="edit"?"Editar licitação":
      screen==="item-new"?"Novo item":screen==="item-edit"?"Editar item":
      screen==="award"?"Registrar resultado do item":
+     screen==="pricing"?"Precificação e rentabilidade do item":
      screen==="close"?"Encerrar ciclo comercial":
      screen==="reopen"?"Reabrir ciclo comercial":"Vincular documento existente"
     }>
-     <Button variant="ghost" onClick={()=>setScreen(detail?"detail":"list")} disabled={saving}>Cancelar</Button>
+     <Button variant="ghost" onClick={()=>setScreen(detail?"detail":"list")} disabled={saving}>
+      {screen==="pricing"?"Voltar à ficha":"Cancelar"}</Button>
     </SectionHeading>
     {(screen==="new"||screen==="edit")&&<form className="f4-form" onSubmit={e=>void submitTender(e)}>
      {screen==="new"&&<>
@@ -619,6 +696,99 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
      <div className="f4-submit"><span>Confirme o resultado real por item. Não cria compromissos financeiros.</span>
       <Button disabled={!canWrite||saving} type="submit">{saving?"Registrando…":"Confirmar resultado"}</Button></div>
     </form>}
+    {screen==="pricing"&&itemTarget&&<div className="f4-pricing-layout">
+     <Card className="f4-section">
+      <SectionHeading eyebrow={"Item "+itemTarget.numero_item+" · "+itemTarget.unidade}
+       title={itemTarget.descricao_exigida}/>
+      <div className="f4-price-context">
+       <div><small>Quantidade considerada</small><strong>{pricingFields.quantity} {itemTarget.unidade}</strong></div>
+       <div><small>Resultado do item</small><strong>{itemResult(itemTarget.resultado)}</strong></div>
+       <div><small>Preço registrado no processo</small><strong>
+        {itemTarget.valor_final_unit_cent!==null?formatMoney(itemTarget.valor_final_unit_cent):
+         itemTarget.valor_proposta_unit_cent!==null?formatMoney(itemTarget.valor_proposta_unit_cent):"Não informado"}
+       </strong></div>
+      </div>
+      <Notice title="Análise estimada — não altera a licitação">
+       Informe custo, despesas e percentuais efetivos. Tributos não são calculados automaticamente:
+       confirme a alíquota aplicável com a contabilidade, considerando regime, produto/serviço e UF.
+       O resultado não cria proposta, empenho, nota fiscal ou recebimento.
+      </Notice>
+      <form className="f4-form" onSubmit={calculateItemPrice}>
+       <Field label="Quantidade considerada *" value={pricingFields.quantity}
+        onChange={v=>changePricing("quantity",v)}/>
+       <Field label="Custo de aquisição por unidade (R$) *" value={pricingFields.cost}
+        onChange={v=>changePricing("cost",v)}/>
+       <Field label="Frete, seguro, embalagem e outros custos (total R$) *" value={pricingFields.extra}
+        onChange={v=>changePricing("extra",v)}/>
+       <Field label="Tributos estimados sobre a venda (%) *" value={pricingFields.tax}
+        onChange={v=>changePricing("tax",v)}/>
+       <Field label="Comissões e outras taxas sobre a venda (%) *" value={pricingFields.otherFees}
+        onChange={v=>changePricing("otherFees",v)}/>
+       <Field label="Margem de lucro desejada (%) *" value={pricingFields.margin}
+        onChange={v=>changePricing("margin",v)}/>
+       <Field label="Preço de proposta / venda unitário (R$)" value={pricingFields.sale}
+        onChange={v=>changePricing("sale",v)}/>
+       <Field label="Fornecedor consultado (opcional)" value={pricingFields.vendor}
+        onChange={v=>changePricing("vendor",v)}/>
+       <Field label="Referência do orçamento (opcional)" value={pricingFields.reference}
+        onChange={v=>changePricing("reference",v)}/>
+       <div className="f4-submit">
+        <span>Tributos e taxas são informados separadamente e calculados sobre a receita estimada.</span>
+        <Button type="submit" disabled={saving}><Calculator size={16}/> Calcular preço</Button>
+       </div>
+      </form>
+     </Card>
+     {pricingResult&&<Card className="f4-section">
+      <SectionHeading eyebrow="Resultado da fórmula v2" title="Viabilidade econômica estimada">
+       <Badge tone={pricingResult.belowTargetMargin?"warning":"success"}>
+        {pricingResult.belowTargetMargin?"Abaixo da margem desejada":"Meta de margem atendida"}
+       </Badge>
+      </SectionHeading>
+      <div className="f4-price-results">
+       <div><small>Custo total previsto</small><strong>{formatMoney(pricingResult.totalCostCent)}</strong>
+        <span>Mercadoria + frete e demais custos</span></div>
+       <div><small>Preço mínimo por unidade</small><strong>{formatMoney(pricingResult.minimumUnitCent)}</strong>
+        <span>Para atingir a margem escolhida</span></div>
+       <div><small>Preço considerado por unidade</small><strong>{formatMoney(pricingResult.saleUnitCent)}</strong>
+        <span>Proposta informada ou preço mínimo</span></div>
+       <div><small>Lucro líquido estimado</small><strong>{formatMoney(pricingResult.profitCent)}</strong>
+        <span>Após custos, tributos e taxas estimadas</span></div>
+      </div>
+      <div className="f4-price-breakdown">
+       <span>Tributos estimados: <strong>{formatMoney(pricingResult.taxCostCent)}</strong></span>
+       <span>Comissões e taxas: <strong>{formatMoney(pricingResult.otherFeesCent)}</strong></span>
+       <span>Receita estimada: <strong>{formatMoney(pricingResult.revenueCent)}</strong></span>
+       <span>Margem sobre a venda: <strong>{percentLabel(pricingResult.actualMarginBps)}</strong></span>
+       <span>Lucro sobre o custo (markup): <strong>{percentLabel(pricingResult.markupOverCostBps)}</strong></span>
+      </div>
+      {pricingResult.belowTargetMargin&&<p className="f4-warning">
+       O preço informado fica abaixo da margem desejada. Revise preço, custos e percentuais antes de apresentar a proposta.
+      </p>}
+      <div className="f4-submit">
+       <span>Salvar cria um registro histórico imutável, vinculado a este item. Não altera o resultado comercial.</span>
+       <Button disabled={saving||!canWrite} onClick={()=>void saveItemPrice()}>
+        <TrendingUp size={16}/>{saving?"Salvando…":"Salvar análise no histórico"}
+       </Button>
+      </div>
+     </Card>}
+     <Card className="f4-section">
+      <SectionHeading eyebrow="Histórico imutável" title="Análises de preço deste item">
+       {pricingLoading&&<Skeleton lines={1}/>}
+      </SectionHeading>
+      {!pricingLoading&&pricingHistory.length===0?
+       <EmptyState title="Nenhuma análise salva" message="Calcule o preço e salve para manter uma referência auditável deste item."/>:
+       <div className="f4-price-history">{pricingHistory.map(q=><article key={q.id}>
+        <div><strong>{q.descricao}</strong><small>{q.criado_em?
+         new Date(q.criado_em).toLocaleString("pt-BR"):"Data não informada"}
+         {q.fornecedor_texto?" · "+q.fornecedor_texto:""}</small></div>
+        <div><small>Preço mínimo</small><strong>{formatMoney(q.preco_minimo_unit_cent)}</strong></div>
+        <div><small>Preço considerado</small><strong>{formatMoney(q.preco_venda_unit_cent)}</strong></div>
+        <div><small>Lucro estimado</small><strong>{formatMoney(q.lucro_total_cent)}</strong></div>
+        <div><small>Margem</small><strong>{percentLabel(q.margem_percentual_escala)}</strong></div>
+       </article>)}</div>}
+      {pricingHasMore&&<p className="f4-note">Mostrando as 50 análises mais recentes. O histórico completo permanece preservado no banco.</p>}
+     </Card>
+    </div>}
     {(screen==="close"||screen==="reopen")&&<form className="f4-form" onSubmit={e=>void submitCycle(e)}>
      <p className="f4-wide f4-note">O encerramento comercial é independente da quitação financeira. Reabertura exige papel ADMIN.</p>
      <Field label="Motivo do ciclo *"><textarea rows={3} required minLength={6} maxLength={2000}
