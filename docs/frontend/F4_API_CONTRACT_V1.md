@@ -1,6 +1,6 @@
 # Contrato F4 V1 — Licitações e itens (API somente local)
 
-**Prefixo:** `/api/v1/companies/:companyId/licitacoes`; companyId vem da rota, nunca do payload. Workerd com JWT Cloudflare Access RS256/JWKS, sessão ativa e empresa/papel; `GET/HEAD` permite ADMIN/OPERADOR/CONSULTA, mutação somente ADMIN/OPERADOR; reabertura apenas ADMIN. ACL negativa por `LICITACAO`, `LICITACAO_ITEM`, `DOCUMENTO` e `EMPENHO`. Não gravar JWT no browser. Nenhuma rota de DELETE.
+**Prefixo:** `/api/v1/companies/:companyId/licitacoes`; companyId vem da rota, nunca do payload. Workerd com JWT Cloudflare Access RS256/JWKS, sessão ativa e empresa/papel; `GET/HEAD` permite ADMIN/OPERADOR/CONSULTA, mutação somente ADMIN/OPERADOR; reabertura apenas ADMIN. ACL negativa por `LICITACAO`, `LICITACAO_ITEM`, `COTACAO`, `DOCUMENTO` e `EMPENHO`. Não gravar JWT no browser. Nenhuma rota de DELETE.
 
 | Método | Rota | Entrada/saída |
 | --- | --- | --- |
