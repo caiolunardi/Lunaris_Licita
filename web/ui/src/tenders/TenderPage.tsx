@@ -599,7 +599,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
        </div></div>)}</div>}
     </Card>}
    </>}
-   {formScreen&&<Card className="f4-form-card">
+   {formScreen&&screen!=="pricing"&&<Card className="f4-form-card">
     <SectionHeading eyebrow="Versão controlada, trilha no servidor" title={
      screen==="new"?"Nova licitação":screen==="edit"?"Editar licitação":
      screen==="item-new"?"Novo item":screen==="item-edit"?"Editar item":
@@ -696,6 +696,31 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
      <div className="f4-submit"><span>Confirme o resultado real por item. Não cria compromissos financeiros.</span>
       <Button disabled={!canWrite||saving} type="submit">{saving?"Registrando…":"Confirmar resultado"}</Button></div>
     </form>}
+    {(screen==="close"||screen==="reopen")&&<form className="f4-form" onSubmit={e=>void submitCycle(e)}>
+     <p className="f4-wide f4-note">O encerramento comercial é independente da quitação financeira. Reabertura exige papel ADMIN.</p>
+     <Field label="Motivo do ciclo *"><textarea rows={3} required minLength={6} maxLength={2000}
+      value={reason} onChange={e=>setReason(e.target.value)}/></Field>
+     <div className="f4-submit"><span>Registra marco e autor no servidor, sem apagar histórico.</span>
+      <Button disabled={saving||!canWrite||(screen==="reopen"&&!canApprove)} type="submit">
+       {saving?"Executando…":screen==="close"?"Encerrar processo":"Reabrir processo"}</Button></div>
+    </form>}
+    {screen==="document"&&<form className="f4-form" onSubmit={e=>void submitDocument(e)}>
+     <p className="f4-wide f4-note">Vincula um documento já existente, previamente autorizado no D1 autorizado. Envio de novos PDFs aguarda homologação documental E5/E6.</p>
+     <Field label="ID do documento já autorizado *" required value={documentId} onChange={setDocumentId}/>
+     <Field label="Papel do documento"><select aria-label="Papel do documento" value={documentRole}
+      onChange={e=>setDocumentRole(e.target.value as "EDITAL"|"PROPOSTA")}>
+      <option value="EDITAL">Edital</option><option value="PROPOSTA">Proposta</option>
+     </select></Field>
+     <div className="f4-submit"><span>Não faz upload ou download de arquivo.</span>
+      <Button disabled={!canWrite||saving} type="submit">{saving?"Vinculando…":"Vincular metadados"}</Button></div>
+    </form>}
+   </Card>}
+   {screen==="pricing"&&itemTarget&&<Card className="f4-form-card">
+    <SectionHeading eyebrow="F4 · análise econômica" title="Precificação do item">
+     <Button variant="ghost" onClick={()=>setScreen("detail")} disabled={saving}>Voltar à ficha</Button>
+    </SectionHeading>
+    <p className="f4-note">Compare custo, tributos, taxas e margem antes de decidir o preço. Cada salvamento cria uma análise histórica vinculada ao item.</p>
+   </Card>}
     {screen==="pricing"&&itemTarget&&<div className="f4-pricing-layout">
      <Card className="f4-section">
       <SectionHeading eyebrow={"Item "+itemTarget.numero_item+" · "+itemTarget.unidade}
@@ -789,25 +814,6 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
       {pricingHasMore&&<p className="f4-note">Mostrando as 50 análises mais recentes. O histórico completo permanece preservado no banco.</p>}
      </Card>
     </div>}
-    {(screen==="close"||screen==="reopen")&&<form className="f4-form" onSubmit={e=>void submitCycle(e)}>
-     <p className="f4-wide f4-note">O encerramento comercial é independente da quitação financeira. Reabertura exige papel ADMIN.</p>
-     <Field label="Motivo do ciclo *"><textarea rows={3} required minLength={6} maxLength={2000}
-      value={reason} onChange={e=>setReason(e.target.value)}/></Field>
-     <div className="f4-submit"><span>Registra marco e autor no servidor, sem apagar histórico.</span>
-      <Button disabled={saving||!canWrite||(screen==="reopen"&&!canApprove)} type="submit">
-       {saving?"Executando…":screen==="close"?"Encerrar processo":"Reabrir processo"}</Button></div>
-    </form>}
-    {screen==="document"&&<form className="f4-form" onSubmit={e=>void submitDocument(e)}>
-     <p className="f4-wide f4-note">Vincula um documento já existente, previamente autorizado no D1 autorizado. Envio de novos PDFs aguarda homologação documental E5/E6.</p>
-     <Field label="ID do documento já autorizado *" required value={documentId} onChange={setDocumentId}/>
-     <Field label="Papel do documento"><select aria-label="Papel do documento" value={documentRole}
-      onChange={e=>setDocumentRole(e.target.value as "EDITAL"|"PROPOSTA")}>
-      <option value="EDITAL">Edital</option><option value="PROPOSTA">Proposta</option>
-     </select></Field>
-     <div className="f4-submit"><span>Não faz upload ou download de arquivo.</span>
-      <Button disabled={!canWrite||saving} type="submit">{saving?"Vinculando…":"Vincular metadados"}</Button></div>
-    </form>}
-   </Card>}
   </>}
  </div>;
 }
