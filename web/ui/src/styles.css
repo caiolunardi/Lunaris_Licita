@@ -490,7 +490,7 @@ tbody tr:last-child td{border-bottom:0}
 .f4-price-breakdown span{font-size:11px;color:var(--muted)}
 .f4-price-breakdown strong{color:var(--ink);font-variant-numeric:tabular-nums}
 .f4-price-history{display:grid;gap:8px}
-.f4-price-history>article{display:grid;grid-template-columns:minmax(180px,1.7fr) repeat(4,minmax(110px,1fr));
+.f4-price-history>article{display:grid;grid-template-columns:minmax(160px,1.6fr) repeat(5,minmax(90px,1fr));
  gap:12px;align-items:center;padding:12px;border:1px solid var(--line);
  background:var(--surface-soft);border-radius:10px;min-width:0}
 .f4-price-history article>div{min-width:0}
