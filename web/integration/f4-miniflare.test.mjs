@@ -191,7 +191,10 @@ test("F4 precificação do item separa tributos/taxas, salva snapshot e não cri
  assert.equal(row.versao_calculo,2);
  assert.equal(row.origem_dado,"NATIVO");
  assert.equal(row.conferencia,"VALIDADO");
+ assert.equal(row.operacao_id,"item-price-1");
  assert.equal(JSON.parse(row.entrada_json).taxBps,600);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM operacoes WHERE id='item-price-1' AND tipo='F4_PRECIFICAR_ITEM'").first()).n,1);
+ assert.equal((await db.prepare("SELECT count(*) AS n FROM eventos_auditoria WHERE operacao_id='item-price-1' AND tipo_entidade='COTACAO' AND acao='PRECIFICAR_ITEM'").first()).n,1);
  assert.equal(JSON.parse(row.resultado_json).otherFeesCent,12000);
  const history=await call(pricing(licitacaoId,item1));
  assert.equal(history.status,200);
@@ -204,6 +207,11 @@ test("F4 precificação do item separa tributos/taxas, salva snapshot e não cri
  const replay=await call(pricing(licitacaoId,item1),"POST",payload);
  assert.equal(replay.status,200);
  assert.equal((await replay.json()).replayed,true);
+ assert.equal((await call(pricing("legacy-tender",item1),"GET")).status,404);
+ assert.equal((await call(base("e2")+"/"+licitacaoId+"/items/"+item1+"/pricing",
+  "GET",null,{sub:"operator-b"})).status,404);
+ assert.equal((await call(pricing(licitacaoId,item1),"POST",
+  {...payload,costUnitCent:81000})).status,409);
  assert.equal((await db.prepare("SELECT count(*) AS n FROM cotacoes_precos "+
   "WHERE empresa_id='e1' AND item_licitacao_id=?").bind(item1).first()).n,1);
  assert.equal((await call(pricing(licitacaoId,item2),"GET")).status,200);
