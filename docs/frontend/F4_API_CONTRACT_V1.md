@@ -26,7 +26,7 @@
 - Escritas F4 usam D1.batch entidade+operacao+journal auditoria, hash da intenção; resultado e ciclo usam journal CAS R7. Respostas não replay tipicamente 200/201; replay 200 com `replayed:true`, sem novo evento. Não reutilizar novo `intentId` ao repetir uma resposta incerta.
 
 ### Segurança e HTTP
-- 400 campo/ano/filtro/cursor inválido; 401 identidade ausente/expirada; 403 sem empresa/papel; 404 entidade ou vínculo bloqueados; 405 verbo ausente; 409 CAS/idempotência/conflito R4, ciclo ou agregado de filhos acima do limite; 413 >8192 bytes; 415 MIME não JSON; 503 sem ambiente.
+- 400 campo/ano/filtro/cursor/preço inválido ou margem inviável (`invalid_pricing`, `margin_unachievable`); 401 identidade ausente/expirada; 403 sem empresa/papel; 404 entidade ou vínculo bloqueados; 405 verbo ausente; 409 CAS/idempotência/conflito R4, preço fora do limite (`price_overflow`), replay divergente (`quote_conflict`), ciclo ou agregado de filhos acima do limite; 413 >8192 bytes; 415 MIME não JSON; 503 sem ambiente.
 - Content-Type application/json, `Origin=APP_ORIGIN` para POST/PATCH, `Cache-Control: private,no-store`, sem CORS. As listas não retornam ACL por item. Detalhe recusa exibição parcial de itens, documentos e empenhos quando há bloqueio.
 - Flag/teste: hostname `licita.local.test`, `localhost` ou `127.0.0.1`; `F1_RUNTIME_ENABLED=F4_RUNTIME_ENABLED=test_local_only` e D1 no Workerd. O manifest da Cloudflare versionado **não** permite flag/bindings remotos. Não fazer deploy.
 
