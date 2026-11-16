@@ -59,20 +59,19 @@ Segurança e integridade:
 - `web/ui/tests/e2e/f4.spec.ts`: fluxo de precificação adicionado aos três tamanhos 390/768/1280.
 - Contrato F4, ADR F4, ADR F9, matriz de testes e workflow atualizados.
 
-## Provas ainda não executadas
+## Provas locais executadas pelo operador (16/11/2026)
 
-Os testes anteriores informados pelo responsável (build visual e 57/57 Vitest) foram executados **antes** desta implementação e não validam os arquivos desta rodada. Após o pull, executar:
-1. `npm run build:visual`
-2. `npm --prefix web/ui test`
-3. `node --test web/integration/f9-price-math.test.mjs web/integration/f4-miniflare.test.mjs`
-4. `npm --prefix web/ui run test:e2e -- --project=chromium` (se a configuração local do Playwright oferecer o projeto Chromium).
-
-Qualquer falha deve ser corrigida antes de deploy. O F4 continua protegido pelos gates de runtime; não publicar o Worker ou executar D1 remoto até as provas locais passarem e haver autorização explícita.
+- `npm --prefix web/ui test`: **62/62 PASS**, 15 arquivos.
+- `node --test web/integration/f9-price-math.test.mjs web/integration/f4-miniflare.test.mjs`: **29/29 PASS** (20 F4/Miniflare + 9 matemática F9/F4).
+- `npm run build:visual`: falhou em dois TS2367 nas linhas 616 e 621 de `TenderPage.tsx`. O bloco genérico já usa `formScreen && screen !== "pricing"`; portanto os ramos `screen === "pricing"` do título e do botão eram inalcançáveis. Correção removida e commitada na main em `beaf0d3ee1c75e62413e133a980dfef39420145e`. **Ainda falta repetir build após puxar a correção.**
+- Playwright: os 3 casos 390/768/1280 não chegaram a executar porque falta `chromium_headless_shell-1254`. Não é falha de teste funcional. Instalar navegador com `cd web/ui; npx playwright install chromium` e repetir.
+- Nenhum deploy, migration ou comando D1 remoto foi executado.
 
 ## Próximos passos
 
-1. Operador sincroniza `main` no clone `D:\Projetos\Lunaris_Licita` e executa as provas acima.
-2. Corrigir qualquer erro de TypeScript, Vitest, Workerd/D1 ou Playwright.
-3. Conferir e incorporar o `web/ui/package-lock.json` que o operador regenerou localmente para reparar dependências opcionais multiplataforma (ainda não alterado no remoto).
-4. Após build e testes, fazer prova visual local/HML da tela F4 com item sintético; **não usar a licitação real de produção para ensaio de custos fictícios**.
-5. Retomar homologação F4 e depois F5–F10. R7 E5 funcional, E6 auditoria independente e migração do legado permanecem reservados para o final.
+1. `git pull --ff-only` para obter a correção `beaf0d3`.
+2. `npm run build:visual` e confirmar TypeScript/Vite/bundle PASS.
+3. `cd web/ui; npx playwright install chromium`; depois voltar à raiz e executar `npm --prefix web/ui run test:e2e -- --project=chromium --grep "F4 licitações"`.
+4. Conferir `git status -sb` e preservar/revisar o `web/ui/package-lock.json` regenerado localmente; não descartar a alteração.
+5. Após build e E2E passarem, fazer prova visual local/HML da tela F4 com item sintético; **não usar a licitação real de produção para ensaio de custos fictícios**.
+6. Só depois avaliar deploy, mediante autorização explícita. Retomar F5–F10; R7 E5 funcional, E6 auditoria independente e migração do legado permanecem reservados para o final.
