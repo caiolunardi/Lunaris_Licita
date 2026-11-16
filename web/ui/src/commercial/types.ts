@@ -27,6 +27,23 @@ export type ParentAvailable={parent:{id:string;numero:string;versao:number;orige
  situacao?:string;encerrada_em?:string|null;situacao_participacao?:string};
  items:AvailableLine[]};
 export type ParentOption={id:string;numero:string;versao:number;label:string;};
+/** F4 publica situacao_participacao; F5 publica situacao. */
+export function parseParentOption(raw:unknown,kind:Kind):ParentOption|null{
+ if(!raw||typeof raw!=="object"||Array.isArray(raw))return null;
+ const r=raw as Record<string,unknown>;
+ if(typeof r.id!=="string"||!r.id||typeof r.numero!=="string"||!r.numero||
+  typeof r.versao!=="number"||!Number.isSafeInteger(r.versao)||r.versao<1||
+  (r.origem_dado!=="NATIVO"&&r.origem_dado!=="LEGADO"))return null;
+ if(kind==="commitments"){
+  if(typeof r.situacao_participacao!=="string")return null;
+ }else if(kind==="purchases"){
+  if(typeof r.situacao!=="string")return null;
+ }else return null;
+ const subtitle=(typeof r.orgao_nome==="string"&&r.orgao_nome)||
+  (typeof r.licitacao_numero==="string"&&r.licitacao_numero)||"Processo";
+ return {id:r.id,numero:r.numero,versao:r.versao,label:r.numero+" · "+subtitle};
+}
+
 export type Supplier={id:string;nome:string;ativo?:number};
 export type DraftLine={id:string;quantity:string;price:string};
 export function blankLine(row:AvailableLine):DraftLine{
