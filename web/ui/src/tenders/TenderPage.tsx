@@ -743,9 +743,10 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
        </strong></div>
       </div>
       <Notice title="Análise estimada — não altera a licitação">
-       Informe custo, despesas e percentuais efetivos. Tributos não são calculados automaticamente:
-       confirme a alíquota aplicável com a contabilidade, considerando regime, produto/serviço e UF.
-       O resultado não cria proposta, empenho, nota fiscal ou recebimento.
+       Informe custo, despesas e percentuais efetivos. Inclua na compra somente tributos não recuperáveis;
+       créditos fiscais recuperáveis não devem ser tratados como custo. Confirme a alíquota efetiva da venda
+       com a contabilidade, considerando regime, produto/serviço e UF. Não há apuração fiscal automática;
+       a análise não cria proposta, empenho, nota fiscal ou recebimento.
       </Notice>
       <form className="f4-form" onSubmit={calculateItemPrice}>
        <Field label="Quantidade considerada *" value={pricingFields.quantity}
@@ -754,6 +755,8 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
         onChange={v=>changePricing("cost",v)}/>
        <Field label="Frete, seguro, embalagem e outros custos (total R$) *" value={pricingFields.extra}
         onChange={v=>changePricing("extra",v)}/>
+       <Field label="Tributos não recuperáveis na compra (total R$) *" value={pricingFields.purchaseTax}
+        onChange={v=>changePricing("purchaseTax",v)}/>
        <Field label="Tributos estimados sobre a venda (%) *" value={pricingFields.tax}
         onChange={v=>changePricing("tax",v)}/>
        <Field label="Comissões e outras taxas sobre a venda (%) *" value={pricingFields.otherFees}
@@ -789,7 +792,8 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
         <span>Após custos, tributos e taxas estimadas</span></div>
       </div>
       <div className="f4-price-breakdown">
-       <span>Tributos estimados: <strong>{formatMoney(pricingResult.taxCostCent)}</strong></span>
+       <span>Tributos não recuperáveis na compra: <strong>{formatMoney(pricingResult.purchaseTaxCent)}</strong></span>
+       <span>Tributos estimados sobre a venda: <strong>{formatMoney(pricingResult.taxCostCent)}</strong></span>
        <span>Comissões e taxas: <strong>{formatMoney(pricingResult.otherFeesCent)}</strong></span>
        <span>Receita estimada: <strong>{formatMoney(pricingResult.revenueCent)}</strong></span>
        <span>Margem sobre a venda: <strong>{percentLabel(pricingResult.actualMarginBps)}</strong></span>
