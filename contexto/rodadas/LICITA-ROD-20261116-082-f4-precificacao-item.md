@@ -3,8 +3,8 @@
 - Data: 2026-11-16 (America/Sao_Paulo).
 - Repositório canônico: `caiolunardi/Lunaris_Licita`, branch `main`.
 - SHA do último commit de código/contrato funcional antes dos registros de continuidade: `dacc0cf54feafc27eac2e647c3ccd8e70be15d9c`.
-- Estado: **IMPLEMENTAÇÃO INCORPORADA NA MAIN; TESTES PÓS-IMPLEMENTAÇÃO E DEPLOY PENDENTES**.
-- Ambiente remoto: **nenhum deploy, migration ou comando D1 remoto executado nesta rodada**.
+- Estado: **IMPLEMENTAÇÃO INCORPORADA NA MAIN; TESTES FUNCIONAIS PASSARAM; CORREÇÃO TS NA MAIN; DEPLOY PROD AUTORIZADO, BUILD PENDENTE**.
+- Ambiente remoto: **nenhum deploy, migration ou comando D1 remoto executado nesta rodada até o registro desta autorização**.
 
 ## Objetivo retomado
 
@@ -66,6 +66,10 @@ Segurança e integridade:
 - `npm run build:visual`: falhou em dois TS2367 nas linhas 616 e 621 de `TenderPage.tsx`. O bloco genérico já usa `formScreen && screen !== "pricing"`; portanto os ramos `screen === "pricing"` do título e do botão eram inalcançáveis. Correção removida e commitada na main em `beaf0d3ee1c75e62413e133a980dfef39420145e`. **Ainda falta repetir build após puxar a correção.**
 - Playwright: os 3 casos 390/768/1280 não chegaram a executar porque falta `chromium_headless_shell-1254`. Não é falha de teste funcional. Instalar navegador com `cd web/ui; npx playwright install chromium` e repetir.
 - Nenhum deploy, migration ou comando D1 remoto foi executado.
+
+## Autorização de publicação incremental (16/11/2026)
+
+O responsável autorizou explicitamente publicar a F4 na produção `https://licita.lunaris.dev.br`. A `main` atual em `17b7fae` contém a correção dos dois TS2367 em `TenderPage.tsx` (commit `beaf0d3`) e quatro commits à frente do clone registrado em `5679af5`; a comparação confirma que nenhum desses quatro commits altera o lockfile local. **Antes de publicar:** sincronizar `main` e executar `npm run build:visual`; somente com build PASS executar `npm run deploy` na raiz. O deploy deve usar `wrangler.jsonc` raiz, Worker `lunaris-licita` e D1 `lunaris-licita-prod`. Não aplicar migrations, bootstrap, SQL remoto, importação de legado ou mudanças de secrets/bindings. A inspeção visual será manual no navegador real após deploy. Playwright/Chromium 390/768/1280 fica pendente para homologação consolidada; não declarar E2E aprovado. O assistente não dispõe de uma sessão Wrangler/Cloudflare autenticada para executar o comando no computador do operador; o comando de publicação precisa ser executado no PowerShell local.
 
 ## Próximos passos
 
