@@ -116,9 +116,9 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false);
  const [error,setError]=useState<string|null>(null),[message,setMessage]=useState<string|null>(null);
  const [refresh,setRefresh]=useState(0);
- const listGeneration=useRef(0),detailGeneration=useRef(0),agencyGeneration=useRef(0);
+ const listGeneration=useRef(0),detailGeneration=useRef(0),agencyGeneration=useRef(0),pricingGeneration=useRef(0);
  const listAbort=useRef<AbortController|null>(null);
- const detailAbort=useRef<AbortController|null>(null);
+ const detailAbort=useRef<AbortController|null>(null),pricingAbort=useRef<AbortController|null>(null);
  const intent=useRef<string|null>(null);
  const current=useRef(selectedId);current.current=selectedId;
  const chooseScreen=(next:Choice)=>{
@@ -183,6 +183,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
  },[searchText]);
  useEffect(()=>{if(verified)void loadList();return ()=>{listGeneration.current++;listAbort.current?.abort();};},
   [verified,loadList,refresh]);
+ useEffect(()=>()=>{pricingGeneration.current++;pricingAbort.current?.abort();},[]);
  useEffect(()=>{
   if(verified&&selectedId)void loadDetail(selectedId);
   return ()=>{detailGeneration.current++;detailAbort.current?.abort();};
@@ -205,14 +206,22 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
  },[verified,base,agencyQuery,requestJSON]);
  const loadItemPricing=async(itemId:string)=>{
   if(!verified||!detail)return;
+  const generation=++pricingGeneration.current;pricingAbort.current?.abort();
+  const controller=new AbortController();pricingAbort.current=controller;
   setPricingLoading(true);setError(null);
   try{
    const data=await requestJSON<unknown>(endpoint+"/"+encodeURIComponent(detail.item.id)+
-    "/items/"+encodeURIComponent(itemId)+"/pricing");
+    "/items/"+encodeURIComponent(itemId)+"/pricing",controller.signal);
    if(!validItemPricingList(data))throw new Error("invalid_item_pricing_contract");
-   setPricingHistory(data.items);setPricingHasMore(data.hasMore);
-  }catch(e){setError(DATA_ERROR((e as F4Error).status));}
-  finally{setPricingLoading(false);}
+   if(generation===pricingGeneration.current){
+    setPricingHistory(data.items);setPricingHasMore(data.hasMore);
+   }
+  }catch(e){
+   if(!controller.signal.aborted&&generation===pricingGeneration.current)
+    setError(DATA_ERROR((e as F4Error).status));
+  }finally{
+   if(generation===pricingGeneration.current)setPricingLoading(false);
+  }
  };
  const chooseTender=(id:string)=>{
   current.current=id;setSelectedId(id);
