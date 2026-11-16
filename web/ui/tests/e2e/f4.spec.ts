@@ -54,7 +54,7 @@ for(const width of [390,768,1280]){
   await page.getByRole("textbox",{name:"Tributos estimados sobre a venda (%) *"}).fill("6,00");
   await page.getByRole("textbox",{name:"Comissões e outras taxas sobre a venda (%) *"}).fill("2,00");
   await page.getByRole("textbox",{name:"Margem de lucro desejada (%) *"}).fill("20,00");
-  await page.getByRole("textbox",{name:"Preço de proposta / venda unitário (R$)"}).fill("1.200,00");
+  await page.getByRole("textbox",{name:"Preço de proposta / venda unitário (R$)"}).fill("1200,00");
   await page.getByRole("button",{name:"Calcular preço"}).click();
   await expect(page.getByText("Preço mínimo por unidade")).toBeVisible();
   await expect(page.getByText(/1\\.138,89/)).toBeVisible();
