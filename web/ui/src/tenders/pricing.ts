@@ -27,18 +27,23 @@ export type ItemPricingQuote={
  entrada_json:string;resultado_json:string;versao_calculo:number;criado_em:string|null;
  licitacao_id:string;item_licitacao_id:string
 };
+const quantityInput=(mil:number)=>{
+ const whole=Math.floor(mil/1000),fraction=String(mil%1000).padStart(3,"0").replace(/0+$/,"");
+ return fraction?String(whole)+","+fraction:String(whole);
+};
+const moneyInput=(cent:number)=>String(Math.floor(cent/100))+","+
+ String(cent%100).padStart(2,"0");
 export const blankItemPricing=(quantityMil:number,saleUnitCent:number|null):ItemPricingFields=>({
- quantity:new Intl.NumberFormat("pt-BR",{maximumFractionDigits:3}).format(quantityMil/1000),
- cost:"",extra:"0,00",tax:"0,00",otherFees:"0,00",margin:"20,00",
- sale:saleUnitCent===null?"":new Intl.NumberFormat("pt-BR",{minimumFractionDigits:2,
-  maximumFractionDigits:2}).format(saleUnitCent/100),vendor:"",reference:""
+ quantity:quantityInput(quantityMil),cost:"",extra:"0,00",tax:"0,00",
+ otherFees:"0,00",margin:"20,00",
+ sale:saleUnitCent===null?"":moneyInput(saleUnitCent),vendor:"",reference:""
 });
 export function parseItemPricing(fields:ItemPricingFields):ItemPricingInput|null{
  const quantityMil=integerMil(fields.quantity),costUnitCent=moneyFromPtBR(fields.cost),
   extraCostCent=moneyFromPtBR(fields.extra),taxBps=rateFromPtBR(fields.tax),
   otherFeeBps=rateFromPtBR(fields.otherFees),targetMarginBps=rateFromPtBR(fields.margin),
   saleUnitCent=fields.sale.trim()===""?null:moneyFromPtBR(fields.sale);
- if(quantityMil===null||costUnitCent===null||extraCostCent===null||
+ if(quantityMil===null||quantityMil>1000000000000||costUnitCent===null||extraCostCent===null||
   taxBps===null||otherFeeBps===null||targetMarginBps===null||
   taxBps+otherFeeBps+targetMarginBps>=10000||
   (fields.sale.trim()!==""&&saleUnitCent===null))return null;
