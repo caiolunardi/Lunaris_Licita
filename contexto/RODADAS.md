@@ -164,3 +164,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261116-082](rodadas/LICITA-ROD-20261116-082-f4-precificacao-item.md) | F4: precificação e rentabilidade por item, tributos/taxas separados, histórico imutável vinculado à licitação/item | IMPLEMENTADO NA MAIN; build, Vitest, Workerd/D1 e Playwright pós-patch pendentes | [decisão, endpoint, fórmula v2 e plano de validação](rodadas/LICITA-ROD-20261116-082-f4-precificacao-item.md) |
 
 | [LICITA-ROD-20261116-083](rodadas/LICITA-ROD-20261116-083-f4-tributo-compra-percentual.md) | F4: tributo percentual 4 casas, prévia e fórmula v3 | Versão PROD 7fe99e7b ativa 100%; 96/96 testes locais; E2E e lockfile pendentes; PR #42 em integração | [decisão, compatibilidade v2 e plano de testes](rodadas/LICITA-ROD-20261116-083-f4-tributo-compra-percentual.md) |
+
+| [LICITA-ROD-20261116-084](rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md) | F5: seletor de licitação real para registrar empenho | PATCH NA BRANCH; TESTES E DEPLOY PENDENTES | [análise de contrato e validação](rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md) |

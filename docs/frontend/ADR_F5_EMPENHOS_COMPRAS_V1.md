@@ -16,3 +16,7 @@
 
 ## Contrato de saída F5
 Implementação local somente será registrada `ENCERRADA` quando 21 cenários Workerd/D1, 3 resoluções Chromium, regressão F1–F4, TypeScript/Vitest/budget e contexto `context/v1` estiverem verdes no mesmo SHA; não aceitar evidência de um commit anterior como validação do último. Estado de release, homologação remota, revisão independente, desempenho volumoso e aceite humano permanecem pendentes.
+
+## Atualização de integração — 16/11/2026
+
+O estado histórico de 08/11 neste ADR (apenas Workerd local, PR empilhada) não descreve a situação atual da `main`: o frontend/backend F5 e gate produtivo F1–F7 já estão presentes, mas ainda não foram homologados de ponta a ponta no ambiente real. A auditoria revelou erro de esquema no formulário: o seletor de origens do empenho usava `isRecord` para cada licitação, exigindo `situacao` inexistente na resposta F4 (que usa `situacao_participacao`). Foi criada correção isolada com testes em branch `fix/f5-parent-selector-prod-20261116`, sem publicar, migrar banco ou gravar documentos. Primeiro teste operacional: abrir `/empenhos` e `/compras` em leitura, depois abrir `Registrar empenho` e conferir seleção e saldo, sem salvar. [Rodada 084](../../contexto/rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md).
