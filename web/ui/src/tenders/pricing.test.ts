@@ -2,6 +2,12 @@ import {describe,it,expect} from "vitest";
 import {blankItemPricing,parseItemPricing,simulateItemPricing} from "./pricing";
 
 describe("F4 precificação por item",()=>{
+ it("preenche quantidades e preços sem separador de milhar incompatível com o parser",()=>{
+  const fields=blankItemPricing(1000000,120000);
+  expect(fields.quantity).toBe("1000");
+  expect(fields.sale).toBe("1200,00");
+  expect(parseItemPricing(fields)).toBeNull();
+ });
  it("interpreta custo, despesas, tributos e taxas sem ponto flutuante",()=>{
   const fields=blankItemPricing(5000,120000);
   fields.cost="800,00";fields.extra="100,00";fields.tax="6,00";
