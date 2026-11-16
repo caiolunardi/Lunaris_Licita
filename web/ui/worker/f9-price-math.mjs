@@ -1,6 +1,5 @@
-// F9 calculadora financeira: sem ponto flutuante no domínio, quantidades em milésimos.
-// Margem = lucro líquido / receita. Não confundir com markup sobre custo.
-// Todas as taxas são basis points (100 = 1%). Custos de venda sobre faturamento.
+// Motor de precificação compartilhado F9/F4. Centavos, milésimos e BigInt.
+// F1: taxa agregada legada (F9); F2: tributos e demais taxas separados (F4).
 import {DomainError} from "../../src/r7/domain.mjs";
 const LIM=BigInt(Number.MAX_SAFE_INTEGER);
 const MAX_Q=1000000000000;
@@ -12,46 +11,58 @@ const ceil=(a,b)=>(a+b-1n)/b;
 const round=(a,b)=>(a+b/2n)/b;
 function safe(v){if(v< -LIM||v>LIM)throw new DomainError("price_overflow",409);return Number(v);}
 export const PRICING_FORMULA_VERSION=1;
+export const ITEM_PRICING_FORMULA_VERSION=2;
 export function priceQuote(input){
+ const allowed=["quantityMil","costUnitCent","extraCostCent","saleFeeBps",
+  "taxBps","otherFeeBps","targetMarginBps","saleUnitCent"];
  if(!input||typeof input!=="object"||Array.isArray(input)||
-   Object.keys(input).some(k=>!["quantityMil","costUnitCent","extraCostCent",
-    "saleFeeBps","targetMarginBps","saleUnitCent"].includes(k)))
+   Object.keys(input).some(k=>!allowed.includes(k)))
+  throw new DomainError("invalid_pricing",400);
+ const legacy=Object.hasOwn(input,"saleFeeBps");
+ const split=Object.hasOwn(input,"taxBps")||Object.hasOwn(input,"otherFeeBps");
+ if(legacy===split||(split&&(!Object.hasOwn(input,"taxBps")||
+    !Object.hasOwn(input,"otherFeeBps"))))
   throw new DomainError("invalid_pricing",400);
  const q=integer(input.quantityMil,1,MAX_Q),
   cost=integer(input.costUnitCent,0,9007199254740991),
   extra=integer(input.extraCostCent,0,9007199254740991),
-  fee=integer(input.saleFeeBps,0,9999),
   target=integer(input.targetMarginBps,0,9999);
+ const tax=split?integer(input.taxBps,0,9999):0n;
+ const other=split?integer(input.otherFeeBps,0,9999):0n;
+ const fee=legacy?integer(input.saleFeeBps,0,9999):tax+other;
  if(fee+target>=10000n)throw new DomainError("margin_unachievable",400);
  const base=ceil(cost*q,1000n),total=base+extra;
  if(total>LIM)throw new DomainError("price_overflow",409);
- // Precisão conservadora: custo de compra e comissão arredondados para cima;
- // preço mínimo arredondado por unidade (nunca abaixo da margem anunciada).
+ // Na F2, tributos e taxas são arredondados separadamente para cima.
+ // A soma é conservadora e permite exibir cada componente sem esconder a taxa.
+ const sellingCosts=gross=>split?
+  ceil(gross*tax,10000n)+ceil(gross*other,10000n):
+  ceil(gross*fee,10000n);
  const denominator=10000n-fee-target;
- const revenueMin=ceil(total*10000n,denominator);
- let minUnit=ceil(revenueMin*1000n,q);
- // Uma tarifa arredondada para cima pode consumir mais 1 centavo.
- // Se esse centavo derrubar a margem, reservar uma unidade de centavo
- // ANTES de dividir por quantidade garante meta na aritmética exata.
+ let minUnit=ceil(ceil(total*10000n,denominator)*1000n,q);
  const meetsTarget=unit=>{
-  const gross=round(unit*q,1000n);
-  const net=gross-total-ceil(gross*fee,10000n);
-  return net>=0n && (gross>0n||target===0n) &&
-   net*10000n>=gross*target;
+  const gross=round(unit*q,1000n),net=gross-total-sellingCosts(gross);
+  return net>=0n&&(gross>0n||target===0n)&&net*10000n>=gross*target;
  };
+ // Margem de segurança cobre arredondamentos independentes dos componentes.
  if(!meetsTarget(minUnit))
   minUnit=ceil(ceil((total+1n)*10000n,denominator)*1000n,q);
+ for(let attempts=0;!meetsTarget(minUnit)&&attempts<5;attempts++)minUnit++;
  if(!meetsTarget(minUnit))throw new DomainError("margin_unachievable",409);
- const chosen=input.saleUnitCent==null?minUnit:integer(input.saleUnitCent,0,9007199254740991);
+ const chosen=input.saleUnitCent==null?minUnit:
+  integer(input.saleUnitCent,0,9007199254740991);
  const revenue=round(chosen*q,1000n);
- const sellingCost=ceil(revenue*fee,10000n);
- const profit=revenue-total-sellingCost;
+ const taxCost=split?ceil(revenue*tax,10000n):null;
+ const otherCost=split?ceil(revenue*other,10000n):null;
+ const sellingCost=sellingCosts(revenue),profit=revenue-total-sellingCost;
  const margin=revenue===0n?null:safe(profit*10000n/revenue);
  const markup=total===0n?null:safe(profit*10000n/total);
  return Object.freeze({
-  formulaVersion:PRICING_FORMULA_VERSION,quantityMil:safe(q),costUnitCent:safe(cost),
-  extraCostCent:safe(extra),saleFeeBps:safe(fee),targetMarginBps:safe(target),
-  baseCostCent:safe(base),totalCostCent:safe(total),
+  formulaVersion:split?ITEM_PRICING_FORMULA_VERSION:PRICING_FORMULA_VERSION,
+  quantityMil:safe(q),costUnitCent:safe(cost),extraCostCent:safe(extra),
+  saleFeeBps:safe(fee),...(split?{taxBps:safe(tax),otherFeeBps:safe(other),
+   taxCostCent:safe(taxCost),otherFeesCent:safe(otherCost)}:{}),
+  targetMarginBps:safe(target),baseCostCent:safe(base),totalCostCent:safe(total),
   minimumUnitCent:safe(minUnit),suggestedUnitCent:safe(minUnit),
   saleUnitCent:safe(chosen),revenueCent:safe(revenue),
   saleFeesCent:safe(sellingCost),profitCent:safe(profit),
