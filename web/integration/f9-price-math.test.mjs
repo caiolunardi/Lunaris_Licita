@@ -57,3 +57,46 @@ test("F9 segurança contra arredondamento de centavos em lotes de milésimos e t
   }
  }
 });
+
+test("F4 fórmula v2 separa tributos e demais taxas sem alterar o legado F9",()=>{
+ const p=priceQuote({quantityMil:5000,costUnitCent:80000,extraCostCent:10000,
+  taxBps:600,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:120000});
+ assert.equal(p.formulaVersion,2);
+ assert.equal(p.saleFeeBps,800);
+ assert.equal(p.taxCostCent,36000);
+ assert.equal(p.otherFeesCent,12000);
+ assert.equal(p.saleFeesCent,48000);
+ assert.equal(p.totalCostCent,410000);
+ assert.equal(p.minimumUnitCent,113889);
+ assert.equal(p.profitCent,142000);
+ assert.equal(p.actualMarginBps,2366);
+ assert.equal(p.belowTargetMargin,false);
+ assert.equal(p.isEstimate,true);
+ assert.equal(p.realSaleConfirmed,false);
+});
+test("F4 fórmula v2 garante margem com arredondamento separado dos componentes",()=>{
+ for(const q of [1,3,17,333,1000,1500,3333,5000]){
+  for(const cost of [0,1,7,99,999]){
+   for(const extra of [0,1,7]){
+    for(const tax of [0,1,333,1000,3000]){
+     for(const other of [0,1,217,700]){
+      for(const target of [0,1,333,2000,4000]){
+       if(tax+other+target>=10000)continue;
+       const x=priceQuote({quantityMil:q,costUnitCent:cost,extraCostCent:extra,
+        taxBps:tax,otherFeeBps:other,targetMarginBps:target,saleUnitCent:null});
+       assert.equal(x.belowTargetMargin,false,JSON.stringify({q,cost,extra,tax,other,target,x}));
+       assert.ok(x.actualMarginBps===null||x.actualMarginBps>=target);
+      }
+     }
+    }
+   }
+  }
+ }
+});
+test("F4 fórmula v2 rejeita campos misturados e percentuais que inviabilizam a margem",()=>{
+ const base={quantityMil:1000,costUnitCent:8000,extraCostCent:0,
+  taxBps:500,otherFeeBps:200,targetMarginBps:2000,saleUnitCent:null};
+ assert.throws(()=>priceQuote({...base,saleFeeBps:700}));
+ assert.throws(()=>priceQuote({...base,otherFeeBps:undefined}));
+ assert.throws(()=>priceQuote({...base,taxBps:9000,otherFeeBps:1000,targetMarginBps:0}));
+});
