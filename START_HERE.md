@@ -1,3 +1,7 @@
+## Retomada 104 — Correção do TS2739 na integração F9 (17/11/2026)
+
+Após merge F8/F9, o operador confirmou **19/19 testes focais PASS** e bloqueio correto do deploy por erro TypeScript TS2739 em `SettingsTool.tsx:88`. A correção mínima usa `Pick<ToolsProps,"identity">` no `NotificationsTool`, que só consome `identity`; o suporte ao uso independente e aninhado fica preservado. **TypeScript/build/deploy ainda exigem nova execução após essa correção**, não declarar publicação Cloudflare. F11 continua fora da main. [Rodada 104](contexto/rodadas/LICITA-ROD-20261117-104-f9-typecheck-hotfix.md).
+
 ## Retomada 103 — F8 e F9 integradas na main; Cloudflare ainda sem deploy (17/11/2026)
 
 **Fato confirmado:** PR #52 integrada à `main` no merge `60dc49d49ed93b5fa77c524add086ab637032fd0`. Código F8 Google Drive por empresa e F9 ferramentas/avisos foi promovido seletivamente sem F11/importador, migration 0015 ou bootstrap da operadora. F10/Gabi continua congelada. O `wrangler.jsonc` PROD adicionou somente `LICITA_PROD_F9_ENABLED=f9_tools_live`; não possui flag F8 Drive, provedor Email Service ou cron. A migration 0014 e Google OAuth/Picker NÃO foram ativados. **Ainda não houve build/testes completos no HEAD integrado nem deploy Cloudflare confirmado**; não confundir merge com publicação. Próximo: executar regressões locais, build UI, Wrangler deploy e confirmar versão/tráfego; depois homologar F8 OAuth e envio real F9 em gates separados. [Rodada 103](contexto/rodadas/LICITA-ROD-20261117-103-promocao-f8-f9-codigo.md).

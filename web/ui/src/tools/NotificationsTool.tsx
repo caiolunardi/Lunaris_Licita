@@ -6,7 +6,7 @@ import {formatMoney,validatedNotifications,type Notifications,type ToolsProps} f
 const weekdays=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
 type Overview={today:string;items:Array<{id:string;vencimento:string;valor_nominal_cent:number}>;
  count:number;totalCent:number;message:string;sent:false;sendAuthorized:false};
-export default function NotificationsTool({identity}:ToolsProps){
+export default function NotificationsTool({identity}:Pick<ToolsProps,"identity">){
  const id=identity.active?.id||"",admin=!!identity.active?.permissions.canApprove;
  const verified=identity.stage==="verified"&&identity.source==="server";
  const root=baseUrl(id)+"/notifications";

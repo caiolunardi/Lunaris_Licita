@@ -1,3 +1,7 @@
+## CHECKPOINT 104 — Correção de tipagem F9 candidata (17/11/2026)
+
+Retorno do Windows: 19/19 testes focais F8/F9 aprovados, TypeScript `TS2739` em `SettingsTool.tsx:88`; `wrangler deploy` não foi executado. `NotificationsTool` passa a aceitar apenas `identity` via `Pick<ToolsProps,"identity">`, mantendo a interface de avisos em Configurações e na rota independente. **Novo `npm --prefix web/ui run check` e deploy necessários para comprovação.** Nenhuma migration, OAuth, Email ou F11 ativada. [Rodada 104](contexto/rodadas/LICITA-ROD-20261117-104-f9-typecheck-hotfix.md).
+
 ## CHECKPOINT 103 — F8 + F9 NA MAIN; DEPLOY CLOUDFLARE PENDENTE (17/11/2026)
 
 PR #52 de release **MERGED** (SHA `60dc49d49ed93b5fa77c524add086ab637032fd0`). F8 Drive e F9 integradas sem F11, migration 0015, vínculo da operadora ou Gemini. F9 ferramentas sob flag `f9_tools_live` no manifest produtivo; e-mail automático e Google Drive real **não habilitados**. Migration 0014 ainda não aplicada. Inspeção estática dos módulos Worker passou; suíte Node/Miniflare/Vitest/TypeScript/Vite neste HEAD e `wrangler deploy` **NÃO executados**. Após prova local/build, publicar a partir da raiz em main e confirmar `wrangler deployments status`; não realizar migrations ou ativar cron/segredos por inércia. [Rodada 103](contexto/rodadas/LICITA-ROD-20261117-103-promocao-f8-f9-codigo.md).
