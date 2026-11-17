@@ -56,7 +56,10 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
    if(isCallback){
     if(request.method!=="GET")return json({error:"method_not_allowed"},405);
     const state=u.searchParams.get("state"),code=u.searchParams.get("code");
-    if(!state||!code||u.searchParams.size!==2)throw new DomainError("drive_oauth_invalid",400);
+    if(!state||!code||u.searchParams.getAll("state").length!==1||
+     u.searchParams.getAll("code").length!==1||
+     [...u.searchParams.keys()].some(k=>!["state","code","scope","authuser","prompt"].includes(k)))
+     throw new DomainError("drive_oauth_invalid",400);
     const record=await env.DB.prepare("SELECT empresa_id FROM f8_drive_oauth_pending "+
      "WHERE state_sha256=?").bind(await sha256(state)).first();
     if(!record)throw new DomainError("drive_oauth_state_invalid",403);

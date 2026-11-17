@@ -284,7 +284,19 @@ test("F8 local capabilities remain write-enabled for isolated Workerd",async()=>
 test("F8 production R2 stages keep writes disabled until explicit promotion",async()=>{
  const site="https://licita.lunaris.dev.br";
  const bucket=await mf.getR2Bucket("R2"); // bucket descartavel Miniflare, NAO PROD
- const base={DB:db,R2:bucket,APP_ORIGIN:site,
+  // O handler é invocado pelo Node (fora do workerd) nesta única prova PROD simulada.
+  // O stream de Request Node não possui semântica FixedLengthStream do workerd.
+  // Ponte SOMENTE DE TESTE, limite 8 MiB já verificado no handler. Os uploads reais
+  // em Workerd continuam cobertos pelos cenários de streaming anteriores.
+  const directR2={get:(key)=>bucket.get(key),put:async(key,body)=>{
+    if(body instanceof ReadableStream){
+      const bytes=new Uint8Array(await new Response(body).arrayBuffer());
+      if(bytes.byteLength>8*1024*1024)throw Error("test_blob_too_large");
+      return bucket.put(key,bytes);
+    }
+    return bucket.put(key,body);
+  }};
+ const base={DB:db,R2:directR2,APP_ORIGIN:site,
   ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,
   LICITA_PROD_F1F2_ENABLED:"f1_f2_live",
   LICITA_PROD_F3F7_ENABLED:"f3_f7_live",
