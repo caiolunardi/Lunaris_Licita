@@ -1,3 +1,7 @@
+## CHECKPOINT 103 — F8 + F9 NA MAIN; DEPLOY CLOUDFLARE PENDENTE (17/11/2026)
+
+PR #52 de release **MERGED** (SHA `60dc49d49ed93b5fa77c524add086ab637032fd0`). F8 Drive e F9 integradas sem F11, migration 0015, vínculo da operadora ou Gemini. F9 ferramentas sob flag `f9_tools_live` no manifest produtivo; e-mail automático e Google Drive real **não habilitados**. Migration 0014 ainda não aplicada. Inspeção estática dos módulos Worker passou; suíte Node/Miniflare/Vitest/TypeScript/Vite neste HEAD e `wrangler deploy` **NÃO executados**. Após prova local/build, publicar a partir da raiz em main e confirmar `wrangler deployments status`; não realizar migrations ou ativar cron/segredos por inércia. [Rodada 103](contexto/rodadas/LICITA-ROD-20261117-103-promocao-f8-f9-codigo.md).
+
 ## CHECKPOINT 100-E — INVENTÁRIO D1 HML OK, PAUSA OPERACIONAL F8 (17/11/2026)
 
 Operador comprovou query `sqlite_master` no D1 HML correto: nenhuma linha para `f8_drive_conexoes`, `f8_drive_oauth_pending` ou objetos nomeados como migrations; migration 0014 permanece **pendente**. Backup SQL HML exportado, hash validado e restauração SQLite em memória OK; código F8 Drive 12/12 focal PASS e TypeScript/Vite+budget PASS. PR #50 draft, sem merge, deploy, secret ou ativação de Google real. Por decisão operacional para evitar PowerShell repetitivo, pausar HML OAuth/migration e avançar desenvolvimento de funcionalidades F9/F10, mantendo gates pendentes explícitos. [Rodada 100](contexto/rodadas/LICITA-ROD-20261117-100-f8-drive-hardening-hml.md).
