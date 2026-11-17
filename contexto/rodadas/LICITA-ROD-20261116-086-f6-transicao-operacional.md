@@ -1,5 +1,11 @@
 # LICITA-ROD-20261116-086 — F6: transição para operação real, identificação de venda e limite fiscal
 
+- **ID:** `LICITA-ROD-20261116-086`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `PREPARADA`
+
+
 - Data: 16/11/2026, America/Sao_Paulo.
 - Repositório canônico: `caiolunardi/Lunaris_Licita`.
 - Base da branch: `main` no checkpoint da rodada 085 (`bd5f363`).
