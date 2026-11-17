@@ -166,3 +166,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261116-083](rodadas/LICITA-ROD-20261116-083-f4-tributo-compra-percentual.md) | F4: tributo percentual 4 casas, prévia e fórmula v3 | Versão PROD 7fe99e7b ativa 100%; 96/96 testes locais; E2E e lockfile pendentes; PR #42 em integração | [decisão, compatibilidade v2 e plano de testes](rodadas/LICITA-ROD-20261116-083-f4-tributo-compra-percentual.md) |
 
 | [LICITA-ROD-20261116-084](rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md) | F5: seletor de licitação real para registrar empenho | PATCH NA BRANCH; TESTES E DEPLOY PENDENTES | [análise de contrato e validação](rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md) |
+
+| [LICITA-ROD-20261116-085](rodadas/LICITA-ROD-20261116-085-f5-custo-unitario-compra.md) | F5: compra deve exigir custo real do fornecedor, nunca herdar preço de venda do empenho | PATCH EM BRANCH; TESTES/DEPLOY PENDENTES | [evidências, correção, gate](rodadas/LICITA-ROD-20261116-085-f5-custo-unitario-compra.md) |

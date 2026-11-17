@@ -46,8 +46,9 @@ export function parseParentOption(raw:unknown,kind:Kind):ParentOption|null{
 
 export type Supplier={id:string;nome:string;ativo?:number};
 export type DraftLine={id:string;quantity:string;price:string};
-export function blankLine(row:AvailableLine):DraftLine{
- const cent=row.valor_unit_cent??row.valor_final_unit_cent??null;
+/** O empenho traz o valor de venda; a compra exige o custo real do fornecedor. */
+export function blankLine(row:AvailableLine,kind:Kind="commitments"):DraftLine{
+ const cent=kind==="purchases"?null:(row.valor_unit_cent??row.valor_final_unit_cent??null);
  return {id:row.id,quantity:"",price:cent===null?"":(cent/100).toFixed(2).replace(".",",")};
 }
 export function safeRemaining(total:number,used:number):number{

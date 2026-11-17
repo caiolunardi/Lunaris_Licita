@@ -32,9 +32,17 @@ for(const width of [390,768,1280]){
   await page.getByRole("combobox",{name:"Empenho de origem *"}).selectOption("f5-demo-a-empenho-1");
   await page.getByRole("combobox",{name:"Fornecedor ativo *"}).selectOption("f5-demo-a-s2");
   await page.getByRole("textbox",{name:"Número da compra *"}).fill("PED Novo F5 "+width);
+  const unitCost=page.getByRole("textbox",{name:"Custo unitário item 1"});
+  await expect(unitCost).toHaveValue("");
   await page.getByRole("textbox",{name:"Nova quantidade item 1"}).fill("1");
+  await expect(page.getByRole("button",{name:"Registrar compra"})).toBeDisabled();
+  await unitCost.fill("85,00");
+  await expect(page.getByRole("button",{name:"Registrar compra"})).toBeEnabled();
   await page.getByRole("button",{name:"Registrar compra"}).click();
   await expect(page.getByRole("heading",{name:"PED Novo F5 "+width})).toBeVisible();
+   await expect(page.getByRole("columnheader",{name:"Custo unitário de compra"})).toBeVisible();
+   await expect(page.getByText("Custo dos itens (fornecedor)")).toBeVisible();
+   await expect(page.getByText(/Análises de precificação em Licitações são estimativas independentes/)).toBeVisible();
   await expect(page.getByText("Distribuidora Norte (fictícia)")).toBeVisible();
   await expect(page.getByText(/não emite boletos, notas fiscais nem recebíveis/)).toBeVisible();
   await page.getByRole("button",{name:"Editar custos e prazos"}).click();
