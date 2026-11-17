@@ -3,7 +3,7 @@
 - **ID:** `LICITA-ROD-20261116-094`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `ACEITE_LOCAL_APROVADO; INTEGRAÇÃO_PENDENTE`
+- **Estado da rodada:** `ACEITE_FUNCIONAL_LOCAL_APROVADO; PR47_MERGED; DEPLOY_PROD_PENDENTE`
 
 ## Escopo e decisão
 
@@ -61,3 +61,7 @@ O responsável forneceu saída integral do PowerShell a partir de `D:\Projetos\L
 O resultado comprova a regressão do formulário de conferência cumulativa e o caminho visual da nota interna até A receber, além das verificações de identidade/tenant, CAS e no-double-credit cobertas pela suíte F7 existente. O teste Playwright passou; **não persistiu documento bancário, fiscal ou nova remessa em PROD**, pois roda na prévia sintética.
 
 **Ressalvas finais:** esses testes não equivalem a homologação de operações autênticas de F6 em D1 PROD nem a auditorias R7 E5/E6. O aceite **funcional local** da F6 está liberado; resta merge da PR #47, build/deploy da main se autorizado e smoke somente em leitura para esta versão. A PR #48 da F7 permanece independente e precisa da própria validação no HEAD após reconciliação de contexto.
+
+## Integração Git concluída
+
+A PR [#47](https://github.com/caiolunardi/Lunaris_Licita/pull/47) foi integrada à `main` no commit **`8d4eb3e55426dc382c520ae911af3a5a70e4edfe`** após as provas 72/72 Vitest, 37/37 Miniflare, build/budget e 4/4 Playwright. Isso encerra a **F6 funcional local**, não comprova deploy do novo HEAD nem a homologação remota de escrita. A PR #48 F7 segue separada e precisa de provas próprias.
