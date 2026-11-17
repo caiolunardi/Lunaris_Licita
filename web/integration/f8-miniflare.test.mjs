@@ -271,6 +271,16 @@ test("F8 retention proof from credit receivable creates document version verifie
  assert.ok((await att.json()).atestadoId);
 });
 
+test("F8 local capabilities remain write-enabled for isolated Workerd",async()=>{
+ const response=await call(path("capabilities"));
+ assert.equal(response.status,200,await response.clone().text());
+ const result=await response.json();
+ assert.equal(result.mode,"local");
+ assert.equal(result.writeEnabled,true);
+ assert.equal(result.driveEnabled,false);
+ assert.equal(result.r2DeletionAuthorized,false);
+ assert.equal((await call(path("capabilities"),"GET",null,{sub:"operator-b"})).status,403);
+});
 test("F8 production R2 stages keep writes disabled until explicit promotion",async()=>{
  const site="https://licita.lunaris.dev.br";
  const bucket=await mf.getR2Bucket("R2"); // bucket descartavel Miniflare, NAO PROD
