@@ -1,4 +1,4 @@
-// F6 — Remessas, aceites e notas fiscais. Workerd/D1 sintetico, jamais remoto.
+// F6 — Remessas, aceites e notas fiscais. Produção só com Access/JWT, D1 e ACL; testes sintéticos ficam em local/HML.
 import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive,requireEntityPermission} from "../../src/r7/iam.mjs";
