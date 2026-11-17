@@ -1,4 +1,4 @@
-import {cleanup,render,screen,waitFor} from "@testing-library/react";
+import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
 import {afterEach,describe,expect,it,vi} from "vitest";
 import DocumentsPage from "./DocumentsPage";
 import type {IdentityState} from "../identity/session";
@@ -52,4 +52,24 @@ describe("F8 - backend decides whether upload is allowed",()=>{
   expect(screen.getByText(/Acervo privado com escrita habilitada/)).toBeTruthy();
   expect(request.mock.calls.every(([url])=>!url.includes("/upload"))).toBe(true);
  });
+ it("HML refuses a real-looking filename before attempting any upload",async()=>{
+  const request=vi.fn(async(url:string,init?:RequestInit)=>{
+   if(url.endsWith("/capabilities"))return json({...caps(true),mode:"hml"});
+   if(url.includes("/owners?"))return json({items:[{id:"l1",label:"TESTE - Licitação"}]});
+   if(init?.method==="POST")throw Error("Unexpected POST in HML with unsafe filename");
+   return json({items:[],nextCursor:null,limit:25,countVisible:0});
+  });
+  vi.stubGlobal("fetch",request);
+  render(<DocumentsPage identity={identity} onIdentity={vi.fn()}/>);
+  await waitFor(()=>expect(screen.getByRole("button",{name:/Anexar documento/}).hasAttribute("disabled")).toBe(false));
+  fireEvent.click(screen.getByRole("button",{name:/Anexar documento/}));
+  await waitFor(()=>expect(screen.getByRole("option",{name:"TESTE - Licitação"})).toBeTruthy());
+  const file=new File(["%PDF-1.7"],"Edital verdadeiro.pdf",{type:"application/pdf"});
+  fireEvent.change(screen.getByLabelText("Arquivo para anexar"),{target:{files:[file]}});
+  fireEvent.click(screen.getByRole("button",{name:/Guardar documento/}));
+  await screen.findByRole("alert");
+  expect(screen.getByRole("alert").textContent).toMatch(/TESTE -/);
+  expect(request.mock.calls.some(([,init])=>init?.method==="POST")).toBe(false);
+ });
+
 });
