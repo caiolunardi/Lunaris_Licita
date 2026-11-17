@@ -6,7 +6,7 @@ import {parseMoneyBRL} from "../finance/types";
 import {integerMil} from "../tenders/types";
 import {demoAvailable,demoCreate,demoFulfillment,demoParents,type DemoState} from "./fixtures";
 import {lineTotal,milText,moneyText,rowAmount,validAvailable,validDetail,validList,
- type Available,type Detail,type DraftLine,type Props,type Row,type ParentOption,shipmentSource,validParentPage} from "./types";
+ type Available,type Detail,type DraftLine,type Props,type Row,type ParentOption,shipmentSource,shipmentConference,validParentPage} from "./types";
 
 const moneyInput=(v:number|null|undefined)=>v==null?"":(v/100).toFixed(2).replace(".",",");
 const name=(r:Row,invoices:boolean)=>invoices?(r.numero||"NF sem número: "+r.id.slice(0,12)):
@@ -82,7 +82,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
   const seq=++serial.current;setLoading(true);setError(null);setDetail(null);
   try{const result=await get<unknown>(endpoint+"/"+encodeURIComponent(id));
    if(!validDetail(result))throw Error("invalid_detail_contract");
-   if(seq===serial.current&&selected.current===id)setDetail(result);
+   if(seq===serial.current&&selected.current===id){setDetail(result);setAccepted({});}
   }catch(e){if(seq===serial.current)setError(errorText((e as {status?:number}).status));}
   finally{if(seq===serial.current)setLoading(false);}
  },[verified,endpoint,get]);
@@ -92,7 +92,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
  useEffect(()=>{if(verified&&screen==="detail"&&selected.current)void loadDetail(selected.current);
   return()=>{serial.current++;};},[verified,screen,loadDetail,refresh]);
  const back=()=>{sourceSeq.current++;setParentCursor(null);selected.current=null;setDetail(null);setScreen("list");clear();};
- function open(id:string){clear();selected.current=id;setScreen("detail");
+ function open(id:string){clear();setAccepted({});selected.current=id;setScreen("detail");
   if(preview)setDetail(demo[kind].find(d=>d.item.id===id)||null);}
  async function loadParents(after:string|null=null,seq=sourceSeq.current){
   if(!writable||preview)return;
@@ -184,6 +184,12 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
     dataDespacho:nullable(meta.dataDespacho),previsaoEntrega:nullable(meta.previsaoEntrega),
     dataEntrega:nullable(meta.dataEntrega),recebedor:nullable(meta.recebedor),
     enderecoEntrega:nullable(meta.enderecoEntrega),observacoes:nullable(meta.observacoes)};
+  if(!invoice&&meta.situacao==="ENTREGUE"){
+   if(!shipmentConference(detail.items).complete){
+    setError("Confira todas as quantidades: aceitas + recusadas devem totalizar cada item.");return;
+   }
+   if(!meta.dataEntrega){setError("Informe a data da entrega para concluir a conferência.");return;}
+  }
   setPending(true);setError(null);
   if(preview){
    const item:Row={...record,versao:record.versao+1,...(invoice?
@@ -205,15 +211,20 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
   finally{setPending(false);}
  }
  function changeAcceptance(id:string,key:"yes"|"no"|"reason",value:string){
-  setAccepted(old=>({...old,[id]:{yes:old[id]?.yes||"0",no:old[id]?.no||"0",
-   reason:old[id]?.reason||"",[key]:value}}));
+  const line=detail?.items.find(x=>x.id===id);
+  if(!line)return;
+  setAccepted(old=>({...old,[id]:{
+   yes:old[id]?.yes??milText(line.quantidade_aceita_mil??0),
+   no:old[id]?.no??milText(line.quantidade_recusada_mil??0),
+   reason:old[id]?.reason??line.motivo_recusa??"",
+   [key]:value}}));
  }
  async function saveAcceptance(lineId:string){
   if(!detail||pending||!writable||invoice)return;
   const item=detail.items.find(x=>x.id===lineId),draft=accepted[lineId];
   if(!item)return;
-  const yes=draft?.yes||milText(item.quantidade_aceita_mil??0);
-  const no=draft?.no||milText(item.quantidade_recusada_mil??0);
+  const yes=draft?.yes??milText(item.quantidade_aceita_mil??0);
+  const no=draft?.no??milText(item.quantidade_recusada_mil??0);
   const qYes=yes==="0"?0:integerMil(yes),qNo=no==="0"?0:integerMil(no);
   const reason=draft?.reason??item.motivo_recusa??"";
   if(qYes===null||qNo===null||qYes+qNo<=0||qYes+qNo>item.quantidade_mil||
@@ -373,6 +384,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
     <Badge tone={detail.item.situacao==="CANCELADA"?"warning":"info"}>{detail.item.situacao}</Badge>
    </SectionHeading>
    {invoice&&<p className="f4-note">Nota interna de venda: o status e a conciliação não comprovam emissão de NF-e na SEFAZ.</p>}
+    {!invoice&&<p className="f4-note" role="status">Conferência de itens: {shipmentConference(detail.items).decided} de {shipmentConference(detail.items).total} completamente classificados. A conclusão da entrega requer registrar todas as quantidades aceitas ou recusadas; recusa não equivale a aceite.</p>}
    <div className="f4-detail-grid"><div><small>Empenho</small><strong>{detail.item.empenho_numero||detail.item.empenho_id}</strong></div>
     <div><small>Versão</small><strong>{detail.item.versao}</strong></div>
     <div><small>Origem</small><strong>{detail.item.origem_dado}</strong></div>
@@ -420,7 +432,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
         onClick={()=>void saveAcceptance(x.id)}
         disabled={!writable||pending||detail.item.situacao!=="DESPACHADO"}>Salvar aceite</Button>
       </div></td></>}</tr>)}</tbody></table></div>
-    {!invoice&&<p className="f4-note">Aceite e recusa são totais acumulados por item, não adições sucessivas.</p>}
+    {!invoice&&<p className="f4-note">Aceite e recusa são totais acumulados por item, não adições sucessivas. Um item recusado está conferido, mas não aceito.</p>}
    </Card>
    {invoice&&<Card className="f4-section"><SectionHeading title="Parcelas" eyebrow="Cobrança a receber — não é crédito"/>
     <div className="table-scroll"><table className="f4-table"><thead><tr><th>Parcela</th><th>Valor</th><th>Estado</th></tr></thead>
@@ -432,11 +444,12 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
   </>}
   {screen==="metadata"&&detail&&<Card className="f4-form-card">
    <SectionHeading title={invoice?"Identificação fiscal":"Despacho e entrega"} eyebrow="Edição versionada"/>
+    {!invoice&&<p className="f4-note">Antes de marcar Entregue, registre o aceite e a recusa de cada item até completar sua quantidade. Uma recusa exige motivo, mas não impede encerrar a conferência.</p>}
    <form className="f5-form" onSubmit={e=>void saveMeta(e)}>
     {!invoice&&<label className="f4-field"><span>Situação</span>
      <select value={meta.situacao} onChange={e=>setMeta(x=>({...x,situacao:e.target.value}))}>
       <option value="DESPACHADO">Despachado</option>
-      <option value="ENTREGUE">Entregue (aceite completo obrigatório)</option></select></label>}
+      <option value="ENTREGUE" disabled={!shipmentConference(detail.items).complete}>Entregue (todos os itens conferidos)</option></select></label>}
     {(invoice?([["numero","Número da NF"],["serie","Série"],["chaveAcesso","Chave de acesso"],
      ["emissao","Data de emissão"],["protocolo","Protocolo"],["apresentadaEm","Data de apresentação"],
      ["observacoes","Observações"]] as const):([["transportadora","Transportadora"],
