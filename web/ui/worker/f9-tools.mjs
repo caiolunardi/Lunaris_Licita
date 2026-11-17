@@ -6,6 +6,8 @@ import {assertSessionActive,assertAggregateAccess,requireEntityPermission,
 import {DomainError,strictlyObject,identifier,hashIntent,
   replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
 import {priceQuote} from "./f9-price-math.mjs";
+import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
+import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/tools(?:\/([a-z-]+))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([A-Za-z0-9_-]{1,128}))?$/;
 const HOSTS=new Set(["licita.local.test","localhost","127.0.0.1"]);
@@ -503,8 +505,14 @@ export function createF9Handler({fetchKeys}={}){
   const method=request.method.toUpperCase(),r=route(parts,method);
   if(!r)return json({error:"method_not_allowed"},405,method);
   try{
-   if(!HOSTS.has(url.hostname)||env?.F1_RUNTIME_ENABLED!=="test_local_only"||
-    env?.F9_RUNTIME_ENABLED!=="test_local_only"||!env.DB?.prepare||!env.DB?.batch)
+   const local=HOSTS.has(url.hostname)&&env?.F1_RUNTIME_ENABLED==="test_local_only"&&
+    env?.F9_RUNTIME_ENABLED==="test_local_only";
+   const prod=url.origin==="https://licita.lunaris.dev.br"&&
+    env?.APP_ORIGIN===url.origin&&env?.LICITA_PROD_F9_ENABLED==="f9_tools_live"&&
+    env?.F9_RUNTIME_ENABLED===undefined&&
+    a1RuntimeMode(request,env,"F1")==="prod"&&
+    a2RuntimeMode(request,env,"F7")==="prod";
+   if(!(local||prod)||!env.DB?.prepare||!env.DB?.batch)
     throw new SecurityError("f9_not_enabled",503);
    if(!["quotes","audit","restrictions","restrictionTargets"].includes(r.kind)&&
     r.kind!=="notifPreview")noQuery(url);

@@ -2,14 +2,13 @@ import { lazy, Suspense, useDeferredValue, useEffect, useState, type CSSProperti
 import {
   ArrowRight, BarChart3, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown,
   ClipboardList, FileText, Gauge, LayoutDashboard, Layers3, Menu, PanelLeft, Calculator, UsersRound, History,
-  Search, Settings2, ShieldCheck, Sparkles, TrendingUp, Truck, UserRound, WalletCards, X
+  Search, Settings2, ShieldCheck, TrendingUp, Truck, UserRound, WalletCards, X
 } from "lucide-react";
 import { Badge, Button, Card, EmptyState, IconButton, Notice, ProgressPill, SearchInput, SectionHeading, Skeleton, StatCard } from "./components/UI";
 import { exampleBars, exampleProcesses, phases } from "./fixtures";
 import { useIdentity } from "./identity/session";
 import {isIdentityDemoHost} from "./identity/preview-mode";
 
-const GabiPanel = lazy(() => import("./components/GabiPanel"));
 const IdentityPage = lazy(() => import("./identity/IdentityPage"));
 const CatalogPage = lazy(() => import("./catalog/CatalogPage"));
 const FinancePage = lazy(() => import("./finance/FinancePage"));
@@ -51,9 +50,6 @@ const isLocalDemo=isIdentityDemoHost(window.location.hostname);
 const navigation=isA1Hml?nav.filter(item=>["overview","identity","orgaos","fornecedores",
   "finance","titles","recurrences","tenders","commitments","purchases",
   "shipments","invoices","receivables","documents","settings"].includes(item.page)):nav;
-const future = [
-  { label: "Gabi: consulta em preparação", icon: Sparkles }
-];
 const links: Record<Page, string> = { overview: "/", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", tenders: "/licitacoes", commitments: "/empenhos", purchases: "/compras", shipments: "/envios", invoices: "/notas-fiscais", receivables: "/contas-receber", documents: "/documentos", pricing: "/cotacoes", notifications: "/notificacoes", settings: "/configuracoes", team: "/equipe", audit: "/auditoria", help: "/ajuda", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
 function getPage(path: string): Page {
   if (path === "/identidade" || path === "/identidade/") return "identity";
@@ -148,7 +144,7 @@ function Performance() {
       <Card><div className="perf-icon"><ShieldCheck size={23}/></div><p className="eyebrow">Conexões</p><h2>0</h2><p>Chamadas de dados comerciais durante a demonstração F0; apenas fixtures explícitas.</p><Badge tone="info">Sem backend comercial</Badge></Card>
     </div>
     <Card className="principles-card"><SectionHeading eyebrow="Decisões técnicas" title="Sem atalhos que custam caro depois"/><div className="principles-grid">
-      <div><strong>Carregamento sob demanda</strong><p>Painéis secundários, como o da Gabi, não entram no bundle inicial.</p></div>
+      <div><strong>Carregamento sob demanda</strong><p>Painéis secundários são carregados conforme a navegação e não entram no bundle inicial.</p></div>
       <div><strong>Gráficos sem biblioteca</strong><p>Gráficos simples com CSS, sem motor de visualização pesado.</p></div>
       <div><strong>Estados explícitos</strong><p>Carregando, vazio, erro e acesso negado serão diferenciados.</p></div>
       <div><strong>Acessibilidade e movimento</strong><p>Foco visível, navegação por teclado e preferência por movimento reduzido.</p></div>
@@ -160,7 +156,6 @@ export default function App() {
   const [page, setPage] = useState<Page>(() => getPage(window.location.pathname));
   const [theme, setTheme] = useState<Theme>(getTheme);
   const [isMenuOpen, setMenuOpen] = useState(false);
-  const [gabiOpen, setGabiOpen] = useState(false);
   const identity = useIdentity();
   useEffect(() => {
     if (["orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"].includes(page) && identity.state.stage === "idle") void identity.load();
@@ -191,10 +186,8 @@ export default function App() {
       <div className="sidebar-scroll">
         <p className="nav-heading">EXPERIÊNCIA</p>
         <nav aria-label="Navegação">{navigation.map(item => <a key={item.page} href={links[item.page]} onClick={e => navigate(e, item.page)} aria-current={page === item.page ? "page" : undefined} className={`nav-link ${page === item.page ? "nav-link--active" : ""}`}><item.icon size={19} aria-hidden="true"/>{item.label}{page === item.page && <span className="nav-marker"/>}</a>)}</nav>
-        {!isA1Hml&&<><p className="nav-heading nav-heading--later">PRÓXIMAS ETAPAS</p>
-        <div aria-label="Módulos ainda indisponíveis">{future.map(item => <span key={item.label} className="nav-link nav-link--disabled" aria-disabled="true"><item.icon size={18} aria-hidden="true"/>{item.label}<span className="soon-dot" aria-hidden="true"/></span>)}</div></>}
       </div>
-      <div className="sidebar-bottom"><button type="button" className="side-help" onClick={()=>goTo("help")}><BookOpen size={18} aria-hidden="true"/><div><strong>Precisa de ajuda?</strong><span>Veja orientações simples</span></div></button><div className="sidebar-version"><span className="alive-dot"/> {isA1Hml?"A2 • F1–F7 em homologação":"F10 • Gabi somente leitura"}</div></div>
+      <div className="sidebar-bottom"><button type="button" className="side-help" onClick={()=>goTo("help")}><BookOpen size={18} aria-hidden="true"/><div><strong>Precisa de ajuda?</strong><span>Veja orientações simples</span></div></button><div className="sidebar-version"><span className="alive-dot"/> {isA1Hml?"A2 • F1–F7 em homologação":"F9 • Operação e migração"}</div></div>
     </aside>
     <div className="main-column">
       <header className="topbar">
@@ -261,10 +254,8 @@ export default function App() {
                 onNavigate={mode=>goTo(mode === "overview" ? "finance" : mode)}/>
             </Suspense> :
           page === "components" ? <ComponentGallery/> : <Performance/>}
-        <footer className="page-footer"><span>{isA1Hml?"Lunaris Licita · A2 homologação F1–F7":"Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9/F10"}</span><span>{isA1Hml?"D1 HML · somente dados sintéticos":identity.state.stage==="verified"?"Empresa e sessão verificadas":"Conexão de dados em implantação"} <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
+        <footer className="page-footer"><span>{isA1Hml?"Lunaris Licita · A2 homologação F1–F7":"Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9"}</span><span>{isA1Hml?"D1 HML · somente dados sintéticos":identity.state.stage==="verified"?"Empresa e sessão verificadas":"Conexão de dados em implantação"} <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
       </div></main>
     </div>
-    {!isA1Hml&&<><button className="gabi-launcher" type="button" aria-label={gabiOpen ? "Ocultar painel da Gabi" : "Abrir apresentação da Gabi"} aria-expanded={gabiOpen} onClick={() => setGabiOpen(o => !o)}><Sparkles size={20} aria-hidden="true"/><span>Gabi</span></button>
-    {gabiOpen && <Suspense fallback={<div className="gabi-panel gabi-loading" role="status">Preparando apresentação…</div>}><GabiPanel key={(identity.state.active?.id||"none")+":"+identity.state.stage} onClose={() => setGabiOpen(false)} identity={identity.state} onIdentity={()=>goTo("identity")}/></Suspense>}</>}
   </div>
 }
