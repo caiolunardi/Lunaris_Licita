@@ -32,3 +32,12 @@ O título e a abertura deste contrato documentam o escopo **local de 08/11**. O 
 O endpoint `GET /commitments/:id/available-to-ship` já expõe por `COMPRA_ITEM` `compra_id`, `numero_pedido`, `fornecedor_nome`, `quantidade_mil`, `allocated_mil` e `remaining_mil`. Cada linha de origem permanece identificada por seu próprio `id` de compra-item, mesmo quando duas compras diferentes fornecem o mesmo `numero_item` do empenho. O frontend deve mostrar a **compra e o fornecedor** para impedir seleção equivocada.
 
 A ficha `GET /shipments/:id` passa a incluir `numero_pedido` e `fornecedor_nome` em **cada linha** de `items[]`, obtidos por joins com `compras` e `fornecedores` restritos à empresa, respeitando a cadeia ACL pré-existente. Não acrescenta campos editáveis, não altera contratos POST, não cria novas permissões nem muda saldos. O seletor de empenhos da UI F6 agora percorre `GET /commercial/commitments?limit=50&after=<cursor>` até o usuário encontrar a origem desejada, aceitando somente `NATIVO`/`CONFIRMADO`. Resultados de origem fora de ordem não podem substituir a seleção corrente. Testes atuais da branch ficam sujeitos a execução antes da promoção. [Rodada 091](../../contexto/rodadas/LICITA-ROD-20261116-091-f6-origem-compra-paginacao.md).
+
+
+## Correção de fluxo cumulativo (rodada 094)
+
+A API `POST /shipments/:id/acceptances` recebe **totais cumulativos por linha** (`quantidadeAceitaMil`, `quantidadeRecusadaMil` e `motivoRecusa`), não incrementos. O cliente deve preservar a quantidade recusada e o motivo previamente gravados quando só a quantidade aceita for alterada, e vice-versa; reabrir a ficha sincroniza a versão lida e descarta rascunhos antigos.
+
+`PATCH /shipments/:id/metadata` só conclui `ENTREGUE` com `dataEntrega` e todas as linhas quantitativamente **conferidas** (`aceita + recusada = enviada`). **Recusa não é aceite**, e o estado de conferência completa não confirma crédito, pagamento ou recebimento do órgão. O Worker continua responsável pelo bloqueio CAS/D1; a UI adiciona uma explicação e desabilita `ENTREGUE` quando a conferência é incompleta.
+
+A nota fiscal F6 continua **registro interno**, sem emissão SEFAZ. A interface oferece navegação até a rota F7 `/contas-receber`, que lê parcelas já criadas pela F6, sem criar novo registro nem crédito. Os resultados novos estão **pendentes de execução** até o operador testar o HEAD desta branch. [Rodada 094](../../contexto/rodadas/LICITA-ROD-20261116-094-f6-fechamento-aceites-handoff-f7.md).

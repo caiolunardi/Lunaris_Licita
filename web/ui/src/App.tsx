@@ -251,7 +251,7 @@ export default function App() {
           page === "shipments" || page === "invoices" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <FulfillmentPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
-                kind={page} identity={identity.state} onIdentity={()=>goTo("identity")}/>
+                kind={page} identity={identity.state} onIdentity={()=>goTo("identity")} onNavigate={goTo}/>
             </Suspense> :
           page === "finance" || page === "titles" || page === "recurrences" ?
             <Suspense fallback={<Skeleton lines={3}/>}>

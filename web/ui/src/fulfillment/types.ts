@@ -1,6 +1,6 @@
 import type {IdentityState} from "../identity/session";
 export type Kind="shipments"|"invoices";
-export type Props={kind:Kind;identity:IdentityState;onIdentity:()=>void};
+export type Props={kind:Kind;identity:IdentityState;onIdentity:()=>void;onNavigate?:(page:"receivables")=>void};
 export type Row={id:string;empenho_id:string;empenho_numero?:string|null;numero?:string|null;serie?:string|null;
  emissao?:string|null;situacao:string;versao:number;origem_dado:"NATIVO"|"LEGADO";conferencia:string;
  valor_documento_cent?:number|null;transportadora?:string|null;codigo_rastreio?:string|null;
@@ -38,6 +38,21 @@ export function shipmentSource(row:Pick<Line,"compra_id"|"numero_pedido"|"fornec
  const purchase=row.numero_pedido?.trim()||("Compra "+(row.compra_id?.slice(0,8)||"não identificada"));
  const supplier=row.fornecedor_nome?.trim();
  return supplier?purchase+" · "+supplier:purchase;
+}
+/** A remessa só pode ser concluída quando cada item teve toda a quantidade
+ * conferida, seja aceita ou recusada. Conferência não é aprovação comercial. */
+export function shipmentConference(items:Pick<Line,"quantidade_mil"|"quantidade_aceita_mil"|"quantidade_recusada_mil">[]):{
+ complete:boolean;decided:number;total:number
+}{
+ let decided=0;
+ for(const item of items){
+  const q=item.quantidade_mil,yes=item.quantidade_aceita_mil,no=item.quantidade_recusada_mil;
+  if(!Number.isSafeInteger(q)||q<=0||!Number.isSafeInteger(yes)||yes===undefined||yes<0||
+   !Number.isSafeInteger(no)||no===undefined||no<0||yes+no>q)
+   return {complete:false,decided,total:items.length};
+  if(yes+no===q)decided++;
+ }
+ return {complete:items.length>0&&decided===items.length,decided,total:items.length};
 }
 export function milText(x:number|null|undefined):string{
  if(x===null||x===undefined||!Number.isSafeInteger(x)||x<0)return "—";

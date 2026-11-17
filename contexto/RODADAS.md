@@ -184,3 +184,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261116-092](rodadas/LICITA-ROD-20261116-092-f6-pr46-merged.md) | F6 PR #46 integrada à main, 69 Vitest e 19 Miniflare PASS | MERGE OK; DEPLOY E HOMOLOGAÇÃO F6 PENDENTES | [provas e entrega](rodadas/LICITA-ROD-20261116-092-f6-pr46-merged.md) |
 
 | [LICITA-ROD-20261116-093](rodadas/LICITA-ROD-20261116-093-f6-smoke-interface-producao.md) | F6 Envios: coluna Compra / fornecedor e saldo confirmados em produção por capturas | UI PROD CONFIRMADA; ACEITE/RECUSA E PAGINAÇÃO >50 AINDA NÃO HOMOLOGADOS PROD | [evidência e limites](rodadas/LICITA-ROD-20261116-093-f6-smoke-interface-producao.md) |
+
+| [LICITA-ROD-20261116-094](rodadas/LICITA-ROD-20261116-094-f6-fechamento-aceites-handoff-f7.md) | F6 FECHAMENTO: RECUSA CUMULATIVA E PASSAGEM F7 | CÓDIGO/TESTES EM BRANCH, EXECUÇÃO E MERGE PENDENTES | [escopo, evidências e gate](rodadas/LICITA-ROD-20261116-094-f6-fechamento-aceites-handoff-f7.md) |

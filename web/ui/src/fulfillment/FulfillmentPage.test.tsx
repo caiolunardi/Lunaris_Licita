@@ -80,3 +80,62 @@ describe("F6 fonte de remessa, vários fornecedores e paginação",()=>{
   expect(screen.queryByText("PED A · Fornecedor Antigo")).toBeNull();
  });
 });
+
+describe("F6 → F7 sem criar créditos bancários",()=>{
+ it("exibe caminho para parcelas de notas internas, apenas navegação",async()=>{
+  const navigate=vi.fn();
+  const request=vi.fn(async(url:string,_init?:RequestInit)=>{
+   if(url.includes("/fulfillment/invoices?"))return json({items:[],nextCursor:null});
+   return new Response(null,{status:404});
+  });
+  vi.stubGlobal("fetch",request);
+  render(<FulfillmentPage kind="invoices" identity={identity} onIdentity={vi.fn()} onNavigate={navigate}/>);
+  fireEvent.click(await screen.findByRole("button",{name:"Acompanhar parcelas na F7"}));
+  expect(navigate).toHaveBeenCalledTimes(1);
+  expect(navigate).toHaveBeenCalledWith("receivables");
+  expect(request.mock.calls.every(([,init])=>!init||!init.method||init.method==="GET")).toBe(true);
+ });
+});
+describe("F6 edição de conferência cumulativa",()=>{
+ it("preserva recusa existente e motivo ao mudar apenas a quantidade aceita",async()=>{
+  const row={id:"sh1",empenho_id:"ep1",empenho_numero:"NE A",
+   situacao:"DESPACHADO",versao:1,origem_dado:"NATIVO",conferencia:"VALIDADO"};
+  const item={id:"si1",compra_item_id:"ci1",compra_id:"cp1",
+   numero_pedido:"PED A",fornecedor_nome:"Fornecedor Um",numero_item:"1",
+   descricao_exigida:"Computador",unidade:"UN",quantidade_mil:2000,
+   quantidade_aceita_mil:500,quantidade_recusada_mil:1000,
+   motivo_recusa:"Produto avariado",versao:1};
+  const posted:{intentId:string;quantidadeAceitaMil:number;quantidadeRecusadaMil:number;motivoRecusa:string}[]=[];
+  const request=vi.fn(async(url:string,init?:RequestInit)=>{
+   if(url.includes("/shipments/sh1/acceptances")&&init?.method==="POST"){
+    const payload=JSON.parse(String(init.body)) as typeof posted[number];
+    posted.push(payload);
+    return json({intentId:payload.intentId,replayed:false});
+   }
+   if(url.includes("/shipments/sh1"))return json({item:row,items:[item]});
+   if(url.includes("/fulfillment/shipments?"))return json({items:[row],nextCursor:null});
+   return new Response(null,{status:404});
+  });
+  vi.stubGlobal("fetch",request);
+  render(<FulfillmentPage kind="shipments" identity={identity} onIdentity={vi.fn()}/>);
+  fireEvent.click(await screen.findByRole("button",{name:"Abrir ficha"}));
+  expect(await screen.findByText(/Conferência de itens: 0 de 1/)).toBeTruthy();
+  const accepted=screen.getByRole("textbox",{name:/^Aceita item 1/}) as HTMLInputElement;
+  const refused=screen.getByRole("textbox",{name:/^Recusada item 1/}) as HTMLInputElement;
+  const reason=screen.getByRole("textbox",{name:/^Motivo de recusa item 1/}) as HTMLInputElement;
+  expect(refused.value).toBe("1");
+  expect(reason.value).toBe("Produto avariado");
+  fireEvent.change(accepted,{target:{value:""}});
+  fireEvent.click(screen.getByRole("button",{name:/^Salvar aceite de item 1/}));
+  expect(screen.getByRole("alert").textContent).toMatch(/Quantidade aceita/);
+  expect(posted).toHaveLength(0);
+  fireEvent.change(accepted,{target:{value:"0,7"}});
+  expect(refused.value).toBe("1");
+  expect(reason.value).toBe("Produto avariado");
+  fireEvent.click(screen.getByRole("button",{name:/^Salvar aceite de item 1/}));
+  await waitFor(()=>expect(posted).toHaveLength(1));
+  expect(posted[0].quantidadeAceitaMil).toBe(700);
+  expect(posted[0].quantidadeRecusadaMil).toBe(1000);
+  expect(posted[0].motivoRecusa).toBe("Produto avariado");
+ });
+});
