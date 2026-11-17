@@ -18,7 +18,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByText(/PED 010\/2027.*Fornecedor Sul/)).toBeVisible();
   await page.getByRole("textbox",{name:/^Aceita item 1 · PED 010\/2027/}).fill("0,5");
   await page.getByRole("textbox",{name:/^Recusada item 1 · PED 010\/2027/}).fill("0");
-  await page.getByRole("button",{name:"Salvar aceite"}).click();
+  await page.getByRole("button",{name:/^Salvar aceite de item 1 · PED 010\/2027/}).click();
   await expect(page.getByText(/Aceite salvo somente na demonstração/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
   await page.getByRole("button",{name:"Registrar remessa"}).click();
