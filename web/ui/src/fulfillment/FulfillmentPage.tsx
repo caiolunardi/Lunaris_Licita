@@ -6,7 +6,7 @@ import {parseMoneyBRL} from "../finance/types";
 import {integerMil} from "../tenders/types";
 import {demoAvailable,demoCreate,demoFulfillment,demoParents,type DemoState} from "./fixtures";
 import {lineTotal,milText,moneyText,rowAmount,validAvailable,validDetail,validList,
- type Available,type Detail,type DraftLine,type Props,type Row,shipmentSource} from "./types";
+ type Available,type Detail,type DraftLine,type Props,type Row,type ParentOption,shipmentSource,validParentPage} from "./types";
 
 const moneyInput=(v:number|null|undefined)=>v==null?"":(v/100).toFixed(2).replace(".",",");
 const name=(r:Row,invoices:boolean)=>invoices?(r.numero||"NF sem número: "+r.id.slice(0,12)):
@@ -42,8 +42,8 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
  const [demo,setDemo]=useState<DemoState>(()=>demoFulfillment(company?.id||""));
  const [rows,setRows]=useState<Row[]>(()=>demoFulfillment(company?.id||"")[kind].map(x=>x.item));
  const [screen,setScreen]=useState<"list"|"detail"|"new"|"metadata"|"rectify">("list");
- const [detail,setDetail]=useState<Detail|null>(null),[parents,setParents]=useState<{id:string;numero:string;versao:number}[]>([]);
- const [available,setAvailable]=useState<Available|null>(null),[parent,setParent]=useState("");
+ const [detail,setDetail]=useState<Detail|null>(null),[parents,setParents]=useState<ParentOption[]>([]);
+ const [available,setAvailable]=useState<Available|null>(null),[parent,setParent]=useState(""),[parentCursor,setParentCursor]=useState<string|null>(null);
  const [draft,setDraft]=useState<DraftLine[]>([]),[parcels,setParcels]=useState("");
  const [meta,setMeta]=useState<Meta>(emptyMeta);
  const [accepted,setAccepted]=useState<Record<string,{yes:string;no:string;reason:string}>>({});
@@ -91,21 +91,32 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
   return()=>{serial.current++;};},[verified,screen,load,refresh]);
  useEffect(()=>{if(verified&&screen==="detail"&&selected.current)void loadDetail(selected.current);
   return()=>{serial.current++;};},[verified,screen,loadDetail,refresh]);
- const back=()=>{sourceSeq.current++;selected.current=null;setDetail(null);setScreen("list");clear();};
+ const back=()=>{sourceSeq.current++;setParentCursor(null);selected.current=null;setDetail(null);setScreen("list");clear();};
  function open(id:string){clear();selected.current=id;setScreen("detail");
   if(preview)setDetail(demo[kind].find(d=>d.item.id===id)||null);}
+ async function loadParents(after:string|null=null,seq=sourceSeq.current){
+  if(!writable||preview)return;
+  setLoading(true);
+  try{
+   const url=root+"/commercial/commitments?limit=50"+(after?"&after="+encodeURIComponent(after):"");
+   const result=await get<unknown>(url);
+   if(!validParentPage(result))throw Error("invalid_parents");
+   const more=result.items.filter(x=>x.situacao==="CONFIRMADO"&&x.origem_dado==="NATIVO")
+    .map(x=>({id:x.id,numero:x.numero||x.id,versao:x.versao}));
+   if(seq===sourceSeq.current){
+    setParents(old=>after?[...old,...more.filter(x=>!old.some(y=>y.id===x.id))]:more);
+    setParentCursor(result.nextCursor);
+   }
+  }catch(e){if(seq===sourceSeq.current)setError(errorText((e as {status?:number}).status));}
+  finally{if(seq===sourceSeq.current)setLoading(false);}
+ }
  async function start(){
   if(!writable)return;
   const seq=++sourceSeq.current;
   clear();setScreen("new");setAvailable(null);setParent("");setDraft([]);setParcels("");setParents([]);
+  setParentCursor(null);
   if(preview){setParents(demoParents(company!.id));return;}
-  setLoading(true);
-  try{const result=await get<{items:Row[]}>(root+"/commercial/commitments?limit=50");
-   if(!Array.isArray(result.items)||result.items.length>50)throw Error("invalid_parents");
-   if(seq===sourceSeq.current)setParents(result.items.filter(x=>x.situacao==="CONFIRMADO"&&x.origem_dado==="NATIVO")
-    .map(x=>({id:x.id,numero:x.numero||x.id,versao:x.versao})));
-  }catch(e){if(seq===sourceSeq.current)setError(errorText((e as {status?:number}).status));}
-  finally{if(seq===sourceSeq.current)setLoading(false);}
+  await loadParents(null,seq);
  }
  async function selectParent(id:string){
   const seq=++sourceSeq.current;
@@ -331,6 +342,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
      <select required aria-label="Empenho de origem" value={parent} onChange={e=>void selectParent(e.target.value)}>
       <option value="">Selecione</option>
       {parents.map(x=><option key={x.id} value={x.id}>{x.numero}</option>)}</select></label>
+    {parentCursor&&<div className="f5-full"><Button type="button" variant="secondary" disabled={loading||pending} onClick={()=>void loadParents(parentCursor)}>Carregar mais empenhos</Button></div>}
     {loading&&<Skeleton lines={3}/>}
     {available&&<div className="f5-full"><p className="f4-note">
       {invoice?"Nota fiscal pode anteceder entrega. Parcelas não são dinheiro recebido.":
