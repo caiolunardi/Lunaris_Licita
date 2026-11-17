@@ -317,10 +317,11 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
   }catch(e){
    // Apenas metadados recusados apos host, Origin, JWT e vinculo na empresa.
    // Workerd/Miniflare pode resetar POST com bytes não consumidos.
-   if((route.kind==="upload"&&e instanceof DomainError&&
-       e.code==="invalid_stream_document_metadata")||
-      (route.kind==="version_stream"&&e instanceof DomainError&&
-       e.code==="version_stream_invalid")){
+   if(e instanceof DomainError&&(
+       (route.kind==="upload"&&
+        ["invalid_stream_document_metadata","f8_read_only"].includes(e.code))||
+       (route.kind==="version_stream"&&
+        ["version_stream_invalid","f8_read_only"].includes(e.code)))){
     const n=Number(request.headers.get("content-length"));
     if(Number.isSafeInteger(n)&&n>=1&&n<=8*1024*1024&&
        request.body&&!request.bodyUsed){
