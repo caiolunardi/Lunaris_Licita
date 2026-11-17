@@ -1,4 +1,4 @@
-// F8: D1/R2 local ou candidato A3 HML estritamente sintético.
+// F8: local/HML sintetica; producao somente com gate D1/R2 explicitamente ativado.
 // NENHUMA API externa, R2.delete, URL pública, Drive real, nem backup presumido.
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive,requireEntityPermission,requireDocumentPermission} from "../../src/r7/iam.mjs";
@@ -9,6 +9,7 @@ import {reviewArchiveEligibility} from "../../src/r7/archive-eligibility.mjs";
 import {beginArchiveCopy,inspectArchiveAttempt} from "../../src/r7/archive-e4.mjs";
 import {uploadDocumentVersionStream} from "./f8-version-stream.mjs";
 import {a3F8RuntimeMode} from "./a3-runtime-gate.mjs";
+import {f8ProdRuntimeMode} from "./f8-prod-runtime-gate.mjs";
 import {drainPreflightedUpload} from "../../src/r7/stream-drain.mjs";
 
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/files(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([A-Za-z0-9_-]{1,128}))?$/;
@@ -49,6 +50,7 @@ function schema(p,method){
  if(!a&&["GET","HEAD"].includes(method))return {kind:"list",company};
  if(a==="upload"&&!b&&method==="POST")return {kind:"upload",company};
  if(a==="owners"&&!b&&["GET","HEAD"].includes(method))return {kind:"owners",company};
+ if(a==="capabilities"&&!b&&["GET","HEAD"].includes(method))return {kind:"capabilities",company};
  if(a&&a!=="upload"&&!b&&["GET","HEAD"].includes(method))return {kind:"detail",company,doc:a};
  if(a&&b==="content"&&!c&&method==="GET")return {kind:"content",company,doc:a};
  if(a&&b==="versions"&&c==="stream"&&!d&&method==="POST")
@@ -67,7 +69,7 @@ function schema(p,method){
 function noDomainLeak(error){
  if(error instanceof SecurityError||error instanceof DomainError){
   const st=Number.isInteger(error.status)&&error.status>=400&&error.status<=503?error.status:400;
-  const supported=new Set(["f8_not_enabled","invalid_origin","app_origin_not_configured",
+  const supported=new Set(["f8_not_enabled","f8_read_only","invalid_origin","app_origin_not_configured",
    "invalid_list","invalid_document_reference","invalid_fields","invalid_id",
    "invalid_json","json_content_type_required","payload_too_large","document_too_large",
    "stream_content_length_or_hash_required","invalid_stream_document_metadata",
@@ -250,7 +252,7 @@ async function download(db,r2,p,company,doc,version){
 function routed(parts,method){
  const p=schema(parts,method);
  if(!p)return null;
- if(p.kind==="detail"&&["upload","archive-attempts"].includes(p.doc))return null;
+ if(p.kind==="detail"&&["upload","archive-attempts","owners","capabilities"].includes(p.doc))return null;
  return p;
 }
 export function createF8Handler({fetchKeys,archiveAdapters}={}){
@@ -260,15 +262,20 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
   const method=request.method.toUpperCase(),route=routed(parts,method);
   if(!route)return json({error:"method_not_allowed"},405,method);
   try{
-   if(!a3F8RuntimeMode(request,env))throw new SecurityError("f8_not_enabled",503);
+   const mode=a3F8RuntimeMode(request,env)||f8ProdRuntimeMode(request,env);
+   if(!mode)throw new SecurityError("f8_not_enabled",503);
    if(route.kind!=="list"&&route.kind!=="owners")noSearch(url);
    if(method==="POST")origin(request,env);
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
    await assertSessionActive(env.DB,principal);
    await requireCompanyRole(env.DB,principal,route.company,method==="POST"?"write":"read");
+   if(method==="POST"&&mode==="prod_read")throw new DomainError("f8_read_only",503);
    const db=env.DB,company=route.company;
    let result;
-   if(route.kind==="list")result=await list(db,principal,company,url);
+   if(route.kind==="capabilities")result={mode,writeEnabled:mode!=="prod_read",
+    maxFileBytes:8*1024*1024,r2Private:true,driveEnabled:false,
+    externalBackupVerified:false,archiveCopyEnabled:false,r2DeletionAuthorized:false};
+   else if(route.kind==="list")result=await list(db,principal,company,url);
    else if(route.kind==="owners")result=await owners(db,principal,company,url);
    else if(route.kind==="detail")result=await detail(db,principal,company,route.doc);
    else if(route.kind==="version_detail"){
@@ -292,6 +299,8 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
     result=await reviewArchiveEligibility(db,principal,company,
      {documentoId:route.doc,versaoId:route.version});
    }else if(route.kind==="archive_copy"){
+    // Adaptadores de laboratório nao sao garantias externas no PROD.
+    if(mode.startsWith("prod"))throw new DomainError("archive_independent_adapters_unavailable",503);
     await requireCompanyRole(db,principal,company,"approve");
     await versionGate(db,principal,company,route.doc,route.version,"WRITE");
     const body=await bodyJSON(request);
