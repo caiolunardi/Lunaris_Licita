@@ -176,3 +176,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261116-088](rodadas/LICITA-ROD-20261116-088-f5-f6-main-checkpoint.md) | Checkpoint após integração PR #44 F5 e PR #45 F6; seguir para testes e deploy | F5/F6 INTEGRADAS; TESTES, DEPLOY E HOMOLOGAÇÃO PENDENTES | [integração, provas e próximos gates](rodadas/LICITA-ROD-20261116-088-f5-f6-main-checkpoint.md) |
 
 | [LICITA-ROD-20261116-089](rodadas/LICITA-ROD-20261116-089-testes-f5-f6-upload-cloudflare.md) | F5/F6: 65 Vitest + 39 Miniflare, build e upload Worker | TESTES LOCAIS PASS; VERSÃO ATIVA/SMOKE PROD PENDENTES | [log do operador e confirmação restante](rodadas/LICITA-ROD-20261116-089-testes-f5-f6-upload-cloudflare.md) |
+
+| [LICITA-ROD-20261116-090](rodadas/LICITA-ROD-20261116-090-aceite-f5-entrada-f6.md) | Aceite funcional incremental da F5 e entrada F6 após confirmação do operador no site | F5 ENCERRADA NO ESCOPO; F6 EM HOMOLOGAÇÃO FUNCIONAL | [aceite do operador, limites e próxima implementação](rodadas/LICITA-ROD-20261116-090-aceite-f5-entrada-f6.md) |
