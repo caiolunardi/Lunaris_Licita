@@ -1,0 +1,59 @@
+# F8 — Google Drive primário por empresa
+
+**Estado:** candidato de código, sem deploy e sem migrations remotas. Branch: feat/f8-drive-por-empresa-20261117. Sucessor do PR #49 R2.
+
+## Decisões
+
+- Google Drive escolhido pelo ADMIN é o destino físico principal dos documentos. Cloudflare D1 continua com metadados e relações.
+- A conta Google do armazenamento é autorizada separadamente do login via Cloudflare Access; o usuário escolhe pasta com Google Picker. A conexão pertence à empresa e não ao usuário individual.
+- R2 segue apenas para compatibilidade local/HML, sem binding ou flag produtiva obrigatória.
+- Backup/exportação/importação dos dados SOMENTE da empresa, possivelmente em formato .licita, fica para outra fase. O Drive isolado não representa backup independente.
+- Não automatizar exclusão de arquivos. Revisão LUX global permanece depois das funcionalidades.
+
+## Escopo implementado no candidato
+
+- Migration 0014_f8_drive_por_empresa.sql: conexão por empresa com tokens de renovação cifrados AES-GCM; estado OAuth PKCE com hash, ator, tenant, expiração e consumo único.
+- Serviço OAuth code + PKCE, refresh somente no Worker e escopo drive.file, sem acesso irrestrito. Tokens temporários apenas para o Google Picker do ADMIN, resposta no-store.
+- Google Picker escolhe a pasta, mas o backend valida ID, MIME folder, permissão de criar filhos e estado não excluído antes de salvar com versão CAS.
+- Upload resumable até 8 MiB, download privado, verificação SHA-256 dos bytes lidos do Drive antes do D1; versões append-only e identificação por drive_file_id no provedor DRIVE.
+- Registro documental continua exigindo JWT, sessão ativa, empresa, papéis, ACL hierárquica, journal e idempotência D1; possível upload órfão após conflito D1 requer reconciliação manual.
+- Interface em Configurações oferece conectar/reautorizar, selecionar pasta, consultar estado e informar backup futuro; biblioteca documental mostra o provedor corretamente.
+
+## Google Cloud — configuração humana separada
+
+1. No projeto Google Cloud adequado, habilitar Google Drive API e Google Picker API; configurar a tela de consentimento OAuth e usuários de teste/publicação conforme as exigências do Google.
+2. Criar credenciais OAuth do tipo aplicativo Web, com origem autorizada https://licita.lunaris.dev.br e redirect URI exato https://licita.lunaris.dev.br/api/v1/drive/oauth/callback.
+3. Criar API key para Google Picker, restringindo à origem HTTPS e APIs pertinentes. Obter Google Cloud Project Number para GOOGLE_DRIVE_APP_ID.
+4. Não enviar credenciais no chat e não versionar valores reais no Git.
+5. Na Cloudflare, configurar os secrets GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET e DRIVE_TOKEN_ENCRYPTION_KEY (32 bytes aleatórios, codificados em base64; guardar backup seguro da chave).
+6. Adicionar na seção vars do Wrangler, por mudança revisada, DRIVE_PICKER_API_KEY e GOOGLE_DRIVE_APP_ID.
+7. Habilitar conexões somente após gate: LICITA_DRIVE_CONNECT_ENABLED=f8_drive_connect_v1. Habilitar fluxo documental apenas após provas: LICITA_PROD_F8_DRIVE_ENABLED=f8_drive_live. Não habilitar conjuntamente o gate legado LICITA_PROD_F8_ENABLED de R2.
+8. A migration 0014 exige autorização e execução supervisionada SEPARADAS do deploy, após exportação/backups, ensaio local/HML, verificação de schema e teste de recuperação. Não repetir 0001–0013.
+
+## Provas exigidas na raiz do clone Windows
+
+    node --test web/tests/f8-drive-service.test.mjs web/tests/f8-prod-runtime-gate.test.mjs web/tests/r7-e5-a3-gate.test.mjs
+    node --test web/integration/f8-miniflare.test.mjs
+    node --test web/integration/f6-miniflare.test.mjs web/integration/f7-miniflare.test.mjs
+    npm --prefix web/ui test
+    npm --prefix web/ui run build
+    npm --prefix web/ui run test:e2e -- f8.spec.ts
+    node tools/verify-context.mjs . context.config.json
+
+**Nenhuma execução dessas provas na NOVA branch foi informada.** Os 4/4 Playwright do operador eram de uma branch anterior e não homologam Google Drive.
+
+## Aceite, rollback e riscos
+
+- Validar negativamente JWT ausente, CONSULTA tentando escrever, ADMIN de outra empresa, folder forjado, conflito CAS, token revogado e arquivo adulterado.
+- Confirmar Google Picker real, restrições de API key, consentimento e CSP em sessão autorizada. Google API e quotas podem falhar.
+- Não criar arquivos falsos no D1 PROD; ensaios devem usar HML isolada. Se Google concluir e D1 falhar, não excluir a cópia: inventariar como órfão.
+- Reautorizar outra conta é bloqueado caso já haja documentos Drive da empresa. Troca de pasta não move versões antigas.
+- Risco atual: backup/restauração de documentos e exportação .licita ainda não existem. Planejar continuidade contra exclusão manual de arquivos e revogação de autorização.
+- Rollback: neutralizar LICITA_PROD_F8_DRIVE_ENABLED em deploy autorizado, sem apagar arquivos, conexão, tabelas, provas ou original.
+- Nenhuma migração, secret, flag ou deploy é criada pelo merge Git, e nenhum teste local equivale a homologação real.
+
+Referências oficiais:
+- https://developers.google.com/identity/protocols/oauth2/web-server
+- https://developers.google.com/workspace/drive/api/guides/api-specific-auth
+- https://developers.google.com/workspace/drive/picker/guides/web-picker
+- https://developers.google.com/workspace/drive/api/guides/manage-uploads
