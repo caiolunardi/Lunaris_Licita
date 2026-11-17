@@ -1,5 +1,6 @@
 // F8 Drive — sem chamar Google nem D1 remoto. Node 22+.
 import test from "node:test";
+import {requestEnvironment} from "../ui/worker/f8-drive-hml-env.mjs";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {driveSettingsEnabled,seal,unseal,sha256,driveUpload,driveDownload,
@@ -218,4 +219,18 @@ test("HML Drive requires isolated synthetic A1/A2, no R2 and exact hostname",()=
  assert.equal(driveConnectionMode(url,{...hml,LICITA_DRIVE_HML_ENABLED:undefined}),null);
  assert.equal(driveConnectionMode(new Request("https://licita.lunaris.dev.br/api"),hml),null);
  assert.equal(driveConnectionMode(url,{...hml,LICITA_PROD_F8_DRIVE_ENABLED:"f8_drive_live"}),null);
+});
+
+test("HML Drive Worker hides existing R2 binding for every handler, without deleting binding",()=>{
+ const req=new Request("https://licita-hml.lunaris.dev.br/api/v1/files/capabilities");
+ const r2={get(){throw Error("R2 access must be disabled")},put(){throw Error("R2 access must be disabled")}};
+ const hml={APP_ORIGIN:"https://licita-hml.lunaris.dev.br",
+  LICITA_DRIVE_HML_ENABLED:"f8_drive_hml_only",R2:r2,DB:{prepare(){},batch(){}}};
+ const effective=requestEnvironment(req,hml);
+ assert.equal(effective.R2,undefined);
+ assert.equal(hml.R2,r2,"original Cloudflare binding must not be altered");
+ assert.equal(requestEnvironment(new Request("https://licita.lunaris.dev.br/api"),hml),hml);
+ assert.equal(requestEnvironment(req,{...hml,LICITA_DRIVE_HML_ENABLED:undefined}).R2,r2);
+ assert.equal(requestEnvironment(req,{...hml,LICITA_PROD_F8_DRIVE_ENABLED:"f8_drive_live"}).R2,r2);
+ assert.equal(requestEnvironment(req,{...hml,A3_HML_ENABLED:"f8_r2_synthetic_only"}).R2,r2);
 });

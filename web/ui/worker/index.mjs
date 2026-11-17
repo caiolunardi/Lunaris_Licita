@@ -11,11 +11,13 @@ import {createF8Handler} from "./f8-files.mjs";
 import {createDriveStorageHandler} from "./f8-drive-storage.mjs";
 import {createF9Handler} from "./f9-tools.mjs";
 import {createF10Handler} from "./f10-gabi.mjs";
+import {requestEnvironment} from "./f8-drive-hml-env.mjs";
 const driveStorage=createDriveStorageHandler();
 const f10=createF10Handler();
 const f1=createF1Handler(),f2=createF2Handler(),f3=createF3Handler(),f4=createF4Handler(),f5=createF5Handler(),f6=createF6Handler(),f7=createF7Handler(),f8=createF8Handler(),f9=createF9Handler();
 export default {
  async fetch(request,env){
-  return (await driveStorage(request,env)) ?? (await f10(request,env)) ?? (await f9(request,env)) ?? (await f8(request,env)) ?? (await f7(request,env)) ?? (await f6(request,env)) ?? (await f5(request,env)) ?? (await f4(request,env)) ?? (await f3(request,env)) ?? (await f2(request,env)) ?? f1(request,env);
+  const runtimeEnv=requestEnvironment(request,env);
+  return (await driveStorage(request,runtimeEnv)) ?? (await f10(request,runtimeEnv)) ?? (await f9(request,runtimeEnv)) ?? (await f8(request,runtimeEnv)) ?? (await f7(request,runtimeEnv)) ?? (await f6(request,runtimeEnv)) ?? (await f5(request,runtimeEnv)) ?? (await f4(request,runtimeEnv)) ?? (await f3(request,runtimeEnv)) ?? (await f2(request,runtimeEnv)) ?? f1(request,runtimeEnv);
  }
 };

@@ -59,7 +59,8 @@ export function driveConnectionMode(request,env){
   env.LICITA_DRIVE_CONNECT_ENABLED===undefined &&
   env.LICITA_PROD_F8_DRIVE_ENABLED===undefined &&
   env.LICITA_PROD_F8_ENABLED===undefined &&
-  env.R2===undefined &&
+  env.A3_HML_ENABLED===undefined&&env.A3_HML_STAGE===undefined&&
+  env.A3_HML_SCOPE===undefined&&env.R2===undefined &&
   a1RuntimeMode(request,env,"F1")==="hml" &&
   a2RuntimeMode(request,env,"F7")==="hml";
  return hml?"hml":null;

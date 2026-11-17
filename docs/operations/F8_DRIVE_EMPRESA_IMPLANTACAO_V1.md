@@ -79,3 +79,11 @@ Referências oficiais:
 - Antes de qualquer Cloudflare HML, confirmar D1 separado, host/rotas Access protegidos, Access JWT do HML, DNS, ausência de dados pessoais e plano de rollback. Não rodar Wrangler de produção nem reutilizar Client Secret/refresh de outra aplicação sem validação.
 - Google OAuth Web client para HML precisa também de redirect URI exata https://licita-hml.lunaris.dev.br/api/v1/drive/oauth/callback e origem JavaScript https://licita-hml.lunaris.dev.br. A API key do Picker deve permitir referenciadores da HML e docs.google.com.
 - HML Drive não executa archive-copy, não oferece delete nem exportação de D1. A configuração só se tornará utilizável após implantação supervisionada e teste remoto com conta Google de testes.
+
+## Worker HML existente com binding R2 (compatibilidade sem exclusão)
+
+O Worker real `lunaris-licita-hml` já possui `DB→lunaris-licita-hml`, `R2→lunaris-licita-hml-anexos`, domínio `licita-hml.lunaris.dev.br` e política Access `Administradores HML` exigindo login em todas as URLs (confirmado por capturas do operador em 17/11/2026). **Não remover o binding R2 e não criar outro Worker automaticamente.**
+
+O roteador `web/ui/worker/index.mjs` agora usa `requestEnvironment`: para hostname HML Drive EXATO com flag exclusiva `LICITA_DRIVE_HML_ENABLED=f8_drive_hml_only`, sem flags PROD/A3 concorrentes, injeta cópia do ambiente com `R2:undefined` a todos os handlers. Não desconfigura R2 no Cloudflare nem acessa o bucket. Fora desse modo, mantém env original. O runtime Drive só ativa quando A1/A2 HML sintéticos confirmam; demais modos continuam fechados por seus próprios gates. As flags antigas A3 de uso de R2 precisam estar ausentes no modo Drive; não ativar ambos por engano.
+
+**Importante:** o Worker HML atualmente publicado usa historicamente `web/src/hml/index.mjs`. Trocar para o Worker unificado `web/ui/worker/index.mjs` pode modificar APIs/rotas existentes e requer plano de implantação, backup e testes próprios. A existência de domínio/Access/DB por si só NÃO comprova prontidão de runtime. Não executar deploy antes de revisar esse impacto.
