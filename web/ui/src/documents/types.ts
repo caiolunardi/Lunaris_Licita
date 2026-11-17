@@ -21,17 +21,18 @@ export type Preview={documentoId:string;versaoId:string;licitacaoId:string;
 export type DocumentList={items:FileRecord[];nextCursor:string|null;limit:number;
  countVisible:number};
 export type DocumentCapabilities={
- mode:"local"|"hml"|"prod_read"|"prod_write";
- writeEnabled:boolean;maxFileBytes:number;r2Private:true;
- driveEnabled:false;externalBackupVerified:false;
+ mode:"local"|"hml"|"prod_read"|"prod_write"|"prod_drive";
+ writeEnabled:boolean;maxFileBytes:number;r2Private:boolean;
+ driveEnabled:boolean;folderConfigured?:boolean;externalBackupVerified:false;
  archiveCopyEnabled:false;r2DeletionAuthorized:false
 };
 export function validCapabilities(x:unknown):x is DocumentCapabilities{
  if(!x||typeof x!=="object"||Array.isArray(x))return false;
  const a=x as Partial<DocumentCapabilities>;
- return ["local","hml","prod_read","prod_write"].includes(a.mode||"")&&
-  a.writeEnabled===(a.mode!=="prod_read")&&a.maxFileBytes===8*1024*1024&&
-  a.r2Private===true&&a.driveEnabled===false&&
+ return ["local","hml","prod_read","prod_write","prod_drive"].includes(a.mode||"")&&
+  a.writeEnabled===(a.mode==="prod_drive"?a.folderConfigured===true:a.mode!=="prod_read")&&
+  a.maxFileBytes===8*1024*1024&&
+  a.r2Private===(a.mode!=="prod_drive")&&a.driveEnabled===(a.mode==="prod_drive")&&
   a.externalBackupVerified===false&&a.archiveCopyEnabled===false&&
   a.r2DeletionAuthorized===false;
 }

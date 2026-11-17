@@ -9,6 +9,8 @@ import {reviewArchiveEligibility} from "../../src/r7/archive-eligibility.mjs";
 import {beginArchiveCopy,inspectArchiveAttempt} from "../../src/r7/archive-e4.mjs";
 import {uploadDocumentVersionStream} from "./f8-version-stream.mjs";
 import {a3F8RuntimeMode} from "./a3-runtime-gate.mjs";
+import {driveFileRuntime,getConnection} from "./f8-drive-service.mjs";
+import {uploadDriveDocument,appendDriveVersion,readDriveVersion} from "./f8-drive-documents.mjs";
 import {f8ProdRuntimeMode} from "./f8-prod-runtime-gate.mjs";
 import {drainPreflightedUpload} from "../../src/r7/stream-drain.mjs";
 
@@ -84,7 +86,9 @@ function noDomainLeak(error){
    "archive_independent_adapters_unavailable","archive_attempt_already_reserved",
    "archive_copy_uncertain_manual_reconciliation_required","archive_attempt_not_found",
    "entity_unavailable","forbidden","invalid_token","invalid_session","session_revoked",
-   "access_token_required"]);
+   "access_token_required","drive_upload_invalid","drive_not_connected",
+    "drive_folder_required","drive_integrity_conflict",
+    "drive_db_conflict_requires_reconciliation","drive_upload_uncertain"]);
   return {status:st,error:supported.has(error.code)?error.code:"request_rejected"};
  }
  return {status:503,error:"f8_unavailable"};
@@ -239,9 +243,10 @@ async function detail(db,p,company,id){
  return {item:doc,versions,owners:links,archiveCopyAvailable:false,
   r2DeletionAuthorized:false};
 }
-async function download(db,r2,p,company,doc,version){
+async function download(db,env,p,company,doc,version,mode){
  await versionGate(db,p,company,doc,version,"READ");
- const result=await readDocumentHistoricVersion(db,r2,p,company,doc,version);
+ const result=mode==="prod_drive"?await readDriveVersion(db,env,p,company,doc,version):
+   await readDocumentHistoricVersion(db,env.R2,p,company,doc,version);
  const ext={"application/pdf":".pdf","application/xml":".xml","image/png":".png",
   "image/jpeg":".jpg","text/plain":".txt"}[result.mime]||".bin";
  const headers={...FIXED,"content-type":"application/octet-stream",
@@ -262,7 +267,8 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
   const method=request.method.toUpperCase(),route=routed(parts,method);
   if(!route)return json({error:"method_not_allowed"},405,method);
   try{
-   const mode=a3F8RuntimeMode(request,env)||f8ProdRuntimeMode(request,env);
+   const mode=a3F8RuntimeMode(request,env)||f8ProdRuntimeMode(request,env)||
+    (driveFileRuntime(request,env)?"prod_drive":null);
    if(!mode)throw new SecurityError("f8_not_enabled",503);
    if(route.kind!=="list"&&route.kind!=="owners")noSearch(url);
    if(method==="POST")origin(request,env);
@@ -272,9 +278,13 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
    if(method==="POST"&&mode==="prod_read")throw new DomainError("f8_read_only",503);
    const db=env.DB,company=route.company;
    let result;
-   if(route.kind==="capabilities")result={mode,writeEnabled:mode!=="prod_read",
-    maxFileBytes:8*1024*1024,r2Private:true,driveEnabled:false,
-    externalBackupVerified:false,archiveCopyEnabled:false,r2DeletionAuthorized:false};
+   if(route.kind==="capabilities"){
+    const connection=mode==="prod_drive"?await getConnection(db,company):null;
+    result={mode,writeEnabled:mode==="prod_drive"?!!connection?.pasta_id:mode!=="prod_read",
+     maxFileBytes:8*1024*1024,r2Private:mode!=="prod_drive",
+     driveEnabled:mode==="prod_drive",folderConfigured:!!connection?.pasta_id,
+     externalBackupVerified:false,archiveCopyEnabled:false,r2DeletionAuthorized:false};
+   }
    else if(route.kind==="list")result=await list(db,principal,company,url);
    else if(route.kind==="owners")result=await owners(db,principal,company,url);
    else if(route.kind==="detail")result=await detail(db,principal,company,route.doc);
@@ -286,13 +296,15 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
     const detailRow=route.kind==="content"?await docGate(db,principal,company,route.doc,"READ"):null;
     const id=route.kind==="content"?detailRow?.versao_corrente_id:route.version;
     if(!id)throw new DomainError("entity_unavailable",404);
-    return await download(db,env.R2,principal,company,route.doc,id);
+    return await download(db,env,principal,company,route.doc,id,mode);
    }else if(route.kind==="upload"){
     await uploadGate(db,principal,company,request);
-    result=await uploadStreamToR2(db,env.R2,principal,company,request);
+    result=mode==="prod_drive"?await uploadDriveDocument(db,env,principal,company,request):
+     await uploadStreamToR2(db,env.R2,principal,company,request);
    }else if(route.kind==="version_stream"){
     await docGate(db,principal,company,route.doc,"WRITE");
-    result=await uploadDocumentVersionStream(db,env.R2,principal,company,route.doc,request);
+    result=mode==="prod_drive"?await appendDriveVersion(db,env,principal,company,route.doc,request):
+     await uploadDocumentVersionStream(db,env.R2,principal,company,route.doc,request);
    }else if(route.kind==="archive_preview"){
     await requireCompanyRole(db,principal,company,"approve");
     await versionGate(db,principal,company,route.doc,route.version,"READ");

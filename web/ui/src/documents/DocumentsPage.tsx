@@ -183,7 +183,9 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    setTab("library");setBusy(false);return;
   }
   try{await putFile(file!,{intent:currentIntent(),role,ownerId:chosenOwner});
-   clearIntent();setFile(null);setSuccess("Arquivo guardado e conferido no armazenamento privado R2.");
+   clearIntent();setFile(null);setSuccess(capabilities?.mode==="prod_drive"?
+    "Arquivo guardado e conferido no Google Drive da empresa.":
+    "Arquivo guardado e conferido no armazenamento privado R2.");
    setRefresh(x=>x+1);setTab("library");
   }catch(e){setError((e as {status?:number}).status?
    readableError((e as {status?:number}).status!):
@@ -210,7 +212,9 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   try{await putFile(replacement!,{intent:currentIntent(),
    docId:detail.item.id,version:detail.item.versao});
    clearIntent();setReplacement(null);setRefresh(x=>x+1);
-   setSuccess("Nova versão verificada no armazenamento privado R2; a anterior continua no histórico.");
+   setSuccess(capabilities?.mode==="prod_drive"?
+    "Nova versão verificada no Google Drive; a anterior continua no histórico.":
+    "Nova versão verificada no armazenamento privado R2; a anterior continua no histórico.");
   }catch(e){setError((e as {status?:number}).status?
    readableError((e as {status?:number}).status!):
    e instanceof Error?e.message:"Falha ao atualizar. Confira antes de repetir.");}
