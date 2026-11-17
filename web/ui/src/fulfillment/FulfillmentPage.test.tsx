@@ -125,6 +125,10 @@ describe("F6 edição de conferência cumulativa",()=>{
   const reason=screen.getByRole("textbox",{name:/^Motivo de recusa item 1/}) as HTMLInputElement;
   expect(refused.value).toBe("1");
   expect(reason.value).toBe("Produto avariado");
+  fireEvent.change(accepted,{target:{value:""}});
+  fireEvent.click(screen.getByRole("button",{name:/^Salvar aceite de item 1/}));
+  expect(screen.getByRole("alert").textContent).toMatch(/Quantidade aceita/);
+  expect(posted).toHaveLength(0);
   fireEvent.change(accepted,{target:{value:"0,4"}});
   expect(refused.value).toBe("1");
   expect(reason.value).toBe("Produto avariado");
