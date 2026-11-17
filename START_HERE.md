@@ -1,3 +1,9 @@
+## Retomada consolidada — F5/F6 integradas (16/11/2026)
+
+**Estado canônico no GitHub:** PR [#44](https://github.com/caiolunardi/Lunaris_Licita/pull/44) de custo explícito da compra F5 e PR [#45](https://github.com/caiolunardi/Lunaris_Licita/pull/45) de entrada operacional F6 foram **ambas integradas à `main`**. Commits de merge: `ca4087f` (F5) e `8c6beb6` (F6). Em F5, nova compra exige custo de fornecedor próprio, sem herdar venda do empenho; em F6, nota interna é diferenciada de NF-e/SEFAZ. Código técnico UI/Worker/R7 F6 já está presente. **Testes Vitest/build/Miniflare/Playwright do HEAD e deploy Cloudflare ainda precisam ser executados e comprovados**. O lockfile `web/ui/package-lock.json` regenerado no Windows deve ser preservado.
+
+Os documentos `Anagato Informática` / empenho `908080` / compra `534534543` e os valores foram declarados **fictícios**, mas persistem no D1 PROD. Não gerar F6 real sobre esses dados. Testes sintéticos de escrita F6 apenas D1 local/HML; em produção consultar listas e formulários sem registrar novos documentos até a homologação. Ver [rodada 088](contexto/rodadas/LICITA-ROD-20261116-088-f5-f6-main-checkpoint.md), [pendências](contexto/PENDENCIAS.md), [continuidade](contexto/CONTINUIDADE.md). As instruções históricas abaixo não substituem este checkpoint.
+
 ## Retomada atual — F5 integrada; F6 transição operacional (16/11/2026)
 
 **Fonte canônica:** repositório privado `caiolunardi/Lunaris_Licita`. A [PR #44](https://github.com/caiolunardi/Lunaris_Licita/pull/44) de correção do custo explícito de compra foi **integrada à main** no commit `ca4087f`: nova compra não herda o preço de venda do empenho; ficha diferencia venda e custo. **Build/Vitest/Miniflare/Playwright do HEAD atualizado e deploy Cloudflare ainda não comprovados**. O `web/ui/package-lock.json` regenerado pelo operador permanece somente no Windows e não deve ser sobrescrito.
