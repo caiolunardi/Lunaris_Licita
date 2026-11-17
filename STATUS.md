@@ -1,3 +1,7 @@
+## CHECKPOINT 093 — F6 COMPRA/FORNECEDOR VISÍVEL EM PROD (16/11/2026)
+
+O responsável enviou duas capturas do módulo Envios com sessão PROD autenticada `Lunaris DEV · ADMIN`. A lista mostra remessa nativa ligada ao empenho **908080** no estado **DESPACHADO**, sem rastreio. No formulário, para empenho **2424**, a linha do item 2 exibe a nova coluna **Compra / fornecedor**, preenchida `67867867 · Anagato Informática`, **4 UN disponíveis**, quantidade nova ainda vazia. **Smoke visual da PR #46 em produção confirmado**, sem comprovação do UUID exato de deploy, sem criar remessa nova pela captura e sem provar paginação >50 ou fluxo de aceite/recusa. A Anagato e os documentos associados são fictícios; não criar efeitos financeiros/fiscais reais. Próximo: prosseguir F6 rastreio, metadados e aceite com testes local/HML. [Rodada 093](contexto/rodadas/LICITA-ROD-20261116-093-f6-smoke-interface-producao.md).
+
 ## CHECKPOINT 092 — PR #46 F6 INTEGRADO, PUBLICAÇÃO PENDENTE (16/11/2026)
 
 **Merge Git comprovado:** PR #46 (origem de compra/fornecedor em Envios, paginação dos empenhos e proteção contra respostas atrasadas) integrada à `main` em `012de45329b89d2fb5c549c26ad47f07a80b4c13`. Operador executou **69/69 Vitest (16 arquivos), 19/19 Miniflare F6, TypeScript e Vite/build/budget PASS**. **Pendente:** atualizar clone `main`, publicar Cloudflare e confirmar UI `/envios` em leitura; Playwright/Chromium e homologação remota de escrita F6 ainda não executados. Sem D1 PROD alterado nem novas fixtures. [Rodada 092](contexto/rodadas/LICITA-ROD-20261116-092-f6-pr46-merged.md).
@@ -737,7 +741,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261116-092`
+- **Última rodada reconhecida:** `LICITA-ROD-20261116-093`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
