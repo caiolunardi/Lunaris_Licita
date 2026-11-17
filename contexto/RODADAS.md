@@ -172,3 +172,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261116-086](rodadas/LICITA-ROD-20261116-086-f6-transicao-operacional.md) | F6: preparar UX e transição operacional, sem confundir registro interno com emissão de NF-e | PATCH EM BRANCH; TESTES, MERGE, DEPLOY E HOMOLOGAÇÃO REMOTA PENDENTES | [diagnóstico e gates](rodadas/LICITA-ROD-20261116-086-f6-transicao-operacional.md) |
 
 | [LICITA-ROD-20261116-087](rodadas/LICITA-ROD-20261116-087-integracao-f5-inicio-f6.md) | F5 PR #44 integrada à main; início F6 PR #45 e segregação de ensaios PROD | F5 INTEGRADA, TESTES/DEPLOY PENDENTES; F6 PREPARADA | [estado, provas e gates](rodadas/LICITA-ROD-20261116-087-integracao-f5-inicio-f6.md) |
+
+| [LICITA-ROD-20261116-088](rodadas/LICITA-ROD-20261116-088-f5-f6-main-checkpoint.md) | Checkpoint após integração PR #44 F5 e PR #45 F6; seguir para testes e deploy | F5/F6 INTEGRADAS; TESTES, DEPLOY E HOMOLOGAÇÃO PENDENTES | [integração, provas e próximos gates](rodadas/LICITA-ROD-20261116-088-f5-f6-main-checkpoint.md) |
