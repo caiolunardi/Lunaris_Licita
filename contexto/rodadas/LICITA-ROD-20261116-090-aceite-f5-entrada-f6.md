@@ -3,9 +3,9 @@
 - **ID:** `LICITA-ROD-20261116-090`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `ACEITA_NO_ESCOPO` 
+- **Estado da rodada:** `ENCERRADA`
 
-> Atenção ao validador: o aceite relatado abaixo é **confirmação do operador em conversa**, não certificado de revisão independente com marcador AUDIT nem mandato SHA40. Não interpretar o campo editorial acima como o contrato de verificação independente E6.
+> Registro encerrado da etapa de entrega incremental. A confirmação do operador é aceita para a F5 nesse escopo; não equivale a verificação independente E6 ou homologação plena F6.
 
 ## Confirmação do responsável
 
