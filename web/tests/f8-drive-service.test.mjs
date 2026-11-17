@@ -12,6 +12,7 @@ const env={GOOGLE_DRIVE_CLIENT_ID:"client-test",GOOGLE_DRIVE_CLIENT_SECRET:"secr
  APP_ORIGIN:"https://licita.lunaris.dev.br",
  LICITA_DRIVE_CONNECT_ENABLED:"f8_drive_connect_v1",
  LICITA_PROD_F8_DRIVE_ENABLED:"f8_drive_live",
+ LICITA_PROD_F1F2_ENABLED:"f1_f2_live",LICITA_PROD_F3F7_ENABLED:"f3_f7_live",
  DB:{prepare(){},batch(){}}};
 const row={empresa_id:"tenant-a",refresh_ciphertext:null,refresh_iv:null,
  pasta_id:"folderGoogle12345",pasta_nome:"Documentos",versao:2};
