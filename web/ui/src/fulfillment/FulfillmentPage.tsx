@@ -327,13 +327,13 @@ export default function FulfillmentPage({kind,identity,onIdentity,onNavigate}:Pr
    <ArrowLeft size={16}/> Voltar à lista</Button>}
   {screen==="list"&&<Card className="f4-list">
    <SectionHeading eyebrow="Documentos por empresa" title={label}>
-    {invoice&&onNavigate&&<Button variant="secondary" onClick={()=>onNavigate("receivables")}>Acompanhar parcelas na F7</Button>}
     <Button disabled={!writable||pending} onClick={()=>void start()}><Plus size={15}/>{action}</Button>
    </SectionHeading>
    <div className="f4-filters"><label className="f4-field f6-search"><span>Buscar</span>
     <input type="search" aria-label="Buscar documentos" maxLength={80}
      value={query} onChange={e=>setQuery(e.target.value)}/></label>
-    <Button variant="secondary" onClick={()=>setRefresh(v=>v+1)}><RefreshCcw size={15}/>Atualizar</Button></div>
+    <Button variant="secondary" onClick={()=>setRefresh(v=>v+1)}><RefreshCcw size={15}/>Atualizar</Button>
+    {invoice&&onNavigate&&<Button variant="secondary" onClick={()=>onNavigate("receivables")}>Acompanhar parcelas na F7</Button>}</div>
    {loading&&<Skeleton lines={3}/>}
    {!loading&&rows.length===0&&<EmptyState title="Sem registros" message="Não há documentos visíveis."/>}
    {rows.length>0&&<div className="table-scroll"><table className="f4-table"><thead><tr>
