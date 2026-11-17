@@ -27,7 +27,7 @@ const scalar=x=>empty(x)||typeof x==="string"||typeof x==="boolean"||
 const count=(src,tab)=>src?.[tab]?.rows?.length||0;
 const sql=(table,data)=>{
  // table e colunas vêm SOMENTE de mapeamentos estáticos definidos no código.
- if(!/^[a-z][a-z_]*$/.test(table)||Object.keys(data).some(k=>!/^[a-z][a-z_]*$/.test(k)))
+ if(!/^[a-z][a-z0-9_]*$/.test(table)||Object.keys(data).some(k=>!/^[a-z][a-z0-9_]*$/.test(k)))
   throw Error("legacy_invalid_static_mapping");
  const columns=Object.keys(data);
  return {sql:"INSERT INTO "+table+" ("+columns.join(",")+") VALUES ("+
