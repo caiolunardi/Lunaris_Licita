@@ -1,3 +1,7 @@
+## CHECKPOINT 092 — PR #46 F6 INTEGRADO, PUBLICAÇÃO PENDENTE (16/11/2026)
+
+**Merge Git comprovado:** PR #46 (origem de compra/fornecedor em Envios, paginação dos empenhos e proteção contra respostas atrasadas) integrada à `main` em `012de45329b89d2fb5c549c26ad47f07a80b4c13`. Operador executou **69/69 Vitest (16 arquivos), 19/19 Miniflare F6, TypeScript e Vite/build/budget PASS**. **Pendente:** atualizar clone `main`, publicar Cloudflare e confirmar UI `/envios` em leitura; Playwright/Chromium e homologação remota de escrita F6 ainda não executados. Sem D1 PROD alterado nem novas fixtures. [Rodada 092](contexto/rodadas/LICITA-ROD-20261116-092-f6-pr46-merged.md).
+
 ## CHECKPOINT 091 — F6 REMESSAS RASTREÁVEIS PREPARADAS (16/11/2026)
 
 Na branch privada `feat/f6-origem-compra-rastreavel-20261116`, o Worker/F6 agora devolve compra/fornecedor também na ficha da remessa; a UI distingue várias compras do mesmo item, informa a origem no aceite/recusa e carrega empenhos paginados além de 50. Há proteção contra respostas HTTP antigas e regressões propostas em Vitest, React, Playwright e Miniflare. **Testes do novo HEAD APROVADOS no Windows:** Vitest 69/69 em 16 arquivos, F6 Miniflare 19/19, TypeScript, Vite e F0_BUDGET_PASS. Não foi executado Playwright/Chromium, merge ou deploy nesta etapa de prova. O baseline anterior F5 65/65 Vitest, F5/F6 39/39 Miniflare e build PASS permanece histórico; não valida este patch. D1 PROD, migrations, bindings, Access, dados financeiros e o caso fictício pré-existente não foram alterados. [Rodada 091](contexto/rodadas/LICITA-ROD-20261116-091-f6-origem-compra-paginacao.md).
@@ -733,7 +737,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261116-091`
+- **Última rodada reconhecida:** `LICITA-ROD-20261116-092`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
