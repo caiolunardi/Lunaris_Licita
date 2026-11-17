@@ -38,6 +38,47 @@ async function body(request){
 }
 const report=plan=>({fingerprint:plan.fingerprint,
   lotId:plan.lotId,summary:plan.summary});
+async function verifyImport(db,company,plan){
+ // Esta conferência ocorre APÓS o commit: uma falha exige reconciliação,
+ // NUNCA repetir o lote nem anunciar que houve rollback.
+ const all=await db.prepare(
+  "SELECT COUNT(*) AS n FROM legado_linhas WHERE empresa_id=? AND lote_id=?")
+  .bind(company,plan.lotId).first();
+ const refs=await db.prepare(
+  "SELECT COUNT(*) AS n FROM migracao_referencias WHERE empresa_id=? AND lote_id=?")
+  .bind(company,plan.lotId).first();
+ const titles=await db.prepare(
+  "SELECT COUNT(*) AS n,COALESCE(SUM(t.valor_nominal_cent),0) AS total "+
+  "FROM titulos_pagar t JOIN migracao_referencias m "+
+  "ON m.id_destino=t.id AND m.empresa_id=t.empresa_id "+
+  "WHERE m.lote_id=? AND m.empresa_id=? AND m.tipo_origem='Boletos'")
+  .bind(plan.lotId,company).first();
+ const paid=await db.prepare(
+  "SELECT COUNT(*) AS n,COALESCE(SUM(b.valor_pago_cent),0) AS total "+
+  "FROM titulo_baixas b JOIN migracao_referencias m "+
+  "ON m.id_destino=b.titulo_id AND m.empresa_id=b.empresa_id "+
+  "WHERE m.lote_id=? AND m.empresa_id=? AND m.tipo_origem='Boletos' "+
+  "AND b.tipo='QUITACAO' AND b.origem_dado='LEGADO'")
+  .bind(plan.lotId,company).first();
+ const notices=await db.prepare(
+  "SELECT COUNT(*) AS n FROM notificacoes_envios n "+
+  "JOIN migracao_referencias m ON m.id_destino=n.id AND m.empresa_id=n.empresa_id "+
+  "WHERE m.lote_id=? AND m.empresa_id=? AND m.tipo_origem='NotificacoesEnvios'")
+  .bind(plan.lotId,company).first();
+ const attachments=await db.prepare(
+  "SELECT COUNT(*) AS n FROM legado_anexos_pendentes "+
+  "WHERE lote_id=? AND empresa_id=? AND estado='PENDENTE'")
+  .bind(plan.lotId,company).first();
+ const n=(v)=>Number.isSafeInteger(Number(v))?Number(v):NaN;
+ const target=plan.summary;
+ return n(all?.n)===target.records&&n(refs?.n)===target.records&&
+  n(titles?.n)===target.financial.titles&&
+  n(titles?.total)===target.financial.totalNominalCent&&
+  n(paid?.n)===target.financial.paymentsRecognized&&
+  n(paid?.total)===target.financial.totalRecognizedPaidCent&&
+  n(notices?.n)===(target.sourceCounts.NotificacoesEnvios||0)&&
+  n(attachments?.n)===target.attachmentsPending;
+}
 export function createF11ImportHandler({fetchKeys}={}){
  return async(request,env)=>{
   const url=new URL(request.url),match=ROUTE.exec(url.pathname);
@@ -69,13 +110,16 @@ export function createF11ImportHandler({fetchKeys}={}){
    if(action==="apply"&&Object.keys(data).sort().join("|")!=="book|confirm|fingerprint")
     return response({error:"invalid_fields"},400);
    // O provedor/notificações não são invocados nem com dados históricos ENVIADO.
-   const pref=await env.DB.prepare("SELECT id FROM notificacoes_preferencias "+
+   const pref=await env.DB.prepare("SELECT id,ativo FROM notificacoes_preferencias "+
     "WHERE empresa_id=? LIMIT 1").bind(company).first();
    const plan=await buildLegacyImportPlan(data.book,{companyId:company,
     notificationPreferenceId:pref?.id||null});
    if(action==="preview")return response(report(plan));
    if(plan.summary.blocked)return response({error:"legacy_reconciliation_blocked",
      ...report(plan)},409);
+   // Não importar no mesmo momento em que avisos da empresa estão rodando.
+   if(pref?.ativo===1||env.LICITA_PROD_EMAIL_CRON_ENABLED!==undefined)
+    return response({error:"legacy_notifications_must_be_paused"},409);
    // Além de confirmação humana, o digest deve estar configurado no Worker
    // pelo operador antes da janela de importação. Não se consegue ligar via UI.
    if(env.LICITA_PROD_F11_IMPORT_APPLY_ENABLED!=="legacy_import_once"||
@@ -101,6 +145,11 @@ export function createF11ImportHandler({fetchKeys}={}){
    if(!Array.isArray(result)||result.length!==plan.statements.length||
     result.some(r=>r?.success!==true||r.meta?.changes!==1))
     return response({error:"legacy_post_commit_verification_required"},503);
+   let verified=false;
+   try{verified=await verifyImport(env.DB,company,plan);}catch{
+    verified=false;
+   }
+   if(!verified)return response({error:"legacy_post_commit_verification_required"},503);
    return response({imported:true,lotId:plan.lotId,
     fingerprint:plan.fingerprint,summary:plan.summary},201);
   }catch(e){
