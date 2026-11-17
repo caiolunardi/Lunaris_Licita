@@ -85,6 +85,8 @@ test("D1 plan maps all 21 tabs, original ledger, payments and archives",async()=
  assert.equal(plan.summary.blocked,false);
  assert.equal(plan.summary.financial.titles,1);
  assert.equal(plan.summary.financial.paymentsRecognized,1);
+ assert.equal(plan.summary.financial.totalNominalCent,10000);
+ assert.equal(plan.summary.financial.totalRecognizedPaidCent,10000);
  assert.equal(plan.summary.attachmentsPending,1);
  assert.equal(plan.summary.domain.legado_linhas,21);
  assert.equal(plan.summary.domain.notificacoes_envios,1);
@@ -136,6 +138,28 @@ test("incomplete paid legacy bill is preserved but never fabricated as settled",
  assert.equal(plan.summary.financial.paymentsRecognized,0);
  assert.equal(plan.summary.domain.titulo_baixas||0,0);
  assert.equal(plan.summary.domain.titulos_pagar,1);
+});
+test("ambiguous paid bill is counted in nominal total, not payment total",async()=>{
+ const book=completeBook(),h=book.Boletos.headers;
+ book.Boletos.rows[0].values[h.indexOf("ValorPago")]=null;
+ const plan=await buildLegacyImportPlan(book,{companyId:"test-tenant-1"});
+ assert.equal(plan.summary.financial.titles,1);
+ assert.equal(plan.summary.financial.totalNominalCent,10000);
+ assert.equal(plan.summary.financial.totalRecognizedPaidCent,0);
+ assert.equal(plan.summary.financial.paymentsReview,1);
+ assert.equal(plan.summary.domain.titulo_baixas||0,0);
+});
+test("reject very large source in first atomic release rather than silently truncate",async()=>{
+ const book=completeBook();
+ const headers=book.Orgaos.headers;
+ for(let i=1;i<=750;i++){
+  const row=[...book.Orgaos.rows[0].values];
+  row[headers.indexOf("OrgaoID")]="extra-"+i;
+  book.Orgaos.rows.push({line:i+2,values:row});
+ }
+ const result=await buildLegacyImportPlan(book,{companyId:"test-tenant-1"});
+ assert.equal(result.summary.blocked,true);
+ assert.ok(result.summary.issues.some(x=>x.code==="snapshot_exceeds_atomic_import_limit"));
 });
 test("no preview/import route bypasses explicit production Cloudflare gates",async()=>{
  const request=new Request("https://licita.lunaris.dev.br/api/v1/companies/acme/legacy-import/apply",
