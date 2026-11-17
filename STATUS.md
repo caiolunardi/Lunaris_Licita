@@ -1,3 +1,7 @@
+## CHECKPOINT 100-E — INVENTÁRIO D1 HML OK, PAUSA OPERACIONAL F8 (17/11/2026)
+
+Operador comprovou query `sqlite_master` no D1 HML correto: nenhuma linha para `f8_drive_conexoes`, `f8_drive_oauth_pending` ou objetos nomeados como migrations; migration 0014 permanece **pendente**. Backup SQL HML exportado, hash validado e restauração SQLite em memória OK; código F8 Drive 12/12 focal PASS e TypeScript/Vite+budget PASS. PR #50 draft, sem merge, deploy, secret ou ativação de Google real. Por decisão operacional para evitar PowerShell repetitivo, pausar HML OAuth/migration e avançar desenvolvimento de funcionalidades F9/F10, mantendo gates pendentes explícitos. [Rodada 100](contexto/rodadas/LICITA-ROD-20261117-100-f8-drive-hardening-hml.md).
+
 ## CHECKPOINT 100-D — RESTAURAÇÃO BACKUP HML EM MEMÓRIA PASS (17/11/2026)
 
 Restaurado export em SQLite `:memory:`: `integrity_check=ok`, 49 tabelas, empresas=3, usuarios=1, vinculos=3, documentos/versoes/localizacoes=0. `BACKUP_LOCAL_VALIDADO`. Nenhuma escrita D1 remota. Próximo gate: query read-only de tabelas Drive e controle de migrations para 0014, depois aplicação isolada supervisionada. PR #50 continua draft sem merge/deploy/secrets. [Rodada 100](contexto/rodadas/LICITA-ROD-20261117-100-f8-drive-hardening-hml.md).

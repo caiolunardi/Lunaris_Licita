@@ -85,3 +85,9 @@ O operador comprovou restauração integral do export D1 HML no SQLite `:memory:
 ```powershell
 npx wrangler d1 execute lunaris-licita-hml --remote --command="SELECT type, name FROM sqlite_master WHERE name IN ('f8_drive_conexoes','f8_drive_oauth_pending') OR name LIKE '%migration%' ORDER BY type,name;"
 ```
+
+## Inventário remoto final e pausa deliberada (17/11/2026)
+
+O operador executou `wrangler d1 execute lunaris-licita-hml --remote --command="SELECT type, name FROM sqlite_master WHERE name IN ('f8_drive_conexoes','f8_drive_oauth_pending') OR name LIKE '%migration%' ORDER BY type,name;"`. O Wrangler confirmou banco D1 HML `27baeb94-1561-4737-85b0-96c86c92e4bd`, execução de 1 query em 0,38 ms, **nenhuma linha exibida**. Isso indica ausência das duas tabelas F8 e de objetos de schema contendo "migration" nos nomes; não estabelece por si só presença/ausência de registros de tracking com outros nomes. **Migration 0014 não foi aplicada nesta rodada**.
+
+Decisão de fluxo em resposta ao desgaste do operador com PowerShell: pausar a ativação real do Google Drive e não exigir novos comandos nem prints de Cloudflare. Preservar PR #50 como draft, backup HML validado (hash, SQLite restore), código focal 12/12 PASS, build PASS, deployment/secrets/Google OAuth reais pendentes. **Retomar a produção de funcionalidades**: F9 é próximo candidato para integração de ferramentas/preço/notificações/equipe/auditoria; F10 Gabi após priorização. A fase de integração remota F8 não bloqueia edição de código das demais features. Não confundir pausa de homologação com F8 pronta para uso real.
