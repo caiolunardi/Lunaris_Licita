@@ -1,5 +1,11 @@
 # LICITA-ROD-20261116-088 — F5 integrada e F6 iniciada na main: checkpoint final do chat
 
+- **ID:** `LICITA-ROD-20261116-088`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `EM_EXECUCAO`
+
+
 - Data: 16/11/2026 (America/Sao_Paulo).
 - Fonte canônica: `caiolunardi/Lunaris_Licita`, repositório privado.
 - Evento Git: PR #44 integrada em `ca4087f9039ff73e730c82d126d76cf9c35c208b`; PR #45 integrada em `8c6beb69332733ae67bf3b36077ee14e5d0b9cf6`.
