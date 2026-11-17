@@ -22,9 +22,9 @@ for(const width of [390,768,1280]){
   await expect(page.getByText(/Aceite salvo somente na demonstração/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
   await page.getByRole("button",{name:"Registrar remessa"}).click();
+  await page.getByRole("combobox",{name:"Empenho de origem"}).selectOption("f5-demo-a-empenho-1");
   await expect(page.getByRole("columnheader",{name:"Compra / fornecedor"})).toBeVisible();
   await expect(page.getByText(/PED 010\/2027.*Fornecedor Sul/)).toBeVisible();
-  await page.getByRole("combobox",{name:"Empenho de origem"}).selectOption("f5-demo-a-empenho-1");
   await page.getByRole("textbox",{name:/^Nova quantidade item 1 · PED 010\/2027/}).fill("0,5");
   await page.getByRole("button",{name:"Registrar remessa"}).click();
   await expect(page.getByText(/Registro criado apenas na demonstração sintética/)).toBeVisible();
