@@ -2,6 +2,7 @@
 // Nada publica token de renovação ou a chave AES no navegador.
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive} from "../../src/r7/iam.mjs";
+import {a2CompanyIsSynthetic} from "./a2-runtime-gate.mjs";
 import {DomainError,strictlyObject} from "../../src/r7/domain.mjs";
 import {driveConnectionMode,sha256,getConnection,connectionPublic,beginOAuth,
  finishOAuth,chooseFolder,accessToken} from "./f8-drive-service.mjs";
@@ -43,8 +44,8 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
   if(!match&&u.pathname!==CALLBACK)return null;
   const isCallback=u.pathname===CALLBACK;
   try{
-   if(!driveConnectionMode(request,env))
-    throw new DomainError("drive_unconfigured",503);
+   const runtime=driveConnectionMode(request,env);
+   if(!runtime)throw new DomainError("drive_unconfigured",503);
    if(!["GET","POST"].includes(request.method))
     return json({error:"method_not_allowed"},405);
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
@@ -63,6 +64,8 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
     company=record.empresa_id;
    }else if(u.search)throw new DomainError("invalid_query",400);
    const actor=await requireCompanyRole(env.DB,principal,company,"approve");
+   if(runtime==="hml"&&!await a2CompanyIsSynthetic(env.DB,company))
+    throw new SecurityError("hml_synthetic_company_required",403);
    if(isCallback){
     await finishOAuth(env.DB,env,u.searchParams.get("state"),u.searchParams.get("code"),
       company,actor.userId,googleFetch||fetch);

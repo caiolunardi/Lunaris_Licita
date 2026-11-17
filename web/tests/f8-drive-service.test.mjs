@@ -3,7 +3,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {driveSettingsEnabled,seal,unseal,sha256,driveUpload,driveDownload,
- chooseFolder,connectionPublic,beginOAuth,finishOAuth,driveAccountIdentity} from "../ui/worker/f8-drive-service.mjs";
+ chooseFolder,connectionPublic,beginOAuth,finishOAuth,driveAccountIdentity,
+ driveConnectionMode,driveFileRuntime} from "../ui/worker/f8-drive-service.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const key=Buffer.from(Array.from({length:32},(_,i)=>i+1)).toString("base64");
 const env={GOOGLE_DRIVE_CLIENT_ID:"client-test",GOOGLE_DRIVE_CLIENT_SECRET:"secret-test",
@@ -195,4 +196,25 @@ test("Drive read refuses oversized remote stream before allocating it",async()=>
  await assert.rejects(()=>driveDownload(database,env,"tenant-a","googleFile12345",
   binary.length,digest,f),e=>e.code==="drive_integrity_conflict");
  assert.equal(cancelled,true);
+});
+
+
+test("HML Drive requires isolated synthetic A1/A2, no R2 and exact hostname",()=>{
+ const url=new Request("https://licita-hml.lunaris.dev.br/api/v1/companies/tenant-a/storage");
+ const hml={...env,APP_ORIGIN:"https://licita-hml.lunaris.dev.br",
+  LICITA_DRIVE_CONNECT_ENABLED:undefined,LICITA_PROD_F8_DRIVE_ENABLED:undefined,
+  LICITA_PROD_F1F2_ENABLED:undefined,LICITA_PROD_F3F7_ENABLED:undefined,
+  LICITA_DRIVE_HML_ENABLED:"f8_drive_hml_only",
+  A1_HML_ORIGIN:"https://licita-hml.lunaris.dev.br",
+  A1_HML_STAGE:"a1_hml_synthetic_only",A1_HML_ENABLED:"f1_f2_only",
+  A2_HML_ENABLED:"f3_f7_synthetic_only",A2_HML_STAGE:"a2_synthetic_financial",
+  A2_HML_SCOPE:"isolated_hml_d1_only",R2:undefined
+ };
+ assert.equal(driveConnectionMode(url,hml),"hml");
+ assert.equal(driveFileRuntime(url,hml),"hml_drive");
+ assert.equal(driveConnectionMode(url,{...hml,R2:{put(){}}}),null);
+ assert.equal(driveConnectionMode(url,{...hml,APP_ORIGIN:"https://licita.lunaris.dev.br"}),null);
+ assert.equal(driveConnectionMode(url,{...hml,LICITA_DRIVE_HML_ENABLED:undefined}),null);
+ assert.equal(driveConnectionMode(new Request("https://licita.lunaris.dev.br/api"),hml),null);
+ assert.equal(driveConnectionMode(url,{...hml,LICITA_PROD_F8_DRIVE_ENABLED:"f8_drive_live"}),null);
 });

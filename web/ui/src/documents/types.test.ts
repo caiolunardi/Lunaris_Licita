@@ -31,6 +31,7 @@ describe("F8 classificação, segurança e palavras compreensíveis",()=>{
   const drive={...readOnly,mode:"prod_drive",r2Private:false,driveEnabled:true,
    folderConfigured:true,writeEnabled:true};
   expect(validCapabilities(drive)).toBe(true);
+  expect(validCapabilities({...drive,mode:"hml_drive"})).toBe(true);
   expect(validCapabilities({...drive,folderConfigured:false,writeEnabled:true})).toBe(false);
   expect(validCapabilities({...drive,folderConfigured:false,writeEnabled:false})).toBe(true);
   expect(validCapabilities({...readOnly,writeEnabled:true})).toBe(false);
