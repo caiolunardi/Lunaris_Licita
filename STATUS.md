@@ -1,3 +1,9 @@
+## CHECKPOINT 088 — F5/F6 NA MAIN; BUILD/DEPLOY PENDENTES (16/11/2026)
+
+**GitHub comprovado:** PR #44 **merged** em `ca4087f` e PR #45 **merged** em `8c6beb6`. F5 corrigiu o custo explícito de compra; F6 acrescentou rótulos, avisos de nota interna (não NF-e/SEFAZ), teste visual e atualização de contexto. **Sem migrations, secrets, D1, Worker backend ou alterações de dados produtivos.** Revisões estruturais F5/F6 favoráveis; **nenhum teste Vitest, build, Miniflare, Chromium, CI privada nem deploy Cloudflare foi executado neste turno**. A presença do código na `main` não comprova release no site.
+
+**Pendências práticas:** atualizar clone Windows preservando `web/ui/package-lock.json`, executar suíte UI e F5/F6 Miniflare + verificador de contexto, publicar Worker com Wrangler **apenas após prova de build** e inspecionar `/compras` (custo inicialmente vazio), `/envios` e `/notas-fiscais` (leitura). Anagato Informática, empenho 908080 e compra 534534543 são dados **fictícios no D1 PROD**; não criar atos comerciais/fiscais reais derivados deles. Saneamento futuro P244; retificação genérica futura P243. F5 aceite produtivo final e F6 escrita E2E/ACL/quantidades ainda pendentes. [Rodada 088](contexto/rodadas/LICITA-ROD-20261116-088-f5-f6-main-checkpoint.md).
+
 ## CHECKPOINT ATUAL — F5 MERGE PR #44 / F6 INÍCIO PR #45 (16/11/2026)
 
 **Git:** PR #44 de custo explícito na compra integrada à `main` em `ca4087f9039ff73e730c82d126d76cf9c35c208b`. Os 11 pontos inspecionados no código da PR #44 passaram estaticamente; **não foram executados Vitest, TypeScript/Vite/build, Miniflare ou Chromium neste HEAD**. Nenhum deploy Cloudflare foi executado por esta rodada e não há prova de versão ativa atualizada. Nova compra exige custo unitário explícito, separado do preço de venda do empenho; registros já confirmados não foram alterados.
