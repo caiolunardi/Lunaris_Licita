@@ -41,3 +41,11 @@ Google Drive administrado pela empresa é armazenamento principal. Cloudflare D1
 5. F9/F10, gates R7 E5/E6 e migração LEGADO seguem planejados; LUX transversal depois das funcionalidades.
 
 Runbook: docs/operations/F8_DRIVE_EMPRESA_IMPLANTACAO_V1.md.
+
+## Evidência adicional de infraestrutura e compatibilidade (17/11/2026)
+
+O operador confirmou em capturas do Cloudflare: Worker `lunaris-licita-hml`, D1 `lunaris-licita-hml` (3 empresas de teste, uma ADMIN; 0 documentos), binding R2 já existente `lunaris-licita-hml-anexos`, rota `licita-hml.lunaris.dev.br` e proteção Access `Administradores HML`, com autenticação requerida em todas as URLs e valores AUD/JWKS exibidos. Capturas de painel não substituem teste de callback OAuth autenticado.
+
+**Correção na branch (commit 1bce6df):** `web/ui/worker/f8-drive-hml-env.mjs` cria visão filtrada do ambiente com R2 ausente somente para requisições no host HML exato, flag exclusiva Drive, e sem flags PROD/A3. O binding real R2 continua preservado no Worker, mas nenhum handler no modo Drive o recebe. `f8-drive-service` exige A1/A2 HML sintéticos e ausência de flags A3 concorrentes. Teste de isolamento acrescentado à suíte Node; **ainda não executado pelo operador**. Não criar segundo Worker nem remover R2 sem um novo motivo verificável.
+
+**Risco de implantação:** o Worker atualmente publicado possivelmente usa entrada HML legada `web/src/hml/index.mjs`, enquanto o novo fluxo Drive está em `web/ui/worker/index.mjs`. Preparar revisão do diff de implantação e preflight; não executar deploy sobre o Worker existente sem demonstrar preservação das rotas e Access.
