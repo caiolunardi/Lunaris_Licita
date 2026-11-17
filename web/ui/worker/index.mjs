@@ -1,5 +1,5 @@
-// Worker da aplicação Lunaris Licita: F1-F7 usam D1 e Access somente nos modos autorizados.
-// F8-F10 permanecem separados por gates; nenhuma migration ou importação ocorre no deploy.
+// Worker Lunaris Licita: módulos operam sob gates de D1/Access e Drive opcional por empresa.
+// Nenhuma migration, importação ou ativação de secrets ocorre automaticamente no deploy.
 import {createF1Handler} from "./f1-identity.mjs";
 import {createF2Handler} from "./f2-cadastros.mjs";
 import {createF3Handler} from "./f3-finance.mjs";

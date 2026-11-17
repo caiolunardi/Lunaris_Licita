@@ -1,5 +1,5 @@
-// F8: local/HML sintetica; producao somente com gate D1/R2 explicitamente ativado.
-// NENHUMA API externa, R2.delete, URL pública, Drive real, nem backup presumido.
+// F8: local/HML R2 sintetico; PROD Drive por empresa ou R2 legado por gates exclusivos.
+// NENHUMA exclusão automática, URL pública de documento ou backup presumido.
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive,requireEntityPermission,requireDocumentPermission} from "../../src/r7/iam.mjs";
 import {DomainError,identifier,strictlyObject} from "../../src/r7/domain.mjs";
@@ -281,8 +281,8 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
    if(route.kind==="capabilities"){
     const connection=mode==="prod_drive"?await getConnection(db,company):null;
     result={mode,writeEnabled:mode==="prod_drive"?!!connection?.pasta_id:mode!=="prod_read",
-     maxFileBytes:8*1024*1024,r2Private:mode!=="prod_drive",
-     driveEnabled:mode==="prod_drive",folderConfigured:!!connection?.pasta_id,
+     maxFileBytes:8*1024*1024,r2Private:mode!=="prod_drive",driveEnabled:mode==="prod_drive",
+     ...(mode==="prod_drive"?{folderConfigured:!!connection?.pasta_id}:{}),
      externalBackupVerified:false,archiveCopyEnabled:false,r2DeletionAuthorized:false};
    }
    else if(route.kind==="list")result=await list(db,principal,company,url);

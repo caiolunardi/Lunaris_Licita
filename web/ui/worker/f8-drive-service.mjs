@@ -2,6 +2,8 @@
 // Não usa R2, não expõe refresh token, não apaga arquivo ou faz backup do D1.
 // Dependências externas injetáveis para testes; URLs fixadas, sem SSRF.
 import {DomainError} from "../../src/r7/domain.mjs";
+import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
+import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 
 const SCOPE="https://www.googleapis.com/auth/drive.file";
 const FILES="https://www.googleapis.com/drive/v3/files/";
@@ -204,5 +206,6 @@ export async function driveDownload(db,env,company,fileId,size,digest,fetcher=fe
 export function driveFileRuntime(request,env){
  return driveSettingsEnabled(request,env) &&
    env.LICITA_PROD_F8_DRIVE_ENABLED==="f8_drive_live" &&
-   env.LICITA_PROD_F8_ENABLED===undefined && env.F8_RUNTIME_ENABLED===undefined;
+   env.LICITA_PROD_F8_ENABLED===undefined && env.F8_RUNTIME_ENABLED===undefined &&
+   a1RuntimeMode(request,env,"F1")==="prod" && a2RuntimeMode(request,env,"F7")==="prod";
 }

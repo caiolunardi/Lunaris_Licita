@@ -17,7 +17,7 @@ export function f8ProdRuntimeMode(request,env){
   !env?.R2?.get||!env.R2.put||env.APP_ORIGIN!==LICITA_PROD_ORIGIN||
   env.LICITA_PROD_F8_BUCKET!==F8_PROD_BUCKET_NAME||
   env.LICITA_PROD_F3F7_ENABLED!==LICITA_PROD_F3F7_ENABLE||
-  env.F8_RUNTIME_ENABLED!==undefined||
+  env.F8_RUNTIME_ENABLED!==undefined||env.LICITA_PROD_F8_DRIVE_ENABLED!==undefined||
   env.A1_HML_ORIGIN!==undefined||env.A1_HML_ENABLED!==undefined||
   env.A1_HML_STAGE!==undefined||env.A2_HML_ENABLED!==undefined||
   env.A2_HML_STAGE!==undefined||env.A2_HML_SCOPE!==undefined||

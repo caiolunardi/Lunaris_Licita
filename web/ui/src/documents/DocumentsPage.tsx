@@ -266,11 +266,12 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    <h1>Arquivos em ordem, sem complicação.</h1>
    <p>Encontre o documento certo, confira a versão e guarde comprovantes junto ao assunto correto.</p>
   </div><FolderOpen size={36} aria-hidden="true"/></div>
-  <Notice title={preview?"Demonstração fictícia":capabilities?.mode==="hml"?"Homologação documental sintética":capabilities?.mode==="local"?"Biblioteca isolada de desenvolvimento":capabilities?.mode==="prod_write"?"Acervo privado com escrita habilitada":capabilities?.mode==="prod_read"?"Acervo privado somente leitura":"Armazenamento documental ainda não habilitado"}>
+  <Notice title={preview?"Demonstração fictícia":capabilities?.mode==="hml"?"Homologação documental sintética":capabilities?.mode==="local"?"Biblioteca isolada de desenvolvimento":capabilities?.mode==="prod_drive"?"Documentos no Google Drive da empresa":capabilities?.mode==="prod_write"?"Acervo privado com escrita habilitada":capabilities?.mode==="prod_read"?"Acervo privado somente leitura":"Armazenamento documental ainda não habilitado"}>
    {preview?"Todos os arquivos, vínculos e históricos desta tela são exemplos. Nenhum arquivo foi enviado a um serviço.":
     capabilities?.mode==="hml"?"Homologação isolada: use somente arquivos fictícios iniciados por TESTE - , sem dados pessoais. Google Drive e exclusão estão desativados.":
+    capabilities?.mode==="prod_drive"?"Os documentos são guardados no Google Drive escolhido pela empresa, com metadados no D1 e conferência SHA-256. Backup independente e exclusão automática ainda não estão disponíveis.":
     capabilities?"Os documentos usam D1 e armazenamento R2 privado. Google Drive, backup independente e exclusão permanecem desativados.":
-    "A F8 ainda não tem armazenamento autorizado neste ambiente. Nenhum upload será permitido até a ativação controlada do R2."}
+    "A F8 ainda não tem armazenamento autorizado neste ambiente. Peça ao administrador para conectar o Drive e selecionar uma pasta em Configurações."}
   </Notice>
   <div className="f4-company"><span><LockKeyhole size={21}/></span>
    <div><small>Arquivos da empresa</small><strong>{company.name} · {company.role}</strong></div>
@@ -375,8 +376,9 @@ export default function DocumentsPage({identity,onIdentity}:Props){
       <p>{v.nome_original||"Arquivo sem título"}</p>
       <small>{mimeName(v.mime_type)} · {sizeText(v.tamanho_bytes)} · {dateLabel(v.criado_em)}</small>
       <small><ShieldCheck size={14}/> Integridade: {v.estado_integridade} ·
-       {v.locations.some(l=>l.provedor==="R2"&&l.status==="VERIFICADO")?
-        " Cópia local verificada":" Cópia local pendente"}</small></div>
+       {v.locations.some(l=>l.provedor==="DRIVE"&&l.status==="VERIFICADO")?
+        " Drive verificado":v.locations.some(l=>l.provedor==="R2"&&l.status==="VERIFICADO")?
+        " R2 verificado":" Cópia pendente"}</small></div>
      <div className="f8-version-actions">
       <Button variant="secondary" disabled={busy||v.estado_integridade!=="VERIFICADO"}
        onClick={()=>void download(v)}><Download size={15}/>Baixar versão</Button>
@@ -389,12 +391,12 @@ export default function DocumentsPage({identity,onIdentity}:Props){
     <Notice title="Conferência administrativa, não autorização de exclusão">
      O processo deve estar encerrado há pelo menos 24 meses, sem dívida ou restrição,
      com cópia Drive verificada, backup independente restaurado e 30 dias de sobreposição.
-     O arquivo original do R2 não será excluído automaticamente.</Notice>
+     Nenhuma cópia será excluída automaticamente.</Notice>
     {archive.reasons.length>0?<ul className="f8-archive-reasons">{archive.reasons.map(code=>
      <li key={code}><Info size={17}/>{explainReason(code)}</li>)}</ul>:
      <p>Dados locais suficientes para análise humana. Ainda não há autorização
-      para apagar o arquivo no R2 ou alegar que o backup externo foi testado.</p>}
-    <Badge tone="warning">Exclusão do R2 desativada</Badge>
+      para apagar qualquer arquivo ou alegar que o backup externo foi testado.</p>}
+    <Badge tone="warning">Exclusão automática desativada</Badge>
    </Card>}
    {canWrite&&<Card className="f8-section">
     <SectionHeading eyebrow="Substituição sem apagar o passado" title="Enviar versão atualizada"/>
@@ -417,10 +419,11 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    <details><summary>Posso apagar um arquivo antigo para liberar espaço?</summary>
     <p>Não nesta fase. A segurança vem primeiro: a política exige 24 meses após o
      encerramento, nenhum compromisso pendente, cópia verificada, backup independente
-     restaurado e mais 30 dias de sobreposição. Não há exclusão R2 disponível.</p></details>
+     restaurado e mais 30 dias de sobreposição. Não há exclusão automática disponível.</p></details>
    <details><summary>O arquivo já foi para o Google Drive?</summary>
-    <p>Não confunda o planejamento com uma transferência. A F8 tem contrato de
-     integração local e painel de conferência, mas não houve ligação ao Drive real.</p></details>
+    <p>{capabilities?.mode==="prod_drive"?
+     "Sim, quando configurado pela empresa: uploads e versões passam pelo Drive com verificação de integridade.":
+     "O Drive ainda não está conectado neste ambiente. Um administrador deve configurá-lo."}</p></details>
    <details><summary>Como uso um comprovante de retenção?</summary>
     <p>Na área de parcelas a receber, anexe um comprovante de imposto retido.
      Com versão e integridade verificadas, um ADMIN poderá atestar a retenção
