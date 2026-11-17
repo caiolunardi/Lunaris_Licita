@@ -3,7 +3,7 @@
 - **ID:** `LICITA-ROD-20261116-091`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `PREPARADA`
+- **Estado da rodada:** `EM_EXECUCAO`
 
 ## Objetivo operacional
 
@@ -43,3 +43,14 @@ O último comando requer o `LICITA_PYTHON` anteriormente configurado, no mesmo t
 ## Próxima evolução F6
 
 Após a origem da remessa validada: ciclo de rastreio/metadados, aceite/recusa cumulativos e estados; notas internas com parcelas e conciliação, tudo com dados sintéticos locais/HML e permissões R7 preservadas. E5/E6 e saneamento dos dados fictícios de produção permanecem no gate final.
+
+## Execução local comprovada — retorno do operador em 16/11/2026
+
+O operador forneceu saída completa do PowerShell, no clone `D:\Projetos\Lunaris_Licita`, após `git fetch origin` e `git switch --track origin/feat/f6-origem-compra-rastreavel-20261116`. O `web/ui/package-lock.json` permanece modificado localmente e não foi substituído no remoto.
+
+- `npm --prefix web/ui test`: **16/16 arquivos, 69/69 testes PASS**, 0 falhas, 0 ignorados. Inclui `FulfillmentPage.test.tsx` com 2 testes e `fulfillment/types.test.ts` com 5.
+- `npm --prefix web/ui run build`: **TypeScript `tsc --noEmit`, Vite worker/client e `F0_BUDGET_PASS`**. Total JS gzip 174725/245760; CSS gzip 11092/32768.
+- `node --test web/integration/f6-miniflare.test.mjs`: **19/19 testes PASS**, sem falha ou skip. O novo teste **“F6 identifica duas compras e fornecedores distintos do mesmo item”** passou. Os demais abrangem Access JWT, tenant, ACL, saldos quantitativos, remessas parciais, aceite/recusa, metadados, notas internas, parcelas, CAS, conciliação e retificação.
+- **Não executado neste retorno:** Playwright/Chromium da nova branch; deploy Cloudflare; inspeção de produção do novo código; escrita PROD F6. Os registros fictícios do D1 PROD não foram alterados.
+
+**Conclusão da execução local:** testes unitários/UI e integração F6 aprovados e build aprovado. Liberada integração Git da PR #46, com publicação e smoke visual somente após merge. Resultados anteriores da rodada 089 (65/39) ficam superados por estes novos resultados na branch para o escopo correspondente.
