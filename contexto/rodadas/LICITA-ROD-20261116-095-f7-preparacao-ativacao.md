@@ -44,3 +44,11 @@ O escopo desta PR é **preparar a ativação e homologação funcional**, sem re
 ## Resultado desta rodada
 
 Frontend F3/F7 e testes adicionados em branch, com PR próprio. **Sem execução de Vitest, build, Playwright ou Miniflare deste HEAD**, sem deploy, sem D1 PROD, sem migrations e sem alterações de segredos/permissões. O material é preparação real para os testes seguintes, não certificado de produção.
+
+## Integração de base F6 para a PR #48 — 17/11/2026
+
+A F6 passou em teste local da branch da PR #47: **72/72 Vitest**, **37/37 integração Workerd/Miniflare (F6 19, F7 18)**, build TypeScript/Vite com **F0_BUDGET_PASS** e **4/4 Playwright F6 Chromium** (390/768/1280 e fail-closed). A PR [#47](https://github.com/caiolunardi/Lunaris_Licita/pull/47) foi integrada à `main` em `8d4eb3e5`. Nenhuma escrita no D1 PROD foi feita.
+
+A branch `feat/f7-preparacao-financeira-20261117` da [PR #48](https://github.com/caiolunardi/Lunaris_Licita/pull/48) foi atualizada por **merge com a main pós-F6**, preservando o histórico Git e reconciliando integralmente os checkpoints das rodadas 094 e 095 em `STATUS.md`, `contexto/CONTINUIDADE.md`, `contexto/PENDENCIAS.md`, `contexto/RODADAS.md` e `START_HERE.md`. O código funcional F6 e o encaminhamento F6→F7 permanecem nessa branch junto das mudanças de frontend F7.
+
+**Importante:** os 72/37/4 testes foram executados na branch da PR #47 e **não atestam o novo HEAD da PR #48**, que incorpora arquivos e testes React F7 novos. Antes de integrar PR #48, executar `npm --prefix web/ui test`, `npm --prefix web/ui run build`, `node --test web/integration/f6-miniflare.test.mjs web/integration/f7-miniflare.test.mjs` e `npm --prefix web/ui run test:e2e -- f7.spec.ts` se o Chromium estiver disponível. Registrar o resultado sem inferir deploy ou aceite de produção.
