@@ -29,7 +29,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByText(/Conferência de itens: 1 de 1/)).toBeVisible();
   await page.getByRole("button",{name:"Editar dados"}).click();
   await page.getByRole("combobox",{name:"Situação"}).selectOption("ENTREGUE");
-  await page.getByRole("textbox",{name:"Data da entrega"}).fill("2027-01-16");
+  await page.getByLabel("Data da entrega").fill("2027-01-16");
   await page.getByRole("button",{name:"Salvar metadados"}).click();
   await expect(page.getByText(/Metadados alterados somente na demonstração/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
