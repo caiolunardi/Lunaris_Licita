@@ -35,3 +35,7 @@ A F6 não precisa ser recriada. Existem `web/ui/worker/f6-fulfillment.mjs`, `web
 ## Arquivos-chave
 
 `web/ui/src/fulfillment/FulfillmentPage.tsx`, `web/ui/tests/e2e/f6.spec.ts`, `web/ui/worker/f6-fulfillment.mjs`, `web/ui/worker/a2-runtime-gate.mjs`, `docs/frontend/F6_API_CONTRACT_V1.md`, `docs/frontend/F6_TEST_MATRIX_V1.md`.
+
+## Esclarecimento do responsável sobre os registros F5 usados no teste
+
+O fornecedor **Anagato Informática é fictício** (nome inspirado no gato do responsável). O empenho 908080, a compra 534534543 e os valores de aquisição R$ 2.000,00 (simulação F4) e R$ 3.200,00 (gravado na compra F5) integram um **cenário fictício de ensaio em produção**, não um pedido verdadeiro. Esses registros servem como evidência técnica do encadeamento F4→F5, mas **não devem originar remessas reais, NF-e, contas a receber ou fluxo de caixa verdadeiro na F6**. O cenário deve ser classificado/saneado por processo auditável futuro; não fazer SQL direto nem considerar a divergência de preço uma dívida comercial real. Para escrever novas provas F6 usar apenas D1 local/HML com fixture sintética. O PR F5 #44 continua necessário para prevenir que custos de compras futuras herdem preços de venda.
