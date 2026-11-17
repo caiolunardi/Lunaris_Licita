@@ -27,11 +27,11 @@ export function normalizedInviteEmail(value){
 }
 export function f11Enabled(request,env){
  let url;try{url=new URL(request.url);}catch{return false;}
- return url.origin===EXACT_PROD&&env?.APP_ORIGIN===EXACT_PROD&&
+ return Boolean(url.origin===EXACT_PROD&&env?.APP_ORIGIN===EXACT_PROD&&
    env?.LICITA_PROD_F11_INVITES_ENABLED==="f11_invites_live"&&
    env?.F11_RUNTIME_ENABLED===undefined&&env?.DB?.batch&&env?.DB?.prepare&&
    a1RuntimeMode(request,env,"F1")==="prod"&&
-   a2RuntimeMode(request,env,"F7")==="prod";
+   a2RuntimeMode(request,env,"F7")==="prod");
 }
 function origin(request,env){
  if(request.headers.get("origin")!==env.APP_ORIGIN||new URL(request.url).origin!==env.APP_ORIGIN)

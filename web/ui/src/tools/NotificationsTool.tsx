@@ -127,7 +127,7 @@ export default function NotificationsTool({identity}:ToolsProps){
      <label className="f9-field"><span>Envio automático</span>
        <input type="checkbox" aria-label="Ativar envio automático de e-mails"
          checked={enabled} onChange={e=>setEnabled(e.target.checked)}
-         disabled={!data?.providerConfigured||!data.cronEnabled}/>
+         disabled={!enabled&&(!data?.providerConfigured||!data.cronEnabled)}/>
        {data?.providerConfigured&&data.cronEnabled?
          " Habilitado pelo provedor":" Aguardando domínio remetente e agendamento do servidor"}
      </label>

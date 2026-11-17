@@ -51,8 +51,9 @@ export default function SettingsTool({identity}:ToolsProps){
   <h1>Ajustes sem riscos.</h1><p>Defina como a empresa prefere visualizar lembretes e orientações.</p>
  </div><Settings2 size={35} aria-hidden="true"/></div>
  <Notice title="Essas opções não mudam dinheiro nem permissões">
-  Alterar uma preferência nunca dá acesso extra a um usuário, não paga contas e não dispara e-mails.
-  Todos os ajustes ficam associados à empresa selecionada e somente o administrador pode salvá-los.</Notice>
+  As preferências de ajuda e antecedência não pagam contas nem concedem acesso.
+  O painel de avisos abaixo permite ativar e-mails somente após configurar o serviço de envio.
+  Todos os ajustes pertencem à empresa selecionada e exigem administrador.</Notice>
  {!admin||!verified?<Card><SectionHeading title="Configurações restritas"/>
   <p>Peça a um administrador autorizado da empresa para visualizar e alterar preferências.</p>
  </Card>:<>

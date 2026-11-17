@@ -122,7 +122,7 @@ export async function runScheduledCompanyEmails(env,{now=Date.now()}={}){
    "WHERE empresa_id=? AND preferencia_id=? AND ativo=1 "+
    "AND origem_dado='NATIVO' AND conferencia='VALIDADO' ORDER BY id LIMIT 51")
     .bind(pref.empresa_id,pref.id).all())?.results||[];
-  if(!recipients.length||recipients.length>50||
+  if(!recipients.length||recipients.length>20||
    recipients.some(d=>typeof d.email_normalizado!=="string"||
      !EMAIL.test(d.email_normalizado)))continue;
   const days=(await db.prepare("SELECT valor_texto FROM configuracoes "+
