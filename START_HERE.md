@@ -1,3 +1,7 @@
+## Retomada após prova local F5/F6 — rodada 089 (16/11/2026)
+
+O operador confirmou no checkout atualizado da main **65/65 Vitest, 39/39 F5+F6 Miniflare e build/budget PASS**, além de `wrangler deploy` concluído com Worker versão `8202bc96-1fef-441b-b43e-7f5a4c4b75be` e mensagem `No targets deployed` (a config tem `workers_dev:false` sem `route/routes`; domínio foi vinculado anteriormente pelo Cloudflare). **Próximo comando somente leitura:** `npx wrangler deployments status --name lunaris-licita` para confirmar versão ativa e percentual, depois verificação do formulário `/compras` (custo em branco) e das rotas `/envios`/`/notas-fiscais` sem salvar fixtures. Playwright e E2E remoto ainda pendentes. [Rodada 089](contexto/rodadas/LICITA-ROD-20261116-089-testes-f5-f6-upload-cloudflare.md).
+
 ## Retomada consolidada — F5/F6 integradas (16/11/2026)
 
 **Estado canônico no GitHub:** PR [#44](https://github.com/caiolunardi/Lunaris_Licita/pull/44) de custo explícito da compra F5 e PR [#45](https://github.com/caiolunardi/Lunaris_Licita/pull/45) de entrada operacional F6 foram **ambas integradas à `main`**. Commits de merge: `ca4087f` (F5) e `8c6beb6` (F6). Em F5, nova compra exige custo de fornecedor próprio, sem herdar venda do empenho; em F6, nota interna é diferenciada de NF-e/SEFAZ. Código técnico UI/Worker/R7 F6 já está presente. **Testes Vitest/build/Miniflare/Playwright do HEAD e deploy Cloudflare ainda precisam ser executados e comprovados**. O lockfile `web/ui/package-lock.json` regenerado no Windows deve ser preservado.
