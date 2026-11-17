@@ -1,6 +1,6 @@
 import type {IdentityState} from "../identity/session";
 export type Kind="shipments"|"invoices";
-export type Props={kind:Kind;identity:IdentityState;onIdentity:()=>void};
+export type Props={kind:Kind;identity:IdentityState;onIdentity:()=>void;onNavigate?:(page:"receivables")=>void};
 export type Row={id:string;empenho_id:string;empenho_numero?:string|null;numero?:string|null;serie?:string|null;
  emissao?:string|null;situacao:string;versao:number;origem_dado:"NATIVO"|"LEGADO";conferencia:string;
  valor_documento_cent?:number|null;transportadora?:string|null;codigo_rastreio?:string|null;
