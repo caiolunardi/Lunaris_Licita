@@ -55,7 +55,7 @@ function Field({label,value,onChange,type="text",required=false,children,maxLeng
 function FinancialNotes(){
  return <div className="f3-caveat"><ShieldAlert size={17} aria-hidden="true"/>
   <span><strong>Previsão não é saldo bancário.</strong> O painel F3 acompanha compromissos a pagar.
-   Entradas, recebimentos e saldo de caixa consolidado serão integrados na F7.
+   Parcelas e recebimentos já possuem área própria na F7 (A receber). O saldo atual do banco ainda é informado pelo operador; previsão de cobrança não é depósito.
    Anexar PDF de boleto/comprovante depende da homologação documental R7 E5/E6.</span>
  </div>;
 }
@@ -377,8 +377,8 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
          {summary.completo?"Conferência completa":"Informação incompleta"}</Badge></div>
         <p>{summary.completo?"Nenhuma linha pendente na base consultada.":
          `${summary.incompletos.length} linha(s) sem conferência ou valor confiável. O total é parcial.`}</p></div>
-       <div><small>A receber</small><strong>Em construção na F7</strong>
-        <p>Não presumimos depósitos nem saldo bancário.</p></div>
+       <div><small>A receber</small><strong>Consulte as parcelas na F7</strong>
+        <p>Não presumimos depósitos nem saldo bancário. O histórico de cobrança fica separado das contas a pagar.</p></div>
       </div>
       <div className="f3-line-title"><strong>Composição do mês</strong>
        <Badge tone="info">{summary.linhas.length} compromisso(s) computados</Badge></div>
@@ -389,7 +389,8 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
        </tbody></table></div>
       </>:<EmptyState title="Sem prévia" message="Selecione uma competência autorizada para consultar os compromissos."/>}
      <div className="f3-actions-inline"><Button onClick={()=>onNavigate("titles")}>Ver contas a pagar <ArrowRight size={16}/></Button>
-      <Button variant="secondary" onClick={()=>onNavigate("recurrences")}>Ver recorrências</Button></div>
+      <Button variant="secondary" onClick={()=>onNavigate("recurrences")}>Ver recorrências</Button>
+      <Button variant="secondary" onClick={()=>onNavigate("receivables")}>Ver parcelas a receber (F7)</Button></div>
     </Card>}
     {(mode==="titles"||mode==="recurrences")&&<>
      <Card className="f3-records">
