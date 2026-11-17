@@ -160,7 +160,11 @@ test("same Google account can reauthorize without losing folder or documents",as
  assert.equal(u.args[3],1);
  assert.equal(u.args[4],1);
  assert.ok(u.sql.includes("CASE WHEN ? THEN pasta_id ELSE NULL END"));
- assert.ok(!calls.some(c=>c.sql.includes("FROM documento_localizacoes")));
+ // O UPDATE contém uma subconsulta NOT EXISTS por segurança; ela não
+ // corresponde a uma consulta independente no mesmo-usuário.
+ assert.ok(!calls.some(c=>c.kind==="first"&&
+  c.sql.startsWith("SELECT 1 AS item FROM documento_localizacoes")));
+ assert.match(u.sql,/\? OR NOT EXISTS\(SELECT 1 FROM documento_localizacoes/);
 });
 test("another account may not silently take over an established Drive archive",async()=>{
  const {db,pending,calls}=oauthHarness({...row,drive_user_permission_id:"oldGooglePermission"},true);

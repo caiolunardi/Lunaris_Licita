@@ -270,7 +270,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    {preview?"Todos os arquivos, vínculos e históricos desta tela são exemplos. Nenhum arquivo foi enviado a um serviço.":
     capabilities?.mode==="hml"?"Homologação isolada: use somente arquivos fictícios iniciados por TESTE - , sem dados pessoais. Google Drive e exclusão estão desativados.":
     capabilities?.mode==="hml_drive"?"Google Drive de TESTE isolado: somente documentos inteiramente fictícios, iniciados por TESTE -; D1 de homologação e exclusão desabilitada.":
-    (capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive")?"Os documentos são guardados no Google Drive escolhido pela empresa, com metadados no D1 e conferência SHA-256. Backup independente e exclusão automática ainda não estão disponíveis.":
+    capabilities?.mode==="prod_drive"?"Os documentos são guardados no Google Drive escolhido pela empresa, com metadados no D1 e conferência SHA-256. Backup independente e exclusão automática ainda não estão disponíveis.":
     capabilities?"Os documentos usam D1 e armazenamento R2 privado. Google Drive, backup independente e exclusão permanecem desativados.":
     "A F8 ainda não tem armazenamento autorizado neste ambiente. Peça ao administrador para conectar o Drive e selecionar uma pasta em Configurações."}
   </Notice>
