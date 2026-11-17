@@ -57,6 +57,9 @@ for(const width of [390,768,1280]){
   await page.getByRole("textbox",{name:"Nova quantidade item 1"}).fill("1");
   await page.getByRole("button",{name:"Registrar nota fiscal"}).click();
   await expect(page.getByText(/Registro criado apenas na demonstração sintética/)).toBeVisible();
+  await page.getByRole("button",{name:"Acompanhar parcelas na F7"}).click();
+  await expect(page.getByRole("heading",{name:"Dinheiro que falta receber"})).toBeVisible();
+  await nav("Notas fiscais");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth)).toBe(false);
   expect(await page.evaluate(()=>Object.keys(localStorage).filter(x=>/remessa|envio|invoice|nota|company|empresa|tenant|jwt/i.test(x)))).toEqual([]);
   await page.screenshot({path:"test-results/f6-"+width+"px.png",fullPage:true});
