@@ -30,3 +30,13 @@ SHA funcional c86d32a2a52697c98ddcab4792b754f153403955: [F6 Workerd 18/18](https
 - **Paginação F6:** aceitar `nextCursor`, carregar páginas posteriores a 50 sem duplicar opções, rejeitar listas inválidas; teste React com segundo empenho apenas na página seguinte.
 - **Troca rápida de empenho:** uma resposta antiga não deve sobrescrever `available` e linhas da seleção mais recente; teste React com requisição atrasada.
 - **Status:** regressões foram **adicionadas em branch**, sem resultado de execução atestado até o operador rodar Vitest, Vite/TypeScript e Workerd/Miniflare do novo HEAD. Não confundir com 65/65 e 39/39 PASS do checkpoint anterior. [Rodada 091](../../contexto/rodadas/LICITA-ROD-20261116-091-f6-origem-compra-paginacao.md).
+
+
+## Fechamento F6 — novos cenários da rodada 094
+
+1. Editar **apenas** a quantidade aceita numa remessa que já tem quantidade recusada e motivo: POST precisa manter `quantidadeRecusadaMil` e `motivoRecusa` originais, nunca zerá-los por padrão.
+2. Limpar intencionalmente um campo não restaura silenciosamente o total antigo: validação deve impedir a confirmação inválida.
+3. `ENTREGUE` só é permitido quando todas as linhas têm a quantidade enviada totalmente classificada em aceita+recusada e uma data de entrega; um resultado com rejeição motivada **pode estar totalmente conferido sem estar integralmente aceito**.
+4. E2E de demonstração inspeciona estados parcial/completo, registra recusa e aceita em conjunto, salva data e transita para `ENTREGUE` sem qualquer chamada bancária.
+5. Nota interna F6 oferece navegação para `A receber` (F7) **sem criar POST de crédito**; o frontend não trata parcela como dinheiro já depositado.
+6. As provas locais de F6/F7 existentes continuam obrigatórias: JWT/Access, ACL filho/tenant, saldos e limite, idempotência, CAS e consistência das parcelas. **Não declarar novas provas verdes até executar Vitest/build/Miniflare/Playwright do HEAD.** [Rodada 094](../../contexto/rodadas/LICITA-ROD-20261116-094-f6-fechamento-aceites-handoff-f7.md).
