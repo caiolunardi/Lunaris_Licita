@@ -14,3 +14,7 @@
 9. Revisão de acessibilidade/teclado, perf real, concorrência externa, casos LEGADO não conferidos e auditoria independente ficam pendentes para gate de release. R7 E5 funcional e E6 não bloqueiam a construção local.
 
 Referências: [contrato F6](F6_API_CONTRACT_V1.md), [matriz de provas](F6_TEST_MATRIX_V1.md), [rodada 029](../../contexto/rodadas/LICITA-ROD-20261108-029-f6-envios-notas.md) e [handoff F6→F7](../../contexto/HANDOFF_F6_F7_20261108.md).
+
+## Atualização de entrega incremental — 16/11/2026
+
+Os blocos iniciais deste ADR descrevem o marco histórico de 08/11 (PR #27, apenas Workerd local). Desde então, F6 UI/Worker/R7 foi integrada ao baseline da `main` e o gateway F3–F7 comporta modo `prod` sob autenticação Access, vínculo empresarial, permissões, idempotência e D1. **Nenhuma gravação produtiva F6 foi homologada na rodada 087.** A [PR #45](https://github.com/caiolunardi/Lunaris_Licita/pull/45) melhora textos e testes de transição: aviso e rótulo de preço de venda, aviso na ficha e no cadastro de que conciliação de nota **interna** não representa NF-e efetivamente emitida na SEFAZ. Testes/build/Playwright/Miniflare, merge/deploy e leitura remota continuam pendentes neste checkpoint. Os documentos comerciais F5 de `Anagato Informática` foram declarados fictícios em D1 PROD e não devem produzir transações reais em F6. [Rodada 087](../../contexto/rodadas/LICITA-ROD-20261116-087-integracao-f5-inicio-f6.md).
