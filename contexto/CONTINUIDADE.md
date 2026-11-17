@@ -1,3 +1,7 @@
+## CONTINUIDADE 093 — F6 SMOKE VISUAL PROD CONFIRMADO (16/11/2026)
+
+Capturas do responsável mostram em produção `Lunaris DEV · ADMIN` na tela Envios: remessa nativa da lista para empenho 908080 em DESPACHADO, sem rastreio; e formulário da remessa com empenho 2424, item 2, `Compra / fornecedor: 67867867 · Anagato Informática` e saldo 4 UN. A identificação de compra/fornecedor implementada na PR #46 está visível em sessão PROD, **sem comprovação de nova gravação nem versão UUID do Worker**. Paginação de empenhos >50 e aceite/recusa produtivos não foram comprovados. Não usar dados Anagato fictícios para emissão/recebimento real. Próximo foco F6: rastreio, despacho e aceite/recusa cumulativos em D1 local/HML. [Rodada 093](rodadas/LICITA-ROD-20261116-093-f6-smoke-interface-producao.md).
+
 ## CONTINUIDADE 092 — F6 PR #46 INTEGRADA (16/11/2026)
 
 PR #46 integrada à `main` em `012de453` após o operador confirmar 69/69 testes Vitest, 19/19 Workerd/Miniflare F6, TypeScript, build Vite e F0_BUDGET_PASS. O módulo Envios identifica **compra + fornecedor** por item e na ficha/aceite, pagina empenhos acima de 50 e impede que respostas obsoletas contaminem a seleção. **Não houve deploy da PR #46**, nem Playwright atual, nem escrita PROD F6. Próximo: `git switch main; git pull --ff-only` preservando `web/ui/package-lock.json`, publicar Worker no Cloudflare e inspecionar `/envios` sem registrar ensaio fictício. [Rodada 092](rodadas/LICITA-ROD-20261116-092-f6-pr46-merged.md).
