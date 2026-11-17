@@ -88,9 +88,10 @@ async function invoiceRow(db,p,company,id,action){
 }
 async function shipmentLines(db,p,company,id,action){
  const rows=(await db.prepare("SELECT si.*,ci.compra_id,ci.empenho_item_id,ei.licitacao_item_id,"+
-  "li.numero_item,li.descricao_exigida,li.unidade,c.numero_pedido "+
+  "li.numero_item,li.descricao_exigida,li.unidade,c.numero_pedido,f.nome AS fornecedor_nome "+
   "FROM envio_itens si JOIN compra_itens ci ON ci.id=si.compra_item_id AND ci.empresa_id=si.empresa_id "+
   "JOIN compras c ON c.id=ci.compra_id AND c.empresa_id=ci.empresa_id "+
+  "JOIN fornecedores f ON f.id=c.fornecedor_id AND f.empresa_id=c.empresa_id "+
   "JOIN empenho_itens ei ON ei.id=ci.empenho_item_id AND ei.empresa_id=ci.empresa_id "+
   "JOIN licitacao_itens li ON li.id=ei.licitacao_item_id AND li.empresa_id=ci.empresa_id "+
   "WHERE si.empresa_id=? AND si.envio_id=? ORDER BY li.numero_item,si.id LIMIT 101")
