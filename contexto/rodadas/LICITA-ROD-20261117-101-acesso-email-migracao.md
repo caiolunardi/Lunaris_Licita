@@ -1,3 +1,5 @@
+> **ATENÇÃO — decisão atual prevalece sobre os parágrafos históricos abaixo:** somente Cloudflare Access Google; sem convites/cadastro próprio/migration 0015. O mecanismo antigo de convites foi REMOVIDO do head atual da PR #51. Para o fluxo vigente consulte o aditivo 101-B e o runbook reescrito.
+
 # Rodada LICITA-ROD-20261117-101 — retomar operação real
 
 - **ID:** LICITA-ROD-20261117-101
