@@ -34,6 +34,8 @@ for(const width of [390,768,1280]){
   await expect(page.getByText(/Conciliação demonstrativa/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
   await page.getByRole("button",{name:"Registrar nota fiscal"}).click();
+  await expect(page.getByText("Registro interno, não emissão de NF-e")).toBeVisible();
+  await expect(page.getByRole("columnheader",{name:"Preço de venda ao órgão (R$)"})).toBeVisible();
   await page.getByRole("combobox",{name:"Empenho de origem"}).selectOption("f5-demo-a-empenho-1");
   await page.getByRole("textbox",{name:"Nova quantidade item 1"}).fill("1");
   await page.getByRole("button",{name:"Registrar nota fiscal"}).click();
