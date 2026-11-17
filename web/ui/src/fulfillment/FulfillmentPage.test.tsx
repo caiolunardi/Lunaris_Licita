@@ -26,7 +26,7 @@ const json=(value:unknown)=>new Response(JSON.stringify(value),{
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
 describe("F6 fonte de remessa, vários fornecedores e paginação",()=>{
  it("carrega outros empenhos e diferencia duas compras do mesmo item, sem escrita",async()=>{
-  const request=vi.fn(async(url:string,init?:RequestInit)=>{
+  const request=vi.fn(async(url:string,_init?:RequestInit)=>{
    if(url.includes("/fulfillment/shipments?"))return json({items:[],nextCursor:null});
    if(url.includes("/commercial/commitments?limit=50&after=ep1"))
     return json({items:[parent("ep2","NE B")],nextCursor:null});
@@ -54,7 +54,7 @@ describe("F6 fonte de remessa, vários fornecedores e paginação",()=>{
  });
  it("ignora resposta antiga ao trocar rapidamente o empenho de origem",async()=>{
   let resolvePrevious!:(value:Response)=>void;
-  const request=vi.fn(async(url:string,init?:RequestInit)=>{
+  const request=vi.fn(async(url:string,_init?:RequestInit)=>{
    if(url.includes("/fulfillment/shipments?"))return json({items:[],nextCursor:null});
    if(url.includes("/commercial/commitments?"))
     return json({items:[parent("ep1","NE A"),parent("ep2","NE B")],nextCursor:null});
