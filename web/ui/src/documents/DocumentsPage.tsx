@@ -6,7 +6,7 @@ import {demoDocuments,demoOwners,demoPreview} from "./fixtures";
 import {explainReason,fileError,mimeName,ownerInfo,
  safeFilename,shaHex,sizeText,validDetail,validList,validOwners,validPreview,
  type Props,type OwnerType,type FileRecord,type DocumentDetail,type Preview,
- type Owner, type Version} from "./types";
+ type Owner, type Version,type DocumentCapabilities,validCapabilities} from "./types";
 
 const ownerTypes=Object.keys(ownerInfo) as OwnerType[];
 const docRole=(role:string)=>Object.values(ownerInfo).flatMap(x=>x.roles).find(x=>x[0]===role)?.[1]||role;
@@ -16,8 +16,8 @@ function readableError(code:number){
  if(code===403)return "Você não tem autorização para consultar ou alterar este documento.";
  if(code===404)return "O documento não foi encontrado ou não pode ser acessado.";
  if(code===409)return "Esta operação conflitou com outra versão, documento ou regra de guarda. Atualize e confira antes de tentar novamente.";
- if(code===413)return "Arquivo grande demais. O limite local é 8 MB.";
- if(code===503)return "A biblioteca local está indisponível. Nenhum arquivo foi enviado em segundo plano.";
+ if(code===413)return "Arquivo grande demais. O limite é 8 MB.";
+ if(code===503)return "A biblioteca está indisponível ou somente leitura. Nenhum arquivo foi enviado em segundo plano.";
  return "Não foi possível concluir. Confira as informações e tente novamente.";
 }
 function dateLabel(value:string|null){
@@ -32,7 +32,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
  const company=identity.active;
  const preview=!!company&&identity.source==="fixture"&&identity.stage==="preview";
  const verified=!!company&&identity.source==="server"&&identity.stage==="verified";
- const canWrite=!!company?.permissions.canWrite,admin=!!company?.permissions.canApprove;
+ const admin=!!company?.permissions.canApprove;
  const root="/api/v1/companies/"+encodeURIComponent(company?.id||"none")+"/files";
  const [tab,setTab]=useState<"library"|"add">("library");
  const [list,setList]=useState<FileRecord[]>([]);
@@ -49,8 +49,10 @@ export default function DocumentsPage({identity,onIdentity}:Props){
  const [busy,setBusy]=useState(false),[loading,setLoading]=useState(false);
  const [error,setError]=useState<string|null>(null),[success,setSuccess]=useState<string|null>(null);
  const [archive,setArchive]=useState<Preview|null>(null);
+ const [capabilities,setCapabilities]=useState<DocumentCapabilities|null>(null);
+ const canWrite=!!company?.permissions.canWrite&&(preview||capabilities?.writeEnabled===true);
  const [refresh,setRefresh]=useState(0),intent=useRef<string|null>(null),serial=useRef(0);
- const currentIntent=()=>{if(!intent.current)intent.current=crypto.randomUUID();return intent.current;};
+ const currentIntent=()=>{if(!intent.current)intent.current=(["hml","hml_drive"].includes(capabilities?.mode||"")?"a3-test-":"")+crypto.randomUUID();return intent.current;};
  const clearIntent=()=>{intent.current=null;};
  const clearResult=()=>{setError(null);setSuccess(null);setArchive(null);};
  const fetchJSON=useCallback(async<T,>(url:string):Promise<T>=>{
@@ -59,6 +61,17 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   if(!res.ok)throw Object.assign(new Error("server_error"),{status:res.status});
   return res.json() as Promise<T>;
  },[]);
+ useEffect(()=>{
+  if(!verified){setCapabilities(null);return;}
+  let cancelled=false;
+  setCapabilities(null);
+  void fetchJSON<unknown>(root+"/capabilities").then(result=>{
+   if(cancelled)return;
+   if(!validCapabilities(result)){setCapabilities(null);setError("Contrato de armazenamento inválido; envio de arquivos desabilitado.");return;}
+   setCapabilities(result);
+  }).catch(()=>{if(!cancelled)setCapabilities(null);});
+  return()=>{cancelled=true;};
+ },[verified,root,fetchJSON]);
  const loadLibrary=useCallback(async(after:string|null=null)=>{
   if(!verified)return;
   const seq=++serial.current;setLoading(true);setError(null);
@@ -118,10 +131,15 @@ export default function DocumentsPage({identity,onIdentity}:Props){
  async function putFile(data:File,opts:{intent:string;role?:string;ownerId?:string;docId?:string;version?:number}){
   const problem=fileError(data);
   if(problem)throw Error(problem);
+  const filename=safeFilename(data.name);
+  if(capabilities?.mode==="hml"&&(!filename.startsWith("TESTE - ")||
+   filename.length<=8||filename.includes("@")||filename.includes("<")||filename.includes(">")))
+   throw Error("Em homologação, use somente arquivo fictício com nome iniciado por TESTE - .");
   const buffer=await data.arrayBuffer(),digest=await shaHex(buffer);
   const headers:Record<string,string>={"accept":"application/json","content-type":allowedMime(data),
    "x-content-sha256":digest,"x-doc-intent":opts.intent,
-   "x-doc-name":safeFilename(data.name)};
+   "x-doc-name":filename};
+  if(["hml","hml_drive"].includes(capabilities?.mode||""))headers["x-lunaris-synthetic-only"]="confirmed";
   let endpoint=root+"/upload";
   if(opts.docId){
    endpoint=root+"/"+encodeURIComponent(opts.docId)+"/versions/stream";
@@ -165,7 +183,9 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    setTab("library");setBusy(false);return;
   }
   try{await putFile(file!,{intent:currentIntent(),role,ownerId:chosenOwner});
-   clearIntent();setFile(null);setSuccess("Arquivo guardado e conferido no R2 local.");
+   clearIntent();setFile(null);setSuccess(capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive"?
+    "Arquivo guardado e conferido no Google Drive da empresa.":
+    "Arquivo guardado e conferido no armazenamento privado R2.");
    setRefresh(x=>x+1);setTab("library");
   }catch(e){setError((e as {status?:number}).status?
    readableError((e as {status?:number}).status!):
@@ -192,7 +212,9 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   try{await putFile(replacement!,{intent:currentIntent(),
    docId:detail.item.id,version:detail.item.versao});
    clearIntent();setReplacement(null);setRefresh(x=>x+1);
-   setSuccess("Nova versão verificada no R2 local; a anterior continua no histórico.");
+   setSuccess(capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive"?
+    "Nova versão verificada no Google Drive; a anterior continua no histórico.":
+    "Nova versão verificada no armazenamento privado R2; a anterior continua no histórico.");
   }catch(e){setError((e as {status?:number}).status?
    readableError((e as {status?:number}).status!):
    e instanceof Error?e.message:"Falha ao atualizar. Confira antes de repetir.");}
@@ -244,9 +266,13 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    <h1>Arquivos em ordem, sem complicação.</h1>
    <p>Encontre o documento certo, confira a versão e guarde comprovantes junto ao assunto correto.</p>
   </div><FolderOpen size={36} aria-hidden="true"/></div>
-  <Notice title={preview?"Demonstração fictícia":"Acervo protegido em laboratório local"}>
+  <Notice title={preview?"Demonstração fictícia":capabilities?.mode==="hml"?"Homologação documental sintética":capabilities?.mode==="local"?"Biblioteca isolada de desenvolvimento":capabilities?.mode==="hml_drive"?"Google Drive fictício em homologação":capabilities?.mode==="prod_drive"?"Documentos no Google Drive da empresa":capabilities?.mode==="prod_write"?"Acervo privado com escrita habilitada":capabilities?.mode==="prod_read"?"Acervo privado somente leitura":"Armazenamento documental ainda não habilitado"}>
    {preview?"Todos os arquivos, vínculos e históricos desta tela são exemplos. Nenhum arquivo foi enviado a um serviço.":
-    "Os arquivos desta fase usam D1 e R2 locais. Google Drive, backup real e migração de arquivos continuam desativados."}
+    capabilities?.mode==="hml"?"Homologação isolada: use somente arquivos fictícios iniciados por TESTE - , sem dados pessoais. Google Drive e exclusão estão desativados.":
+    capabilities?.mode==="hml_drive"?"Google Drive de TESTE isolado: somente documentos inteiramente fictícios, iniciados por TESTE -; D1 de homologação e exclusão desabilitada.":
+    capabilities?.mode==="prod_drive"?"Os documentos são guardados no Google Drive escolhido pela empresa, com metadados no D1 e conferência SHA-256. Backup independente e exclusão automática ainda não estão disponíveis.":
+    capabilities?"Os documentos usam D1 e armazenamento R2 privado. Google Drive, backup independente e exclusão permanecem desativados.":
+    "A F8 ainda não tem armazenamento autorizado neste ambiente. Peça ao administrador para conectar o Drive e selecionar uma pasta em Configurações."}
   </Notice>
   <div className="f4-company"><span><LockKeyhole size={21}/></span>
    <div><small>Arquivos da empresa</small><strong>{company.name} · {company.role}</strong></div>
@@ -351,8 +377,9 @@ export default function DocumentsPage({identity,onIdentity}:Props){
       <p>{v.nome_original||"Arquivo sem título"}</p>
       <small>{mimeName(v.mime_type)} · {sizeText(v.tamanho_bytes)} · {dateLabel(v.criado_em)}</small>
       <small><ShieldCheck size={14}/> Integridade: {v.estado_integridade} ·
-       {v.locations.some(l=>l.provedor==="R2"&&l.status==="VERIFICADO")?
-        " Cópia local verificada":" Cópia local pendente"}</small></div>
+       {v.locations.some(l=>l.provedor==="DRIVE"&&l.status==="VERIFICADO")?
+        " Drive verificado":v.locations.some(l=>l.provedor==="R2"&&l.status==="VERIFICADO")?
+        " R2 verificado":" Cópia pendente"}</small></div>
      <div className="f8-version-actions">
       <Button variant="secondary" disabled={busy||v.estado_integridade!=="VERIFICADO"}
        onClick={()=>void download(v)}><Download size={15}/>Baixar versão</Button>
@@ -365,12 +392,12 @@ export default function DocumentsPage({identity,onIdentity}:Props){
     <Notice title="Conferência administrativa, não autorização de exclusão">
      O processo deve estar encerrado há pelo menos 24 meses, sem dívida ou restrição,
      com cópia Drive verificada, backup independente restaurado e 30 dias de sobreposição.
-     O arquivo original do R2 não será excluído automaticamente.</Notice>
+     Nenhuma cópia será excluída automaticamente.</Notice>
     {archive.reasons.length>0?<ul className="f8-archive-reasons">{archive.reasons.map(code=>
      <li key={code}><Info size={17}/>{explainReason(code)}</li>)}</ul>:
      <p>Dados locais suficientes para análise humana. Ainda não há autorização
-      para apagar o arquivo no R2 ou alegar que o backup externo foi testado.</p>}
-    <Badge tone="warning">Exclusão do R2 desativada</Badge>
+      para apagar qualquer arquivo ou alegar que o backup externo foi testado.</p>}
+    <Badge tone="warning">Exclusão automática desativada</Badge>
    </Card>}
    {canWrite&&<Card className="f8-section">
     <SectionHeading eyebrow="Substituição sem apagar o passado" title="Enviar versão atualizada"/>
@@ -393,10 +420,11 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    <details><summary>Posso apagar um arquivo antigo para liberar espaço?</summary>
     <p>Não nesta fase. A segurança vem primeiro: a política exige 24 meses após o
      encerramento, nenhum compromisso pendente, cópia verificada, backup independente
-     restaurado e mais 30 dias de sobreposição. Não há exclusão R2 disponível.</p></details>
+     restaurado e mais 30 dias de sobreposição. Não há exclusão automática disponível.</p></details>
    <details><summary>O arquivo já foi para o Google Drive?</summary>
-    <p>Não confunda o planejamento com uma transferência. A F8 tem contrato de
-     integração local e painel de conferência, mas não houve ligação ao Drive real.</p></details>
+    <p>{(capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive")?
+     "Sim, quando configurado pela empresa: uploads e versões passam pelo Drive com verificação de integridade.":
+     "O Drive ainda não está conectado neste ambiente. Um administrador deve configurá-lo."}</p></details>
    <details><summary>Como uso um comprovante de retenção?</summary>
     <p>Na área de parcelas a receber, anexe um comprovante de imposto retido.
      Com versão e integridade verificadas, um ADMIN poderá atestar a retenção

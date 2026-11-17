@@ -3,7 +3,10 @@ import {CheckCircle2,Settings2,ShieldCheck} from "lucide-react";
 import {Badge,Button,Card,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {apiGet,apiSend,baseUrl,newIntent} from "./api";
 import type {Setting,ToolsProps} from "./types";
+import DriveStoragePanel from "./DriveStoragePanel";
+import NotificationsTool from "./NotificationsTool";
 export default function SettingsTool({identity}:ToolsProps){
+ const driveHml=window.location.origin==="https://licita-hml.lunaris.dev.br";
  const admin=!!identity.active?.permissions.canApprove,
   verified=identity.stage==="verified"&&identity.source==="server";
  const root=baseUrl(identity.active?.id||"")+"/settings";
@@ -11,7 +14,7 @@ export default function SettingsTool({identity}:ToolsProps){
   [days,setDays]=useState("7"),[busy,setBusy]=useState(false),
   [error,setError]=useState<string|null>(null),[message,setMessage]=useState<string|null>(null);
  const load=useCallback(async()=>{
-  if(!admin||!verified)return;
+  if(!admin||!verified||driveHml)return;
   setBusy(true);setError(null);
   try{const result=await apiGet<{items:Setting[];defaults:Record<string,string>}>(root);
    if(!Array.isArray(result.items)||result.items.length>2)throw Error("Preferências incompletas.");
@@ -20,7 +23,7 @@ export default function SettingsTool({identity}:ToolsProps){
    setDays(result.items.find(x=>x.chave==="alertas_dias_antecedencia")?.valor_texto||"7");
   }catch(e){setError(e instanceof Error?e.message:"Configurações indisponíveis.");}
   finally{setBusy(false);}
- },[admin,verified,root]);
+ },[admin,verified,root,driveHml]);
  useEffect(()=>{void load();},[load]);
  async function save(key:string,value:string){
   if(busy||!admin||!verified)return;
@@ -34,12 +37,23 @@ export default function SettingsTool({identity}:ToolsProps){
   }catch(e){setError(e instanceof Error?e.message:"Alteração não confirmada.");}
   finally{setBusy(false);}
  }
+ if(driveHml)return <div className="f9-page"><div className="page-intro">
+  <div><p className="eyebrow">F8 · Homologação Google Drive</p>
+  <h1>Armazenamento de testes</h1>
+  <p>Use somente empresa, processos e arquivos integralmente fictícios com o prefixo TESTE - .</p></div>
+  <Settings2 size={35} aria-hidden="true"/></div>
+  <Notice title="Ambiente de homologação isolado">
+   OAuth Google de testes e D1 de homologação. Nenhuma informação real deve ser enviada;
+   backups e exclusões continuam indisponíveis.</Notice>
+  <DriveStoragePanel identity={identity}/>
+ </div>;
  return <div className="f9-page"><div className="page-intro"><div><p className="eyebrow">F9 · Preferências</p>
   <h1>Ajustes sem riscos.</h1><p>Defina como a empresa prefere visualizar lembretes e orientações.</p>
  </div><Settings2 size={35} aria-hidden="true"/></div>
  <Notice title="Essas opções não mudam dinheiro nem permissões">
-  Alterar uma preferência nunca dá acesso extra a um usuário, não paga contas e não dispara e-mails.
-  Todos os ajustes ficam associados à empresa selecionada e somente o administrador pode salvá-los.</Notice>
+  As preferências de ajuda e antecedência não pagam contas nem concedem acesso.
+  O painel de avisos abaixo permite ativar e-mails somente após configurar o serviço de envio.
+  Todos os ajustes pertencem à empresa selecionada e exigem administrador.</Notice>
  {!admin||!verified?<Card><SectionHeading title="Configurações restritas"/>
   <p>Peça a um administrador autorizado da empresa para visualizar e alterar preferências.</p>
  </Card>:<>
@@ -70,12 +84,15 @@ export default function SettingsTool({identity}:ToolsProps){
      <CheckCircle2 size={16}/>Salvar antecedência</Button>
    </div>
   </Card>
-  <Card className="f9-card"><SectionHeading eyebrow="Segurança" title="Configurações da operação"/>
+  <DriveStoragePanel identity={identity}/>
+  <NotificationsTool identity={identity}/>
+   <Card className="f9-card"><SectionHeading eyebrow="Segurança" title="Configurações da operação"/>
    <div className="f9-list">
-    <div className="f9-list-line"><div><strong>Envio de e-mails</strong><small>Não habilitado na F9</small></div>
-     <Badge tone="warning">Desligado</Badge></div>
-    <div className="f9-list-line"><div><strong>Transferência R2 → Google Drive</strong>
-     <small>Depende de verificação, backup e homologação</small></div>
+    <div className="f9-list-line"><div><strong>Envio de e-mails</strong>
+     <small>Gerencie destinatários, horários e ativação acima.</small></div>
+     <Badge tone="neutral">Configurável</Badge></div>
+    <div className="f9-list-line"><div><strong>Armazenamento Google Drive</strong>
+     <small>Configure na seção acima, por empresa</small></div>
      <Badge tone="warning">Bloqueada</Badge></div>
     <div className="f9-list-line"><div><strong>Banco D1 em produção</strong>
      <small>Nenhuma alteração remota nesta fase</small></div>

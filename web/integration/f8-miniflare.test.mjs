@@ -270,3 +270,103 @@ test("F8 retention proof from credit receivable creates document version verifie
  assert.equal(att.status,201,await att.clone().text());
  assert.ok((await att.json()).atestadoId);
 });
+
+test("F8 local capabilities remain write-enabled for isolated Workerd",async()=>{
+ const response=await call(path("capabilities"));
+ assert.equal(response.status,200,await response.clone().text());
+ const result=await response.json();
+ assert.equal(result.mode,"local");
+ assert.equal(result.writeEnabled,true);
+ assert.equal(result.driveEnabled,false);
+ assert.equal(result.r2DeletionAuthorized,false);
+ assert.equal((await call(path("capabilities"),"GET",null,{sub:"operator-b"})).status,403);
+});
+test("F8 production R2 stages keep writes disabled until explicit promotion",async()=>{
+ const site="https://licita.lunaris.dev.br";
+ const bucket=await mf.getR2Bucket("R2"); // bucket descartavel Miniflare, NAO PROD
+  // O handler é invocado pelo Node (fora do workerd) nesta única prova PROD simulada.
+  // O stream de Request Node não possui semântica FixedLengthStream do workerd.
+  // Ponte SOMENTE DE TESTE, limite 8 MiB já verificado no handler. Os uploads reais
+  // em Workerd continuam cobertos pelos cenários de streaming anteriores.
+  const directR2={get:(key)=>bucket.get(key),put:async(key,body)=>{
+    if(body instanceof ReadableStream){
+      const bytes=new Uint8Array(await new Response(body).arrayBuffer());
+      if(bytes.byteLength>8*1024*1024)throw Error("test_blob_too_large");
+      return bucket.put(key,bytes);
+    }
+    return bucket.put(key,body);
+  }};
+ const base={DB:db,R2:directR2,APP_ORIGIN:site,
+  ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,
+  LICITA_PROD_F1F2_ENABLED:"f1_f2_live",
+  LICITA_PROD_F3F7_ENABLED:"f3_f7_live",
+  LICITA_PROD_F8_BUCKET:"lunaris-licita-docs-prod",
+  LICITA_PROD_F8_ENABLED:"f8_r2_read_only"};
+ const handler=createF8Handler({fetchKeys:async()=>new Response(JSON.stringify({keys:[jwk]}))});
+ const request=(resource="",method="GET",overrides={},raw=null)=>new Request(site+path(resource),{
+  method,headers:{"cf-access-jwt-assertion":jwt("operator-a"),
+   ...(method==="POST"?{origin:site}:{}),...overrides},
+  ...(raw?{body:raw}: {})
+ });
+ const noFlag=await handler(request("capabilities"),{...base,LICITA_PROD_F8_ENABLED:undefined});
+ assert.equal(noFlag.status,503);
+ const missingR2=await handler(request("capabilities"),{...base,R2:undefined});
+ assert.equal(missingR2.status,503);
+ const capability=await handler(request("capabilities"),base);
+ assert.equal(capability.status,200,await capability.clone().text());
+ assert.deepEqual(await capability.json(),{
+  mode:"prod_read",writeEnabled:false,maxFileBytes:8388608,r2Private:true,
+  driveEnabled:false,externalBackupVerified:false,
+  archiveCopyEnabled:false,r2DeletionAuthorized:false
+ });
+ assert.equal((await handler(request("","GET"),base)).status,200);
+ assert.equal((await handler(request("capabilities","GET",{"cf-access-jwt-assertion":"bad"}),base)).status,401);
+ assert.equal((await handler(request("capabilities","GET",{"cf-access-jwt-assertion":jwt("operator-b")}),base)).status,403);
+ const before=(await db.prepare("SELECT COUNT(*) AS n FROM documentos WHERE empresa_id='e1'").first()).n;
+ const headers={
+  "content-type":"application/pdf","content-length":String(bytesA.byteLength),
+  "x-content-sha256":digest(bytesA),"x-doc-intent":"f8-prod-synthetic-1",
+  "x-doc-name":"Proposta ensaio.pdf","x-doc-owner-type":"licitacao",
+  "x-doc-owner-id":"l1","x-doc-role":"PROPOSTA","x-doc-type":"PROPOSTA"
+ };
+ const readOnly=await handler(request("upload","POST",headers,bytesA),base);
+ assert.equal(readOnly.status,503);
+ assert.deepEqual(await readOnly.json(),{error:"f8_read_only"});
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM documentos WHERE empresa_id='e1'").first()).n,before);
+ const writable={...base,LICITA_PROD_F8_ENABLED:"f8_r2_write_live"};
+ const uploaded=await handler(request("upload","POST",headers,bytesA),writable);
+ assert.equal(uploaded.status,201,await uploaded.clone().text());
+ const saved=await uploaded.json();
+ assert.equal(saved.sha256,digest(bytesA));
+ const detailRequest=request(saved.documentoId);
+ const detailResult=await handler(detailRequest,writable);
+ assert.equal(detailResult.status,200);
+ const detail=await detailResult.json();
+ assert.equal(detail.item.id,saved.documentoId);
+ assert.equal(detail.versions.length,1);
+ assert.equal(detail.archiveCopyAvailable,false);
+ const downloaded=await handler(request(saved.documentoId+"/content"),writable);
+ assert.equal(downloaded.status,200);
+ assert.equal(downloaded.headers.get("x-content-sha256"),digest(bytesA));
+ assert.deepEqual(Buffer.from(await downloaded.arrayBuffer()),Buffer.from(bytesA));
+ const versionHeaders={
+  "content-type":"application/pdf","content-length":String(bytesB.byteLength),
+  "x-content-sha256":digest(bytesB),"x-doc-intent":"f8-prod-version-synthetic-1",
+  "x-doc-name":"Proposta revisada ensaio.pdf",
+  "x-doc-expected-version":String(detail.item.versao)
+ };
+ const appended=await handler(request(saved.documentoId+"/versions/stream","POST",versionHeaders,bytesB),writable);
+ assert.equal(appended.status,201,await appended.clone().text());
+ const revised=await appended.json();
+ const older=await handler(request(saved.documentoId+"/versions/"+saved.versaoId+"/content"),writable);
+ assert.equal(older.status,200);
+ assert.deepEqual(Buffer.from(await older.arrayBuffer()),Buffer.from(bytesA));
+ const newer=await handler(request(saved.documentoId+"/versions/"+revised.versaoId+"/content"),writable);
+ assert.equal(newer.status,200);
+ assert.deepEqual(Buffer.from(await newer.arrayBuffer()),Buffer.from(bytesB));
+ const neverCopy=await handler(request(saved.documentoId+"/versions/"+revised.versaoId+"/archive-copy",
+  "POST",{"content-type":"application/json"},
+  JSON.stringify({intentId:"f8-prod-test"})),writable);
+ assert.equal(neverCopy.status,503);
+ assert.deepEqual(await neverCopy.json(),{error:"archive_independent_adapters_unavailable"});
+});

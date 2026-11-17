@@ -20,6 +20,23 @@ export type Preview={documentoId:string;versaoId:string;licitacaoId:string;
  externalEvidenceVerified:false;reasons:string[]};
 export type DocumentList={items:FileRecord[];nextCursor:string|null;limit:number;
  countVisible:number};
+export type DocumentCapabilities={
+ mode:"local"|"hml"|"hml_drive"|"prod_read"|"prod_write"|"prod_drive";
+ writeEnabled:boolean;maxFileBytes:number;r2Private:boolean;
+ driveEnabled:boolean;folderConfigured?:boolean;externalBackupVerified:false;
+ archiveCopyEnabled:false;r2DeletionAuthorized:false
+};
+export function validCapabilities(x:unknown):x is DocumentCapabilities{
+ if(!x||typeof x!=="object"||Array.isArray(x))return false;
+ const a=x as Partial<DocumentCapabilities>;
+ const drive=a.mode==="prod_drive"||a.mode==="hml_drive";
+ return ["local","hml","hml_drive","prod_read","prod_write","prod_drive"].includes(a.mode||"")&&
+  a.writeEnabled===(drive?a.folderConfigured===true:a.mode!=="prod_read")&&
+  a.maxFileBytes===8*1024*1024&&
+  a.r2Private===!drive&&a.driveEnabled===drive&&
+  a.externalBackupVerified===false&&a.archiveCopyEnabled===false&&
+  a.r2DeletionAuthorized===false;
+}
 export type Owner={id:string;label:string};
 export const ownerInfo:Record<OwnerType,{name:string;roles:Array<[string,string]>}> ={
  licitacao:{name:"Licitação",roles:[["EDITAL","Edital"],["PROPOSTA","Proposta"]]},
