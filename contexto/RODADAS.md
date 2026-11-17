@@ -182,3 +182,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261116-091](rodadas/LICITA-ROD-20261116-091-f6-origem-compra-paginacao.md) | F6: origem rastreável da remessa por compra/fornecedor, paginação e race guard | PATCH E TESTES EM BRANCH; EXECUÇÃO, MERGE E DEPLOY PENDENTES | [código, testes planejados e continuidade](rodadas/LICITA-ROD-20261116-091-f6-origem-compra-paginacao.md) |
 
 | [LICITA-ROD-20261116-092](rodadas/LICITA-ROD-20261116-092-f6-pr46-merged.md) | F6 PR #46 integrada à main, 69 Vitest e 19 Miniflare PASS | MERGE OK; DEPLOY E HOMOLOGAÇÃO F6 PENDENTES | [provas e entrega](rodadas/LICITA-ROD-20261116-092-f6-pr46-merged.md) |
+
+| [LICITA-ROD-20261116-093](rodadas/LICITA-ROD-20261116-093-f6-smoke-interface-producao.md) | F6 Envios: coluna Compra / fornecedor e saldo confirmados em produção por capturas | UI PROD CONFIRMADA; ACEITE/RECUSA E PAGINAÇÃO >50 AINDA NÃO HOMOLOGADOS PROD | [evidência e limites](rodadas/LICITA-ROD-20261116-093-f6-smoke-interface-producao.md) |
