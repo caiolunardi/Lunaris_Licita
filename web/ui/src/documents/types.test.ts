@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {fileError,maxFileSize,safeFilename,sizeText,explainReason,
- validDetail,validPreview,ownerInfo} from "./types";
+ validDetail,validPreview,validCapabilities,ownerInfo} from "./types";
 describe("F8 classificação, segurança e palavras compreensíveis",()=>{
  it("recusa arquivo vazio, tipo ativo e arquivo superior a 8 MiB",()=>{
   expect(fileError(null)).toBeTruthy();
@@ -21,6 +21,18 @@ describe("F8 classificação, segurança e palavras compreensíveis",()=>{
   expect(validDetail({item:{id:"d"},versions:[],owners:[],r2DeletionAuthorized:true})).toBe(false);
   expect(validPreview({eligibleForHumanReview:true,deleteR2Authorized:true,
    externalEvidenceVerified:false,reasons:[]})).toBe(false);
+ });
+ it("exige contrato autenticado coerente antes de habilitar upload de arquivos",()=>{
+  const readOnly={mode:"prod_read",writeEnabled:false,maxFileBytes:8388608,
+   r2Private:true,driveEnabled:false,externalBackupVerified:false,
+   archiveCopyEnabled:false,r2DeletionAuthorized:false};
+  expect(validCapabilities(readOnly)).toBe(true);
+  expect(validCapabilities({...readOnly,mode:"prod_write",writeEnabled:true})).toBe(true);
+  expect(validCapabilities({...readOnly,writeEnabled:true})).toBe(false);
+  expect(validCapabilities({...readOnly,externalBackupVerified:true})).toBe(false);
+  expect(validCapabilities({...readOnly,r2DeletionAuthorized:true})).toBe(false);
+  expect(validCapabilities({...readOnly,maxFileBytes:99999999})).toBe(false);
+  expect(validCapabilities({})).toBe(false);
  });
  it("o comprovante de retenção só se associa à parcela a receber",()=>{
   expect(ownerInfo.conta_receber.roles.some(x=>x[0]==="COMPROVANTE_CREDITO")).toBe(true);
