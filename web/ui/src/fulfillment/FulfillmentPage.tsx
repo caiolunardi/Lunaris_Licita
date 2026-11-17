@@ -32,7 +32,7 @@ const fromRow=(r:Row):Meta=>({...emptyMeta(),situacao:r.situacao,
  serie:r.serie||"",chaveAcesso:r.chave_acesso||"",emissao:r.emissao||"",
  protocolo:r.protocolo||"",apresentadaEm:r.apresentada_em||"",observacoes:r.observacoes||""});
 const nullable=(s:string)=>s.trim()||null;
-export default function FulfillmentPage({kind,identity,onIdentity}:Props){
+export default function FulfillmentPage({kind,identity,onIdentity,onNavigate}:Props){
  const company=identity.active,preview=identity.stage==="preview"&&identity.source==="fixture"&&!!company;
  const verified=identity.stage==="verified"&&identity.source==="server"&&!!company;
  const writable=!!company?.permissions.canWrite,admin=!!company?.permissions.canApprove;
@@ -327,6 +327,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
    <ArrowLeft size={16}/> Voltar à lista</Button>}
   {screen==="list"&&<Card className="f4-list">
    <SectionHeading eyebrow="Documentos por empresa" title={label}>
+    {invoice&&onNavigate&&<Button variant="secondary" onClick={()=>onNavigate("receivables")}>Acompanhar parcelas na F7</Button>}
     <Button disabled={!writable||pending} onClick={()=>void start()}><Plus size={15}/>{action}</Button>
    </SectionHeading>
    <div className="f4-filters"><label className="f4-field f6-search"><span>Buscar</span>
@@ -383,7 +384,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
    <Card className="f4-detail"><SectionHeading eyebrow="Ficha" title={name(detail.item,invoice)}>
     <Badge tone={detail.item.situacao==="CANCELADA"?"warning":"info"}>{detail.item.situacao}</Badge>
    </SectionHeading>
-   {invoice&&<p className="f4-note">Nota interna de venda: o status e a conciliação não comprovam emissão de NF-e na SEFAZ.</p>}
+   {invoice&&<p className="f4-note">Nota interna de venda: o status e a conciliação não comprovam emissão de NF-e na SEFAZ. Parcelas e vencimentos são acompanhados na F7; valores faturados não são dinheiro recebido.</p>}
     {!invoice&&<p className="f4-note" role="status">Conferência de itens: {shipmentConference(detail.items).decided} de {shipmentConference(detail.items).total} completamente classificados. A conclusão da entrega requer registrar todas as quantidades aceitas ou recusadas; recusa não equivale a aceite.</p>}
    <div className="f4-detail-grid"><div><small>Empenho</small><strong>{detail.item.empenho_numero||detail.item.empenho_id}</strong></div>
     <div><small>Versão</small><strong>{detail.item.versao}</strong></div>
@@ -399,6 +400,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
    <div className="f5-switch"><Button variant="secondary" onClick={startMeta}
      disabled={!writable||detail.item.origem_dado!=="NATIVO"||
       (invoice?!!detail.selo:detail.item.situacao!=="DESPACHADO")}>Editar dados</Button>
+    {invoice&&onNavigate&&<Button variant="secondary" onClick={()=>onNavigate("receivables")}>Acompanhar parcelas na F7</Button>}
     {invoice&&<Button onClick={()=>void confirm()} disabled={!writable||pending||
       !!detail.selo||detail.item.situacao==="CANCELADA"}>Conciliar nota</Button>}
     {invoice&&<Button variant="secondary" onClick={startRectify}
