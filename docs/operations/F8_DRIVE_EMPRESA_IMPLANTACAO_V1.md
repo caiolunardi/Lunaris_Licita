@@ -23,7 +23,7 @@
 
 1. No projeto Google Cloud adequado, habilitar Google Drive API e Google Picker API; configurar a tela de consentimento OAuth e usuários de teste/publicação conforme as exigências do Google.
 2. Criar credenciais OAuth do tipo aplicativo Web, com origem autorizada https://licita.lunaris.dev.br e redirect URI exato https://licita.lunaris.dev.br/api/v1/drive/oauth/callback.
-3. Criar API key para Google Picker, restringindo à origem HTTPS e APIs pertinentes. Obter Google Cloud Project Number para GOOGLE_DRIVE_APP_ID.
+3. Criar API key para Google Picker, restringindo aos referenciadores https://licita.lunaris.dev.br/* e https://docs.google.com/* (iframe Picker), além das APIs pertinentes.  Obter Google Cloud Project Number para GOOGLE_DRIVE_APP_ID.
 4. Não enviar credenciais no chat e não versionar valores reais no Git.
 5. Na Cloudflare, configurar os secrets GOOGLE_DRIVE_CLIENT_ID, GOOGLE_DRIVE_CLIENT_SECRET e DRIVE_TOKEN_ENCRYPTION_KEY (32 bytes aleatórios, codificados em base64; guardar backup seguro da chave).
 6. Adicionar na seção vars do Wrangler, por mudança revisada, DRIVE_PICKER_API_KEY e GOOGLE_DRIVE_APP_ID.

@@ -74,14 +74,14 @@ export default function DriveStoragePanel({identity}:{identity:IdentityState}){
   if(!enabled||busy||!connection?.connected)return;
   setBusy(true);setError(null);
   try{
-   const session=await api<{accessToken:string;apiKey:string;appId:string|null}>(root+"/picker-session");
+   const session=await api<{accessToken:string;apiKey:string;appId:string}>(root+"/picker-session");
    const picker=await pickerAPI();
    const view=new picker.DocsView(picker.ViewId.FOLDERS);
    view.setIncludeFolders(true);view.setSelectFolderEnabled(true);
    const builder=new picker.PickerBuilder();
    builder.addView(view);builder.setOAuthToken(session.accessToken);
    builder.setDeveloperKey(session.apiKey);
-   if(session.appId)builder.setAppId(session.appId);
+   builder.setAppId(session.appId);
    builder.setTitle("Escolha a pasta do Lunaris Licita");
    builder.setCallback((result:PickerResult)=>{
     if(result.action!==picker.Action.PICKED){setBusy(false);return;}

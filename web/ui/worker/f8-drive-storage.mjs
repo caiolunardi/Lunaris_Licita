@@ -76,9 +76,10 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
     return json(connectionPublic(await getConnection(env.DB,company)));
    if(action==="picker-session"&&request.method==="GET"){
     const result=await accessToken(env.DB,env,company,googleFetch||fetch);
-    if(!env.DRIVE_PICKER_API_KEY)throw new DomainError("drive_unconfigured",503);
+    if(!env.DRIVE_PICKER_API_KEY||!/^[0-9]{5,30}$/.test(env.GOOGLE_DRIVE_APP_ID||""))
+     throw new DomainError("drive_unconfigured",503);
     return json({accessToken:result.token,expiresIn:result.expiresIn,
-     apiKey:env.DRIVE_PICKER_API_KEY,appId:env.GOOGLE_DRIVE_APP_ID||null});
+     apiKey:env.DRIVE_PICKER_API_KEY,appId:env.GOOGLE_DRIVE_APP_ID});
    }
    if(request.method!=="POST")return json({error:"method_not_allowed"},405);
    postOrigin(request,env);
