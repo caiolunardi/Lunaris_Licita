@@ -1,0 +1,43 @@
+# LICITA-ROD-20261117-100 — F8 Drive, recuperação de conexão e HML real segregada
+
+- **ID:** `LICITA-ROD-20261117-100`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `PREPARADA`
+- **Corte:** `2026-11-17`
+- **Branch:** `feat/f8-drive-por-empresa-20261117`
+- **PR:** `#50` (draft, não integrada)
+- **Natureza:** revisão técnica, correções preventivas e preparo de homologação sem alterar bancos/Cloudflare/Google reais.
+
+## Decisão preservada
+
+Google Drive administrado pela empresa é armazenamento principal. Cloudflare D1 contém registros e metadados. R2 não é obrigatório. Exportação/importação e backup dos dados de uma empresa em formato .licita foram expressamente adiados. UX LUX integral somente após funcionalidades.
+
+## Mudanças de código após o HEAD já testado f213422d
+
+1. OAuth: reautorização da mesma conta Google passa a ser permitida mesmo com documentos, identificando conta por Drive about.get user.permissionId sob o escopo mínimo drive.file, mantendo pasta e arquivos. Troca para outra conta é negada quando existem localizações Drive, inclusive com verificação atômica no update D1.
+2. Migration 0014 (ainda não aplicada): acrescenta drive_user_permission_id (ID opaco da conta) e protege o estado OAuth; apenas estados vencidos há mais de 24h podem ser expurgados, evitando crescimento eterno de pendências criptografadas.
+3. Downloader Drive: deixa de usar arrayBuffer sem limite; lê o stream remoto até o tamanho declarado no D1 (máximo 8 MiB), rejeitando excedente, parcial ou divergência SHA-256. Upload continua sem apagar objeto externo incerto.
+4. HML Google Drive: runtime hml_drive exige https://licita-hml.lunaris.dev.br, A1/A2 HML sintéticos, D1 HML separado, flag específica LICITA_DRIVE_HML_ENABLED=f8_drive_hml_only e nenhum binding R2 ou flags PROD concorrentes. Rotas ADMIN de storage também exigem empresa sintética no HML.
+5. HML uploads: x-lunaris-synthetic-only: confirmed, x-doc-intent com prefixo a3-test- e nome TESTE - ...; relações e documentos HML devem continuar sintéticos, guardas contra documentos LEGADO/R2.
+6. UI: HML expõe Documentos e Configurações apenas com mensagens de teste; a tela de configurações HML não aciona ferramentas F9 que não estejam habilitadas. Contrato de capabilities distingue hml_drive e prod_drive.
+7. Testes adicionados: identificação de conta, reautorização da mesma conta, recusa de troca, expiração de estados OAuth, download remoto acima do limite e gate HML; contrato UI ampliado.
+8. Config exemplo tests/wrangler-f8-drive-hml.example.jsonc, com placeholders, nunca para deploy direto. Runbook Google/HML atualizado.
+
+## Evidências e limites
+
+- Evidência anterior do operador, no HEAD f213422d: 14 Node + 17 F8 Miniflare + 37 F6/F7 + 80 Vitest + 4 Playwright = 152 PASS; build PASS. Essa prova é válida para aquele HEAD, não homologação automática das mudanças desta rodada.
+- Nesta rodada, verificada **sintaxe** de três módulos Worker, um arquivo de testes e JSON do template HML. Isso NÃO executa funções de runtime nem substitui Node/Vite.
+- Ensaio isolado SQLite executado com sucesso para SQL de criação de tabelas/triggers da migration 0014 modificada; confirmado que OAuth recente não pode ser deletado, estado vencido pode ser limpo e versão CAS avança. Não é execução D1/Miniflare.
+- NÃO foram executados Node/Vitest/Playwright posteriores à refatoração, nem Google OAuth/Picker reais, Cloudflare HML/PROD, migration 0014 remota, secrets, DNS, alterações no GitHub main ou arquivos reais.
+- Validador context/v1 integral havia retornado 205 achados majoritariamente históricos; saneamento editorial separado sem maquiar evidência. Rodada 100 usa metadados no formato esperado.
+
+## Gates seguintes
+
+1. Em conta Google Cloud para piloto, habilitar Google Drive API + Google Picker API, configurar consentimento de teste, autorização drive.file e OAuth Web client com redirect HML e PROD; credenciais não podem ir para Git/chat.
+2. Preparar worker HML realmente segregado: confirmar D1 HML real, domínio/Access, migration 0014 **só HML**, secrets próprios, projeto Google de testes e flag hml_drive. O template fornecido possui placeholders inválidos e não é deployável.
+3. Rodar provas focadas do novo HEAD (Node Drive, build/Vitest e pelo menos F8 Miniflare), depois E2E real com documento inteiramente fictício; não usar dados de produção.
+4. Só após homologação real: revisar PR #50, discutir merge sem ativação, e gates PROD separados. Nunca habilitar escrita PROD apenas por teste local.
+5. F9/F10, gates R7 E5/E6 e migração LEGADO seguem planejados; LUX transversal depois das funcionalidades.
+
+Runbook: docs/operations/F8_DRIVE_EMPRESA_IMPLANTACAO_V1.md.

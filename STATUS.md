@@ -1,3 +1,6 @@
+## CHECKPOINT 100 — F8 DRIVE HARDENING + HML ISOLADA PREPARADOS (17/11/2026)
+
+A PR #50 (`feat/f8-drive-por-empresa-20261117`) continua draft, SEM merge/deploy/migration remota. Após os 152 testes locais aprovados no HEAD anterior `f213422d`, a nova rodada 100 alterou OAuth (reautorização apenas da MESMA conta com Drive permissionId, sem perder pasta), migration 0014 (ID de conta, TTL de estados OAuth), leitura de bytes Google com limite, guardas de HML sintética sem R2 e navegação Documentos/Configurações na HML. Apenas parse JS e ensaio SQLite isolado da migration foram realizados após essas alterações; Node/Vitest/build/Miniflare/Playwright do NOVO HEAD e OAuth real continuam sem prova. Template `tests/wrangler-f8-drive-hml.example.jsonc` tem placeholders e não é deploy. **Não executar D1 PROD, flags, credenciais ou deploy.** Setup humano Google Cloud e homologação HML separada são os próximos gates. Backup de dados por empresa `.licita` permanece DIFERIDO. [Rodada 100](contexto/rodadas/LICITA-ROD-20261117-100-f8-drive-hardening-hml.md) · [Runbook](docs/operations/F8_DRIVE_EMPRESA_IMPLANTACAO_V1.md).
 ## CHECKPOINT 099 — F8: GOOGLE DRIVE POR EMPRESA, CANDIDATO SEM DEPLOY (17/11/2026)
 
 **Provas do operador no HEAD f213422d:** 14/14 Node Drive, 17/17 F8 Miniflare, 37/37 regressão F6/F7, 80/80 Vitest, TypeScript/Vite/budget PASS e 4/4 Playwright F8 (390/768/1280 e fail-closed). **Context-v1 retornou 205 achados**; erro de metadados da rodada 099 e marcador de última rodada agora corrigidos, sem normalizar à força as atas históricas. Testes locais não comprovam autenticação OAuth Google real, Picker nem anexo em Drive real. Nenhuma migration 0014, secret ou deploy aplicado.
@@ -767,7 +770,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261117-099`
+- **Última rodada reconhecida:** `LICITA-ROD-20261117-100`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
