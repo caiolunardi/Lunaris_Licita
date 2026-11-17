@@ -19,3 +19,9 @@ Prefixo: /api/v1/companies/:companyId/fulfillment. A empresa da URL exige víncu
 | POST | /invoices/:id/rectify | {intentId,notaFiscalOriginalId,expectedVersion,motivo,items:[{empenhoItemId,quantidadeMil,valorUnitCent}],parcelasCent:[...]}; ADMIN, nota selada, sem crédito |
 
 Somente centavos e milésimos inteiros. Até 20 linhas e 12 parcelas em criação, consulta de detalhe até 100 linhas. POST normal 201, replay 200, PATCH 200, erros 400/401/403/404/405/409/413/415/503 e cache no-store. Dados LEGADO não se tornam NATIVO. Não envia NF-e/SEFAZ, PDF ou pagamento; F7 gerencia recebimentos efetivos das contas já criadas.
+
+## Adendo de ativação incremental (16/11/2026 — rodadas 086/087)
+
+O título e a abertura deste contrato documentam o escopo **local de 08/11**. O código atual da `main` já roteia F6 em `web/ui/worker/index.mjs` e possui gate `a2RuntimeMode(...,"F6")` para `prod` com Access, D1, sessão, empresa/papel e `LICITA_PROD_F3F7_ENABLED=f3_f7_live`. Isso **não constitui prova de homologação F6 remota**: consultar o Worker implantado e executar testes antes de declarar funcionalidade aceita.
+
+`POST /invoices` cria somente uma **nota de venda interna**, itens e parcelas de contas a receber; não emite NF-e/SEFAZ, não envia dados ao órgão, não gera crédito bancário. O selo de `POST /invoices/:id/confirm` verifica consistência monetária e parcelas, **não autenticidade fiscal nem emissão externa**. Na UI, os itens da nota mostram o preço de venda do empenho (não custo de compra do fornecedor). A F6 não pode gerar efeitos reais a partir das fixtures PROD `Anagato Informática`, empenho 908080 e compra 534534543, declaradas fictícias. Usar ambiente local/HML para ensaios de escrita. [Rodada 087](../../contexto/rodadas/LICITA-ROD-20261116-087-integracao-f5-inicio-f6.md).
