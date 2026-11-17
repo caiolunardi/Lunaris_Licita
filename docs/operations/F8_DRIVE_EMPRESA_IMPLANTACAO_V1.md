@@ -119,3 +119,15 @@ Fonte Cloudflare: https://developers.cloudflare.com/d1/best-practices/import-exp
 **Candidato novo, NÃO DEPLOYAR:** `tests/wrangler-f8-drive-hml.verified-candidate.jsonc`, com nome de Worker HML existente, UUID real do D1 HML, bucket R2 HML já presente, `account_id` conferido, entrada UI unificada e `keep_vars:true`. Sem segredos, sem `vars`, sem ativar `LICITA_DRIVE_HML_ENABLED`. Mesmo assim, publicar o arquivo alteraria a implementação HML: `web/src/hml/index.mjs` hoje retorna 503 e a nova entrada possui APIs. É obrigatório testar reversibilidade da publicação, JWT/Access, compatibilidade de rota, isolamento multiempresa e persistência das variáveis do painel. A presença do R2 é somente física: o runtime `requestEnvironment` filtra R2 antes dos handlers quando HML Drive for habilitado com flags coerentes.
 
 **Restauração local recomendada (PowerShell):** usar Python 3.12 já disponível no Windows para executar o dump num SQLite `:memory:`, contar 49 tabelas e verificar os registros esperados. Isso **não** acessa Cloudflare nem modifica banco remoto. A semântica SQLite local não substitui uma prova D1 Workerd/Time Travel. Não executar migration 0014, Wrangler deploy ou secrets nesta etapa. As tabelas Drive ainda não existem em HML.
+
+## Restauração do backup validada localmente — 17/11/2026
+
+O operador comprovou restauração integral do export D1 HML no SQLite `:memory:` via script Python temporário no Windows: **`PRAGMA integrity_check = ok`**, **49 tabelas**, **empresas=3, usuarios=1, usuarios_empresas=3, documentos=0, documento_versoes=0, documento_localizacoes=0** e marcador **`BACKUP_LOCAL_VALIDADO`**. SHA-256 do backup já conferido: `21AF63C4065F62B7CF431A4203D588EB492E38B423B488D3910800AA1E1FE725`. Script temporário excluído. A primeira tentativa `python -c` teve erro de quoting PowerShell 5.1, corrigida via arquivo `.py`.
+
+**Limite:** a prova confirma legibilidade, integridade e contagens do dump SQLite; não equivale a restauração remota D1, uso Google OAuth, nem execução de migration. Nenhuma escrita remota ocorreu.
+
+**Próximo gate só leitura:** inventariar tabelas F8 e qualquer controle de migrations antes de aplicar 0014 no HML. Verificar UUID HML `27baeb94-1561-4737-85b0-96c86c92e4bd`, abortar se mostrar PROD `8f844480-af15-4917-9d48-1a0b40e9f7ec`. Se tabela F8 já existir, não reaplicar. Não rodar migrations 0001–0013 nem wrangler.hml.jsonc legado (IDs falsos).
+
+```powershell
+npx wrangler d1 execute lunaris-licita-hml --remote --command="SELECT type, name FROM sqlite_master WHERE name IN ('f8_drive_conexoes','f8_drive_oauth_pending') OR name LIKE '%migration%' ORDER BY type,name;"
+```

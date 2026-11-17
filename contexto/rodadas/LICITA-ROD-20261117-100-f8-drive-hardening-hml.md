@@ -73,3 +73,15 @@ O operador confirmou com `wrangler whoami` e `d1 info`: conta 09ad7e248022291c47
 ## Evidência: export SQL pré-0014 concluído
 
 O operador apresentou export remoto do D1 HML, com caminho local fora do Git, **209011 bytes**, SHA-256 `21AF63C4065F62B7CF431A4203D588EB492E38B423B488D3910800AA1E1FE725`. Export concluído com sucesso; restauração ainda não comprovada. Novo arquivo somente candidato `tests/wrangler-f8-drive-hml.verified-candidate.jsonc` com ID real D1 e bucket R2 HML existente, sem secrets e sem flags Drive habilitadas. NENHUM deploy/migration remota realizado. Próxima prova: restauração do dump em SQLite local isolado e verificação do schema/linhas; não compartilhar SQL/URL assinada.
+
+## Restauração do backup validada localmente — 17/11/2026
+
+O operador comprovou restauração integral do export D1 HML no SQLite `:memory:` via script Python temporário no Windows: **`PRAGMA integrity_check = ok`**, **49 tabelas**, **empresas=3, usuarios=1, usuarios_empresas=3, documentos=0, documento_versoes=0, documento_localizacoes=0** e marcador **`BACKUP_LOCAL_VALIDADO`**. SHA-256 do backup já conferido: `21AF63C4065F62B7CF431A4203D588EB492E38B423B488D3910800AA1E1FE725`. Script temporário excluído. A primeira tentativa `python -c` teve erro de quoting PowerShell 5.1, corrigida via arquivo `.py`.
+
+**Limite:** a prova confirma legibilidade, integridade e contagens do dump SQLite; não equivale a restauração remota D1, uso Google OAuth, nem execução de migration. Nenhuma escrita remota ocorreu.
+
+**Próximo gate só leitura:** inventariar tabelas F8 e qualquer controle de migrations antes de aplicar 0014 no HML. Verificar UUID HML `27baeb94-1561-4737-85b0-96c86c92e4bd`, abortar se mostrar PROD `8f844480-af15-4917-9d48-1a0b40e9f7ec`. Se tabela F8 já existir, não reaplicar. Não rodar migrations 0001–0013 nem wrangler.hml.jsonc legado (IDs falsos).
+
+```powershell
+npx wrangler d1 execute lunaris-licita-hml --remote --command="SELECT type, name FROM sqlite_master WHERE name IN ('f8_drive_conexoes','f8_drive_oauth_pending') OR name LIKE '%migration%' ORDER BY type,name;"
+```

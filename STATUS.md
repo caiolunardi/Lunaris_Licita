@@ -1,3 +1,7 @@
+## CHECKPOINT 100-D — RESTAURAÇÃO BACKUP HML EM MEMÓRIA PASS (17/11/2026)
+
+Restaurado export em SQLite `:memory:`: `integrity_check=ok`, 49 tabelas, empresas=3, usuarios=1, vinculos=3, documentos/versoes/localizacoes=0. `BACKUP_LOCAL_VALIDADO`. Nenhuma escrita D1 remota. Próximo gate: query read-only de tabelas Drive e controle de migrations para 0014, depois aplicação isolada supervisionada. PR #50 continua draft sem merge/deploy/secrets. [Rodada 100](contexto/rodadas/LICITA-ROD-20261117-100-f8-drive-hardening-hml.md).
+
 ## CHECKPOINT 100-C — EXPORT D1 HML CONCLUÍDO / RESTAURAÇÃO A VERIFICAR (17/11/2026)
 
 Export de `lunaris-licita-hml` concluído pelo operador, UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`, **209.011 bytes**, SHA-256 `21AF63C4065F62B7CF431A4203D588EB492E38B423B488D3910800AA1E1FE725`; armazenado fora do Git. Ainda não há prova de restauração. Foi preparado somente um **candidato NÃO DEPLOYÁVEL SEM GATES** `tests/wrangler-f8-drive-hml.verified-candidate.jsonc` com Worker HML existente, D1/R2 reais, conta Cloudflare, assets e keep_vars true. Nenhum banco PROD ou HML foi escrito pelo assistente; migration 0014, secrets e deployment não executados. Próximo gate: teste de restauração local e revisão do worker HML 503 → UI unificada, além da integração Google real. [Runbook](docs/operations/F8_DRIVE_EMPRESA_IMPLANTACAO_V1.md).
