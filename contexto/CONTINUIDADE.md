@@ -1,3 +1,7 @@
+## CONTINUIDADE 086.1 — ORIGEM F5 DE TESTE NÃO PODE GERAR F6 REAL (16/11/2026)
+
+O responsável esclareceu que a empresa `Anagato Informática` não existe: empenho 908080, compra 534534543 e preço informado na F4 são fictícios. A F6 poderá ser inspecionada em leitura na produção, mas **não deverá registrar remessa, nota, parcelas ou crédito reais sobre esse encadeamento**; testar escrita F6 em D1 local/HML. Manter pendência de identificação/saneamento auditável das fixtures no D1 PROD, sem UPDATE/DELETE manual. O gate financeiro F5 não exige uma falsa retificação monetária dessa compra de ensaio. [Rodada 086](rodadas/LICITA-ROD-20261116-086-f6-transicao-operacional.md).
+
 ## CONTINUIDADE 086 — F6 EM TRANSIÇÃO OPERACIONAL (16/11/2026)
 
 A F6 já possui frontend React, Worker BFF e R7 de remessas, aceite/recusa e notas/parcelas, e o gate F3–F7 prevê uso em produção quando F1, JWT, D1 e flags estão corretos. A simples presença do gate no código NÃO é prova de homologação remota. A branch `feat/f6-transicao-operacional-20261116` prepara comunicação operacional: preço de venda no formulário de nota, aviso explícito de que nota interna **não emite NF-e/SEFAZ**, e nomenclatura que não confunde PROD com local. Testes/build, merge, deploy e inspeção produtiva de `/envios` e `/notas-fiscais` **pendentes**; nenhum documento novo foi criado. Antes de usar o empenho/compra existentes em F6, verificar quantidade/custo da compra 534534543 e encerrar a correção F5 PR #44. [Rodada 086](rodadas/LICITA-ROD-20261116-086-f6-transicao-operacional.md).
