@@ -42,6 +42,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByRole("heading",{name:"PED Novo F5 "+width})).toBeVisible();
    await expect(page.getByRole("columnheader",{name:"Custo unitário de compra"})).toBeVisible();
    await expect(page.getByText("Custo dos itens (fornecedor)")).toBeVisible();
+   await expect(page.getByText(/Análises de precificação em Licitações são estimativas independentes/)).toBeVisible();
   await expect(page.getByText("Distribuidora Norte (fictícia)")).toBeVisible();
   await expect(page.getByText(/não emite boletos, notas fiscais nem recebíveis/)).toBeVisible();
   await page.getByRole("button",{name:"Editar custos e prazos"}).click();
