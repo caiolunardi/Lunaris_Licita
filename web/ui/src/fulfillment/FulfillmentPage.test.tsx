@@ -91,7 +91,8 @@ describe("F6 → F7 sem criar créditos bancários",()=>{
   vi.stubGlobal("fetch",request);
   render(<FulfillmentPage kind="invoices" identity={identity} onIdentity={vi.fn()} onNavigate={navigate}/>);
   fireEvent.click(await screen.findByRole("button",{name:"Acompanhar parcelas na F7"}));
-  expect(navigate).toHaveBeenCalledExactlyOnceWith("receivables");
+  expect(navigate).toHaveBeenCalledTimes(1);
+  expect(navigate).toHaveBeenCalledWith("receivables");
   expect(request.mock.calls.every(([,init])=>!init||!init.method||init.method==="GET")).toBe(true);
  });
 });
