@@ -4,6 +4,7 @@ CREATE TABLE f8_drive_conexoes (
   empresa_id TEXT NOT NULL PRIMARY KEY REFERENCES empresas(id) ON DELETE RESTRICT,
   refresh_ciphertext TEXT NOT NULL,
   refresh_iv TEXT NOT NULL,
+  drive_user_permission_id TEXT NOT NULL CHECK(length(drive_user_permission_id) BETWEEN 5 AND 128),
   pasta_id TEXT,
   pasta_nome TEXT,
   versao INTEGER NOT NULL DEFAULT 1 CHECK(versao>=1),
@@ -29,8 +30,11 @@ BEGIN SELECT RAISE(ABORT,'drive_connection_delete_requires_governance'); END;
 CREATE TRIGGER trg_f8_drive_conexao_empresa_imutavel BEFORE UPDATE ON f8_drive_conexoes
 WHEN NEW.empresa_id<>OLD.empresa_id OR NEW.versao<>OLD.versao+1
 BEGIN SELECT RAISE(ABORT,'drive_company_or_version_invalid'); END;
+-- Estados OAuth não são registros financeiros: expurgar somente após expiração + 24 h.
+-- Sem essa regra, tentativas OAuth abandonadas cresceriam indefinidamente no D1.
 CREATE TRIGGER trg_f8_drive_oauth_sem_delete BEFORE DELETE ON f8_drive_oauth_pending
-BEGIN SELECT RAISE(ABORT,'drive_oauth_state_immutable'); END;
+WHEN OLD.expira_em >= CAST(strftime('%s','now') AS INTEGER)-86400
+BEGIN SELECT RAISE(ABORT,'drive_oauth_state_not_yet_expired'); END;
 CREATE TRIGGER trg_f8_drive_oauth_consumo_unico BEFORE UPDATE ON f8_drive_oauth_pending
 WHEN OLD.consumido_em IS NOT NULL OR NEW.empresa_id<>OLD.empresa_id OR
  NEW.ator_id<>OLD.ator_id OR NEW.state_sha256<>OLD.state_sha256 OR

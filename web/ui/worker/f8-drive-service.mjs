@@ -53,7 +53,7 @@ export function driveSettingsEnabled(request,env){
   !!env?.DRIVE_TOKEN_ENCRYPTION_KEY;
 }
 export async function getConnection(db,company){
- return db.prepare("SELECT empresa_id,refresh_ciphertext,refresh_iv,pasta_id,pasta_nome,versao "+
+ return db.prepare("SELECT empresa_id,refresh_ciphertext,refresh_iv,drive_user_permission_id,pasta_id,pasta_nome,versao "+
   "FROM f8_drive_conexoes WHERE empresa_id=?").bind(company).first();
 }
 export function connectionPublic(row){
@@ -62,8 +62,26 @@ export function connectionPublic(row){
   version:row?.versao||0,provider:"GOOGLE_DRIVE",backupEnabled:false};
 }
 function redirectUri(env){return env.APP_ORIGIN+"/api/v1/drive/oauth/callback";}
+export async function driveAccountIdentity(accessToken,fetcher=fetch){
+ let r;
+ try{
+  r=await fetcher("https://www.googleapis.com/drive/v3/about?fields=user(permissionId)",{
+   headers:{authorization:"Bearer "+accessToken},redirect:"manual"
+  });
+ }catch{throw new DomainError("drive_account_unavailable",503);}
+ if(!r.ok)throw new DomainError("drive_account_unavailable",503);
+ let about;try{about=await r.json();}catch{throw new DomainError("drive_account_invalid",503);}
+ const id=about?.user?.permissionId;
+ if(typeof id!=="string"||!/^[A-Za-z0-9_-]{5,128}$/.test(id))
+  throw new DomainError("drive_account_invalid",503);
+ return id;
+}
 export async function beginOAuth(db,env,company,user){
  const {id}=credentials(env),state=random(32),verifier=random(32);
+ // Apenas estados temporários vencidos há mais de 24 h podem ser excluídos.
+ // Nunca limpar dados comerciais nem documentos por causa de OAuth.
+ await db.prepare("DELETE FROM f8_drive_oauth_pending WHERE expira_em<?")
+  .bind(Math.floor(Date.now()/1000)-86400).run();
  const challenge=B64(await crypto.subtle.digest("SHA-256",enc.encode(verifier)));
  const token=await seal(env,verifier,"drive-pkce:"+company+":"+user);
  const exp=Math.floor(Date.now()/1000)+600;
@@ -109,23 +127,32 @@ export async function finishOAuth(db,env,state,code,company,user,fetcher=fetch){
  if(!data.refresh_token||typeof data.refresh_token!=="string"||
   !String(data.scope||"").split(" ").includes(SCOPE))
   throw new DomainError("drive_refresh_missing",409);
+ // Sobrevive à revogação de tokens: reautorização da MESMA conta preserva
+ // a pasta e as versões. Outra conta só pode substituí-la antes do 1º documento.
+ const permissionId=await driveAccountIdentity(data.access_token,fetcher);
  const existing=await getConnection(db,company);
- if(existing){
+ const sameAccount=!!existing&&existing.drive_user_permission_id===permissionId;
+ if(existing&&!sameAccount){
   const docs=await db.prepare("SELECT 1 AS item FROM documento_localizacoes "+
    "WHERE empresa_id=? AND provedor='DRIVE' LIMIT 1").bind(company).first();
-  if(docs)throw new DomainError("drive_reconnect_requires_migration",409);
+  if(docs)throw new DomainError("drive_account_switch_denied",409);
  }
  const secret=await seal(env,data.refresh_token,"drive-refresh:"+company);
  if(!existing){
   await db.prepare("INSERT INTO f8_drive_conexoes"+
-    "(empresa_id,refresh_ciphertext,refresh_iv,configurado_por) VALUES(?,?,?,?)")
-   .bind(company,secret.ciphertext,secret.iv,user).run();
+    "(empresa_id,refresh_ciphertext,refresh_iv,drive_user_permission_id,configurado_por)"+
+    " VALUES(?,?,?,?,?)")
+   .bind(company,secret.ciphertext,secret.iv,permissionId,user).run();
  }else{
   const out=await db.prepare("UPDATE f8_drive_conexoes SET refresh_ciphertext=?,refresh_iv=?,"+
-   "pasta_id=NULL,pasta_nome=NULL,configurado_por=?,versao=versao+1,"+
-   "atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
-   "WHERE empresa_id=? AND versao=?")
-   .bind(secret.ciphertext,secret.iv,user,company,existing.versao).run();
+   "drive_user_permission_id=?,pasta_id=CASE WHEN ? THEN pasta_id ELSE NULL END,"+
+   "pasta_nome=CASE WHEN ? THEN pasta_nome ELSE NULL END,configurado_por=?,"+
+   "versao=versao+1,atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
+   "WHERE empresa_id=? AND versao=? AND "+
+   "(? OR NOT EXISTS(SELECT 1 FROM documento_localizacoes "+
+   "WHERE empresa_id=? AND provedor='DRIVE'))")
+   .bind(secret.ciphertext,secret.iv,permissionId,sameAccount?1:0,sameAccount?1:0,
+    user,company,existing.versao,sameAccount?1:0,company).run();
   if(out.meta?.changes!==1)throw new DomainError("drive_connection_conflict",409);
  }
  return {connected:true};
@@ -198,8 +225,28 @@ export async function driveDownload(db,env,company,fileId,size,digest,fetcher=fe
   !/^[0-9a-f]{64}$/.test(digest))throw new DomainError("drive_integrity_conflict",409);
  const {token}=await accessToken(db,env,company,fetcher);
  const r=await googleGet(token,fileId,null,fetcher);
- const bytes=new Uint8Array(await r.arrayBuffer());
- if(bytes.byteLength!==size||(await sha256(bytes))!==digest)
+ // Nunca chamar r.arrayBuffer() sem limite: header ou stream remoto pode mentir.
+ // Os bytes ficam limitados ao tamanho já validado no D1 (até 8 MiB).
+ const declared=r.headers.get("content-length");
+ if(declared!==null&&(!/^[0-9]{1,9}$/.test(declared)||Number(declared)!==size))
+  throw new DomainError("drive_integrity_conflict",409);
+ const reader=r.body?.getReader?.();
+ if(!reader)throw new DomainError("drive_integrity_conflict",409);
+ const bytes=new Uint8Array(size);
+ let count=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(!(value instanceof Uint8Array)||value.byteLength>size-count)
+    throw new DomainError("drive_integrity_conflict",409);
+   bytes.set(value,count);count+=value.byteLength;
+  }
+ }catch{
+  try{await reader.cancel();}catch{/* não ocultar a falha original */}
+  throw new DomainError("drive_integrity_conflict",409);
+ }finally{reader.releaseLock();}
+ if(count!==size||(await sha256(bytes))!==digest)
   throw new DomainError("drive_integrity_conflict",409);
  return bytes;
 }
