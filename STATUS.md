@@ -1,3 +1,7 @@
+## CHECKPOINT 102 — IMPORTADOR F11 RELACIONAL CODIFICADO, SEM IMPORTAÇÃO REMOTA (17/11/2026)
+
+PR #51 draft recebeu: `legacy-import-transform.mjs` (todos os 21 tipos de linha e valores em centavos, datas e FK), `legacy-import-plan.mjs` (21 abas/350 cabeçalhos, SHA, 1.437 statements para 470 linhas, espelho completo JSON e associações), `f11-legacy-import.mjs` (JWT Google Access + ADMIN + tenant, preview, apply com 2 flags e fingerprint, batch atômico, verificação pós-gravação, empresa vazia e e-mails pausados) e `LegacyMigrationPanel.tsx` dentro de Configurações, além de migration `0015_f11_legado_staging.sql` e testes escritos. Prévia real read-only: 470 linhas, 17 refs anexos, 39 boletos, 10 pagamentos completos, 1 para conferência, 300 notificações históricas, **nenhum bloqueio**, total nominal R$ 54.436,28 e pagamentos íntegros R$ 19.387,82, ainda não homologados no banco. Ensaio sintético 21 abas/65 statements com nomes D1 corretos, sem testar FK/SQL runtime; suite Node/Miniflare/build ainda não executada. Nenhuma escrita D1/remota, deploy, e-mail ou Google mudou. A fonte editável exige novo snapshot no dia do cutover. [Runbook](docs/operations/F11_IMPORTADOR_LEGADO_V1.md).
+
 ## Atualização 101-B — identidade simplificada (17/11/2026)
 
 **Decisão atual do gestor:** o produto, nesta fase, é de uso da esposa e terá **somente autenticação Google por Cloudflare Access**, sem sistema de cadastro por e-mail/senha, convites, recuperação de senha ou planos SaaS. Comercialização multiusuário somente em futuro projeto distinto.

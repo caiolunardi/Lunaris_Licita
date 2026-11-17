@@ -1,3 +1,5 @@
+**ATUALIZAÇÃO IMPORTADOR:** código candidato implementado em PR #51. Runbook específico vigente: [F11_IMPORTADOR_LEGADO_V1.md](F11_IMPORTADOR_LEGADO_V1.md). O texto antigo abaixo descreve decisões pré-implementação; nenhuma gravação remota foi feita.
+
 # F11 — Login Google via Cloudflare Access, e-mails e migração
 
 **Decisão atual (17/11/2026):** uso privado da operadora `lunaris.licitacoes@gmail.com`, somente login Google com Cloudflare Access. Nenhum cadastro, convite, senha ou gerenciamento SaaS próprio. PR #51 em draft, sem deploy.
@@ -18,6 +20,6 @@
 
 Notificações reais: `Cloudflare Email Service` com domínio remetente verificado, binding `EMAIL`, flags `LICITA_PROD_F9_ENABLED`, `LICITA_PROD_EMAIL_ENABLED`, `LICITA_PROD_EMAIL_CRON_ENABLED`, `LICITA_EMAIL_FROM` e cron `*/5 * * * *`. Configurações → Avisos administra destinatários, dias, horários e ativação. Flags e provedor **não configurados em produção**. Resumo só de contas conferidas; estado INCERTO não reenvia automaticamente. Sem Gemini.
 
-Migração da planilha: 21 abas, 350 campos, 466 registros em snapshot pontual e 17 referências a anexos. Destino é a **empresa** associada ao login Access da operadora, nunca a conta Google em vez de empresa D1. Fazer importador idempotente/relacional, dry-run, reconciliação financeira e de FK, importação do histórico sem replay e prova de leitura de anexos; congelar origem só no cutover. Fonte Google Sheets permanece editável e não foi escrita. Snapshot privado não deve entrar no Git.
+Migração da planilha: contrato de 21 abas, 350 campos, agora 470 registros em prévia pontual e 17 referências a anexos. Destino é a **empresa** associada ao login Access da operadora, nunca a conta Google em vez de empresa D1. Fazer importador idempotente/relacional, dry-run, reconciliação financeira e de FK, importação do histórico sem replay e prova de leitura de anexos; congelar origem só no cutover. Fonte Google Sheets permanece editável e não foi escrita. Snapshot privado não deve entrar no Git.
 
 **Bloqueios antes de qualquer produção:** testes PR #51, confirmação `empresa_id`, Access Allow restrito, backup PROD/restauração, importador real completo, reconciliação e verificação de envio único por e-mail. Não tocar banco PROD apenas para cadastrar o Google antes do gate e backup.

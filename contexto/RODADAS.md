@@ -2,6 +2,7 @@
 
 | ID | Assunto | Estado registrado | Evidência |
 | --- | --- | --- | --- |
+| [LICITA-ROD-20261117-102](rodadas/LICITA-ROD-20261117-102-importador-legado.md) | Importador 21 abas/350 campos, prévia real, controles D1 | CANDIDATO_IMPLEMENTADO_SEM_HOMOLOGACAO | PR #51 draft, 470 linhas, 1437 statements, 0 escrita |
 | [LICITA-ROD-20261117-101](rodadas/LICITA-ROD-20261117-101-acesso-email-migracao.md) | Acesso da operadora, Email Service real, migração da planilha viva, Gabi congelada | EM_IMPLEMENTACAO (PR #51 draft) | Código candidato sem testes/deploy/migration, inventário 466 linhas |
 | [LICITA-ROD-20261106-001](rodadas/LICITA-ROD-20261106-001-bootstrap.md) | Bootstrap Worker e preservação de legado | EM_EXECUCAO | SHA-base `bb494f88d55224b294c3eeacef1848be5a2f5664` |
 
