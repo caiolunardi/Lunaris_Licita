@@ -25,7 +25,7 @@ export type MonthlyLine={id:string;tipo:"TITULO"|"PREVISAO_RECORRENTE";
 export type MonthlySummary={competencia:string;totalConhecidoCent:number;
  completo:boolean;incompletos:string[];linhas:MonthlyLine[];regraDuplicadaNoTotal:false};
 export type FinanceProps={mode:FinancePageMode;identity:IdentityState;onIdentity:()=>void;
- onNavigate:(mode:FinancePageMode)=>void};
+ onNavigate:(mode:FinancePageMode|"receivables")=>void};
 export type EditingAction="pay"|"undo"|"revise"|"cancel"|"notes"|"materialize"|"revise-value"|"end-after";
 export type TitleForm={tipo:"DIVERSO"|"FORNECEDOR";beneficiario:string;categoriaDespesa:string;
  fornecedorNome:string;descricao:string;valor:string;vencimento:string;observacoes:string};
