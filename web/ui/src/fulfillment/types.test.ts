@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {lineTotal,rowAmount,validAvailable,validDetail,milText,moneyText,shipmentSource,validParentPage} from "./types";
+import {lineTotal,rowAmount,validAvailable,validDetail,milText,moneyText,shipmentSource,shipmentConference,validParentPage} from "./types";
 describe("F6 contrato numérico e fronteiras",()=>{
  it("arredondamento HALF_UP por linha em centavos inteiros",()=>{
   expect(rowAmount(1000,12345)).toBe(12345);
@@ -27,6 +27,22 @@ describe("F6 contrato numérico e fronteiras",()=>{
   expect(validParentPage({items:[{...row,versao:0}],nextCursor:null})).toBe(false);
   expect(validParentPage({items:[row],nextCursor:42})).toBe(false);
   expect(validParentPage({items:[{...row,origem_dado:"UNKNOWN"}],nextCursor:null})).toBe(false);
+ });
+ it("F6 só conclui entrega com aceites e recusas que totalizem cada item",()=>{
+  expect(shipmentConference([])).toEqual({complete:false,decided:0,total:0});
+  expect(shipmentConference([
+   {quantidade_mil:1500,quantidade_aceita_mil:500,quantidade_recusada_mil:1000},
+   {quantidade_mil:1000,quantidade_aceita_mil:1000,quantidade_recusada_mil:0}
+  ])).toEqual({complete:true,decided:2,total:2});
+  expect(shipmentConference([
+   {quantidade_mil:1500,quantidade_aceita_mil:500,quantidade_recusada_mil:0}
+  ]).complete).toBe(false);
+  expect(shipmentConference([
+   {quantidade_mil:1500,quantidade_aceita_mil:500,quantidade_recusada_mil:1001}
+  ]).complete).toBe(false);
+  expect(shipmentConference([
+   {quantidade_mil:1500,quantidade_aceita_mil:undefined,quantidade_recusada_mil:1000}
+  ]).complete).toBe(false);
  });
  it("rejeita payload de origem com saldo negativo ou detalhe truncado",()=>{
   expect(validAvailable({parent:{id:"x",versao:1},
