@@ -3,7 +3,7 @@
 - **ID:** `LICITA-ROD-20261116-094`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `PREPARADA`
+- **Estado da rodada:** `ACEITE_LOCAL_APROVADO; INTEGRAÇÃO_PENDENTE`
 
 ## Escopo e decisão
 
@@ -27,7 +27,7 @@ O formulário também nomeava o estado `ENTREGUE` como “aceite completo obriga
 
 ## Provas e limites
 
-- Testes **novos ainda não executados** no HEAD desta branch. Os 69/69 Vitest e 19/19 Workerd da PR #46 pertencem ao baseline anterior; não declarar que validam esta correção até recompilar/testar.
+- Testes **NOVOS EXECUTADOS E APROVADOS no clone Windows**, conforme saída integral recebida em 17/11/2026: Vitest 72/72 (16 arquivos), TypeScript/Vite/budget PASS, F6+F7 Miniflare 37/37 e Playwright F6 Chromium 4/4 (390/768/1280 e fail-closed).
 - `web/ui/worker/f6-fulfillment.mjs`, `web/src/r7/*`, migrations, D1, Access, bindings e Worker F7 **não foram alterados** por esta rodada.
 - Os dados de ensaio de `Anagato Informática` já persistidos em produção continuam identificados em P244. **Não realizar escrita remota sintética** para validar esta alteração.
 - `ENTREGUE` é marcador de conferência de destino dos itens, incluindo recusas; não representa aceitação integral, recebimento financeiro ou liquidação do órgão.
@@ -46,3 +46,18 @@ node --test web/integration/f6-miniflare.test.mjs web/integration/f7-miniflare.t
 ```
 
 A suíte Playwright F6 demonstração em Chromium é recomendada para o fluxo novo; se indisponível, manter ressalva explícita. Com Vitest/build/Miniflare verdes, integrar PR F6, publicar pelo fluxo corrente e validar apenas em leitura. Somente fechar a **F6 funcional local** após provas da nova branch; homologação remota de escrita legítima segue gate específico e não pode ser substituída por ensaio fictício PROD.
+
+## Evidência de aceite local — 17/11/2026
+
+O responsável forneceu saída integral do PowerShell a partir de `D:\Projetos\Lunaris_Licita`, rastreando `origin/fix/f6-aceite-parcial-semantica-20261117`. O `web/ui/package-lock.json` continuou modificado apenas no Windows, sem reset nem promoção nesta rodada.
+
+| Prova | Resultado |
+| --- | --- |
+| `npm --prefix web/ui test` | **16/16 arquivos, 72/72 testes PASS**, 0 falhas |
+| `npm --prefix web/ui run build` | **tsc --noEmit PASS, Vite Worker/client PASS, F0_BUDGET_PASS** |
+| `node --test web/integration/f6-miniflare.test.mjs web/integration/f7-miniflare.test.mjs` | **37/37 PASS: 19 F6 + 18 F7**, 0 falhas, skips ou cancelamentos |
+| `npm --prefix web/ui run test:e2e -- f6.spec.ts` | **4/4 PASS no Chromium**, fluxos F6 em **390/768/1280 px**, mais endpoint fail-closed |
+
+O resultado comprova a regressão do formulário de conferência cumulativa e o caminho visual da nota interna até A receber, além das verificações de identidade/tenant, CAS e no-double-credit cobertas pela suíte F7 existente. O teste Playwright passou; **não persistiu documento bancário, fiscal ou nova remessa em PROD**, pois roda na prévia sintética.
+
+**Ressalvas finais:** esses testes não equivalem a homologação de operações autênticas de F6 em D1 PROD nem a auditorias R7 E5/E6. O aceite **funcional local** da F6 está liberado; resta merge da PR #47, build/deploy da main se autorizado e smoke somente em leitura para esta versão. A PR #48 da F7 permanece independente e precisa da própria validação no HEAD após reconciliação de contexto.
