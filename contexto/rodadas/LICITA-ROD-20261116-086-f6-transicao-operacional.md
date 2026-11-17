@@ -39,3 +39,7 @@ A F6 não precisa ser recriada. Existem `web/ui/worker/f6-fulfillment.mjs`, `web
 ## Esclarecimento do responsável sobre os registros F5 usados no teste
 
 O fornecedor **Anagato Informática é fictício** (nome inspirado no gato do responsável). O empenho 908080, a compra 534534543 e os valores de aquisição R$ 2.000,00 (simulação F4) e R$ 3.200,00 (gravado na compra F5) integram um **cenário fictício de ensaio em produção**, não um pedido verdadeiro. Esses registros servem como evidência técnica do encadeamento F4→F5, mas **não devem originar remessas reais, NF-e, contas a receber ou fluxo de caixa verdadeiro na F6**. O cenário deve ser classificado/saneado por processo auditável futuro; não fazer SQL direto nem considerar a divergência de preço uma dívida comercial real. Para escrever novas provas F6 usar apenas D1 local/HML com fixture sintética. O PR F5 #44 continua necessário para prevenir que custos de compras futuras herdem preços de venda.
+
+## Complemento de segurança semântica
+
+A interface de detalhe da nota interna também exibe que status e conciliação não comprovam emissão de NF-e na SEFAZ. O texto do formulário orienta registrar os dados externos sem prometer bloqueio técnico de conciliação quando metadados fiscais não foram informados. O Playwright agora verifica o aviso na ficha e, após selecionar o empenho, a coluna de preço comercial (não custo do fornecedor). Sem alteração de backend/SQL/Access/Cloudflare ou do registro de teste existente.
