@@ -80,3 +80,42 @@ describe("F6 fonte de remessa, vários fornecedores e paginação",()=>{
   expect(screen.queryByText("PED A · Fornecedor Antigo")).toBeNull();
  });
 });
+
+describe("F6 edição de conferência cumulativa",()=>{
+ it("preserva recusa existente e motivo ao mudar apenas a quantidade aceita",async()=>{
+  const row={id:"sh1",empenho_id:"ep1",empenho_numero:"NE A",
+   situacao:"DESPACHADO",versao:1,origem_dado:"NATIVO",conferencia:"VALIDADO"};
+  const item={id:"si1",compra_item_id:"ci1",compra_id:"cp1",
+   numero_pedido:"PED A",fornecedor_nome:"Fornecedor Um",numero_item:"1",
+   descricao_exigida:"Computador",unidade:"UN",quantidade_mil:1500,
+   quantidade_aceita_mil:500,quantidade_recusada_mil:1000,
+   motivo_recusa:"Produto avariado",versao:1};
+  let posted:{intentId:string;quantidadeAceitaMil:number;quantidadeRecusadaMil:number;motivoRecusa:string}|null=null;
+  const request=vi.fn(async(url:string,init?:RequestInit)=>{
+   if(url.includes("/shipments/sh1/acceptances")&&init?.method==="POST"){
+    posted=JSON.parse(String(init.body));
+    return json({intentId:posted!.intentId,replayed:false});
+   }
+   if(url.includes("/shipments/sh1"))return json({item:row,items:[item]});
+   if(url.includes("/fulfillment/shipments?"))return json({items:[row],nextCursor:null});
+   return new Response(null,{status:404});
+  });
+  vi.stubGlobal("fetch",request);
+  render(<FulfillmentPage kind="shipments" identity={identity} onIdentity={vi.fn()}/>);
+  fireEvent.click(await screen.findByRole("button",{name:"Abrir ficha"}));
+  expect(await screen.findByText(/Conferência de itens: 1 de 1/)).toBeTruthy();
+  const accepted=screen.getByRole("textbox",{name:/^Aceita item 1/}) as HTMLInputElement;
+  const refused=screen.getByRole("textbox",{name:/^Recusada item 1/}) as HTMLInputElement;
+  const reason=screen.getByRole("textbox",{name:/^Motivo de recusa item 1/}) as HTMLInputElement;
+  expect(refused.value).toBe("1");
+  expect(reason.value).toBe("Produto avariado");
+  fireEvent.change(accepted,{target:{value:"0,4"}});
+  expect(refused.value).toBe("1");
+  expect(reason.value).toBe("Produto avariado");
+  fireEvent.click(screen.getByRole("button",{name:/^Salvar aceite de item 1/}));
+  await waitFor(()=>expect(posted).not.toBeNull());
+  expect(posted!.quantidadeAceitaMil).toBe(400);
+  expect(posted!.quantidadeRecusadaMil).toBe(1000);
+  expect(posted!.motivoRecusa).toBe("Produto avariado");
+ });
+});
