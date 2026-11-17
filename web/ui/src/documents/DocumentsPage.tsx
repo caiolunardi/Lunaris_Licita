@@ -52,7 +52,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
  const [capabilities,setCapabilities]=useState<DocumentCapabilities|null>(null);
  const canWrite=!!company?.permissions.canWrite&&(preview||capabilities?.writeEnabled===true);
  const [refresh,setRefresh]=useState(0),intent=useRef<string|null>(null),serial=useRef(0);
- const currentIntent=()=>{if(!intent.current)intent.current=crypto.randomUUID();return intent.current;};
+ const currentIntent=()=>{if(!intent.current)intent.current=(capabilities?.mode==="hml"?"a3-test-":"")+crypto.randomUUID();return intent.current;};
  const clearIntent=()=>{intent.current=null;};
  const clearResult=()=>{setError(null);setSuccess(null);setArchive(null);};
  const fetchJSON=useCallback(async<T,>(url:string):Promise<T>=>{
@@ -131,10 +131,15 @@ export default function DocumentsPage({identity,onIdentity}:Props){
  async function putFile(data:File,opts:{intent:string;role?:string;ownerId?:string;docId?:string;version?:number}){
   const problem=fileError(data);
   if(problem)throw Error(problem);
+  const filename=safeFilename(data.name);
+  if(capabilities?.mode==="hml"&&(!filename.startsWith("TESTE - ")||
+   filename.length<=8||filename.includes("@")||filename.includes("<")||filename.includes(">")))
+   throw Error("Em homologação, use somente arquivo fictício com nome iniciado por TESTE - .");
   const buffer=await data.arrayBuffer(),digest=await shaHex(buffer);
   const headers:Record<string,string>={"accept":"application/json","content-type":allowedMime(data),
    "x-content-sha256":digest,"x-doc-intent":opts.intent,
-   "x-doc-name":safeFilename(data.name)};
+   "x-doc-name":filename};
+  if(capabilities?.mode==="hml")headers["x-lunaris-synthetic-only"]="confirmed";
   let endpoint=root+"/upload";
   if(opts.docId){
    endpoint=root+"/"+encodeURIComponent(opts.docId)+"/versions/stream";
@@ -259,6 +264,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   </div><FolderOpen size={36} aria-hidden="true"/></div>
   <Notice title={preview?"Demonstração fictícia":capabilities?.mode==="prod_write"?"Acervo privado com escrita habilitada":capabilities?.mode==="prod_read"?"Acervo privado somente leitura":"Armazenamento documental ainda não habilitado"}>
    {preview?"Todos os arquivos, vínculos e históricos desta tela são exemplos. Nenhum arquivo foi enviado a um serviço.":
+    capabilities?.mode==="hml"?"Homologação isolada: use somente arquivos fictícios iniciados por TESTE - , sem dados pessoais. Google Drive e exclusão estão desativados.":
     capabilities?"Os documentos usam D1 e armazenamento R2 privado. Google Drive, backup independente e exclusão permanecem desativados.":
     "A F8 ainda não tem armazenamento autorizado neste ambiente. Nenhum upload será permitido até a ativação controlada do R2."}
   </Notice>
