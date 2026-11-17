@@ -87,3 +87,27 @@ O Worker real `lunaris-licita-hml` já possui `DB→lunaris-licita-hml`, `R2→l
 O roteador `web/ui/worker/index.mjs` agora usa `requestEnvironment`: para hostname HML Drive EXATO com flag exclusiva `LICITA_DRIVE_HML_ENABLED=f8_drive_hml_only`, sem flags PROD/A3 concorrentes, injeta cópia do ambiente com `R2:undefined` a todos os handlers. Não desconfigura R2 no Cloudflare nem acessa o bucket. Fora desse modo, mantém env original. O runtime Drive só ativa quando A1/A2 HML sintéticos confirmam; demais modos continuam fechados por seus próprios gates. As flags antigas A3 de uso de R2 precisam estar ausentes no modo Drive; não ativar ambos por engano.
 
 **Importante:** o Worker HML atualmente publicado usa historicamente `web/src/hml/index.mjs`. Trocar para o Worker unificado `web/ui/worker/index.mjs` pode modificar APIs/rotas existentes e requer plano de implantação, backup e testes próprios. A existência de domínio/Access/DB por si só NÃO comprova prontidão de runtime. Não executar deploy antes de revisar esse impacto.
+
+## Preflight D1 HML identificado pelo operador — 17/11/2026
+
+- `wrangler whoami` indicou conta Cloudflare **09ad7e248022291c478341825459526c**, autenticada como lunarisgestaodetrafego@gmail.com. Conta e ID **não** são credenciais de autenticação.
+- `wrangler d1 info lunaris-licita-hml`: ID **27baeb94-1561-4737-85b0-96c86c92e4bd**, 49 tabelas, 1.27 MB, ENAM, 0 gravações em 24 h. Esse identificador corresponde à conexão D1 HML observada no painel, sem evidência de vínculo ao D1 PROD.
+- D1 PROD tem UUID diferente `8f844480-af15-4917-9d48-1a0b40e9f7ec`. Bloquear explicitamente comandos que apontem para esse ID.
+- O `wrangler.hml.jsonc` **ainda** contém UUID e R2 fictícios e entrypoint `web/src/hml/index.mjs` que só retorna 503. **NÃO USAR** para publicação nem aplicar migration com ele.
+- O template `tests/wrangler-f8-drive-hml.example.jsonc` **ainda** contém placeholders e não é configuracão executável. Para planejar a configuração final, usar o ID HML acima, nome Worker existente `lunaris-licita-hml`, DB binding `DB`, R2 legado `lunaris-licita-hml-anexos` e `keep_vars: true` para preservar variáveis do painel. Revisar assets e entrada unificada antes de criar config de publicação; os gates continuam desabilitados até aprovação.
+- Backup operacional local de HML ANTES de escrever: exportar SQL completo em pasta **fora do Git**, usando o nome explícito `lunaris-licita-hml`, `--remote` e `--output` para arquivo de data única. Não incluir `--no-data`; o objetivo é capturar esquema **e dados**. Confirmar tamanho/hash e presença de tabelas sem publicar ou anexar o SQL ao chat. A exportação é leitura remota, mas pode bloquear brevemente consultas concorrentes no D1.
+- Após export: comparar `_cf_KV`/tabelas, preparar ensaio de restauração em banco descartável e criar um plano de rollback. Somente então propor migration 0014 em HML; não misturar `wrangler d1 execute` e deploy. `migrations apply` não é automaticamente seguro porque há migrations 0001–0013 históricas já existentes; conferir registro de migrações primeiro.
+
+### Exemplo de backup somente leitura (PowerShell, sem compartilhar arquivo)
+
+```powershell
+$backupDir = Join-Path $env:USERPROFILE 'Documents\LunarisLicita\backups'
+New-Item -ItemType Directory -Force -Path $backupDir | Out-Null
+$backupPath = Join-Path $backupDir ('lunaris-licita-hml-before-0014-'+(Get-Date -Format 'yyyyMMdd-HHmmss')+'.sql')
+npx wrangler d1 export lunaris-licita-hml --remote --output "$backupPath"
+if ($LASTEXITCODE -ne 0) { throw 'Falha no export D1 HML. Não prosseguir.' }
+Get-Item -LiteralPath $backupPath | Select-Object Name,Length
+Get-FileHash -Algorithm SHA256 -LiteralPath $backupPath | Select-Object Algorithm,Hash
+```
+
+Fonte Cloudflare: https://developers.cloudflare.com/d1/best-practices/import-export-data/

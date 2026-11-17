@@ -1,3 +1,7 @@
+## CHECKPOINT 100-B — ID CLOUDLFARE HML CONFIRMADO / BACKUP PENDENTE (17/11/2026)
+
+`whoami` confirmou conta 09ad7e248022291c478341825459526c; `d1 info` confirmou HML `lunaris-licita-hml` UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`, 49 tabelas/1,27 MB, nenhuma gravação em 24h. D1 PROD possui UUID distinto. A PR #50 continua em draft; sem aplicação da 0014, sem deploy, sem segredos. Runbook agora especifica backup SQL completo em pasta fora do repo e bloqueio de `wrangler.hml.jsonc` legado com placeholder antes de publicar. [Runbook](docs/operations/F8_DRIVE_EMPRESA_IMPLANTACAO_V1.md).
+
 ## CHECKPOINT 100-A — F8 DRIVE: TESTE FOCAL E BUILD PASS (17/11/2026)
 
 Operador comprovou após correção da PR #50 **12/12 Node Drive**, **TypeScript/Vite Worker+client PASS** e **F0_BUDGET_PASS** (first JS gzip 72.576/122.880, total JS gzip 177.980/245.760). A falha 11/12 do teste OAuth e TS2367 foram corrigidas; sem falhas na nova execução. Provas de 152 testes anteriores continuam históricas de outro SHA, sem nova execução integral Miniflare/Playwright. HML Cloudflare existente confirmado visualmente com domínio, Access, D1 HML e R2 legado; a atual config `wrangler.hml.jsonc` no repo contém D1 UUID placeholder e entrypoint de HML que retorna 503, portanto não fazer deploy com ela. PR #50 continua draft, sem merge/migration 0014/secrets/deploy, Google real pendente. Próximo passo é preflight D1 HML/backup e preparação de configuração supervisionada; não executar comandos de produção. [Rodada 100](contexto/rodadas/LICITA-ROD-20261117-100-f8-drive-hardening-hml.md).

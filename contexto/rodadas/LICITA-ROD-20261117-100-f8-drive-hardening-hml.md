@@ -65,3 +65,7 @@ Após a correção da PR #50 (código no commit `8bc8a0a2`; documento posterior 
 - Google OAuth real, D1 HML migration 0014, cliente Picker, secrets, deploy e teste real de upload **ainda pendentes**. Proteção Access HML e bindings DB/R2 foram inspecionados visualmente, não substituem prova E2E.
 
 **Próximo gate:** obter identidade completa do D1 HML via comando somente leitura ou painel Cloudflare; revisar config Wrangler HML (atual tem UUID placeholder e entrypoint 503), realizar backup reversível antes de qualquer migration remota; não executar `wrangler deploy` ou `d1 migrations apply` por padrão.
+
+## Identidade D1 HML e próximo gate
+
+O operador confirmou com `wrangler whoami` e `d1 info`: conta 09ad7e248022291c478341825459526c; banco HML 27baeb94-1561-4737-85b0-96c86c92e4bd, 49 tabelas, 1,27 MB, 0 writes/24h. Preparar backup SQL **fora do Git** antes da migration 0014; `wrangler.hml.jsonc` ainda contém UUID placeholder/entrypoint 503 e não serve para deploy. Ver runbook; nenhuma ação remota executada por este commit documental.
