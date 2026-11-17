@@ -244,3 +244,36 @@ test("F6 nao expõe lista/cursor de outro tenant nem campos artificiais",async()
  assert.equal((await call(path("invoices"),"POST",
   {...invoice("f6-forged",1000,10000,[10000]),empresa_id:"e2"})).status,400);
 });
+
+test("F6 identifica duas compras e fornecedores distintos do mesmo item",async()=>{
+ // O mesmo empenho pode ser comprado de fornecedores diferentes. Cada linha expedível
+ // e cada ficha de remessa precisam preservar a origem para não trocar fornecedores.
+ await db.prepare("INSERT INTO compras(id,empresa_id,empenho_id,fornecedor_id,numero_pedido,situacao,conferencia) "+
+  "VALUES('cp2','e1','ep1','s2','PED F6 B','CONFIRMADA','VALIDADO')").run();
+ await db.prepare("INSERT INTO compra_itens(id,empresa_id,compra_id,empenho_item_id,empenho_id_escopo,quantidade_mil,valor_unit_cent,conferencia) "+
+  "VALUES('ci2','e1','cp2','ei1','ep1',1000,8000,'VALIDADO')").run();
+ const a=await call(path("commitments/ep1/available-to-ship"));
+ assert.equal(a.status,200,await a.clone().text());
+ const available=await a.json();
+ const oldPurchase=available.items.find(x=>x.id==="ci1"),newPurchase=available.items.find(x=>x.id==="ci2");
+ assert.ok(oldPurchase);assert.ok(newPurchase);
+ assert.equal(oldPurchase.numero_pedido,"PED F6 A");
+ assert.equal(oldPurchase.fornecedor_nome,"Fornecedor Válido");
+ assert.equal(newPurchase.numero_pedido,"PED F6 B");
+ assert.equal(newPurchase.fornecedor_nome,"Outro Fornecedor");
+ assert.equal(newPurchase.remaining_mil,1000);
+ const post=await call(path(),"POST",{intentId:"f6-ship-from-second-supplier",
+  parentId:"ep1",expectedParentVersion:1,items:[{parentItemId:"ci2",quantidadeMil:500}]});
+ assert.equal(post.status,201,await post.clone().text());
+ const created=await post.json();
+ const d=await call(path()+"/"+created.envioId);
+ assert.equal(d.status,200,await d.clone().text());
+ const detail=await d.json();
+ assert.equal(detail.items.length,1);
+ assert.equal(detail.items[0].compra_item_id,"ci2");
+ assert.equal(detail.items[0].numero_pedido,"PED F6 B");
+ assert.equal(detail.items[0].fornecedor_nome,"Outro Fornecedor");
+ const remaining=await (await call(path("commitments/ep1/available-to-ship"))).json();
+ assert.equal(remaining.items.find(x=>x.id==="ci2").remaining_mil,500);
+ assert.equal((await call(path()+"/"+created.envioId,"GET",null,{sub:"operator-b"})).status,403);
+});
