@@ -1,3 +1,7 @@
+## Retomada 098 — F8 R2 ativação controlada (16/11/2026)
+
+**Próxima entrega funcional:** branch `feat/f8-r2-gate-ativacao-controlada-20261117`. Biblioteca F8 já tinha CRUD documental R2/D1 local; agora possui gate para read-only e write PROD com JWT/empresa, mas **default ainda DESABILITADO** porque `wrangler.jsonc` não contém binding R2 ou flags F8. Novos testes Node/Miniflare/Vitest/React adicionados, **ainda sem executar**; não usar os testes F7 75/37/4 como prova do HEAD F8. Não provisionar bucket/Drive, gravar PROD ou apagar R2 automaticamente. Após provas locais, ver [runbook de ativação F8](docs/operations/F8_PROD_R2_ACTIVATION_V1.md), com bucket exclusivo `lunaris-licita-docs-prod`, estágio read-only e eventual escrita autorizada. Preservar `web/ui/package-lock.json` local. LUX global pós-funcional pela decisão P248. [Rodada 098](contexto/rodadas/LICITA-ROD-20261116-098-f8-r2-ativacao-controlada.md).
+
 ## Retomada 097 — deploy F7 e estratégia funcionalidades → LUX (16/11/2026)
 
 **Cloudflare confirmado pelo operador:** `main` até `a922d9d` com TypeScript/Vite/budget PASS, versão Worker **`1d236fe2-228f-4d1d-8fa6-e2b21b9489d1`** criada por `wrangler deploy` e confirmada **100% ativa** em `wrangler deployments status`. Não repetir deploy da mesma versão por dúvida sobre `No targets deployed`; ler status e comportamento real. F7 ainda requer leitura autenticada e homologação financeira genuína, **nunca com documentos fictícios Anagato**.
