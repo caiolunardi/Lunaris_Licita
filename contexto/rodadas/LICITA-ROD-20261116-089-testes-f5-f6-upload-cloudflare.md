@@ -20,3 +20,7 @@ O operador anexou saída do PowerShell no clone `D:\Projetos\Lunaris_Licita` (16
 ## Limites e pendências
 
 F5 possui regressão local e build provados neste checkpoint, mas o teste produtivo visual da criação de compra com custo em branco permanece pendente. F6 possui 18 provas sintéticas de backend aprovadas, mas nenhuma escrita operacional remota F6 legitimamente homologada. Chromium/Playwright, verificador de contexto (legado documental conhecido), identificação/saneamento dos registros fictícios no D1 PROD e auditorias R7 E5/E6 permanecem pendentes. Não repetir migrações, bootstrap ou SQL de produção. A compra 534534543 e Anagato Informática são registros fictícios não apropriados para efeitos fiscais ou recebíveis reais.
+
+## Retorno posterior — versão ativa confirmada, identidade do artefato divergente
+
+O operador executou `npx wrangler deployments status --name lunaris-licita`. O Cloudflare respondeu deploy criado em `2026-11-17T00:45:01.664Z`, `Source: Unknown (deployment)`, com **100% do tráfego na versão `64a3f8ec-7094-4437-9695-cb1ca28646f7`**. Portanto há uma versão ativa em produção; **ela é diferente da versão `8202bc96-1fef-441b-b43e-7f5a4c4b75be` do upload manual**. Hipótese, não fato: uma publicação subsequente via Workers Builds, dashboard ou outro deploy. Não afirmar que o HEAD testado está ativo até comparar o histórico `npx wrangler deployments list --name lunaris-licita` e o comportamento visível do site. Não fazer novo deploy/rollback só pela diferença, nem criar documentos F6 fictícios no D1 PROD.
