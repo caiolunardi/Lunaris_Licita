@@ -38,3 +38,7 @@ Após integração e deploy aprovado, abrir formulário `Registrar compra` em pr
 ## Limites
 
 Os 86 testes da rodada F5 anterior (65 Vitest + 21 Miniflare) e o deploy `bbf7c839` são evidências do **código anterior** a esta correção. A promoção desta branch requer provas próprias; não usar o sucesso do frontend anterior como teste do novo formulário. A F5 continua em homologação operacional, sem aceite final de escrita/preços/saldos pós-recarga.
+
+## Adendo — clareza dos valores na ficha F5
+
+A interface da ficha passa a identificar o custo unitário e o custo total dos itens da compra como valores pagos ao fornecedor, enquanto o empenho mostra preço unitário de venda e total de venda ao órgão. A suíte Playwright agora verifica a semântica da ficha de compra, além de exigir custo unitário explícito no cadastro. **Alterações estritamente de frontend, sem regravação histórica.** As provas de Vitest, TypeScript/Vite, Miniflare e Chromium no HEAD atualizado continuam pendentes; este adendo não altera os gates anteriores.
