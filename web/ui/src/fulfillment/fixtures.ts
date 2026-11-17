@@ -10,6 +10,7 @@ export function demoFulfillment(company:string):DemoState{
   situacao:"DESPACHADO",versao:1,origem_dado:"NATIVO",conferencia:"VALIDADO",
   transportadora:"Transportadora fictícia",codigo_rastreio:"DEMO-0001"},
   items:[{id:"f6-demo-shipment-item-1",compra_item_id:p.id,compra_id:c.item.id,
+   numero_pedido:c.item.numero_pedido||c.item.numero,fornecedor_nome:c.item.fornecedor_nome,
    empenho_item_id:p.empenho_item_id,quantidade_mil:500,quantidade_aceita_mil:0,
    quantidade_recusada_mil:0,numero_item:p.numero_item,descricao_exigida:p.descricao_exigida,
    unidade:p.unidade,versao:1}]}],
@@ -35,6 +36,7 @@ export function demoAvailable(company:string,kind:Kind,empenhoId:string,state:De
    const used=state.shipments.flatMap(d=>d.items).filter(y=>y.compra_item_id===x.id)
     .reduce((sum,y)=>sum+y.quantidade_mil,0);
    return {id:x.id,compra_id:p.item.id,empenho_item_id:x.empenho_item_id,
+    numero_pedido:p.item.numero_pedido||p.item.numero,fornecedor_nome:p.item.fornecedor_nome,
     numero_item:x.numero_item,descricao_exigida:x.descricao_exigida,unidade:x.unidade,
     quantidade_mil:x.quantidade_mil,valor_unit_cent:x.valor_unit_cent,
     allocated_mil:used,remaining_mil:Math.max(0,x.quantidade_mil-used)};
@@ -62,6 +64,7 @@ export function demoCreate(company:string,kind:Kind,state:DemoState,parentId:str
    descricao_exigida:source?.descricao_exigida||"Item fictício",unidade:source?.unidade||"UN",
    quantidade_mil:l.quantidadeMil,...(kind==="shipments"?
     {compra_item_id:l.parentItemId,compra_id:source?.compra_id,
+     numero_pedido:source?.numero_pedido,fornecedor_nome:source?.fornecedor_nome,
      empenho_item_id:source?.empenho_item_id,quantidade_aceita_mil:0,quantidade_recusada_mil:0,versao:1}:
     {empenho_item_id:l.parentItemId,valor_unit_cent:l.valorUnitCent||0})};
  });
