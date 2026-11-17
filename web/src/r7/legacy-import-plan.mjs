@@ -81,6 +81,8 @@ export async function buildLegacyImportPlan(book,{companyId,
   throw Error("legacy_company_id_required");
  columnNames(book);
  const issues=[],warnings=[],all=[],ids=new Map(),attachmentRefs=[];
+ // Um lote grande requer importador paginado e nova homologação.
+ const MAX_ROWS=750;
  for(const tab of IMPORT_ORDER){
   const obj=book[tab],set=new Set(),list=[],idColumn=obj.headers.indexOf(LEGACY_PRIMARY_KEY[tab]);
   for(let at=0;at<obj.rows.length;at++){
@@ -96,6 +98,10 @@ export async function buildLegacyImportPlan(book,{companyId,
    if(!id||id.length>256){issues.push(reject("missing_stable_id",tab,line));continue;}
    if(set.has(id)){issues.push(reject("duplicate_stable_id",tab,line));continue;}
    set.add(id);
+   if(all.length>=MAX_ROWS){
+    issues.push(reject("snapshot_exceeds_atomic_import_limit",tab,line));
+    continue;
+   }
    const row=Object.fromEntries(obj.headers.map((c,i)=>[c,full[i]]));
    const hash=await CRYPTO([tab,obj.headers,full]);
    const record={tab,id,line,row,hash,headers:obj.headers,values:full,
@@ -139,7 +145,9 @@ export async function buildLegacyImportPlan(book,{companyId,
  const lotId="l"+(await CRYPTO("f11|"+companyId+"|"+fingerprint)).slice(0,62);
  const snapshotId="planilha-"+fingerprint.slice(0,40);
  const totals=Object.fromEntries(IMPORT_ORDER.map(t=>[t,count(book,t)]));
- const domain={},statements=[],financial={titles:0,paymentsRecognized:0,paymentsReview:0};
+ const domain={},statements=[],financial={titles:0,paymentsRecognized:0,
+  paymentsReview:0,totalNominalCent:0,totalRecognizedPaidCent:0};
+ let nominalSum=0n,paidSum=0n;
  const put=(table,data)=>{statements.push(sql(table,data));domain[table]=(domain[table]||0)+1;};
  // O mesmo lote não pode ser aplicado duas vezes nem substituir dados nativos.
  put("lotes_migracao",{id:lotId,empresa_id:companyId,origem_snapshot:snapshotId,
@@ -198,12 +206,17 @@ export async function buildLegacyImportPlan(book,{companyId,
    }
    if(projection.paid){
     financial.titles++;
+    if(!Number.isSafeInteger(projection.data.valor_nominal_cent)||
+     projection.data.valor_nominal_cent<=0)
+     issues.push(reject("unreconcilable_nominal_value",tab,rec.line));
+    else nominalSum+=BigInt(projection.data.valor_nominal_cent);
     if(projection.paid.flag){
      if(!projection.paid.valid) {
       financial.paymentsReview++;
       warnings.push(reject("paid_without_complete_date_and_amount",tab,rec.line));
      }else{
       financial.paymentsRecognized++;
+      paidSum+=BigInt(projection.paid.cent);
       put("titulo_baixas",{id:"baixa_"+(await CRYPTO([companyId,rec.id,"QUITACAO"])).slice(0,56),
        empresa_id:companyId,titulo_id:rec.id,tipo:"QUITACAO",
        data_pagamento:projection.paid.date,valor_pago_cent:projection.paid.cent,
@@ -218,6 +231,14 @@ export async function buildLegacyImportPlan(book,{companyId,
     origem_dado:"NATIVO",conferencia:"PENDENTE"});
   }
  }
+ for(const total of [nominalSum,paidSum]){
+  if(total>BigInt(Number.MAX_SAFE_INTEGER)||total<0n)
+   issues.push(reject("financial_total_out_of_safe_range","Boletos",0));
+ }
+ financial.totalNominalCent=nominalSum<=BigInt(Number.MAX_SAFE_INTEGER)?
+  Number(nominalSum):null;
+ financial.totalRecognizedPaidCent=paidSum<=BigInt(Number.MAX_SAFE_INTEGER)?
+  Number(paidSum):null;
  for(const a of attachmentRefs){
   const hash=await CRYPTO([lotId,a.tab,a.id,a.field]);
   put("legado_anexos_pendentes",{id:"a"+hash.slice(0,60),empresa_id:companyId,
