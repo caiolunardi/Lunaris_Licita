@@ -1,3 +1,7 @@
+## Retomada 093 — F6 Envios confirmada visualmente em produção (16/11/2026)
+
+A PR #46 foi integrada e teve 69/69 Vitest, 19/19 Miniflare F6, build/TypeScript aprovados. O responsável enviou capturas produtivas que confirmam a nova coluna **Compra / fornecedor**, identificando `67867867 · Anagato Informática` com **4 UN** em formulário para empenho 2424. A lista também mostra remessa nativa já existente do empenho 908080 como DESPACHADO sem rastreio. Não inferir gravações novas ou versão Cloudflare UUID dessas imagens; não repetir smoke de UI já comprovado. **Próxima entrega: completar e validar rastreamento, despacho, aceite/recusa e transições F6 usando D1 local/HML**, depois notas internas. [Rodada 093](contexto/rodadas/LICITA-ROD-20261116-093-f6-smoke-interface-producao.md).
+
 ## Retomada consolidada — F6 PR #46 integrada (16/11/2026)
 
 A PR [#46](https://github.com/caiolunardi/Lunaris_Licita/pull/46) de remessas rastreáveis por compra/fornecedor, empenhos paginados e seleção sem corrida foi **integrada à main** (`012de453`). O operador executou e aprovou **Vitest 69/69, Miniflare F6 19/19, TypeScript/Vite e budget**. **Código ainda não publicado por esta rodada**; próximo: atualizar checkout `main`, publicar com Wrangler e confirmar telas F6 em leitura sem criar remessas de teste no D1 PROD. Preservar lockfile local. A F5 permanece encerrada incrementalmente. [Rodada 092](contexto/rodadas/LICITA-ROD-20261116-092-f6-pr46-merged.md).
