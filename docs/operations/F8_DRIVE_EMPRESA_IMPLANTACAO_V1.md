@@ -111,3 +111,11 @@ Get-FileHash -Algorithm SHA256 -LiteralPath $backupPath | Select-Object Algorith
 ```
 
 Fonte Cloudflare: https://developers.cloudflare.com/d1/best-practices/import-export-data/
+
+## Backup HML criado e candidato de configuração (17/11/2026)
+
+**Comprovante do operador:** `npx wrangler d1 export lunaris-licita-hml --remote --output ...` retornou sucesso para UUID `27baeb94-1561-4737-85b0-96c86c92e4bd`, arquivo local `lunaris-licita-hml-before-0014-20261117-132544.sql` de **209.011 bytes**, SHA-256 `21AF63C4065F62B7CF431A4203D588EB492E38B423B488D3910800AA1E1FE725`. Dados exportados para pasta privada fora do Git. O conteúdo ainda NÃO foi restaurado/testado: um export e hash corretos não equivalem a prova de recuperação. **Não enviar dump nem URL assinada de exportação ao chat.**
+
+**Candidato novo, NÃO DEPLOYAR:** `tests/wrangler-f8-drive-hml.verified-candidate.jsonc`, com nome de Worker HML existente, UUID real do D1 HML, bucket R2 HML já presente, `account_id` conferido, entrada UI unificada e `keep_vars:true`. Sem segredos, sem `vars`, sem ativar `LICITA_DRIVE_HML_ENABLED`. Mesmo assim, publicar o arquivo alteraria a implementação HML: `web/src/hml/index.mjs` hoje retorna 503 e a nova entrada possui APIs. É obrigatório testar reversibilidade da publicação, JWT/Access, compatibilidade de rota, isolamento multiempresa e persistência das variáveis do painel. A presença do R2 é somente física: o runtime `requestEnvironment` filtra R2 antes dos handlers quando HML Drive for habilitado com flags coerentes.
+
+**Restauração local recomendada (PowerShell):** usar Python 3.12 já disponível no Windows para executar o dump num SQLite `:memory:`, contar 49 tabelas e verificar os registros esperados. Isso **não** acessa Cloudflare nem modifica banco remoto. A semântica SQLite local não substitui uma prova D1 Workerd/Time Travel. Não executar migration 0014, Wrangler deploy ou secrets nesta etapa. As tabelas Drive ainda não existem em HML.

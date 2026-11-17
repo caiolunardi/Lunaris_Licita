@@ -69,3 +69,7 @@ Após a correção da PR #50 (código no commit `8bc8a0a2`; documento posterior 
 ## Identidade D1 HML e próximo gate
 
 O operador confirmou com `wrangler whoami` e `d1 info`: conta 09ad7e248022291c478341825459526c; banco HML 27baeb94-1561-4737-85b0-96c86c92e4bd, 49 tabelas, 1,27 MB, 0 writes/24h. Preparar backup SQL **fora do Git** antes da migration 0014; `wrangler.hml.jsonc` ainda contém UUID placeholder/entrypoint 503 e não serve para deploy. Ver runbook; nenhuma ação remota executada por este commit documental.
+
+## Evidência: export SQL pré-0014 concluído
+
+O operador apresentou export remoto do D1 HML, com caminho local fora do Git, **209011 bytes**, SHA-256 `21AF63C4065F62B7CF431A4203D588EB492E38B423B488D3910800AA1E1FE725`. Export concluído com sucesso; restauração ainda não comprovada. Novo arquivo somente candidato `tests/wrangler-f8-drive-hml.verified-candidate.jsonc` com ID real D1 e bucket R2 HML existente, sem secrets e sem flags Drive habilitadas. NENHUM deploy/migration remota realizado. Próxima prova: restauração do dump em SQLite local isolado e verificação do schema/linhas; não compartilhar SQL/URL assinada.

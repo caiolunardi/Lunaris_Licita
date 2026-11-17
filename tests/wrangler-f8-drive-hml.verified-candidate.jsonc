@@ -1,0 +1,32 @@
+{
+  "name": "lunaris-licita-hml",
+  "account_id": "09ad7e248022291c478341825459526c",
+  "main": "./web/ui/worker/index.mjs",
+  "compatibility_date": "2026-11-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "assets": {
+    "directory": "./web/ui/dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api",
+      "/api/*",
+      "/health"
+    ],
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lunaris-licita-hml",
+      "database_id": "27baeb94-1561-4737-85b0-96c86c92e4bd"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "lunaris-licita-hml-anexos"
+    }
+  ]
+}
