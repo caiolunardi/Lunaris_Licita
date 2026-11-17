@@ -1,0 +1,96 @@
+// F8: configura Drive por empresa. A autorização de arquivos NÃO é o login Cloudflare Access.
+// Nada publica token de renovação ou a chave AES no navegador.
+import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
+import {assertSessionActive} from "../../src/r7/iam.mjs";
+import {DomainError,strictlyObject} from "../../src/r7/domain.mjs";
+import {driveSettingsEnabled,sha256,getConnection,connectionPublic,beginOAuth,
+ finishOAuth,chooseFolder,accessToken} from "./f8-drive-service.mjs";
+import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
+import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
+const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/storage(?:\/(oauth-start|folder|picker-session))?$/;
+const CALLBACK="/api/v1/drive/oauth/callback";
+const H={"cache-control":"private, no-store, max-age=0","vary":"cf-access-jwt-assertion",
+ "x-content-type-options":"nosniff","x-frame-options":"DENY",
+ "referrer-policy":"no-referrer","content-security-policy":"default-src 'none'; frame-ancestors 'none'"};
+const CODES=new Set(["drive_unconfigured","drive_not_connected","drive_oauth_invalid",
+ "drive_oauth_state_invalid","drive_refresh_missing","drive_connection_conflict",
+ "drive_folder_not_writable","drive_id_invalid","drive_version_invalid",
+ "drive_reconnect_requires_migration","drive_object_unavailable",
+ "drive_token_unavailable","drive_token_rejected","drive_token_invalid",
+ "drive_crypto_unavailable","forbidden","invalid_origin","drive_unavailable"]);
+function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{...H,
+ "content-type":"application/json; charset=utf-8"}});}
+function error(e){
+ if(e instanceof DomainError||e instanceof SecurityError){
+  return json({error:CODES.has(e.code)?e.code:"request_rejected"},
+   e.status>=400&&e.status<=503?e.status:400);
+ }
+ return json({error:"drive_unavailable"},503);
+}
+function postOrigin(req,env){
+ if(req.headers.get("origin")!==env.APP_ORIGIN||new URL(req.url).origin!==env.APP_ORIGIN)
+  throw new SecurityError("invalid_origin",403);
+}
+async function body(req){
+ if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers.get("content-type")||""))
+  throw new DomainError("invalid_content_type",415);
+ const raw=await req.text();
+ if(new TextEncoder().encode(raw).length>2048)throw new DomainError("invalid_body",413);
+ try{return JSON.parse(raw);}catch{throw new DomainError("invalid_json",400);}
+}
+export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
+ return async(request,env)=>{
+  const u=new URL(request.url),match=ROUTE.exec(u.pathname);
+  if(!match&&u.pathname!==CALLBACK)return null;
+  const isCallback=u.pathname===CALLBACK;
+  try{
+   if(!driveSettingsEnabled(request,env)||
+    a1RuntimeMode(request,env,"F1")!=="prod"||
+    a2RuntimeMode(request,env,"F7")!=="prod")
+    throw new DomainError("drive_unconfigured",503);
+   if(!["GET","POST"].includes(request.method))
+    return json({error:"method_not_allowed"},405);
+   const principal=await authenticateAccess(request,env,fetchKeys||fetch);
+   await assertSessionActive(env.DB,principal);
+   let company=match?.[1];
+   if(isCallback){
+    if(request.method!=="GET")return json({error:"method_not_allowed"},405);
+    const state=u.searchParams.get("state"),code=u.searchParams.get("code");
+    if(!state||!code||u.searchParams.size!==2)throw new DomainError("drive_oauth_invalid",400);
+    const record=await env.DB.prepare("SELECT empresa_id FROM f8_drive_oauth_pending "+
+     "WHERE state_sha256=?").bind(await sha256(state)).first();
+    if(!record)throw new DomainError("drive_oauth_state_invalid",403);
+    company=record.empresa_id;
+   }else if(u.search)throw new DomainError("invalid_query",400);
+   const actor=await requireCompanyRole(env.DB,principal,company,"approve");
+   if(isCallback){
+    await finishOAuth(env.DB,env,u.searchParams.get("state"),u.searchParams.get("code"),
+      company,actor.userId,googleFetch||fetch);
+    return new Response(null,{status:303,headers:{...H,location:"/configuracoes?drive=connected"}});
+   }
+   const action=match[2]||"status";
+   if(action==="status"&&request.method==="GET")
+    return json(connectionPublic(await getConnection(env.DB,company)));
+   if(action==="picker-session"&&request.method==="GET"){
+    const result=await accessToken(env.DB,env,company,googleFetch||fetch);
+    if(!env.DRIVE_PICKER_API_KEY)throw new DomainError("drive_unconfigured",503);
+    return json({accessToken:result.token,expiresIn:result.expiresIn,
+     apiKey:env.DRIVE_PICKER_API_KEY,appId:env.GOOGLE_DRIVE_APP_ID||null});
+   }
+   if(request.method!=="POST")return json({error:"method_not_allowed"},405);
+   postOrigin(request,env);
+   if(action==="oauth-start"){
+    const data=await body(request);
+    strictlyObject(data,new Set());
+    return json(await beginOAuth(env.DB,env,company,actor.userId),201);
+   }
+   if(action==="folder"){
+    const data=await body(request);
+    strictlyObject(data,new Set(["folderId","expectedVersion"]));
+    return json(await chooseFolder(env.DB,env,company,actor.userId,
+      data.folderId,data.expectedVersion,googleFetch||fetch));
+   }
+   return json({error:"method_not_allowed"},405);
+  }catch(e){return error(e);}
+ };
+}
