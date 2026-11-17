@@ -12,10 +12,10 @@
 
 ## Escopo implementado no candidato
 
-- Migration 0014_f8_drive_por_empresa.sql: conexão por empresa com tokens de renovação cifrados AES-GCM; estado OAuth PKCE com hash, ator, tenant, expiração e consumo único.
+- Migration 0014_f8_drive_por_empresa.sql: conexão por empresa com tokens de renovação cifrados AES-GCM, identificador opaco da conta Google obtido pelo Drive about.get, versão CAS; estado OAuth PKCE com hash, ator, tenant, expiração, consumo único e limpeza limitada a estados vencidos há mais de 24h.
 - Serviço OAuth code + PKCE, refresh somente no Worker e escopo drive.file, sem acesso irrestrito. Tokens temporários apenas para o Google Picker do ADMIN, resposta no-store.
 - Google Picker escolhe a pasta, mas o backend valida ID, MIME folder, permissão de criar filhos e estado não excluído antes de salvar com versão CAS.
-- Upload resumable até 8 MiB, download privado, verificação SHA-256 dos bytes lidos do Drive antes do D1; versões append-only e identificação por drive_file_id no provedor DRIVE.
+- Upload resumable até 8 MiB, download privado com stream limitado ao tamanho esperado, verificação SHA-256 dos bytes lidos do Drive antes do D1; versões append-only e identificação por drive_file_id no provedor DRIVE.
 - Registro documental continua exigindo JWT, sessão ativa, empresa, papéis, ACL hierárquica, journal e idempotência D1; possível upload órfão após conflito D1 requer reconciliação manual.
 - Interface em Configurações oferece conectar/reautorizar, selecionar pasta, consultar estado e informar backup futuro; biblioteca documental mostra o provedor corretamente.
 
@@ -40,14 +40,14 @@
     npm --prefix web/ui run test:e2e -- f8.spec.ts
     node tools/verify-context.mjs . context.config.json
 
-**Nenhuma execução dessas provas na NOVA branch foi informada.** Os 4/4 Playwright do operador eram de uma branch anterior e não homologam Google Drive.
+**Evidência de 17/11/2026:** operador executou na nova branch o HEAD f213422d (14 Node + 17 F8 + 37 F6/F7 + 80 Vitest + 4 Playwright, build PASS), total 152 testes. Após isso houve alterações em OAuth, migration 0014 e leitura bounded: novos testes adicionados ainda não foram executados no Windows. SQL de sintaxe/trigger/CAS da migration 0014 foi testado em SQLite local isolado e passou; não substitui D1/Miniflare nem Google real.
 
 ## Aceite, rollback e riscos
 
 - Validar negativamente JWT ausente, CONSULTA tentando escrever, ADMIN de outra empresa, folder forjado, conflito CAS, token revogado e arquivo adulterado.
 - Confirmar Google Picker real, restrições de API key, consentimento e CSP em sessão autorizada. Google API e quotas podem falhar.
 - Não criar arquivos falsos no D1 PROD; ensaios devem usar HML isolada. Se Google concluir e D1 falhar, não excluir a cópia: inventariar como órfão.
-- Reautorizar outra conta é bloqueado caso já haja documentos Drive da empresa. Troca de pasta não move versões antigas.
+- Reautorização segura: a mesma conta Google (comprovada por user.permissionId da API about.get sob o escopo drive.file) pode renovar credenciais sem mudar a pasta ou perder documentos; outra conta não substitui a anterior quando há localizações Drive. Troca de pasta não move versões antigas. Perda definitiva da conta exige migração humana.
 - Risco atual: backup/restauração de documentos e exportação .licita ainda não existem. Planejar continuidade contra exclusão manual de arquivos e revogação de autorização.
 - Rollback: neutralizar LICITA_PROD_F8_DRIVE_ENABLED em deploy autorizado, sem apagar arquivos, conexão, tabelas, provas ou original.
 - Nenhuma migração, secret, flag ou deploy é criada pelo merge Git, e nenhum teste local equivale a homologação real.
@@ -57,3 +57,16 @@ Referências oficiais:
 - https://developers.google.com/workspace/drive/api/guides/api-specific-auth
 - https://developers.google.com/workspace/drive/picker/guides/web-picker
 - https://developers.google.com/workspace/drive/api/guides/manage-uploads
+
+## Preflight da integração Google real (etapa 100, SEM PROD)
+
+- App Google OAuth externo em Testing: refresh token offline do escopo drive.file pode expirar em 7 dias. Para o piloto, usar conta de teste e considerar limitação; para publicação, revisar consentimento/verificação.
+- Identificação de conta usa GET https://www.googleapis.com/drive/v3/about?fields=user(permissionId), coberto por drive.file; armazena apenas identificador opaco por tenant.
+- Reautorizar nunca deve trocar a conta depositária com documentos; se conta for perdida definitivamente, requer plano de migração manual, não substituição silenciosa.
+- Confirmar Cloudflare Access entrega JWT para callback /api/v1/drive/oauth/callback com sessão do mesmo ADMIN; o Worker consome PKCE/state uma vez e redireciona para Configurações.
+- Google Picker usa iframe https://docs.google.com/*; a API key com restrição de referenciador precisa permitir esse host. Revisar CSP e bloqueios de cookies de terceiros.
+- Ensaiar em conta Google isolada com documentos fictícios. Conectar, escolher pasta, subir PDF sintético e comprovar versão/hash/consulta no app e presença no Drive, sem D1 produtivo.
+- Provar falha segura de OAuth revogado, quota, upload interrompido, arquivo adulterado e conflito D1 antes de habilitar arquivos reais.
+- Provas focadas posteriores ao HEAD testado: node --test web/tests/f8-drive-service.test.mjs ; npm --prefix web/ui run build. Não herdar PASS anterior para código novo.
+- Google Cloud Console: https://console.cloud.google.com/apis/credentials ; OAuth clients: https://console.cloud.google.com/auth/clients ; Consentimento: https://console.cloud.google.com/auth/overview
+- Nunca enviar client secret, refresh tokens, chave de cifra ou código OAuth no chat ou Git.

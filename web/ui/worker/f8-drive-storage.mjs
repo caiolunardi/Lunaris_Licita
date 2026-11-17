@@ -15,7 +15,8 @@ const H={"cache-control":"private, no-store, max-age=0","vary":"cf-access-jwt-as
 const CODES=new Set(["drive_unconfigured","drive_not_connected","drive_oauth_invalid",
  "drive_oauth_state_invalid","drive_refresh_missing","drive_connection_conflict",
  "drive_folder_not_writable","drive_id_invalid","drive_version_invalid",
- "drive_reconnect_requires_migration","drive_object_unavailable",
+ "drive_reconnect_requires_migration","drive_account_switch_denied",
+ "drive_account_unavailable","drive_account_invalid","drive_object_unavailable",
  "drive_token_unavailable","drive_token_rejected","drive_token_invalid",
  "drive_crypto_unavailable","forbidden","invalid_origin","drive_unavailable"]);
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{...H,
