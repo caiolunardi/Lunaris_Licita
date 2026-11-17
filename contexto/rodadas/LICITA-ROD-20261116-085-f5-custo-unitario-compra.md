@@ -1,5 +1,11 @@
 # LICITA-ROD-20261116-085 — F5: exigir custo unitário real da compra (sem herdar venda)
 
+- **ID:** `LICITA-ROD-20261116-085`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `PREPARADA`
+
+
 - Data: 16/11/2026, America/Sao_Paulo.
 - Repo canônico: `caiolunardi/Lunaris_Licita`.
 - Base: `main` em `bd5f363344086bb6814c66b71910f45a37ec90a3`.
