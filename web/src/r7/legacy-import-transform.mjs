@@ -141,7 +141,7 @@ export const LEGACY_PRIMARY_KEY=Object.freeze({
  Operacoes:"OperacaoID",Historico:"EventoID",
  Configuracoes:"Chave",NotificacoesEnvios:"EnvioID"
 });
-export function transformLegacyRow(tab,r,company,hash){
+export function transformLegacyRow(tab,r,company,hash,sourceIndex=null){
  const id=String(r[LEGACY_PRIMARY_KEY[tab]]).trim();
  if(tab==="Orgaos")return {table:"orgaos",data:{
   ...common(tab,r,id,company),nome:textValue(r.Nome),
@@ -248,6 +248,148 @@ export function transformLegacyRow(tab,r,company,hash){
   hash_resumo:/^[0-9a-f]{64}$/.test(r.HashResumo||"")?r.HashResumo:null,
   remetente:textValue(r.Remetente),erro:textValue(r.Erro),
   enviado_em:timestamp(r.EnviadoEm,tab,"EnviadoEm")}};
+
+ // Escopos adicionais exigidos pelas chaves estrangeiras compostas do D1.
+ // Valor sempre vem do pai na MESMA planilha/snapshot, nunca de id adivinhado.
+ const parent=(parentTab,parentId,field)=>{
+  const value=textValue(parentId);
+  if(!value)return null;
+  const valueFromParent=sourceIndex?.get(parentTab)?.get(value)?.[field];
+  if(valueFromParent===undefined)err("missing_parent_scope",tab,field);
+  return key(valueFromParent,tab,field);
+ };
+ if(tab==="Empenhos")return {table:"empenhos",data:{
+  ...common(tab,r,id,company),licitacao_id:key(r.LicitacaoID,tab,"LicitacaoID"),
+  orgao_id_escopo:parent("Licitacoes",r.LicitacaoID,"OrgaoID"),
+  numero:textValue(r.Numero),numero_normalizado:normalize(r.Numero),
+  ano:integer(r.Ano,tab,"Ano",{min:1900,max:9999}),
+  emissao:civil(r.Emissao,tab,"Emissao"),recebido_em:civil(r.RecebidoEm,tab,"RecebidoEm"),
+  valor_documento_cent:m(r.ValorDocumento,tab,"ValorDocumento"),
+  texto_prazo_entrega:textValue(r.TextoPrazoEntrega),
+  marco_prazo_entrega:textValue(r.MarcoPrazoEntrega),
+  data_base_entrega:civil(r.DataBaseEntrega,tab,"DataBaseEntrega"),
+  prazo_entrega_dias:integer(r.PrazoEntregaDias,tab,"PrazoEntregaDias"),
+  tipo_dias_entrega:allowed(r.TipoDiasEntrega,["CORRIDOS","UTEIS","DATA_FIXA"],tab,"TipoDiasEntrega"),
+  data_limite_entrega:civil(r.DataLimiteEntrega,tab,"DataLimiteEntrega"),
+  endereco_entrega:textValue(r.EnderecoEntrega),contato_entrega:textValue(r.ContatoEntrega),
+  instrucoes_entrega:textValue(r.InstrucoesEntrega),
+  situacao:allowed(r.Situacao,["RASCUNHO","CONFIRMADO","CANCELADO"],tab,"Situacao"),
+  motivo_alteracao_prazo:textValue(r.MotivoAlteracaoPrazo),
+  referencia_alteracao_prazo:textValue(r.ReferenciaAlteracaoPrazo),
+  observacoes:textValue(r.Observacoes)}};
+ if(tab==="ItensEmpenho")return {table:"empenho_itens",data:{
+  ...common(tab,r,id,company),empenho_id:key(r.EmpenhoID,tab,"EmpenhoID"),
+  licitacao_item_id:key(r.ItemLicitacaoID,tab,"ItemLicitacaoID"),
+  licitacao_id_escopo:parent("Empenhos",r.EmpenhoID,"LicitacaoID"),
+  numero_item_documento:textValue(r.NumeroItemDocumento),
+  descricao:textValue(r.Descricao),unidade:textValue(r.Unidade),
+  quantidade_mil:q(r.Quantidade,tab,"Quantidade",{positive:true}),
+  valor_unit_cent:m(r.ValorUnitario,tab,"ValorUnitario"),
+  marca:textValue(r.Marca),modelo:textValue(r.Modelo),
+  especificacao:textValue(r.Especificacao),observacoes:textValue(r.Observacoes)}};
+ if(tab==="Compras")return {table:"compras",data:{
+  ...common(tab,r,id,company),empenho_id:key(r.EmpenhoID,tab,"EmpenhoID"),
+  fornecedor_id:key(r.FornecedorID,tab,"FornecedorID"),
+  numero_pedido:textValue(r.NumeroPedido),
+  data_compra:civil(r.DataCompra,tab,"DataCompra"),
+  frete_cent:m(r.Frete,tab,"Frete"),outros_custos_cent:m(r.OutrosCustos,tab,"OutrosCustos"),
+  condicao_pagamento:textValue(r.CondicaoPagamento),
+  previsao_despacho:civil(r.PrevisaoDespacho,tab,"PrevisaoDespacho"),
+  previsao_entrega:civil(r.PrevisaoEntrega,tab,"PrevisaoEntrega"),
+  situacao:allowed(r.Situacao,["RASCUNHO","CONFIRMADA","CANCELADA"],tab,"Situacao"),
+  observacoes:textValue(r.Observacoes)}};
+ if(tab==="ItensCompra")return {table:"compra_itens",data:{
+  ...common(tab,r,id,company),compra_id:key(r.CompraID,tab,"CompraID"),
+  empenho_item_id:key(r.ItemEmpenhoID,tab,"ItemEmpenhoID"),
+  empenho_id_escopo:parent("Compras",r.CompraID,"EmpenhoID"),
+  produto_comprado:textValue(r.ProdutoComprado),marca:textValue(r.Marca),
+  modelo:textValue(r.Modelo),especificacao:textValue(r.Especificacao),
+  unidade:textValue(r.Unidade),quantidade_mil:q(r.Quantidade,tab,"Quantidade",{positive:true}),
+  valor_unit_cent:m(r.ValorUnitario,tab,"ValorUnitario"),
+  observacoes:textValue(r.Observacoes)}};
+ if(tab==="Envios")return {table:"envios",data:{
+  ...common(tab,r,id,company),empenho_id:key(r.EmpenhoID,tab,"EmpenhoID"),
+  origem:textValue(r.Origem),transportadora:textValue(r.Transportadora),
+  codigo_rastreio:textValue(r.CodigoRastreio),url_rastreio:textValue(r.URLRastreio),
+  data_despacho:civil(r.DataDespacho,tab,"DataDespacho"),
+  previsao_entrega:civil(r.PrevisaoEntrega,tab,"PrevisaoEntrega"),
+  data_entrega:civil(r.DataEntrega,tab,"DataEntrega"),
+  recebedor:textValue(r.Recebedor),endereco_entrega:textValue(r.EnderecoEntrega),
+  situacao:allowed(r.Situacao,["PLANEJADO","DESPACHADO","ENTREGUE","CANCELADO"],tab,"Situacao"),
+  ocorrencia:textValue(r.Ocorrencia),
+  ocorrencia_resolvida_em:civil(r.OcorrenciaResolvidaEm,tab,"OcorrenciaResolvidaEm"),
+  observacoes:textValue(r.Observacoes)}};
+ if(tab==="ItensEnvio")return {table:"envio_itens",data:{
+  ...common(tab,r,id,company),envio_id:key(r.EnvioID,tab,"EnvioID"),
+  compra_item_id:key(r.ItemCompraID,tab,"ItemCompraID"),
+  empenho_id_escopo:parent("Envios",r.EnvioID,"EmpenhoID"),
+  quantidade_mil:q(r.Quantidade,tab,"Quantidade",{positive:true}),
+  quantidade_aceita_mil:q(r.QuantidadeAceita,tab,"QuantidadeAceita")??0,
+  quantidade_recusada_mil:q(r.QuantidadeRecusada,tab,"QuantidadeRecusada")??0,
+  motivo_recusa:textValue(r.MotivoRecusa),observacoes:textValue(r.Observacoes)}};
+ if(tab==="NotasFiscais")return {table:"notas_fiscais",data:{
+  ...common(tab,r,id,company),empenho_id:key(r.EmpenhoID,tab,"EmpenhoID"),
+  orgao_id_escopo:parent("Licitacoes",parent("Empenhos",r.EmpenhoID,"LicitacaoID"),"OrgaoID"),
+  numero:textValue(r.Numero),numero_normalizado:normalize(r.Numero),
+  serie:textValue(r.Serie),chave_acesso:textValue(r.ChaveAcesso),
+  emissao:civil(r.Emissao,tab,"Emissao"),apresentada_em:civil(r.ApresentadaEm,tab,"ApresentadaEm"),
+  protocolo:textValue(r.Protocolo),valor_documento_cent:m(r.ValorDocumento,tab,"ValorDocumento"),
+  marco_pagamento:textValue(r.MarcoPagamento),
+  data_base_pagamento:civil(r.DataBasePagamento,tab,"DataBasePagamento"),
+  prazo_pagamento_dias:integer(r.PrazoPagamentoDias,tab,"PrazoPagamentoDias"),
+  tipo_dias_pagamento:allowed(r.TipoDiasPagamento,["CORRIDOS","UTEIS","DATA_FIXA"],tab,"TipoDiasPagamento"),
+  situacao:allowed(r.Situacao,["RASCUNHO","EMITIDA","APRESENTADA","CANCELADA"],tab,"Situacao"),
+  observacoes:textValue(r.Observacoes)}};
+ if(tab==="ItensNotaFiscal")return {table:"nota_fiscal_itens",data:{
+  ...common(tab,r,id,company),nota_fiscal_id:key(r.NotaFiscalID,tab,"NotaFiscalID"),
+  empenho_item_id:key(r.ItemEmpenhoID,tab,"ItemEmpenhoID"),
+  empenho_id_escopo:parent("NotasFiscais",r.NotaFiscalID,"EmpenhoID"),
+  numero_item_documento:textValue(r.NumeroItemDocumento),
+  descricao:textValue(r.Descricao),unidade:textValue(r.Unidade),
+  quantidade_mil:q(r.Quantidade,tab,"Quantidade",{positive:true}),
+  valor_unit_cent:m(r.ValorUnitario,tab,"ValorUnitario"),
+  observacoes:textValue(r.Observacoes)}};
+ if(tab==="ContasReceber")return {table:"contas_receber",data:{
+  ...common(tab,r,id,company),nota_fiscal_id:key(r.NotaFiscalID,tab,"NotaFiscalID"),
+  parcela:integer(r.Parcela,tab,"Parcela",{min:1}),valor_bruto_cent:
+   m(r.ValorBruto,tab,"ValorBruto",{positive:true}),
+  retencao_prevista_cent:m(r.RetencaoPrevista,tab,"RetencaoPrevista"),
+  marco_vencimento:textValue(r.MarcoVencimento),data_base:civil(r.DataBase,tab,"DataBase"),
+  vencimento:civil(r.Vencimento,tab,"Vencimento"),
+  motivo_ajuste_vencimento:textValue(r.MotivoAjusteVencimento),
+  cancelada:yesNo(r.Cancelada,tab,"Cancelada"),
+  motivo_cancelamento:textValue(r.MotivoCancelamento),
+  observacoes:textValue(r.Observacoes)}};
+ if(tab==="Recebimentos")return {table:"recebimentos",data:{
+  ...common(tab,r,id,company),conta_receber_id:key(r.ContaReceberID,tab,"ContaReceberID"),
+  tipo_movimento:allowed(r.TipoMovimento,["RECEBIMENTO","ESTORNO"],tab,"TipoMovimento"),
+  estorno_de_id:key(r.EstornoDeID,tab,"EstornoDeID"),
+  data_credito:civil(r.DataCredito,tab,"DataCredito"),
+  valor_recebido_cent:m(r.ValorRecebido,tab,"ValorRecebido")??0,
+  retencao_confirmada_cent:m(r.RetencaoConfirmada,tab,"RetencaoConfirmada")??0,
+  conta_destino:textValue(r.ContaDestino),referencia_externa:textValue(r.ReferenciaExterna),
+  motivo:textValue(r.Motivo),observacoes:textValue(r.Observacoes)}};
+ if(tab==="CotacoesPrecos")return {table:"cotacoes_precos",data:{
+  ...common(tab,r,id,company),descricao:textValue(r.Descricao),
+  fornecedor_texto:textValue(r.Fornecedor),referencia_texto:textValue(r.Referencia),
+  licitacao_id:key(r.LicitacaoID,tab,"LicitacaoID"),
+  item_licitacao_id:key(r.ItemLicitacaoID,tab,"ItemLicitacaoID"),
+  quantidade_mil:q(r.Quantidade,tab,"Quantidade"),
+  custo_unit_cent:m(r.CustoUnitario,tab,"CustoUnitario"),
+  custo_efetivo_total_cent:m(r.CustoEfetivoTotal,tab,"CustoEfetivoTotal"),
+  preco_minimo_unit_cent:m(r.PrecoMinimoUnitario,tab,"PrecoMinimoUnitario"),
+  preco_venda_unit_cent:m(r.PrecoVendaUnitario,tab,"PrecoVendaUnitario"),
+  receita_total_cent:m(r.ReceitaTotal,tab,"ReceitaTotal"),
+  custos_venda_total_cent:m(r.CustosVendaTotal,tab,"CustosVendaTotal"),
+  lucro_total_cent:m(r.LucroTotal,tab,"LucroTotal",{allowNegative:true}),
+  // Percentuais de calculadora exigem escala auditada, mantidos no JSON bruto.
+  margem_percentual_escala:null,lucro_sobre_custo_escala:null,
+  objetivo:textValue(r.Objetivo),entrada_json:optionalJson(r.EntradaJSON),
+  resultado_json:optionalJson(r.ResultadoJSON),
+  versao_calculo:integer(r.VersaoCalculo,tab,"VersaoCalculo",{min:1}),
+  cotacao_origem_id:key(r.CotacaoOrigemID,tab,"CotacaoOrigemID"),
+  observacoes:textValue(r.Observacoes),criado_por_texto:textValue(r.CriadoPor)}};
+
  // Demais abas com zero linhas no snapshot de 17/11: NÃO omitir novos registros.
  err("mapping_not_implemented",tab,"*");
 }
