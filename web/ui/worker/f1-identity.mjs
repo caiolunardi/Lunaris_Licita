@@ -81,7 +81,9 @@ export async function initialProductionReadiness(request,env) {
       "WHERE u.ativo=1 AND ue.ativo=1 AND e.ativo=1 "+
       "AND ue.papel='ADMIN') AS admin_exists"
     ).first();
-    if(Number(row?.tables)===49) {
+    // F11 e migrations futuras acrescentam tabelas ao schema inicial.
+    // Não marcar uma base saudável como inválida por extensão aditiva.
+    if(Number.isSafeInteger(Number(row?.tables))&&Number(row.tables)>=49) {
       schema="installed";
       administrator=Number(row?.admin_exists)===1?"present":"missing";
     }
