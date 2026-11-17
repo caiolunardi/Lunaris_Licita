@@ -228,7 +228,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
   <p>Selecione uma empresa autorizada para consultar valores sem misturar os dados de outra.</p>
   <Button onClick={onIdentity}>Escolher empresa</Button></Card>;
  return <div className="f7-page">
-  <div className="page-intro"><div><p className="eyebrow">Seu financeiro · F7 em laboratório</p>
+  <div className="page-intro"><div><p className="eyebrow">{preview?"Seu financeiro · F7 demonstração":a2SyntheticOrigin(window.location.origin)?"Seu financeiro · F7 homologação":"Seu financeiro · F7 acesso autenticado"}</p>
    <h1>{mode==="dashboard"?"Seu dinheiro, sem complicação":"Dinheiro que falta receber"}</h1>
    <p>{mode==="dashboard"?
     "Veja o que já entrou, o que ainda vai sair e planeje o mês com calma.":
