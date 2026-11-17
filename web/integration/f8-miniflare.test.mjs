@@ -353,7 +353,7 @@ test("F8 production R2 stages keep writes disabled until explicit promotion",asy
  assert.equal(newer.status,200);
  assert.deepEqual(Buffer.from(await newer.arrayBuffer()),Buffer.from(bytesB));
  const neverCopy=await handler(request(saved.documentoId+"/versions/"+revised.versaoId+"/archive-copy",
-  "POST",{"content-type":"application/json","content-length":"15"},
+  "POST",{"content-type":"application/json"},
   JSON.stringify({intentId:"f8-prod-test"})),writable);
  assert.equal(neverCopy.status,503);
  assert.deepEqual(await neverCopy.json(),{error:"archive_independent_adapters_unavailable"});
