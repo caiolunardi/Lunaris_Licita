@@ -27,7 +27,7 @@ export type Send={id:string;data_referencia:string;horario:string;estado:string;
  quantidade_boletos:number|null;total_centavos:number|null;criado_em:string|null;
  enviado_em:string|null};
 export type Notifications={preference:Schedule|null;recipients:Recipient[];
- history:Send[];dispatchEnabled:false;providerConfigured:false;cronEnabled:false;
+ history:Send[];dispatchEnabled:boolean;providerConfigured:boolean;cronEnabled:boolean;
  deliveryStatus:string};
 export type Setting={chave:string;valor_texto:string;tipo:string;atualizado_em:string|null};
 export type Member={id:string;nome:string|null;email_normalizado:string;papel:string;
@@ -105,8 +105,10 @@ export function simulatePricing(p:PriceInputs):Pricing{
 }
 export function validatedNotifications(v:unknown):v is Notifications{
  const x=v as Partial<Notifications>|null;
- return !!x&&x.dispatchEnabled===false&&x.providerConfigured===false&&
-  x.cronEnabled===false&&Array.isArray(x.recipients)&&x.recipients.length<=100&&
+ return !!x&&typeof x.dispatchEnabled==="boolean"&&
+  typeof x.providerConfigured==="boolean"&&typeof x.cronEnabled==="boolean"&&
+  (!x.dispatchEnabled||(x.providerConfigured&&x.cronEnabled))&&
+  Array.isArray(x.recipients)&&x.recipients.length<=100&&
   Array.isArray(x.history)&&x.history.length<=50;
 }
 export function validatedQuoteList(v:unknown):v is {items:Quote[];nextCursor:string|null}{

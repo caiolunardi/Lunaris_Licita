@@ -4,6 +4,7 @@ import {Badge,Button,Card,Notice,SectionHeading,Skeleton} from "../components/UI
 import {apiGet,apiSend,baseUrl,newIntent} from "./api";
 import type {Setting,ToolsProps} from "./types";
 import DriveStoragePanel from "./DriveStoragePanel";
+import NotificationsTool from "./NotificationsTool";
 export default function SettingsTool({identity}:ToolsProps){
  const driveHml=window.location.origin==="https://licita-hml.lunaris.dev.br";
  const admin=!!identity.active?.permissions.canApprove,
@@ -83,10 +84,12 @@ export default function SettingsTool({identity}:ToolsProps){
    </div>
   </Card>
   <DriveStoragePanel identity={identity}/>
+  <NotificationsTool identity={identity}/>
    <Card className="f9-card"><SectionHeading eyebrow="Segurança" title="Configurações da operação"/>
    <div className="f9-list">
-    <div className="f9-list-line"><div><strong>Envio de e-mails</strong><small>Não habilitado na F9</small></div>
-     <Badge tone="warning">Desligado</Badge></div>
+    <div className="f9-list-line"><div><strong>Envio de e-mails</strong>
+     <small>Gerencie destinatários, horários e ativação acima.</small></div>
+     <Badge tone="neutral">Configurável</Badge></div>
     <div className="f9-list-line"><div><strong>Armazenamento Google Drive</strong>
      <small>Configure na seção acima, por empresa</small></div>
      <Badge tone="warning">Bloqueada</Badge></div>

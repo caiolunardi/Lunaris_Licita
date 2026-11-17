@@ -14,7 +14,8 @@ export default function NotificationsTool({identity}:ToolsProps){
   [working,setWorking]=useState(false),[error,setError]=useState<string|null>(null),
   [message,setMessage]=useState<string|null>(null),[preview,setPreview]=useState<Overview|null>(null);
  const [days,setDays]=useState<number[]>([1,2,3,4,5]),[times,setTimes]=useState(["08:00"]),
-  [quantity,setQuantity]=useState(5),[email,setEmail]=useState("");
+  [quantity,setQuantity]=useState(5),[email,setEmail]=useState(""),
+  [enabled,setEnabled]=useState(false);
  const [disableId,setDisableId]=useState(""),[disableReason,setDisableReason]=useState("");
  const load=useCallback(async()=>{
   if(!admin||!verified)return;
@@ -30,6 +31,7 @@ export default function NotificationsTool({identity}:ToolsProps){
      setDays(d as number[]);
     if(Array.isArray(t)&&t.every(x=>typeof x==="string"))setTimes(t as string[]);
     setQuantity(p.quantidade_proximos);
+    setEnabled(p.ativo===1);
    }
   }catch(e){setError(e instanceof Error?e.message:"Avisos indisponíveis.");}
   finally{setLoading(false);}
@@ -42,11 +44,12 @@ export default function NotificationsTool({identity}:ToolsProps){
    if(days.length===0||times.length===0||times.length>3||
     new Set(times).size!==times.length||!/^[1-9]\d?$/.test(String(quantity))||
     quantity>50)throw Error("Escolha ao menos um dia e horário (no máximo 3 horários).");
-   const r=await apiSend<{dispatchEnabled:false}>(root+"/schedule","PATCH",{
+   const r=await apiSend<{dispatchEnabled:boolean}>(root+"/schedule","PATCH",{
     intentId:newIntent(),expectedVersion:data?.preference?.versao||0,
-    days,times,quantityProximos:quantity});
-   if(r.dispatchEnabled!==false)throw Error("O servidor não garantiu bloqueio de envio.");
-   setMessage("Preferências guardadas. E-mails e agendamentos automáticos CONTINUAM DESLIGADOS.");
+    days,times,quantityProximos:quantity,enabled});
+   if(r.dispatchEnabled!==enabled)throw Error("O servidor não confirmou o estado do envio.");
+   setMessage(enabled?"Avisos ativados. O histórico confirmará os envios aceitos pelo provedor.":
+     "Preferências salvas; envio de e-mails pausado.");
    await load();
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível gravar os horários.");}
   finally{setWorking(false);}
@@ -88,10 +91,10 @@ export default function NotificationsTool({identity}:ToolsProps){
   <p className="eyebrow">F9 · Comunicação segura</p><h1>Avisos sem surpresas.</h1>
   <p>Escolha quando quer receber um resumo das contas e confira o que seria informado.</p>
   </div><Bell size={35} aria-hidden="true"/></div>
-  <Notice title="E-mails e avisos automáticos ainda NÃO são enviados">
-   A F9 salva preferências apenas no D1 local. Não existe provedor conectado,
-   cron de disparo ou envio real. Agendamento salvo não equivale a e-mail entregue.
-   Nunca reenviamos automaticamente um envio com estado incerto.</Notice>
+  <Notice title={data?.dispatchEnabled?"Avisos automáticos configurados":
+    "Envio automático ainda não está ativo"}>
+   {data?.deliveryStatus||"Os e-mails só serão enviados após ativação do provedor e do relógio."}
+   Um registro INCERTO exige conferência humana: não há reenvio automático.</Notice>
   {!admin||!verified?<Card><SectionHeading title="Administração necessária"/>
    <p>Somente um administrador autorizado pode editar horários,
     destinatários e consultar registros de comunicação desta empresa.</p></Card>:
@@ -100,7 +103,8 @@ export default function NotificationsTool({identity}:ToolsProps){
    {message&&<div className="f4-success" role="status">{message}</div>}
    {loading&&<Card><Skeleton lines={3}/></Card>}
    <Card className="f9-card"><SectionHeading eyebrow="1. Preferências" title="Quando gostaria de receber avisos?">
-    <Badge tone="warning">Envio desligado</Badge></SectionHeading>
+    <Badge tone={data?.dispatchEnabled?"success":"warning"}>
+      {data?.dispatchEnabled?"Ativado":"Desligado"}</Badge></SectionHeading>
     <form className="f9-form" onSubmit={e=>void saveSchedule(e)}>
      <fieldset className="f9-days"><legend>Dias da semana</legend>
       {weekdays.map((day,index)=><label key={day} className="f9-day">
@@ -120,8 +124,16 @@ export default function NotificationsTool({identity}:ToolsProps){
       <label className="f9-field"><span>Próximas contas que entram no resumo</span>
        <input aria-label="Quantidade de contas no aviso" type="number" min={1} max={50}
         value={quantity} onChange={e=>setQuantity(Number(e.target.value))}/></label></div>
-     <Button type="submit" disabled={working||loading||days.length===0}>
-      <CalendarClock size={16}/>Guardar preferências sem enviar</Button>
+     <label className="f9-field"><span>Envio automático</span>
+       <input type="checkbox" aria-label="Ativar envio automático de e-mails"
+         checked={enabled} onChange={e=>setEnabled(e.target.checked)}
+         disabled={!data?.providerConfigured||!data.cronEnabled}/>
+       {data?.providerConfigured&&data.cronEnabled?
+         " Habilitado pelo provedor":" Aguardando domínio remetente e agendamento do servidor"}
+     </label>
+     <Button type="submit" disabled={working||loading||days.length===0||
+       (enabled&&(!data?.providerConfigured||!data.cronEnabled))}>
+      <CalendarClock size={16}/>Guardar preferências</Button>
     </form>
    </Card>
    <Card className="f9-card"><SectionHeading eyebrow="2. Destinatários" title="Quem receberia esse resumo?"/>
