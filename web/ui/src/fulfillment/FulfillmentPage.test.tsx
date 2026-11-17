@@ -81,6 +81,20 @@ describe("F6 fonte de remessa, vários fornecedores e paginação",()=>{
  });
 });
 
+describe("F6 → F7 sem criar créditos bancários",()=>{
+ it("exibe caminho para parcelas de notas internas, apenas navegação",async()=>{
+  const navigate=vi.fn();
+  const request=vi.fn(async(url:string,_init?:RequestInit)=>{
+   if(url.includes("/fulfillment/invoices?"))return json({items:[],nextCursor:null});
+   return new Response(null,{status:404});
+  });
+  vi.stubGlobal("fetch",request);
+  render(<FulfillmentPage kind="invoices" identity={identity} onIdentity={vi.fn()} onNavigate={navigate}/>);
+  fireEvent.click(await screen.findByRole("button",{name:"Acompanhar parcelas na F7"}));
+  expect(navigate).toHaveBeenCalledExactlyOnceWith("receivables");
+  expect(request.mock.calls.every(([,init])=>!init||!init.method||init.method==="GET")).toBe(true);
+ });
+});
 describe("F6 edição de conferência cumulativa",()=>{
  it("preserva recusa existente e motivo ao mudar apenas a quantidade aceita",async()=>{
   const row={id:"sh1",empenho_id:"ep1",empenho_numero:"NE A",
