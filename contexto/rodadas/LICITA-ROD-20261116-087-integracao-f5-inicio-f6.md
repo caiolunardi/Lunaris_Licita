@@ -1,5 +1,11 @@
 # LICITA-ROD-20261116-087 — integração F5 e início da ativação operacional F6
 
+- **ID:** `LICITA-ROD-20261116-087`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `PREPARADA`
+
+
 - Data: 16/11/2026, America/Sao_Paulo.
 - Repositório canônico: `caiolunardi/Lunaris_Licita` (privado).
 - Branch `main` após PR #44: `ca4087f9039ff73e730c82d126d76cf9c35c208b`.
