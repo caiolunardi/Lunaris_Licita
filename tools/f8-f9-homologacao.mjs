@@ -94,9 +94,12 @@ if(process.argv.includes("--tests")){
 }
 if(process.argv.includes("--remote-readonly")){
  // Apenas SELECT e somente contra o nome EXATO do D1 HML.
+ const query="SELECT name FROM sqlite_master WHERE type='table' AND name IN "+
+  "('f8_drive_conexoes','f8_drive_oauth_pending') ORDER BY name;";
+ // No cmd.exe, preservar a query como um unico argumento com aspas duplas.
+ const sqlArg=process.platform==="win32"?'--command="'+query+'"':'--command='+query;
  run("HML D1 somente leitura",process.platform==="win32"?"npx.cmd":"npx",
   ["wrangler","d1","execute","lunaris-licita-hml","--config",
-   "tests/wrangler-f8-f9-hml.activation-candidate.jsonc","--remote",
-   "--command","SELECT name FROM sqlite_master WHERE type='table' AND name IN ('f8_drive_conexoes','f8_drive_oauth_pending') ORDER BY name;"]);
+   "tests/wrangler-f8-f9-hml.activation-candidate.jsonc","--remote",sqlArg]);
  console.log("HML_D1_READ_ONLY_COMPLETED — nenhuma migration aplicada");
 }
