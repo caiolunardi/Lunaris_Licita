@@ -9,8 +9,6 @@ export default function TeamTool({identity}:ToolsProps){
  const admin=!!identity.active?.permissions.canApprove,
   verified=identity.stage==="verified"&&identity.source==="server",
   root=baseUrl(identity.active?.id||"");
- const [inviteEmail,setInviteEmail]=useState(""),[inviteRole,setInviteRole]=
-   useState<"ADMIN"|"OPERADOR"|"CONSULTA">("ADMIN"),[inviteCode,setInviteCode]=useState("");
  const [members,setMembers]=useState<Member[]>([]),[restrictions,setRestrictions]=useState<Restriction[]>([]),
   [targets,setTargets]=useState<Target[]>([]),[targetType,setTargetType]=useState<RestrictType>("LICITACAO"),
   [targetId,setTargetId]=useState(""),[memberId,setMemberId]=useState(""),
@@ -47,21 +45,6 @@ export default function TeamTool({identity}:ToolsProps){
  useEffect(()=>{void loadTargets();},[loadTargets]);
  const selected=members.find(x=>x.id===revokeId),
   active=members.filter(x=>x.ativo===1);
- async function invite(e:FormEvent){
-  e.preventDefault();
-  if(!admin||!verified||busy||!inviteEmail.includes("@"))return;
-  setBusy(true);setError(null);setSuccess(null);setInviteCode("");
-  try{
-    const companyId=identity.active?.id||"";
-    const r=await apiSend<{created:boolean;inviteCode:string;email:string;role:string}>(
-      "/api/v1/companies/"+encodeURIComponent(companyId)+"/invitations","POST",
-      {email:inviteEmail.trim().toLowerCase(),role:inviteRole});
-    if(r.created!==true||r.inviteCode.length!==43)throw Error("Código não confirmado.");
-    setInviteCode(r.inviteCode);
-    setSuccess("Convite gerado para "+r.email+". Compartilhe o código de forma privada.");
-  }catch(err){setError(err instanceof Error?err.message:"Não foi possível gerar convite.");}
-  finally{setBusy(false);}
- }
  async function revoke(){
   if(!selected||confirm!=="REVOGAR"||revokeReason.trim().length<8||busy)return;
   setBusy(true);setError(null);setSuccess(null);
@@ -94,44 +77,14 @@ export default function TeamTool({identity}:ToolsProps){
   <p>Confira quem pode acessar esta empresa e controle situações que precisam de proteção.</p>
  </div><UsersRound size={35} aria-hidden="true"/></div>
  <Notice title="Cada empresa tem seu próprio acesso">
-  Somente administradores podem convidar pessoas ou alterar acessos da empresa.
-  O convidado deve autenticar-se com o mesmo e-mail no Cloudflare Access.
+  Somente administradores podem revogar vínculos ou aplicar restrições.
+  Estas ferramentas não criam usuários, não convidam ninguém e não elevam permissões.
   A revogação mantém o histórico do que foi feito.</Notice>
  {!admin||!verified?<Card><SectionHeading title="Equipe disponível apenas a administradores"/>
   <p>Entre numa empresa com autorização ADMIN para conferir seus membros.</p></Card>:<>
   {error&&<div className="f4-error" role="alert">{error}</div>}
   {success&&<div className="f4-success" role="status">{success}</div>}
   {busy&&<Card><Skeleton lines={2}/></Card>}
-  {window.location.origin==="https://licita.lunaris.dev.br"&&
-    <Card className="f9-card"><SectionHeading eyebrow="Acesso por e-mail" title="Convidar pessoa para a empresa"/>
-      <p className="f9-muted">O convite pertence apenas à empresa selecionada e só pode ser aceito
-        pela conta com o mesmo e-mail. A política Cloudflare Access também deve permitir essa conta.</p>
-      <form className="f9-form" onSubmit={e=>void invite(e)}>
-        <div className="f9-fields">
-          <label className="f9-field"><span>E-mail do convidado</span>
-            <input aria-label="E-mail da pessoa convidada" type="email" required maxLength={254}
-              value={inviteEmail} onChange={e=>setInviteEmail(e.target.value)}/></label>
-          <label className="f9-field"><span>Permissão</span>
-            <select aria-label="Permissão do convidado" value={inviteRole}
-              onChange={e=>setInviteRole(e.target.value as "ADMIN"|"OPERADOR"|"CONSULTA")}>
-              <option value="ADMIN">Administrador</option><option value="OPERADOR">Operador</option>
-              <option value="CONSULTA">Somente consulta</option>
-            </select></label>
-        </div>
-        <Button type="submit" disabled={busy||!inviteEmail.includes("@")}>
-          Criar convite seguro
-        </Button>
-      </form>
-      {inviteCode&&<div className="f9-preview">
-        <p><strong>Código de uso único (válido por 7 dias):</strong></p>
-        <input aria-label="Código criado para compartilhar de forma privada" readOnly value={inviteCode}/>
-        <p className="f9-muted">Copie e entregue somente à pessoa convidada. O servidor
-          armazena exclusivamente o hash do código.</p>
-        <Button variant="secondary" onClick={()=>void navigator.clipboard?.writeText(inviteCode)}>
-          Copiar código
-        </Button>
-      </div>}
-    </Card>}
   <Card className="f9-card">
    <SectionHeading eyebrow="Quem tem acesso" title="Pessoas desta empresa">
     <Button variant="secondary" disabled={busy} onClick={()=>void load()}>

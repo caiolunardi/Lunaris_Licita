@@ -4,6 +4,7 @@ import { authenticateAccess, requireCompanyRole, SecurityError } from "../../src
 import { assertSessionActive, revokeCurrentSession } from "../../src/r7/iam.mjs";
 import { DomainError } from "../../src/r7/domain.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
+import {ensureSingleOperatorAccess} from "./f11-single-operator.mjs";
 
 const SAFE_HEADERS = Object.freeze({
   "cache-control": "private, no-store, max-age=0",
@@ -127,6 +128,7 @@ export function createF1Handler({fetchKeys}={}) {
         "WHERE access_issuer=? AND access_subject=? AND ativo=1 LIMIT 1"
       ).bind(principal.issuer,principal.subject).first();
       if(!user)throw new SecurityError("forbidden",403);
+      if(isMe&&runtime==="prod")await ensureSingleOperatorAccess(env.DB,principal,env);
       if(isMe) return json({
         user:{id:user.id,name:user.nome||"Usuário",email:user.email_normalizado},
         session:{expiresAt:principal.expiresAt}
