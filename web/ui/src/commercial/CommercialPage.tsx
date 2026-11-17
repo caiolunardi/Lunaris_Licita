@@ -369,11 +369,11 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
       <div><small>Origem</small><strong>{kind==="commitments"?chosen.licitacao_numero:chosen.empenho_numero}</strong></div>
       <div><small>{label.partner}</small><strong>{kind==="commitments"?chosen.orgao_nome:chosen.fornecedor_nome}</strong></div>
       <div><small>Itens</small><strong>{detail.items.length}</strong></div>
-      <div><small>Total dos itens</small><strong>{moneyText(sumValue(detail.items))}</strong></div>
+      <div><small>{kind==="purchases"?"Custo dos itens (fornecedor)":"Venda dos itens (órgão)"}</small><strong>{moneyText(sumValue(detail.items))}</strong></div>
      </div>
      <SectionHeading eyebrow="Quantidades consolidadas" title="Itens do documento"/>
      <div className="table-scroll"><table className="f4-table"><thead><tr>
-      <th>Número</th><th>Descrição</th><th>Quantidade</th><th>Preço unitário</th><th>Total</th>
+      <th>Número</th><th>Descrição</th><th>Quantidade</th><th>{kind==="purchases"?"Custo unitário de compra":"Preço unitário de venda"}</th><th>{kind==="purchases"?"Custo dos itens":"Total de venda"}</th>
      </tr></thead><tbody>{detail.items.map(item=><tr key={item.id}>
       <td>{item.numero_item}</td><td className="f4-name">{item.descricao_exigida}</td>
       <td>{milToText(item.quantidade_mil)} {item.unidade}</td>
