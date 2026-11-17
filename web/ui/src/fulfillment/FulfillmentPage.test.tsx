@@ -105,11 +105,12 @@ describe("F6 edição de conferência cumulativa",()=>{
    descricao_exigida:"Computador",unidade:"UN",quantidade_mil:1500,
    quantidade_aceita_mil:500,quantidade_recusada_mil:1000,
    motivo_recusa:"Produto avariado",versao:1};
-  let posted:{intentId:string;quantidadeAceitaMil:number;quantidadeRecusadaMil:number;motivoRecusa:string}|null=null;
+  const posted:{intentId:string;quantidadeAceitaMil:number;quantidadeRecusadaMil:number;motivoRecusa:string}[]=[];
   const request=vi.fn(async(url:string,init?:RequestInit)=>{
    if(url.includes("/shipments/sh1/acceptances")&&init?.method==="POST"){
-    posted=JSON.parse(String(init.body));
-    return json({intentId:posted!.intentId,replayed:false});
+    const payload=JSON.parse(String(init.body)) as typeof posted[number];
+    posted.push(payload);
+    return json({intentId:payload.intentId,replayed:false});
    }
    if(url.includes("/shipments/sh1"))return json({item:row,items:[item]});
    if(url.includes("/fulfillment/shipments?"))return json({items:[row],nextCursor:null});
@@ -128,9 +129,9 @@ describe("F6 edição de conferência cumulativa",()=>{
   expect(refused.value).toBe("1");
   expect(reason.value).toBe("Produto avariado");
   fireEvent.click(screen.getByRole("button",{name:/^Salvar aceite de item 1/}));
-  await waitFor(()=>expect(posted).not.toBeNull());
-  expect(posted!.quantidadeAceitaMil).toBe(400);
-  expect(posted!.quantidadeRecusadaMil).toBe(1000);
-  expect(posted!.motivoRecusa).toBe("Produto avariado");
+  await waitFor(()=>expect(posted).toHaveLength(1));
+  expect(posted[0].quantidadeAceitaMil).toBe(400);
+  expect(posted[0].quantidadeRecusadaMil).toBe(1000);
+  expect(posted[0].motivoRecusa).toBe("Produto avariado");
  });
 });
