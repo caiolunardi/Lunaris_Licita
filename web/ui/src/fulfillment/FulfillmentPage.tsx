@@ -219,7 +219,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
   }
   try{const result=await mutate(endpoint+"/"+encodeURIComponent(detail.item.id)+"/acceptances",payload);
    if(result.intentId!==id)throw Error("unconfirmed_intent");
-   intent.current=null;setRefresh(x=>x+1);setMessage("Aceite/recusa registrado na R7 local.");
+   intent.current=null;setRefresh(x=>x+1);setMessage("Aceite/recusa registrado no D1 autorizado.");
   }catch(e){setError(errorText((e as {status?:number}).status));}
   finally{setPending(false);}
  }
@@ -286,7 +286,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
   <p>Envios e notas fiscais exigem sessão e empresa ativa.</p>
   <Button onClick={onIdentity}>Abrir identidade</Button></Card>;
  return <div className="f6-page">
-  <div className="page-intro"><div><p className="eyebrow">Ciclo comercial · F6 local</p>
+  <div className="page-intro"><div><p className="eyebrow">Ciclo comercial · F6</p>
    <h1>{label}</h1><p>{invoice?"Faturamento, parcelas e conciliação por empenho.":
    "Remessas fracionadas, rastreamento e aceite/recusa de entrega."}</p></div>
    {invoice?<FileText size={32}/>:<Truck size={32}/>}</div>
@@ -323,6 +323,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
    {!!cursor&&<div className="f4-pagination"><Button disabled={loading} variant="secondary" onClick={()=>void load(cursor)}>Carregar mais</Button></div>}
   </Card>}
   {screen==="new"&&<Card className="f4-form-card"><SectionHeading eyebrow="Novo documento" title={action}/>
+   {invoice&&<Notice title="Registro interno, não emissão de NF-e">A plataforma registra a nota e suas parcelas no D1, mas não emite documento fiscal na SEFAZ. Informe os dados da nota emitida externamente na ficha antes de conciliar.</Notice>}
    <form className="f5-form" onSubmit={e=>void create(e)}>
     <label className="f4-field f5-full"><span>Empenho de origem *</span>
      <select required aria-label="Empenho de origem" value={parent} onChange={e=>void selectParent(e.target.value)}>
@@ -334,7 +335,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
        "Só é possível despachar compra confirmada até o saldo quantitativo."}</p>
      <div className="table-scroll"><table className="f4-table f5-balance-table"><thead><tr>
        <th>Item</th><th>Descrição</th><th>Disponível</th><th>Quantidade nova</th>
-       {invoice&&<th>Preço unitário R$</th>}</tr></thead>
+       {invoice&&<th>Preço de venda ao órgão (R$)</th>}</tr></thead>
       <tbody>{available.items.map(x=><tr key={x.id}><td>{x.numero_item}</td>
        <td className="f4-name">{x.descricao_exigida}</td>
        <td>{milText(x.remaining_mil)} {x.unidade}</td>
