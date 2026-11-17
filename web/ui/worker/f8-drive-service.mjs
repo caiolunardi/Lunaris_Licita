@@ -1,0 +1,208 @@
+// F8 Drive: OAuth por empresa, criptografia AES-GCM e API Google com acesso MINIMO drive.file.
+// Não usa R2, não expõe refresh token, não apaga arquivo ou faz backup do D1.
+// Dependências externas injetáveis para testes; URLs fixadas, sem SSRF.
+import {DomainError} from "../../src/r7/domain.mjs";
+
+const SCOPE="https://www.googleapis.com/auth/drive.file";
+const FILES="https://www.googleapis.com/drive/v3/files/";
+const TOKEN="https://oauth2.googleapis.com/token";
+const enc=new TextEncoder(),dec=new TextDecoder();
+const B64=(b)=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64=(s)=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")),x=>x.charCodeAt(0));
+const random=(n)=>{const b=new Uint8Array(n);crypto.getRandomValues(b);return B64(b);};
+export async function sha256(data){
+ const input=typeof data==="string"?enc.encode(data):data;
+ return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",input)))
+  .map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+function credentials(env){
+ if(!env?.GOOGLE_DRIVE_CLIENT_ID||!env?.GOOGLE_DRIVE_CLIENT_SECRET||
+  !env?.DRIVE_TOKEN_ENCRYPTION_KEY)throw new DomainError("drive_unconfigured",503);
+ return {id:env.GOOGLE_DRIVE_CLIENT_ID,secret:env.GOOGLE_DRIVE_CLIENT_SECRET};
+}
+async function aes(env){
+ credentials(env);
+ let bytes;
+ try{bytes=unb64(env.DRIVE_TOKEN_ENCRYPTION_KEY);}catch{throw new DomainError("drive_crypto_unavailable",503);}
+ if(bytes.byteLength!==32)throw new DomainError("drive_crypto_unavailable",503);
+ return crypto.subtle.importKey("raw",bytes,"AES-GCM",false,["encrypt","decrypt"]);
+}
+export async function seal(env,value,context){
+ if(typeof value!=="string"||!value)throw new DomainError("drive_secret_invalid",503);
+ const iv=new Uint8Array(12);crypto.getRandomValues(iv);
+ const data=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:enc.encode(context)},
+  await aes(env),enc.encode(value));
+ return {ciphertext:B64(data),iv:B64(iv)};
+}
+export async function unseal(env,ciphertext,iv,context){
+ try{const clear=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(iv),
+  additionalData:enc.encode(context)},await aes(env),unb64(ciphertext));
+  return dec.decode(clear);
+ }catch{throw new DomainError("drive_secret_unavailable",503);}
+}
+export function driveSettingsEnabled(request,env){
+ let u;try{u=new URL(request.url);}catch{return false;}
+ return u.origin==="https://licita.lunaris.dev.br" &&
+  !u.username&&!u.password&&!u.hash &&
+  env?.APP_ORIGIN===u.origin &&
+  env?.LICITA_DRIVE_CONNECT_ENABLED==="f8_drive_connect_v1" &&
+  !!env?.DB?.batch && !!env?.DB?.prepare &&
+  !!env?.GOOGLE_DRIVE_CLIENT_ID && !!env?.GOOGLE_DRIVE_CLIENT_SECRET &&
+  !!env?.DRIVE_TOKEN_ENCRYPTION_KEY;
+}
+export async function getConnection(db,company){
+ return db.prepare("SELECT empresa_id,refresh_ciphertext,refresh_iv,pasta_id,pasta_nome,versao "+
+  "FROM f8_drive_conexoes WHERE empresa_id=?").bind(company).first();
+}
+export function connectionPublic(row){
+ return {connected:!!row,folderConfigured:!!row?.pasta_id,
+  folderId:row?.pasta_id||null,folderName:row?.pasta_nome||null,
+  version:row?.versao||0,provider:"GOOGLE_DRIVE",backupEnabled:false};
+}
+function redirectUri(env){return env.APP_ORIGIN+"/api/v1/drive/oauth/callback";}
+export async function beginOAuth(db,env,company,user){
+ const {id}=credentials(env),state=random(32),verifier=random(32);
+ const challenge=B64(await crypto.subtle.digest("SHA-256",enc.encode(verifier)));
+ const token=await seal(env,verifier,"drive-pkce:"+company+":"+user);
+ const exp=Math.floor(Date.now()/1000)+600;
+ await db.prepare("INSERT INTO f8_drive_oauth_pending"+
+  "(state_sha256,empresa_id,ator_id,pkce_ciphertext,pkce_iv,expira_em) VALUES(?,?,?,?,?,?)")
+  .bind(await sha256(state),company,user,token.ciphertext,token.iv,exp).run();
+ const url=new URL("https://accounts.google.com/o/oauth2/v2/auth");
+ for(const [k,v] of Object.entries({client_id:id,redirect_uri:redirectUri(env),
+  response_type:"code",scope:SCOPE,access_type:"offline",
+  include_granted_scopes:"true",prompt:"consent",state,
+  code_challenge:challenge,code_challenge_method:"S256"}))url.searchParams.set(k,v);
+ return {authorizationUrl:url.toString()};
+}
+async function tokenPost(env,fields,fetcher=fetch){
+ const {id,secret}=credentials(env);
+ let r;try{r=await fetcher(TOKEN,{method:"POST",
+  headers:{"content-type":"application/x-www-form-urlencoded"},
+  body:new URLSearchParams({...fields,client_id:id,client_secret:secret}).toString(),
+  redirect:"manual"});}catch{throw new DomainError("drive_token_unavailable",503);}
+ if(!r.ok)throw new DomainError("drive_token_rejected",503);
+ let data;try{data=await r.json();}catch{throw new DomainError("drive_token_invalid",503);}
+ if(!data||typeof data.access_token!=="string"||!data.access_token)
+  throw new DomainError("drive_token_invalid",503);
+ return data;
+}
+export async function finishOAuth(db,env,state,code,company,user,fetcher=fetch){
+ if(typeof state!=="string"||state.length>200||!state||
+  typeof code!=="string"||code.length>4096||!code)
+  throw new DomainError("drive_oauth_invalid",400);
+ const hash=await sha256(state);
+ const row=await db.prepare("SELECT empresa_id,ator_id,pkce_ciphertext,pkce_iv,expira_em,consumido_em "+
+  "FROM f8_drive_oauth_pending WHERE state_sha256=?").bind(hash).first();
+ if(!row||row.empresa_id!==company||row.ator_id!==user||
+  row.consumido_em||row.expira_em<Math.floor(Date.now()/1000))
+  throw new DomainError("drive_oauth_state_invalid",403);
+ const use=await db.prepare("UPDATE f8_drive_oauth_pending SET consumido_em="+
+  "strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE state_sha256=? AND consumido_em IS NULL"+
+  " AND expira_em>=?").bind(hash,Math.floor(Date.now()/1000)).run();
+ if(use.meta?.changes!==1)throw new DomainError("drive_oauth_state_invalid",403);
+ const verifier=await unseal(env,row.pkce_ciphertext,row.pkce_iv,"drive-pkce:"+company+":"+user);
+ const data=await tokenPost(env,{grant_type:"authorization_code",code,redirect_uri:redirectUri(env),
+  code_verifier:verifier},fetcher);
+ if(!data.refresh_token||typeof data.refresh_token!=="string"||
+  !String(data.scope||"").split(" ").includes(SCOPE))
+  throw new DomainError("drive_refresh_missing",409);
+ const existing=await getConnection(db,company);
+ if(existing){
+  const docs=await db.prepare("SELECT 1 AS item FROM documento_localizacoes "+
+   "WHERE empresa_id=? AND provedor='DRIVE' LIMIT 1").bind(company).first();
+  if(docs)throw new DomainError("drive_reconnect_requires_migration",409);
+ }
+ const secret=await seal(env,data.refresh_token,"drive-refresh:"+company);
+ if(!existing){
+  await db.prepare("INSERT INTO f8_drive_conexoes"+
+    "(empresa_id,refresh_ciphertext,refresh_iv,configurado_por) VALUES(?,?,?,?)")
+   .bind(company,secret.ciphertext,secret.iv,user).run();
+ }else{
+  const out=await db.prepare("UPDATE f8_drive_conexoes SET refresh_ciphertext=?,refresh_iv=?,"+
+   "pasta_id=NULL,pasta_nome=NULL,configurado_por=?,versao=versao+1,"+
+   "atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
+   "WHERE empresa_id=? AND versao=?")
+   .bind(secret.ciphertext,secret.iv,user,company,existing.versao).run();
+  if(out.meta?.changes!==1)throw new DomainError("drive_connection_conflict",409);
+ }
+ return {connected:true};
+}
+export async function accessToken(db,env,company,fetcher=fetch){
+ const row=await getConnection(db,company);
+ if(!row)throw new DomainError("drive_not_connected",503);
+ const refresh=await unseal(env,row.refresh_ciphertext,row.refresh_iv,"drive-refresh:"+company);
+ const token=await tokenPost(env,{grant_type:"refresh_token",refresh_token:refresh},fetcher);
+ return {token:token.access_token,connection:row,expiresIn:Math.min(Number(token.expires_in)||3600,3600)};
+}
+export async function googleGet(token,id,fields,fetcher=fetch){
+ if(typeof id!=="string"||!/^[A-Za-z0-9_-]{5,200}$/.test(id))
+  throw new DomainError("drive_id_invalid",400);
+ const url=FILES+encodeURIComponent(id)+(fields?"?supportsAllDrives=true&fields="+encodeURIComponent(fields):"?alt=media&supportsAllDrives=true");
+ let r;try{r=await fetcher(url,{headers:{authorization:"Bearer "+token},
+  redirect:"manual"});}catch{throw new DomainError("drive_unavailable",503);}
+ if(!r.ok)throw new DomainError("drive_object_unavailable",r.status===404?404:503);
+ return r;
+}
+export async function chooseFolder(db,env,company,user,folderId,version,fetcher=fetch){
+ if(!Number.isInteger(version)||version<1)throw new DomainError("drive_version_invalid",400);
+ const {token,connection}=await accessToken(db,env,company,fetcher);
+ if(version!==connection.versao)throw new DomainError("drive_connection_conflict",409);
+ const r=await googleGet(token,folderId,"id,name,mimeType,trashed,capabilities(canAddChildren)",fetcher);
+ const file=await r.json();
+ if(file.id!==folderId||file.mimeType!=="application/vnd.google-apps.folder"||
+  file.trashed||file.capabilities?.canAddChildren!==true||
+  typeof file.name!=="string"||file.name.length>255)
+  throw new DomainError("drive_folder_not_writable",409);
+ const out=await db.prepare("UPDATE f8_drive_conexoes SET pasta_id=?,pasta_nome=?,"+
+  "configurado_por=?,versao=versao+1,atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
+  "WHERE empresa_id=? AND versao=?").bind(folderId,file.name,user,company,version).run();
+ if(out.meta?.changes!==1)throw new DomainError("drive_connection_conflict",409);
+ return {folderId,folderName:file.name,version:version+1};
+}
+export async function driveUpload(db,env,company,request,name,mime,size,doc,version,digest,fetcher=fetch){
+ const {token,connection}=await accessToken(db,env,company,fetcher);
+ if(!connection.pasta_id)throw new DomainError("drive_folder_required",503);
+ const metadata={name,mimeType:mime,parents:[connection.pasta_id],
+  appProperties:{licita_company:company,licita_document:doc,licita_version:version}};
+ let init;
+ try{init=await fetcher("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable"+
+  "&supportsAllDrives=true&fields=id,name,size,mimeType,parents",{method:"POST",
+  headers:{authorization:"Bearer "+token,"content-type":"application/json; charset=utf-8",
+   "x-upload-content-type":mime,"x-upload-content-length":String(size)},
+  body:JSON.stringify(metadata),redirect:"manual"});}
+ catch{throw new DomainError("drive_upload_uncertain",409);}
+ const location=init.headers?.get("location");
+ let u;try{u=new URL(location);}catch{}
+ if(!init.ok||!u||u.protocol!=="https:"||u.hostname!=="www.googleapis.com"||
+  !u.pathname.startsWith("/upload/drive/v3/files"))
+  throw new DomainError("drive_upload_uncertain",409);
+ let uploaded;
+ try{uploaded=await fetcher(u.toString(),{method:"PUT",headers:{
+   "content-type":mime,"content-length":String(size)},
+   body:request.body,duplex:"half",redirect:"manual"});}
+ catch{throw new DomainError("drive_upload_uncertain",409);}
+ if(!uploaded.ok)throw new DomainError("drive_upload_uncertain",409);
+ let data;try{data=await uploaded.json();}catch{throw new DomainError("drive_upload_uncertain",409);}
+ if(!data?.id||typeof data.id!=="string"||
+  (data.size!==undefined&&Number(data.size)!==size))
+  throw new DomainError("drive_upload_uncertain",409);
+ const bytes=await driveDownload(db,env,company,data.id,size,digest,fetcher);
+ if(bytes.byteLength!==size)throw new DomainError("drive_integrity_conflict",409);
+ return data.id;
+}
+export async function driveDownload(db,env,company,fileId,size,digest,fetcher=fetch){
+ if(!Number.isSafeInteger(size)||size<1||size>8*1024*1024||
+  !/^[0-9a-f]{64}$/.test(digest))throw new DomainError("drive_integrity_conflict",409);
+ const {token}=await accessToken(db,env,company,fetcher);
+ const r=await googleGet(token,fileId,null,fetcher);
+ const bytes=new Uint8Array(await r.arrayBuffer());
+ if(bytes.byteLength!==size||(await sha256(bytes))!==digest)
+  throw new DomainError("drive_integrity_conflict",409);
+ return bytes;
+}
+export function driveFileRuntime(request,env){
+ return driveSettingsEnabled(request,env) &&
+   env.LICITA_PROD_F8_DRIVE_ENABLED==="f8_drive_live" &&
+   env.LICITA_PROD_F8_ENABLED===undefined && env.F8_RUNTIME_ENABLED===undefined;
+}
