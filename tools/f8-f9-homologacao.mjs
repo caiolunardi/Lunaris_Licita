@@ -71,6 +71,16 @@ function run(label,command,args){
   shell:process.platform==="win32"});
 }
 if(process.argv.includes("--tests")){
+ // Windows PowerShell novo nao herda LICITA_PYTHON de sessoes antigas.
+ if(process.platform==="win32"&&!process.env.LICITA_PYTHON){
+  try{
+   process.env.LICITA_PYTHON=execFileSync("py.exe",
+    ["-3","-c","import sys; print(sys.executable)"],
+    {encoding:"utf8",windowsHide:true}).trim();
+  }catch{throw Error("Python 3 indisponivel via py -3; testes D1 nao serao omitidos.");}
+  assert.ok(process.env.LICITA_PYTHON,"Python 3 nao encontrado.");
+  console.log("Python 3 detectado para converter SQL dos testes Workerd.");
+ }
  const node=process.execPath;
  run("Node F8/F9",node,["--test","web/tests/f8-drive-service.test.mjs",
   "web/tests/f8-prod-runtime-gate.test.mjs","web/tests/f9-email-sender.test.mjs",
@@ -85,7 +95,8 @@ if(process.argv.includes("--tests")){
 if(process.argv.includes("--remote-readonly")){
  // Apenas SELECT e somente contra o nome EXATO do D1 HML.
  run("HML D1 somente leitura",process.platform==="win32"?"npx.cmd":"npx",
-  ["wrangler","d1","execute","lunaris-licita-hml","--remote",
+  ["wrangler","d1","execute","lunaris-licita-hml","--config",
+   "tests/wrangler-f8-f9-hml.activation-candidate.jsonc","--remote",
    "--command","SELECT name FROM sqlite_master WHERE type='table' AND name IN ('f8_drive_conexoes','f8_drive_oauth_pending') ORDER BY name;"]);
  console.log("HML_D1_READ_ONLY_COMPLETED — nenhuma migration aplicada");
 }
