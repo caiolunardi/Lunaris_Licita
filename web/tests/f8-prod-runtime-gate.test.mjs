@@ -45,7 +45,7 @@ test("F8 PROD requires exact HTTPS application origin and no URL credentials",()
   "https://other.example.org/api/v1/companies/e1/files",
   "https://u:p@licita.lunaris.dev.br/api/v1/companies/e1/files",
   baseOrigin+"/api/v1/companies/e1/files#unexpected"
- ])assert.equal(f8ProdRuntimeMode(req(url),env),null,url);
+ ])assert.equal(f8ProdRuntimeMode({url},env),null,url);
 });
 test("F8 R2 binding does not disable production financial F3-F7",()=>{
  const env=base();
