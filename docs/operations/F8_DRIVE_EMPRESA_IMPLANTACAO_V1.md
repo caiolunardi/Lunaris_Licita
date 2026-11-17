@@ -70,3 +70,12 @@ Referências oficiais:
 - Provas focadas posteriores ao HEAD testado: node --test web/tests/f8-drive-service.test.mjs ; npm --prefix web/ui run build. Não herdar PASS anterior para código novo.
 - Google Cloud Console: https://console.cloud.google.com/apis/credentials ; OAuth clients: https://console.cloud.google.com/auth/clients ; Consentimento: https://console.cloud.google.com/auth/overview
 - Nunca enviar client secret, refresh tokens, chave de cifra ou código OAuth no chat ou Git.
+
+## HML Drive segregada: configuração exemplo (não executar em PROD)
+
+- Código agora distingue prod_drive e hml_drive. HML exige origem exata https://licita-hml.lunaris.dev.br, A1/A2 sintéticos, D1 com documentos e empresas fictícias, flag específica LICITA_DRIVE_HML_ENABLED=f8_drive_hml_only e **R2 ausente**. Nenhuma flag de escrita de documentos PROD pode coexistir.
+- Rotas de configuração Google continuam ADMIN; em HML a empresa também precisa passar pelo verificador sintético do A2. Anexos exigem cabeçalhos x-lunaris-synthetic-only: confirmed, intenção a3-test-* e nomes TESTE - ...; todas as relações da empresa devem conter apenas dados sintéticos.
+- O arquivo tests/wrangler-f8-drive-hml.example.jsonc é SOMENTE referência. Ele contém placeholders inválidos de D1, Google Picker e project number, não representa deploy, nem substitui o wrangler.hml.jsonc legado existente.
+- Antes de qualquer Cloudflare HML, confirmar D1 separado, host/rotas Access protegidos, Access JWT do HML, DNS, ausência de dados pessoais e plano de rollback. Não rodar Wrangler de produção nem reutilizar Client Secret/refresh de outra aplicação sem validação.
+- Google OAuth Web client para HML precisa também de redirect URI exata https://licita-hml.lunaris.dev.br/api/v1/drive/oauth/callback e origem JavaScript https://licita-hml.lunaris.dev.br. A API key do Picker deve permitir referenciadores da HML e docs.google.com.
+- HML Drive não executa archive-copy, não oferece delete nem exportação de D1. A configuração só se tornará utilizável após implantação supervisionada e teste remoto com conta Google de testes.
