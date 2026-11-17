@@ -323,7 +323,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
    {!!cursor&&<div className="f4-pagination"><Button disabled={loading} variant="secondary" onClick={()=>void load(cursor)}>Carregar mais</Button></div>}
   </Card>}
   {screen==="new"&&<Card className="f4-form-card"><SectionHeading eyebrow="Novo documento" title={action}/>
-   {invoice&&<Notice title="Registro interno, não emissão de NF-e">A plataforma registra a nota e suas parcelas no D1, mas não emite documento fiscal na SEFAZ. Informe os dados da nota emitida externamente na ficha antes de conciliar.</Notice>}
+   {invoice&&<Notice title="Registro interno, não emissão de NF-e">A plataforma registra a nota e suas parcelas no D1, mas não emite NF-e na SEFAZ. A conciliação confere valores e parcelas; não comprova a emissão fiscal. Registre na ficha os dados oficiais do documento emitido externamente.</Notice>}
    <form className="f5-form" onSubmit={e=>void create(e)}>
     <label className="f4-field f5-full"><span>Empenho de origem *</span>
      <select required aria-label="Empenho de origem" value={parent} onChange={e=>void selectParent(e.target.value)}>
@@ -357,6 +357,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
    <Card className="f4-detail"><SectionHeading eyebrow="Ficha" title={name(detail.item,invoice)}>
     <Badge tone={detail.item.situacao==="CANCELADA"?"warning":"info"}>{detail.item.situacao}</Badge>
    </SectionHeading>
+   {invoice&&<p className="f4-note">Nota interna de venda: o status e a conciliação não comprovam emissão de NF-e na SEFAZ.</p>}
    <div className="f4-detail-grid"><div><small>Empenho</small><strong>{detail.item.empenho_numero||detail.item.empenho_id}</strong></div>
     <div><small>Versão</small><strong>{detail.item.versao}</strong></div>
     <div><small>Origem</small><strong>{detail.item.origem_dado}</strong></div>
