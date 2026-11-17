@@ -1,3 +1,7 @@
+## CHECKPOINT 096 — F7 VALIDADA LOCALMENTE E INTEGRADA À MAIN (17/11/2026)
+
+**PR #48 integrada** à `main` em `ddc1928d9594d6a194128606cee82518c147ba90`, sobre a F6 PR #47 (`8d4eb3e5`). Provas executadas no checkout do operador no HEAD funcional reconciliado F7: **Vitest 75/75 (18 arquivos), Miniflare F6+F7 37/37 (19+18), TypeScript/Vite/budget PASS e Playwright F7 Chromium 4/4 (390, 768, 1280 px + fail-closed)**. A F7 aproveita backend existente para contas a receber, crédito parcial, retenções, estornos e caixa conservador; esta PR ajusta rótulos e ligação F3/F6→F7. **Ainda sem deploy Cloudflare desta versão nem homologação financeira real em D1 PROD.** Não realizar lançamentos fictícios na produção. Preservar `web/ui/package-lock.json` modificado localmente. [Rodada 096](contexto/rodadas/LICITA-ROD-20261116-096-f7-integra-testes-aceite-local.md).
+
 ## CHECKPOINT 095 — F7 PREPARADA: ENCAMINHAMENTO F3 E MODOS DE EXECUÇÃO (16/11/2026)
 
 F7 já contém API de caixa/recebíveis, contas a receber da F6, previsão de vencimento, créditos parciais, retenções atestadas, estornos, planejamento conservador e ACL. Esta rodada corrige o texto obsoleto 'Em construção na F7' na F3, cria botão Ver parcelas a receber (F7), e distingue F7 demonstração/HML/acesso autenticado; adiciona regressões React. Não muda contratos bancários/R7. **F7 APROVADA NO ESCOPO FUNCIONAL LOCAL:** no HEAD reconciliado da PR #48, operador executou Vitest 75/75 em 18 arquivos, TypeScript/Vite/budget PASS, F6+F7 Miniflare 37/37 e Playwright F7 Chromium 4/4 em 390/768/1280 px + fail-closed. A PR #47 F6 já está na main; PR #48 liberada para integração. Deploy e homologação de operação financeira remota ainda não ocorreram; inspecionar PROD somente em leitura. [Rodada 095](contexto/rodadas/LICITA-ROD-20261116-095-f7-preparacao-ativacao.md).
@@ -749,7 +753,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261116-095`
+- **Última rodada reconhecida:** `LICITA-ROD-20261116-096`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
