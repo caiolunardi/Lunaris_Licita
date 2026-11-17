@@ -1,4 +1,4 @@
-import {useEffect} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import {Building2,CheckCircle2,LockKeyhole,LogOut,RefreshCcw,ShieldAlert,ShieldCheck,UserRound,WifiOff} from "lucide-react";
 import {Badge,Button,Card,Notice,SectionHeading,Skeleton} from "../components/UI";
 import type {Company,IdentityState,Role} from "./session";
@@ -22,6 +22,26 @@ function PreviewControls({onPreview}:Pick<Props,"onPreview">){
 export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:Props){
   useEffect(()=>{if(state.stage==="idle")void onLoad();},[state.stage,onLoad]);
   const hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
+  const [inviteCode,setInviteCode]=useState("");
+  const [accepting,setAccepting]=useState(false);
+  const [inviteError,setInviteError]=useState<string|null>(null);
+  async function acceptInvite(e:FormEvent){
+    e.preventDefault();
+    if(inviteCode.trim().length!==43||accepting)return;
+    setAccepting(true);setInviteError(null);
+    try{
+      const r=await fetch("/api/v1/invitations/accept",{method:"POST",
+        credentials:"same-origin",cache:"no-store",
+        headers:{"content-type":"application/json"},
+        body:JSON.stringify({inviteCode:inviteCode.trim()})});
+      if(!r.ok)throw Error(r.status===403?"O convite não corresponde à conta autenticada.":
+        r.status===503?"Ativação de convites ainda pendente.":"Convite inválido, vencido ou já utilizado.");
+      const result=await r.json() as {accepted?:boolean};
+      if(result.accepted!==true)throw Error("O servidor não confirmou o vínculo.");
+      setInviteCode("");await onLoad();
+    }catch(err){setInviteError(err instanceof Error?err.message:"Não foi possível aceitar.");}
+    finally{setAccepting(false);}
+  }
   const canPreviewDemo=isIdentityDemoHost(window.location.hostname);
   const verified=state.stage==="verified";
   const preview=state.stage==="preview"||state.source==="fixture";
@@ -49,6 +69,20 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
         <p>{state.message||"Nenhuma informação de empresa foi disponibilizada."}</p>
         <p>O login Google é administrado pelo Cloudflare Access; esta interface não solicita senha nem recebe tokens diretamente.</p>
         {canPreviewDemo&&<PreviewControls onPreview={onPreview}/>}
+      </Card>}
+    {!hml&&!canPreviewDemo&&state.stage==="denied"&&
+      <Card className="identity-state">
+        <SectionHeading title="Recebeu um convite para esta empresa?"/>
+        <p>Entre com o mesmo e-mail do convite pelo Cloudflare Access e informe o código reservado.</p>
+        <form onSubmit={e=>void acceptInvite(e)}>
+          <label className="f9-field"><span>Código do convite</span>
+            <input aria-label="Código do convite" autoComplete="off" value={inviteCode}
+              maxLength={43} onChange={e=>setInviteCode(e.target.value)}/></label>
+          {inviteError&&<p role="alert">{inviteError}</p>}
+          <Button type="submit" disabled={accepting||inviteCode.trim().length!==43}>
+            Aceitar convite e carregar empresas
+          </Button>
+        </form>
       </Card>}
     {canShow&&state.profile&&<>
       <div className="identity-grid">
