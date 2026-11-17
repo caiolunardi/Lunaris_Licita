@@ -1,3 +1,7 @@
+## CHECKPOINT 090 — F5 ACEITA E F6 INICIADA (16/11/2026)
+
+O responsável confirmou a inspeção do deploy e dos formulários de F5/F6 em produção. **F5 encerrada no escopo funcional incremental** (PR #44 e #45 na main, 65/65 Vitest, 39/39 integração Miniflare, build/budget PASS, custo unitário da compra inicialmente vazio). **F6 agora em homologação funcional**: telas Envios/Notas autenticadas confirmadas e 18 cenários sintéticos F6 já aprovados, mas nenhuma escrita operacional remota F6 foi comprovada. Próximo trabalho é funcionalizar/validar Envios, remessa, aceite, rastreio e depois notas internas/parcelas/conciliação com D1 local/HML para operações fictícias. Não repetir smoke visual nem testes de login aceitos; não confundir nota interna com NF-e emitida na SEFAZ. `Anagato Informática`, compra 534534543 e empenho 908080 continuam ensaio no D1 PROD, sem novos efeitos reais. Auditoria geral R7 E5/E6, saneamento P244 e retificação genérica P243 permanecem fora do aceite. [Rodada 090](contexto/rodadas/LICITA-ROD-20261116-090-aceite-f5-entrada-f6.md).
+
 ## CHECKPOINT 089 — TESTES F5/F6 VERDES E WORKER ENVIADO (16/11/2026)
 
 **Prova do operador:** `git pull --ff-only` atualizado até `8718e71`; 65/65 Vitest, 39/39 integrações Miniflare F5/F6, TypeScript, build Vite e F0_BUDGET_PASS. `wrangler deploy` enviou `lunaris-licita` com versão **`8202bc96-1fef-441b-b43e-7f5a4c4b75be`**, D1 PROD vinculado e flags F1–F7. A mensagem **`No targets deployed`** é compatível com `workers_dev:false` e rotas não definidas no Wrangler, mas **a versão efetivamente ativa no hostname ainda não foi confirmada**. Próximo: consultar `npx wrangler deployments status --name lunaris-licita` (sem escrita), depois inspecionar F5 e F6 no site autenticado. Nenhum comando de migration/SQL foi executado. Playwright e E2E remoto F6 continuam pendentes. [Rodada 089](contexto/rodadas/LICITA-ROD-20261116-089-testes-f5-f6-upload-cloudflare.md).
@@ -725,7 +729,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261116-089`
+- **Última rodada reconhecida:** `LICITA-ROD-20261116-090`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
