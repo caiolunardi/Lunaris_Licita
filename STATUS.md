@@ -1,3 +1,7 @@
+## CHECKPOINT 105 — Vitest com expectativas antigas corrigidas em candidato (17/11/2026)
+
+`npm --prefix web/ui run check` passou TypeScript mas teve **2 falhas em 80 testes**: teste Gabi ainda exigia botão removido; teste F9 rejeitava provedor configurado com cron desligado. Correção restrita aos testes, sem mudar aplicação nem contratos de segurança. O novo build/Vitest completos e `npx wrangler deploy` ainda precisam ser confirmados no Windows. [Rodada 105](contexto/rodadas/LICITA-ROD-20261117-105-testes-release-f8-f9.md).
+
 ## CHECKPOINT 104 — Correção de tipagem F9 candidata (17/11/2026)
 
 Retorno do Windows: 19/19 testes focais F8/F9 aprovados, TypeScript `TS2739` em `SettingsTool.tsx:88`; `wrangler deploy` não foi executado. `NotificationsTool` passa a aceitar apenas `identity` via `Pick<ToolsProps,"identity">`, mantendo a interface de avisos em Configurações e na rota independente. **Novo `npm --prefix web/ui run check` e deploy necessários para comprovação.** Nenhuma migration, OAuth, Email ou F11 ativada. [Rodada 104](contexto/rodadas/LICITA-ROD-20261117-104-f9-typecheck-hotfix.md).
