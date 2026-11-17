@@ -67,8 +67,11 @@ console.log("IMPORTANTE: candidato HML muda a entrada do Worker existente. NAO P
 
 function run(label,command,args){
  console.log("\n> "+label);
+ // Node.exe pode estar em "C:\\Program Files": nunca passar .exe por cmd.exe.
+ // Somente launchers .cmd/.bat precisam do shell no Windows.
+ const needsShell=process.platform==="win32"&&/\.(?:cmd|bat)$/i.test(command);
  execFileSync(command,args,{cwd:root,env:process.env,stdio:"inherit",
-  shell:process.platform==="win32"});
+  shell:needsShell});
 }
 if(process.argv.includes("--tests")){
  // Windows PowerShell novo nao herda LICITA_PYTHON de sessoes antigas.
