@@ -123,12 +123,12 @@ export function createF1Handler({fetchKeys}={}) {
       await assertSessionActive(env.DB,principal);
       if(isSetupIdentity)return json({verified:true,issuer:principal.issuer,
         subject:principal.subject,expiresAt:principal.expiresAt},200,method);
+      if(isMe&&runtime==="prod")await ensureSingleOperatorAccess(env.DB,principal,env);
       const user=await env.DB.prepare(
         "SELECT id,nome,email_normalizado FROM usuarios "+
         "WHERE access_issuer=? AND access_subject=? AND ativo=1 LIMIT 1"
       ).bind(principal.issuer,principal.subject).first();
       if(!user)throw new SecurityError("forbidden",403);
-      if(isMe&&runtime==="prod")await ensureSingleOperatorAccess(env.DB,principal,env);
       if(isMe) return json({
         user:{id:user.id,name:user.nome||"Usuário",email:user.email_normalizado},
         session:{expiresAt:principal.expiresAt}
