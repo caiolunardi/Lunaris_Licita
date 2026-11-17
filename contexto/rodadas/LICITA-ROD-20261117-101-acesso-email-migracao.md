@@ -27,3 +27,14 @@ Export **somente leitura** da planilha nativa Google `Boletos` em XLSX para áre
 - O Google Sheets continua editável; export é um ponto no tempo. Exigir verificação de alterações/delta antes do corte definitivo do Apps Script.
 
 **Próximo bloqueio operacional:** ferramenta atual não administra Cloudflare Zero Trust/D1. Para ativar a conta `lunaris.licitacoes@gmail.com`, incluir essa identidade na política `Allow` restrita da aplicação de produção Cloudflare Access e completar aceite autenticado do convite F11 quando o backend estiver testado e publicado. Também confirmar o `empresa_id` correto. Não criar um `usuarios` manual com `access_subject` fictício.
+
+## Atualização 101-B — identidade simplificada (17/11/2026)
+
+**Decisão atual do gestor:** o produto, nesta fase, é de uso da esposa e terá **somente autenticação Google por Cloudflare Access**, sem sistema de cadastro por e-mail/senha, convites, recuperação de senha ou planos SaaS. Comercialização multiusuário somente em futuro projeto distinto.
+
+- PR #51: excluídos `migrations/0015_f11_convites_empresa.sql`, `f11-invitations.mjs` e testes antigos; removidas telas de criação/aceite de convites e roteamento de convites. As tabelas básicas `usuarios` e `usuarios_empresas` permanecem **internas** para autorização por empresa, integridade referencial e trilha de auditoria; **não constituem uma segunda conta de login**.
+- Novo `web/ui/worker/f11-single-operator.mjs` prepara vínculo interno automático na **primeira consulta GET /api/v1/me**, depois de JWT Cloudflare Access RS256 válido, desde que todos os gates produtivos estejam configurados. Registra auditoria. Não aceita identidade fornecida pela UI, nem concede papel por e-mail recebido sem JWT.
+- Gate explícito **desligado por padrão**: `LICITA_SINGLE_OPERATOR_ACCESS_ENABLED=single_google_operator_only`, `LICITA_SINGLE_OPERATOR_EMAIL=lunaris.licitacoes@gmail.com` e `LICITA_SINGLE_OPERATOR_COMPANY_ID` com o identificador real da empresa de destino. Aplicar apenas na conta Cloudflare/Worker PROD corretos, após confirmar empresa, política Access restrita e regressões. Apenas o e-mail exato já validado pelo Access pode receber vínculo ADMIN nessa empresa.
+- Se houver identidade com mesmo e-mail e subject diferente, empresa inexistente, associação revogada ou conta inativa, negar sem ativar outra identidade nem reverter revogação. Cadastro existente não sofre elevação de privilégio automática.
+- **Sem migração remota ainda:** dados exportados localmente em pacote privado, não enviados ao GitHub; importador D1 real e provas continuam pendentes. Google Drive OAuth F8 0014 e provedor de emails ainda não estão ativados; Gabi continua congelada.
+- A primeira ativação ainda exige ação humana no Cloudflare: permitir `lunaris.licitacoes@gmail.com` na política Access da aplicação produtiva e informar/configurar a empresa correta. **Não usar política Everyone**, não compartilhar tokens, não inserir subject inventado.

@@ -1,30 +1,23 @@
-# F11 — Acesso da operadora, e-mails reais e migração
+# F11 — Login Google via Cloudflare Access, e-mails e migração
 
-**Status**: candidato PR #51 (stacked sobre #50), sem merge/deploy, migration 0015 remota ou emails reais.
+**Decisão atual (17/11/2026):** uso privado da operadora `lunaris.licitacoes@gmail.com`, somente login Google com Cloudflare Access. Nenhum cadastro, convite, senha ou gerenciamento SaaS próprio. PR #51 em draft, sem deploy.
 
-## Acesso
-- D1 vincula dados a `empresa_id`, não ao Gmail individual. A operadora usa login Google próprio.
-- Cloudflare Access deve permitir a conta da operadora. Depois, ADMIN da empresa aprovada cria convite no menu Equipe; hash SHA-256 do código, prazo 7 dias. Aceite em Identidade verifica JWT Access com mesmo email do convite. Papel ADMIN pode ser concedido por ADMIN autenticado.
-- Aplicar `migrations/0015_f11_convites_empresa.sql` apenas após backup, ensaio e confirmação do D1 PROD; não executar migrations 0001–0013. Flag de runtime `LICITA_PROD_F11_INVITES_ENABLED=f11_invites_live`, inicialmente AUSENTE.
+## Primeiro acesso sem cadastro próprio
 
-## E-mails
-- Backend Cloudflare Email Service nativo `env.EMAIL.send({to,from,subject,text})`; exige domínio remetente verificado no Cloudflare (o Gmail da operadora é conta de login/destinatário, não remetente presumido).
-- Binding `send_email` nome `EMAIL` e lista restrita de `allowed_sender_addresses` somente depois de verificação.
-- Flags independentes no Worker correto: `LICITA_PROD_F9_ENABLED=f9_tools_live`, `LICITA_PROD_EMAIL_ENABLED=email_notifications_v1`, `LICITA_PROD_EMAIL_CRON_ENABLED=email_cron_v1`, `LICITA_EMAIL_FROM` remetente verificado. NÃO estão ligadas.
-- Cron Cloudflare `*/5 * * * *` (NÃO instalado nesta PR). Times/Dias/fuso America/Sao_Paulo configuráveis em **Configurações → Avisos**, com destinatários e ativo/pausado. Limites iniciais 20 empresas ativas e 20 destinatários por empresa; no máximo 3 slots/dia. Antecedência e até 50 contas abertas verificadas.
-- Protocolo `RESERVADO` → `INCERTO` antes de chamar provedor → `ENVIADO` após aceite explícito. No timeout/erro: permanece INCERTO e NÃO reenviar automaticamente. Nenhum email sem opt-in/ativação/admin.
-- Provedor tem quotas e regras de plano próprias; revisar custos antes de ativar. Fontes https://developers.cloudflare.com/email-service/api/send-emails/workers-api/ e https://developers.cloudflare.com/email-service/configuration/send-bindings/ .
+1. Cloudflare Access da aplicação **de produção** deve permitir exclusivamente os e-mails autorizados, incluindo `lunaris.licitacoes@gmail.com`. Manter a política restrita (nunca Everyone) e teste de login Google na aplicação correta.
+2. Confirmar no D1 PROD qual `empresa_id` existente receberá os registros da planilha. Não adivinhar a empresa pelo domínio do e-mail e não usar empresas de teste HML.
+3. Variáveis somente no Worker PROD, **após os testes**:
+   - `LICITA_SINGLE_OPERATOR_ACCESS_ENABLED=single_google_operator_only`
+   - `LICITA_SINGLE_OPERATOR_EMAIL=lunaris.licitacoes@gmail.com`
+   - `LICITA_SINGLE_OPERATOR_COMPANY_ID=UUID_DA_EMPRESA_REAL_VERIFICADO` (placeholder para o runbook, não inserir literalmente)
+4. Em `GET /api/v1/me`, o servidor valida JWT Access RS256, `iss`, `aud`, `sub`, prazo e revogação; após isso, faz `ensureSingleOperatorAccess`, criando **somente a referência interna** `usuarios`/`usuarios_empresas` da operadora na empresa preconfigurada, com ADMIN e auditoria. A operadora vê diretamente sua empresa. Nada de formulário de senha ou convite.
+5. Revogação/inativação não é reaberta; contas com email duplicado e outro subject não são importadas silenciosamente. A associação ao tenant continua no D1 por integridade e isolamento.
+6. Nenhuma migration nova de convites é necessária: a migration 0015 do protótipo foi removida da PR. Não aplicar 0015.
 
-## Migração (ainda NÃO implementada até a inserção D1)
-1. Confirmar empresa alvo PROD e acesso efetivo da operadora.
-2. Capturar snapshot final das 21 abas/350 campos sob autenticação; validar IDs e hashes sem imprimir PII. Mudanças na planilha exigem delta final.
-3. Construir/importar conversores com `lotes_migracao`, `migracao_referencias`, `migracao_itens`: idempotência, campos legados, centavos, tipos, FK, erros explícitos. Ensaiar offline antes de D1 PROD.
-4. Ordem de dependências: órgãos/fornecedores → licitações/itens → empenhos/compras/envios/notas → títulos/recorrências/recebimentos. Histórico, Operacoes e NotificacoesEnvios entram **como evidência não executável**, sem replays.
-5. Arquivos legados: autorização específica de acesso ao Drive de origem; `drive.file` sozinho NÃO autoriza varrer todos os arquivos antigos. Copiar bytes com SHA-256, não apagar original. F8 PR #50 ainda requer OAuth real e migration 0014.
-6. Comparar contagens, saldos e situações; sanar exceções; fazer freeze da planilha e delta; cortar sobreposição somente após aprovação da operadora.
+## E-mail e migração (frentes separadas)
 
-## Gabi
-Retirada da UI e do router ativo da branch; nenhum endpoint novo chama Gemini. Gabi congelada, sem custo de IA.
+Notificações reais: `Cloudflare Email Service` com domínio remetente verificado, binding `EMAIL`, flags `LICITA_PROD_F9_ENABLED`, `LICITA_PROD_EMAIL_ENABLED`, `LICITA_PROD_EMAIL_CRON_ENABLED`, `LICITA_EMAIL_FROM` e cron `*/5 * * * *`. Configurações → Avisos administra destinatários, dias, horários e ativação. Flags e provedor **não configurados em produção**. Resumo só de contas conferidas; estado INCERTO não reenvia automaticamente. Sem Gemini.
 
-## Gate de aceite
-Testes atuais adicionais ainda NÃO foram executados. Falta Node/Miniflare/Vitest/build, revisão de PR, deploy controlado, login real, binding e cron de email, importador transacional, conciliação e prova operacional. Não promover a produção apenas com testes unitários.
+Migração da planilha: 21 abas, 350 campos, 466 registros em snapshot pontual e 17 referências a anexos. Destino é a **empresa** associada ao login Access da operadora, nunca a conta Google em vez de empresa D1. Fazer importador idempotente/relacional, dry-run, reconciliação financeira e de FK, importação do histórico sem replay e prova de leitura de anexos; congelar origem só no cutover. Fonte Google Sheets permanece editável e não foi escrita. Snapshot privado não deve entrar no Git.
+
+**Bloqueios antes de qualquer produção:** testes PR #51, confirmação `empresa_id`, Access Allow restrito, backup PROD/restauração, importador real completo, reconciliação e verificação de envio único por e-mail. Não tocar banco PROD apenas para cadastrar o Google antes do gate e backup.
