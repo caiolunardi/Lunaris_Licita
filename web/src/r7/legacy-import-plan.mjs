@@ -47,7 +47,9 @@ const sourceRefs=Object.freeze([
  ["Boletos","FornecedorID","Fornecedores"],["Boletos","RecorrenciaID","ContasRecorrentes"],
  ["ContasReceber","NotaFiscalID","NotasFiscais"],["Recebimentos","ContaReceberID","ContasReceber"],
  ["CotacoesPrecos","LicitacaoID","Licitacoes"],["CotacoesPrecos","ItemLicitacaoID","ItensLicitacao"],
- ["Historico","LicitacaoID","Licitacoes"]
+ ["Historico","LicitacaoID","Licitacoes"],
+ ["CotacoesPrecos","CotacaoOrigemID","CotacoesPrecos"],
+ ["Recebimentos","EstornoDeID","Recebimentos"]
 ]);
 function reject(code,tab,line){return {tab,line,code};}
 function columnNames(book){
@@ -116,6 +118,22 @@ export async function buildLegacyImportPlan(book,{companyId,
     issues.push(reject("unresolved_fk_"+col,tab,record.line));
   }
  }
+ const sourceIndex=new Map(IMPORT_ORDER.map(t=>[t,new Map(
+  all.filter(r=>r.tab===t).map(r=>[r.id,r.row]))]));
+ // Checagem cruzada dos escopos das FK compostas: não aceitar IDs
+ // individualmente válidos que pertençam a empenhos/licitações diferentes.
+ for(const [tab,parentType,parentCol,childType,childCol,scopeCol] of [
+  ["ItensEmpenho","Empenhos","EmpenhoID","ItensLicitacao","ItemLicitacaoID","LicitacaoID"],
+  ["ItensCompra","Compras","CompraID","ItensEmpenho","ItemEmpenhoID","EmpenhoID"],
+  ["ItensNotaFiscal","NotasFiscais","NotaFiscalID","ItensEmpenho","ItemEmpenhoID","EmpenhoID"]
+ ]){
+  for(const rec of all.filter(r=>r.tab===tab)){
+   const parent=sourceIndex.get(parentType)?.get(clean(rec.row[parentCol]));
+   const child=sourceIndex.get(childType)?.get(clean(rec.row[childCol]));
+   if(parent&&child&&clean(parent[scopeCol])!==clean(child[scopeCol]))
+    issues.push(reject("cross_scope_mismatch",tab,rec.line));
+  }
+ }
  const fingerprint=await CRYPTO(all.map(r=>[r.tab,r.id,r.hash]).sort(
   (a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
  const lotId="l"+(await CRYPTO("f11|"+companyId+"|"+fingerprint)).slice(0,62);
@@ -148,9 +166,23 @@ export async function buildLegacyImportPlan(book,{companyId,
    id_destino:record.tab==="Configuracoes"?null:record.id});
  }
  for(const tab of IMPORT_ORDER){
-  for(const rec of all.filter(x=>x.tab===tab)){
+  // Auto-FKs: processar primeiro recibos originais / cotações de origem.
+  const records=all.filter(x=>x.tab===tab);
+  const depend=tab==="Recebimentos"?"EstornoDeID":
+   tab==="CotacoesPrecos"?"CotacaoOrigemID":null;
+  const ordered=[],waiting=[...records],applied=new Set();
+  if(depend){
+   while(waiting.length){
+    const ix=waiting.findIndex(r=>!r.row[depend]||
+     !sourceIndex.get(tab)?.has(clean(r.row[depend]))||
+     applied.has(clean(r.row[depend])));
+    if(ix<0){issues.push(reject("cyclic_self_reference",tab,0));break;}
+    const record=waiting.splice(ix,1)[0];ordered.push(record);applied.add(record.id);
+   }
+  }else ordered.push(...waiting);
+  for(const rec of ordered){
    let projection;
-   try{projection=transformLegacyRow(tab,rec.row,companyId,rec.hash);}
+   try{projection=transformLegacyRow(tab,rec.row,companyId,rec.hash,sourceIndex);}
    catch(e){issues.push(reject(String(e.message||"conversion_failed").slice(0,120),
     tab,rec.line));continue;}
    if(projection.table){
