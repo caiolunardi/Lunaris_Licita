@@ -1,3 +1,7 @@
+## CHECKPOINT 091 — F6 REMESSAS RASTREÁVEIS PREPARADAS (16/11/2026)
+
+Na branch privada `feat/f6-origem-compra-rastreavel-20261116`, o Worker/F6 agora devolve compra/fornecedor também na ficha da remessa; a UI distingue várias compras do mesmo item, informa a origem no aceite/recusa e carrega empenhos paginados além de 50. Há proteção contra respostas HTTP antigas e regressões propostas em Vitest, React, Playwright e Miniflare. **Não executar deploy nem afirmar testes verdes deste HEAD antes de rodá-los.** O baseline anterior F5 65/65 Vitest, F5/F6 39/39 Miniflare e build PASS permanece histórico; não valida este patch. D1 PROD, migrations, bindings, Access, dados financeiros e o caso fictício pré-existente não foram alterados. [Rodada 091](contexto/rodadas/LICITA-ROD-20261116-091-f6-origem-compra-paginacao.md).
+
 ## CHECKPOINT 090 — F5 ACEITA E F6 INICIADA (16/11/2026)
 
 O responsável confirmou a inspeção do deploy e dos formulários de F5/F6 em produção. **F5 encerrada no escopo funcional incremental** (PR #44 e #45 na main, 65/65 Vitest, 39/39 integração Miniflare, build/budget PASS, custo unitário da compra inicialmente vazio). **F6 agora em homologação funcional**: telas Envios/Notas autenticadas confirmadas e 18 cenários sintéticos F6 já aprovados, mas nenhuma escrita operacional remota F6 foi comprovada. Próximo trabalho é funcionalizar/validar Envios, remessa, aceite, rastreio e depois notas internas/parcelas/conciliação com D1 local/HML para operações fictícias. Não repetir smoke visual nem testes de login aceitos; não confundir nota interna com NF-e emitida na SEFAZ. `Anagato Informática`, compra 534534543 e empenho 908080 continuam ensaio no D1 PROD, sem novos efeitos reais. Auditoria geral R7 E5/E6, saneamento P244 e retificação genérica P243 permanecem fora do aceite. [Rodada 090](contexto/rodadas/LICITA-ROD-20261116-090-aceite-f5-entrada-f6.md).
@@ -729,7 +733,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261116-090`
+- **Última rodada reconhecida:** `LICITA-ROD-20261116-091`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
