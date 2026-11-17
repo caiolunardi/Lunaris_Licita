@@ -5,6 +5,7 @@ import {apiGet,apiSend,baseUrl,newIntent} from "./api";
 import type {Setting,ToolsProps} from "./types";
 import DriveStoragePanel from "./DriveStoragePanel";
 import NotificationsTool from "./NotificationsTool";
+import LegacyMigrationPanel from "./LegacyMigrationPanel";
 export default function SettingsTool({identity}:ToolsProps){
  const driveHml=window.location.origin==="https://licita-hml.lunaris.dev.br";
  const admin=!!identity.active?.permissions.canApprove,
@@ -86,6 +87,7 @@ export default function SettingsTool({identity}:ToolsProps){
   </Card>
   <DriveStoragePanel identity={identity}/>
   <NotificationsTool identity={identity}/>
+  <LegacyMigrationPanel identity={identity}/>
    <Card className="f9-card"><SectionHeading eyebrow="Segurança" title="Configurações da operação"/>
    <div className="f9-list">
     <div className="f9-list-line"><div><strong>Envio de e-mails</strong>
