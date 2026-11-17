@@ -416,7 +416,8 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
         value={accepted[x.id]?.reason??x.motivo_recusa??""}
         onChange={e=>changeAcceptance(x.id,"reason",e.target.value)}
         disabled={!writable||detail.item.situacao!=="DESPACHADO"}/>
-       <Button variant="secondary" onClick={()=>void saveAcceptance(x.id)}
+       <Button variant="secondary" aria-label={"Salvar aceite de item "+x.numero_item+" · "+shipmentSource(x)+" · linha "+x.id}
+        onClick={()=>void saveAcceptance(x.id)}
         disabled={!writable||pending||detail.item.situacao!=="DESPACHADO"}>Salvar aceite</Button>
       </div></td></>}</tr>)}</tbody></table></div>
     {!invoice&&<p className="f4-note">Aceite e recusa são totais acumulados por item, não adições sucessivas.</p>}
