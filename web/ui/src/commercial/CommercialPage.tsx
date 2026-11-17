@@ -380,6 +380,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
       <td>{moneyText(item.valor_unit_cent)}</td>
       <td>{moneyText(sumValue([item]))}</td>
      </tr>)}</tbody></table></div>
+     {kind==="purchases"&&<p className="f4-note">O custo unitário exibido é o valor gravado nesta compra. Análises de precificação em Licitações são estimativas independentes e não alteram compras confirmadas. Confira os valores com o fornecedor antes de utilizá-los nos relatórios financeiros.</p>}
      {kind==="purchases"&&<section className="f5-cost-summary" aria-label="Custos da compra">
       <div className="f4-detail-grid">
        <div><small>Frete</small><strong>{moneyText(chosen.frete_cent)}</strong></div>
