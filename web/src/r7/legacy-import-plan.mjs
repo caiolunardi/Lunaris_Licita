@@ -1,0 +1,205 @@
+// F11 — plano puro e reprodutível para importação D1 do legado completo.
+// Não toca banco, não envia emails e não copia anexos.
+// O Worker só pode enviar as declarações ao D1.batch após aprovação explícita.
+import {LEGACY_FIELD_KEYS} from "./legacy-field-keys.mjs";
+import {IMPORT_ORDER,LEGACY_PRIMARY_KEY,transformLegacyRow,textValue,
+ identifierOrNull} from "./legacy-import-transform.mjs";
+
+const ID=/^[A-Za-z0-9_-]{1,128}$/;
+const HEX=/^[a-f0-9]{64}$/;
+const LINK=/^(?:https:\/\/|drive:\/\/)[^\s]{1,1900}$/i;
+const EMAIL=/^[^\s@<>,;:"]+@[^\s@<>,;:"]+\.[a-z]{2,}$/;
+const SOURCE_ATTACHMENT_FIELDS=new Set([
+ "Arquivo","ArquivoURL","ArquivoPedidoURL","ArquivoNFFornecedorURL",
+ "ArquivoEditalURL","ArquivoPropostaURL","ArquivoDespachoURL",
+ "ArquivoEntregaURL","ArquivoPDFURL","ArquivoXMLURL",
+ "ComprovantePagamentoURL","ComprovanteURL"
+]);
+const CRYPTO=async value=>{
+ const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(
+  typeof value==="string"?value:JSON.stringify(value)));
+ return Array.from(new Uint8Array(bytes),x=>x.toString(16).padStart(2,"0")).join("");
+};
+const clean=x=>typeof x==="string"?x.trim():String(x??"");
+const empty=x=>x===null||x===undefined||x==="";
+const scalar=x=>empty(x)||typeof x==="string"||typeof x==="boolean"||
+ typeof x==="number"&&Number.isFinite(x);
+const count=(src,tab)=>src?.[tab]?.rows?.length||0;
+const sql=(table,data)=>{
+ // table e colunas vêm SOMENTE de mapeamentos estáticos definidos no código.
+ if(!/^[a-z][a-z_]*$/.test(table)||Object.keys(data).some(k=>!/^[a-z][a-z_]*$/.test(k)))
+  throw Error("legacy_invalid_static_mapping");
+ const columns=Object.keys(data);
+ return {sql:"INSERT INTO "+table+" ("+columns.join(",")+") VALUES ("+
+  columns.map(()=>"?").join(",")+")",args:columns.map(c=>data[c]??null),table};
+};
+const sourceRefs=Object.freeze([
+ ["Licitacoes","OrgaoID","Orgaos"],
+ ["ItensLicitacao","LicitacaoID","Licitacoes"],
+ ["Empenhos","LicitacaoID","Licitacoes"],
+ ["ItensEmpenho","EmpenhoID","Empenhos"],["ItensEmpenho","ItemLicitacaoID","ItensLicitacao"],
+ ["Compras","EmpenhoID","Empenhos"],["Compras","FornecedorID","Fornecedores"],
+ ["ItensCompra","CompraID","Compras"],["ItensCompra","ItemEmpenhoID","ItensEmpenho"],
+ ["Envios","EmpenhoID","Empenhos"],["ItensEnvio","EnvioID","Envios"],
+ ["ItensEnvio","ItemCompraID","ItensCompra"],
+ ["NotasFiscais","EmpenhoID","Empenhos"],["ItensNotaFiscal","NotaFiscalID","NotasFiscais"],
+ ["ItensNotaFiscal","ItemEmpenhoID","ItensEmpenho"],["Boletos","CompraID","Compras"],
+ ["Boletos","FornecedorID","Fornecedores"],["Boletos","RecorrenciaID","ContasRecorrentes"],
+ ["ContasReceber","NotaFiscalID","NotasFiscais"],["Recebimentos","ContaReceberID","ContasReceber"],
+ ["CotacoesPrecos","LicitacaoID","Licitacoes"],["CotacoesPrecos","ItemLicitacaoID","ItensLicitacao"],
+ ["Historico","LicitacaoID","Licitacoes"]
+]);
+function reject(code,tab,line){return {tab,line,code};}
+function columnNames(book){
+ const expected=new Map();
+ for(const key of LEGACY_FIELD_KEYS){
+  const ix=key.indexOf("."),tab=key.slice(0,ix),field=key.slice(ix+1);
+  if(!expected.has(tab))expected.set(tab,new Set());
+  expected.get(tab).add(field);
+ }
+ if(!book||typeof book!=="object"||Array.isArray(book)||
+  Object.keys(book).sort().join("|")!==[...expected.keys()].sort().join("|"))
+  throw Error("legacy_tabs_mismatch");
+ if(expected.size!==21||LEGACY_FIELD_KEYS.length!==350)
+  throw Error("legacy_field_contract_changed");
+ for(const [tab,set] of expected){
+  const obj=book[tab];
+  if(!obj||!Array.isArray(obj.headers)||!Array.isArray(obj.rows)||
+   obj.rows.length>2000||obj.headers.length!==set.size||
+   new Set(obj.headers).size!==obj.headers.length||
+   obj.headers.some(k=>!set.has(k))||
+   !obj.headers.includes(LEGACY_PRIMARY_KEY[tab]))
+   throw Error("legacy_headers_mismatch:"+tab);
+ }
+ return expected;
+}
+export async function buildLegacyImportPlan(book,{companyId,
+ notificationPreferenceId=null}={}){
+ if(typeof companyId!=="string"||!ID.test(companyId))
+  throw Error("legacy_company_id_required");
+ columnNames(book);
+ const issues=[],warnings=[],all=[],ids=new Map(),attachmentRefs=[];
+ for(const tab of IMPORT_ORDER){
+  const obj=book[tab],set=new Set(),list=[],idColumn=obj.headers.indexOf(LEGACY_PRIMARY_KEY[tab]);
+  for(let at=0;at<obj.rows.length;at++){
+   const source=obj.rows[at],line=source?.line??at+2;
+   const values=Array.isArray(source)?source:source?.values;
+   if(!Array.isArray(values)||values.length>obj.headers.length||
+      values.some(v=>!scalar(v))||!Number.isSafeInteger(line)||line<2){
+    issues.push(reject("row_shape_invalid",tab,line));continue;
+   }
+   const full=obj.headers.map((_,i)=>values[i]??null);
+   if(full.every(empty))continue;
+   const id=clean(full[idColumn]);
+   if(!id||id.length>256){issues.push(reject("missing_stable_id",tab,line));continue;}
+   if(set.has(id)){issues.push(reject("duplicate_stable_id",tab,line));continue;}
+   set.add(id);
+   const row=Object.fromEntries(obj.headers.map((c,i)=>[c,full[i]]));
+   const hash=await CRYPTO([tab,obj.headers,full]);
+   const record={tab,id,line,row,hash,headers:obj.headers,values:full,
+    originalSha256:source?.rowSha256||null};
+   list.push(record);all.push(record);
+   for(const [field,value] of Object.entries(row)){
+    if(!SOURCE_ATTACHMENT_FIELDS.has(field)||empty(value))continue;
+    if(typeof value!=="string"||!LINK.test(value.trim())){
+     issues.push(reject("attachment_locator_invalid",tab,line));continue;
+    }
+    attachmentRefs.push({tab,id,line,field,url:value.trim()});
+   }
+  }
+  ids.set(tab,set);
+ }
+ for(const [tab,col,target] of sourceRefs){
+  for(const record of all.filter(x=>x.tab===tab)){
+   const value=record.row[col];if(empty(value))continue;
+   if(!ids.get(target)?.has(clean(value)))
+    issues.push(reject("unresolved_fk_"+col,tab,record.line));
+  }
+ }
+ const fingerprint=await CRYPTO(all.map(r=>[r.tab,r.id,r.hash]).sort(
+  (a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
+ const lotId="l"+(await CRYPTO("f11|"+companyId+"|"+fingerprint)).slice(0,62);
+ const snapshotId="planilha-"+fingerprint.slice(0,40);
+ const totals=Object.fromEntries(IMPORT_ORDER.map(t=>[t,count(book,t)]));
+ const domain={},statements=[],financial={titles:0,paymentsRecognized:0,paymentsReview:0};
+ const put=(table,data)=>{statements.push(sql(table,data));domain[table]=(domain[table]||0)+1;};
+ // O mesmo lote não pode ser aplicado duas vezes nem substituir dados nativos.
+ put("lotes_migracao",{id:lotId,empresa_id:companyId,origem_snapshot:snapshotId,
+  hash_origem:fingerprint,versao_mapeamento:"f11-legacy-v1",estado:"CONFERENCIA",
+  origem_dado:"NATIVO",conferencia:"PENDENTE"});
+ const notificationCount=totals.NotificacoesEnvios;
+ const defaultPref="legacy-pref-"+(await CRYPTO("pref:"+companyId)).slice(0,40);
+ const prefId=notificationPreferenceId??defaultPref;
+ if(notificationCount&&(!ID.test(prefId)||prefId.length>128))
+  issues.push(reject("invalid_notification_preference","NotificacoesEnvios",0));
+ if(notificationCount&&!notificationPreferenceId)
+  put("notificacoes_preferencias",{id:prefId,empresa_id:companyId,ativo:0,
+   dias_semana_json:"[]",horarios_json:"[]",quantidade_proximos:5,
+   origem_dado:"LEGADO",conferencia:"PENDENTE"});
+ // Preservação dos 350 campos em cada linha, inclusive campos sem equivalente no D1.
+ for(const record of all){
+  const id="legacy_"+(await CRYPTO([lotId,record.tab,record.id])).slice(0,56);
+  record.ledgerId=id;
+  put("legado_linhas",{id,empresa_id:companyId,lote_id:lotId,aba:record.tab,
+   id_origem:record.id,linha_planilha:record.line,sha256:record.hash,
+   dados_json:JSON.stringify({headers:record.headers,values:record.values,
+    sourceRowSha256:HEX.test(record.originalSha256||"")?record.originalSha256:null}),
+   estado:record.tab==="Configuracoes"?"ARQUIVADO":"IMPORTADO",
+   id_destino:record.tab==="Configuracoes"?null:record.id});
+ }
+ for(const tab of IMPORT_ORDER){
+  for(const rec of all.filter(x=>x.tab===tab)){
+   let projection;
+   try{projection=transformLegacyRow(tab,rec.row,companyId,rec.hash);}
+   catch(e){issues.push(reject(String(e.message||"conversion_failed").slice(0,120),
+    tab,rec.line));continue;}
+   if(projection.table){
+    if(projection.historical){
+     const email=textValue(rec.row.Destinatario)?.toLowerCase();
+     if(!EMAIL.test(email||"")){
+      issues.push(reject("historical_recipient_invalid",tab,rec.line));continue;
+     }
+     projection.data.destinatario_hash=await CRYPTO("f11-historico:"+companyId+":"+email);
+     projection.data.preferencia_id=prefId;
+    }
+    put(projection.table,projection.data);
+   }
+   if(projection.paid){
+    financial.titles++;
+    if(projection.paid.flag){
+     if(!projection.paid.valid) {
+      financial.paymentsReview++;
+      warnings.push(reject("paid_without_complete_date_and_amount",tab,rec.line));
+     }else{
+      financial.paymentsRecognized++;
+      put("titulo_baixas",{id:"baixa_"+(await CRYPTO([companyId,rec.id,"QUITACAO"])).slice(0,56),
+       empresa_id:companyId,titulo_id:rec.id,tipo:"QUITACAO",
+       data_pagamento:projection.paid.date,valor_pago_cent:projection.paid.cent,
+       origem_dado:"LEGADO",conferencia:"PENDENTE"});
+     }
+    }
+   }
+   put("migracao_referencias",{id:"ref_"+(await CRYPTO([lotId,rec.tab,rec.id])).slice(0,60),
+    empresa_id:companyId,lote_id:lotId,tipo_origem:tab,
+    id_origem_estavel:rec.id,id_destino:rec.id,hash_linha:rec.hash,
+    estado:projection.archived?"PENDENTE":"MIGRADO",
+    origem_dado:"NATIVO",conferencia:"PENDENTE"});
+  }
+ }
+ for(const a of attachmentRefs){
+  const hash=await CRYPTO([lotId,a.tab,a.id,a.field]);
+  put("legado_anexos_pendentes",{id:"a"+hash.slice(0,60),empresa_id:companyId,
+   lote_id:lotId,aba:a.tab,id_origem:a.id,campo:a.field,
+   localizador_original:a.url,estado:"PENDENTE"});
+  put("migracao_itens",{id:"i"+hash.slice(0,60),empresa_id:companyId,
+   lote_id:lotId,entidade_tipo:"DOCUMENTO_LEGADO",
+   hash_origem:await CRYPTO(a.url),estado:"PENDENTE",
+   origem_dado:"NATIVO",conferencia:"PENDENTE"});
+ }
+ return {companyId,lotId,snapshotId,fingerprint,
+  summary:{tabs:IMPORT_ORDER.length,fields:LEGACY_FIELD_KEYS.length,records:all.length,
+   attachmentsPending:attachmentRefs.length,domain,sourceCounts:totals,
+   financial,issues,warnings,blocked:issues.length>0,
+   sendEmail:false,migrationExecuted:false},
+  statements};
+}
