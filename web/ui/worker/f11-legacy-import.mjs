@@ -132,6 +132,31 @@ export function createF11ImportHandler({fetchKeys}={}){
    const companyRow=await env.DB.prepare("SELECT 1 AS ok FROM empresas "+
     "WHERE id=? AND ativo=1 LIMIT 1").bind(company).first();
    if(!companyRow)return response({error:"legacy_company_inactive"},409);
+   // A primeira versão é uma importação para tenant LIMPO, jamais "merge".
+   // Dados de teste ou registros já criados não podem ser sobrescritos nem
+   // misturados com um histórico financeiro cuja conciliação seria impossível.
+   const occupied=await env.DB.prepare(
+    "SELECT "+
+    "(SELECT COUNT(*) FROM orgaos WHERE empresa_id=?) AS orgaos,"+
+    "(SELECT COUNT(*) FROM fornecedores WHERE empresa_id=?) AS fornecedores,"+
+    "(SELECT COUNT(*) FROM licitacoes WHERE empresa_id=?) AS licitacoes,"+
+    "(SELECT COUNT(*) FROM empenhos WHERE empresa_id=?) AS empenhos,"+
+    "(SELECT COUNT(*) FROM compras WHERE empresa_id=?) AS compras,"+
+    "(SELECT COUNT(*) FROM envios WHERE empresa_id=?) AS envios,"+
+    "(SELECT COUNT(*) FROM notas_fiscais WHERE empresa_id=?) AS notas_fiscais,"+
+    "(SELECT COUNT(*) FROM titulos_pagar WHERE empresa_id=?) AS titulos_pagar,"+
+    "(SELECT COUNT(*) FROM contas_receber WHERE empresa_id=?) AS contas_receber,"+
+    "(SELECT COUNT(*) FROM recebimentos WHERE empresa_id=?) AS recebimentos,"+
+    "(SELECT COUNT(*) FROM recorrencias WHERE empresa_id=?) AS recorrencias,"+
+    "(SELECT COUNT(*) FROM cotacoes_precos WHERE empresa_id=?) AS cotacoes_precos,"+
+    "(SELECT COUNT(*) FROM eventos_auditoria WHERE empresa_id=? "+
+    "AND origem_dado='LEGADO') AS auditoria_legado,"+
+    "(SELECT COUNT(*) FROM operacoes WHERE empresa_id=? "+
+    "AND origem_dado='LEGADO') AS operacoes_legado")
+    .bind(...Array(14).fill(company)).first();
+   if(!occupied||Object.values(occupied).some(v=>!Number.isSafeInteger(Number(v))||
+      Number(v)!==0))
+    return response({error:"legacy_destination_requires_clean_company"},409);
    const existing=await env.DB.prepare("SELECT 1 AS exists FROM lotes_migracao "+
     "WHERE empresa_id=? AND (hash_origem=? OR origem_snapshot=?) LIMIT 1")
     .bind(company,plan.fingerprint,plan.snapshotId).first();
