@@ -4,6 +4,7 @@ import {Badge,Button,Card,Notice,SectionHeading,Skeleton} from "../components/UI
 import {apiGet,apiSend,baseUrl,newIntent} from "./api";
 import type {Setting,ToolsProps} from "./types";
 import DriveStoragePanel from "./DriveStoragePanel";
+import NotificationsTool from "./NotificationsTool";
 export default function SettingsTool({identity}:ToolsProps){
  const driveHml=window.location.origin==="https://licita-hml.lunaris.dev.br";
  const admin=!!identity.active?.permissions.canApprove,
@@ -50,8 +51,9 @@ export default function SettingsTool({identity}:ToolsProps){
   <h1>Ajustes sem riscos.</h1><p>Defina como a empresa prefere visualizar lembretes e orientações.</p>
  </div><Settings2 size={35} aria-hidden="true"/></div>
  <Notice title="Essas opções não mudam dinheiro nem permissões">
-  Alterar uma preferência nunca dá acesso extra a um usuário, não paga contas e não dispara e-mails.
-  Todos os ajustes ficam associados à empresa selecionada e somente o administrador pode salvá-los.</Notice>
+  As preferências de ajuda e antecedência não pagam contas nem concedem acesso.
+  O painel de avisos abaixo permite ativar e-mails somente após configurar o serviço de envio.
+  Todos os ajustes pertencem à empresa selecionada e exigem administrador.</Notice>
  {!admin||!verified?<Card><SectionHeading title="Configurações restritas"/>
   <p>Peça a um administrador autorizado da empresa para visualizar e alterar preferências.</p>
  </Card>:<>
@@ -83,10 +85,12 @@ export default function SettingsTool({identity}:ToolsProps){
    </div>
   </Card>
   <DriveStoragePanel identity={identity}/>
+  <NotificationsTool identity={identity}/>
    <Card className="f9-card"><SectionHeading eyebrow="Segurança" title="Configurações da operação"/>
    <div className="f9-list">
-    <div className="f9-list-line"><div><strong>Envio de e-mails</strong><small>Não habilitado na F9</small></div>
-     <Badge tone="warning">Desligado</Badge></div>
+    <div className="f9-list-line"><div><strong>Envio de e-mails</strong>
+     <small>Gerencie destinatários, horários e ativação acima.</small></div>
+     <Badge tone="neutral">Configurável</Badge></div>
     <div className="f9-list-line"><div><strong>Armazenamento Google Drive</strong>
      <small>Configure na seção acima, por empresa</small></div>
      <Badge tone="warning">Bloqueada</Badge></div>
