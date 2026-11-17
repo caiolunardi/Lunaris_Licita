@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {driveSettingsEnabled,seal,unseal,sha256,driveUpload,driveDownload,
- chooseFolder,connectionPublic} from "../ui/worker/f8-drive-service.mjs";
+ chooseFolder,connectionPublic,beginOAuth,finishOAuth,driveAccountIdentity} from "../ui/worker/f8-drive-service.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const key=Buffer.from(Array.from({length:32},(_,i)=>i+1)).toString("base64");
 const env={GOOGLE_DRIVE_CLIENT_ID:"client-test",GOOGLE_DRIVE_CLIENT_SECRET:"secret-test",
@@ -95,4 +95,104 @@ test("Drive upload validates independent byte readback and never uploads to gues
  };
  await assert.rejects(()=>driveDownload(database,env,"tenant-a",fileId,binary.length,digest,bad),
   e=>e.code==="drive_integrity_conflict");
+});
+
+
+test("Drive identifies account only by Google permissionId using drive.file",async()=>{
+ const id=await driveAccountIdentity("temporary",async(url,init)=>{
+  assert.equal(url,"https://www.googleapis.com/drive/v3/about?fields=user(permissionId)");
+  assert.equal(init.headers.authorization,"Bearer temporary");
+  return new Response(JSON.stringify({user:{permissionId:"googlePermission123"}}),{status:200});
+ });
+ assert.equal(id,"googlePermission123");
+ await assert.rejects(()=>driveAccountIdentity("temporary",async()=>
+  new Response(JSON.stringify({user:{emailAddress:"private@example.test"}}),{status:200})),
+  e=>e.code==="drive_account_invalid");
+});
+function oauthHarness(existing,withDocs=false,changed=1){
+ const record={empresa_id:"tenant-a",ator_id:"user-a",
+  expira_em:Math.floor(Date.now()/1000)+300,consumido_em:null};
+ const pending=[],sqlCalls=[];
+ return {
+  calls:sqlCalls,
+  db:{prepare:sql=>({bind:(...args)=>({
+   first:async()=>{
+    sqlCalls.push({sql,args,kind:"first"});
+    if(sql.includes("FROM f8_drive_oauth_pending"))return {
+     ...record,pkce_ciphertext:pending[0].ciphertext,pkce_iv:pending[0].iv};
+    if(sql.includes("FROM f8_drive_conexoes"))return existing;
+    if(sql.includes("FROM documento_localizacoes"))return withDocs?{item:1}:null;
+    throw Error("unexpected query: "+sql);
+   },
+   run:async()=>{
+    sqlCalls.push({sql,args,kind:"run"});
+    return {meta:{changes:sql.startsWith("UPDATE f8_drive_conexoes")?changed:1}};
+   }
+  })})},
+  pending
+ };
+}
+function oauthGoogle(permissionId){
+ return async(url)=>{
+  if(url==="https://oauth2.googleapis.com/token")
+   return new Response(JSON.stringify({
+    access_token:"temporary",refresh_token:"refresh-after-consent",
+    scope:"https://www.googleapis.com/auth/drive.file",expires_in:3600
+   }),{status:200});
+  if(url==="https://www.googleapis.com/drive/v3/about?fields=user(permissionId)")
+   return new Response(JSON.stringify({user:{permissionId}}),{status:200});
+  throw Error("unrecognized OAuth endpoint");
+ };
+}
+test("same Google account can reauthorize without losing folder or documents",async()=>{
+ const permissionId="googlePermission123";
+ const {db,pending,calls}=oauthHarness({...row,drive_user_permission_id:permissionId},true);
+ pending.push(await seal(env,"pkce-verifier","drive-pkce:tenant-a:user-a"));
+ const result=await finishOAuth(db,env,"state-test","oauth-code","tenant-a","user-a",
+  oauthGoogle(permissionId));
+ assert.equal(result.connected,true);
+ const u=calls.find(c=>c.kind==="run"&&c.sql.startsWith("UPDATE f8_drive_conexoes"));
+ assert.ok(u);
+ assert.equal(u.args[2],permissionId);
+ assert.equal(u.args[3],1);
+ assert.equal(u.args[4],1);
+ assert.ok(u.sql.includes("CASE WHEN ? THEN pasta_id ELSE NULL END"));
+ assert.ok(!calls.some(c=>c.sql.includes("FROM documento_localizacoes")));
+});
+test("another account may not silently take over an established Drive archive",async()=>{
+ const {db,pending,calls}=oauthHarness({...row,drive_user_permission_id:"oldGooglePermission"},true);
+ pending.push(await seal(env,"pkce-verifier","drive-pkce:tenant-a:user-a"));
+ await assert.rejects(()=>finishOAuth(db,env,"state-test","oauth-code","tenant-a",
+  "user-a",oauthGoogle("newGooglePermission")),e=>e.code==="drive_account_switch_denied");
+ assert.equal(calls.some(c=>c.sql.startsWith("UPDATE f8_drive_conexoes")),false);
+});
+test("OAuth state cleanup only targets rows expired for more than 24h",async()=>{
+ const queries=[];
+ const db={prepare:sql=>({bind:(...args)=>({run:async()=>{
+  queries.push({sql,args});return {meta:{changes:1}};
+ }})})};
+ const auth=await beginOAuth(db,env,"tenant-a","user-a");
+ assert.equal(new URL(auth.authorizationUrl).origin,"https://accounts.google.com");
+ assert.match(new URL(auth.authorizationUrl).searchParams.get("scope"),
+  /drive\.file/);
+ assert.match(queries[0].sql,/DELETE FROM f8_drive_oauth_pending WHERE expira_em/);
+ const expectedThreshold=Math.floor(Date.now()/1000)-86400;
+ assert.ok(Math.abs(queries[0].args[0]-expectedThreshold)<=2);
+ assert.match(queries[1].sql,/INSERT INTO f8_drive_oauth_pending/);
+});
+test("Drive read refuses oversized remote stream before allocating it",async()=>{
+ const digest=await sha256(binary),refresh=await seal(env,"refresh-value","drive-refresh:tenant-a");
+ const database=db({...row,refresh_ciphertext:refresh.ciphertext,refresh_iv:refresh.iv});
+ let cancelled=false;
+ const f=async(url)=>{
+  if(url==="https://oauth2.googleapis.com/token")
+   return new Response(JSON.stringify({access_token:"access-ephemeral"}),{status:200});
+  return new Response(new ReadableStream({
+   start(controller){controller.enqueue(new Uint8Array(binary.length+1));},
+   cancel(){cancelled=true;}
+  }),{status:200});
+ };
+ await assert.rejects(()=>driveDownload(database,env,"tenant-a","googleFile12345",
+  binary.length,digest,f),e=>e.code==="drive_integrity_conflict");
+ assert.equal(cancelled,true);
 });
