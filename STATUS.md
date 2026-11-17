@@ -1,6 +1,8 @@
 ## CHECKPOINT 099 — F8: GOOGLE DRIVE POR EMPRESA, CANDIDATO SEM DEPLOY (17/11/2026)
 
-O gestor definiu Google Drive da empresa como armazenamento principal, com conexão OAuth independente, escolha de pasta pelo Google Picker e metadados/versionamento no D1; R2 não é obrigatório. A branch privada feat/f8-drive-por-empresa-20261117 implementa serviço OAuth code+PKCE, refresh cifrado AES-256-GCM, API de pasta autenticada ADMIN, upload/download Drive com SHA-256 antes do D1, versões e tela de Configurações. Nova migration aditiva 0014 preparada, **NÃO aplicada**. Backup/exportação/restauração somente da empresa (.licita futuro) permanece ADIADO. A prova 4/4 Playwright do operador pertence à branch anterior PR #49; a nova branch ainda requer Node/Miniflare/Vitest/build/Playwright/Context e testes Google reais. Sem secrets, binding, configurações remotas, merge ou deploy. [Rodada 099](contexto/rodadas/LICITA-ROD-20261117-099-f8-google-drive-empresa.md) · [Runbook](docs/operations/F8_DRIVE_EMPRESA_IMPLANTACAO_V1.md).
+**Provas do operador no HEAD f213422d:** 14/14 Node Drive, 17/17 F8 Miniflare, 37/37 regressão F6/F7, 80/80 Vitest, TypeScript/Vite/budget PASS e 4/4 Playwright F8 (390/768/1280 e fail-closed). **Context-v1 retornou 205 achados**; erro de metadados da rodada 099 e marcador de última rodada agora corrigidos, sem normalizar à força as atas históricas. Testes locais não comprovam autenticação OAuth Google real, Picker nem anexo em Drive real. Nenhuma migration 0014, secret ou deploy aplicado.
+
+O gestor definiu Google Drive da empresa como armazenamento principal, com conexão OAuth independente, escolha de pasta pelo Google Picker e metadados/versionamento no D1; R2 não é obrigatório. A branch privada feat/f8-drive-por-empresa-20261117 implementa serviço OAuth code+PKCE, refresh cifrado AES-256-GCM, API de pasta autenticada ADMIN, upload/download Drive com SHA-256 antes do D1, versões e tela de Configurações. Nova migration aditiva 0014 preparada, **NÃO aplicada**. Backup/exportação/restauração somente da empresa (.licita futuro) permanece ADIADO. A prova 4/4 Playwright do operador pertence à branch anterior PR #49; a nova branch comprovou 152/152 testes locais e build, enquanto context/v1 completo apresentou 205 achados editoriais e Google Drive real segue sem homologação. Sem secrets, binding, configurações remotas, merge ou deploy. [Rodada 099](contexto/rodadas/LICITA-ROD-20261117-099-f8-google-drive-empresa.md) · [Runbook](docs/operations/F8_DRIVE_EMPRESA_IMPLANTACAO_V1.md).
 
 ## CHECKPOINT 098 — F8: PRODUÇÃO READ-ONLY / WRITE GATED, NÃO ATIVADA (16/11/2026)
 
@@ -761,11 +763,11 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Corte:** `2026-11-16`
+- **Corte:** `2026-11-17`
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261116-098`
+- **Última rodada reconhecida:** `LICITA-ROD-20261117-099`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
