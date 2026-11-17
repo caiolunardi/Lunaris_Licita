@@ -29,12 +29,15 @@ for(const width of [390,768,1280]){
   await expect(page.getByRole("heading",{name:"Notas fiscais",level:1})).toBeVisible();
   await page.getByRole("button",{name:"Abrir ficha"}).first().click();
   await expect(page.getByText(/NF DEMO 001/)).toBeVisible();
+  await expect(page.getByText(/status e a conciliação não comprovam emissão de NF-e/)).toBeVisible();
   await expect(page.getByRole("cell",{name:"A receber"})).toBeVisible();
   await page.getByRole("button",{name:"Conciliar nota"}).click();
   await expect(page.getByText(/Conciliação demonstrativa/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
   await page.getByRole("button",{name:"Registrar nota fiscal"}).click();
+  await expect(page.getByText("Registro interno, não emissão de NF-e")).toBeVisible();
   await page.getByRole("combobox",{name:"Empenho de origem"}).selectOption("f5-demo-a-empenho-1");
+  await expect(page.getByRole("columnheader",{name:"Preço de venda ao órgão (R$)"})).toBeVisible();
   await page.getByRole("textbox",{name:"Nova quantidade item 1"}).fill("1");
   await page.getByRole("button",{name:"Registrar nota fiscal"}).click();
   await expect(page.getByText(/Registro criado apenas na demonstração sintética/)).toBeVisible();
