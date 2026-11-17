@@ -42,15 +42,30 @@ export async function unseal(env,ciphertext,iv,context){
   return dec.decode(clear);
  }catch{throw new DomainError("drive_secret_unavailable",503);}
 }
+export function driveConnectionMode(request,env){
+ let u;try{u=new URL(request.url);}catch{return null;}
+ if(u.username||u.password||u.hash||u.protocol!=="https:"||
+  !env?.DB?.batch||!env?.DB?.prepare||env.APP_ORIGIN!==u.origin||
+  !env.GOOGLE_DRIVE_CLIENT_ID||!env.GOOGLE_DRIVE_CLIENT_SECRET||
+  !env.DRIVE_TOKEN_ENCRYPTION_KEY)return null;
+ const prod=u.origin==="https://licita.lunaris.dev.br" &&
+  env.LICITA_DRIVE_CONNECT_ENABLED==="f8_drive_connect_v1" &&
+  env.LICITA_DRIVE_HML_ENABLED===undefined &&
+  a1RuntimeMode(request,env,"F1")==="prod" &&
+  a2RuntimeMode(request,env,"F7")==="prod";
+ if(prod)return "prod";
+ const hml=u.origin==="https://licita-hml.lunaris.dev.br" &&
+  env.LICITA_DRIVE_HML_ENABLED==="f8_drive_hml_only" &&
+  env.LICITA_DRIVE_CONNECT_ENABLED===undefined &&
+  env.LICITA_PROD_F8_DRIVE_ENABLED===undefined &&
+  env.LICITA_PROD_F8_ENABLED===undefined &&
+  env.R2===undefined &&
+  a1RuntimeMode(request,env,"F1")==="hml" &&
+  a2RuntimeMode(request,env,"F7")==="hml";
+ return hml?"hml":null;
+}
 export function driveSettingsEnabled(request,env){
- let u;try{u=new URL(request.url);}catch{return false;}
- return u.origin==="https://licita.lunaris.dev.br" &&
-  !u.username&&!u.password&&!u.hash &&
-  env?.APP_ORIGIN===u.origin &&
-  env?.LICITA_DRIVE_CONNECT_ENABLED==="f8_drive_connect_v1" &&
-  !!env?.DB?.batch && !!env?.DB?.prepare &&
-  !!env?.GOOGLE_DRIVE_CLIENT_ID && !!env?.GOOGLE_DRIVE_CLIENT_SECRET &&
-  !!env?.DRIVE_TOKEN_ENCRYPTION_KEY;
+ return driveConnectionMode(request,env)!==null;
 }
 export async function getConnection(db,company){
  return db.prepare("SELECT empresa_id,refresh_ciphertext,refresh_iv,drive_user_permission_id,pasta_id,pasta_nome,versao "+
@@ -251,8 +266,10 @@ export async function driveDownload(db,env,company,fileId,size,digest,fetcher=fe
  return bytes;
 }
 export function driveFileRuntime(request,env){
- return driveSettingsEnabled(request,env) &&
-   env.LICITA_PROD_F8_DRIVE_ENABLED==="f8_drive_live" &&
-   env.LICITA_PROD_F8_ENABLED===undefined && env.F8_RUNTIME_ENABLED===undefined &&
-   a1RuntimeMode(request,env,"F1")==="prod" && a2RuntimeMode(request,env,"F7")==="prod";
+ const mode=driveConnectionMode(request,env);
+ if(!mode||env.F8_RUNTIME_ENABLED!==undefined)return null;
+ if(mode==="hml")return "hml_drive";
+ if(env.LICITA_PROD_F8_DRIVE_ENABLED==="f8_drive_live" &&
+  env.LICITA_PROD_F8_ENABLED===undefined)return "prod_drive";
+ return null;
 }

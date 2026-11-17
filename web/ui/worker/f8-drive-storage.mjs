@@ -3,10 +3,8 @@
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {DomainError,strictlyObject} from "../../src/r7/domain.mjs";
-import {driveSettingsEnabled,sha256,getConnection,connectionPublic,beginOAuth,
+import {driveConnectionMode,sha256,getConnection,connectionPublic,beginOAuth,
  finishOAuth,chooseFolder,accessToken} from "./f8-drive-service.mjs";
-import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
-import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/storage(?:\/(oauth-start|folder|picker-session))?$/;
 const CALLBACK="/api/v1/drive/oauth/callback";
 const H={"cache-control":"private, no-store, max-age=0","vary":"cf-access-jwt-assertion",
@@ -45,9 +43,7 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
   if(!match&&u.pathname!==CALLBACK)return null;
   const isCallback=u.pathname===CALLBACK;
   try{
-   if(!driveSettingsEnabled(request,env)||
-    a1RuntimeMode(request,env,"F1")!=="prod"||
-    a2RuntimeMode(request,env,"F7")!=="prod")
+   if(!driveConnectionMode(request,env))
     throw new DomainError("drive_unconfigured",503);
    if(!["GET","POST"].includes(request.method))
     return json({error:"method_not_allowed"},405);

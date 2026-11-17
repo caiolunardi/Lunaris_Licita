@@ -8,7 +8,8 @@ import {uploadStreamToR2} from "../../src/r7/document-stream-e4.mjs";
 import {reviewArchiveEligibility} from "../../src/r7/archive-eligibility.mjs";
 import {beginArchiveCopy,inspectArchiveAttempt} from "../../src/r7/archive-e4.mjs";
 import {uploadDocumentVersionStream} from "./f8-version-stream.mjs";
-import {a3F8RuntimeMode} from "./a3-runtime-gate.mjs";
+import {a3F8RuntimeMode,a3ValidateSyntheticDocumentRequest} from "./a3-runtime-gate.mjs";
+import {a2CompanyIsSynthetic} from "./a2-runtime-gate.mjs";
 import {driveFileRuntime,getConnection} from "./f8-drive-service.mjs";
 import {uploadDriveDocument,appendDriveVersion,readDriveVersion} from "./f8-drive-documents.mjs";
 import {f8ProdRuntimeMode} from "./f8-prod-runtime-gate.mjs";
@@ -87,11 +88,23 @@ function noDomainLeak(error){
    "archive_copy_uncertain_manual_reconciliation_required","archive_attempt_not_found",
    "entity_unavailable","forbidden","invalid_token","invalid_session","session_revoked",
    "access_token_required","drive_upload_invalid","drive_not_connected",
+   "hml_synthetic_document_required","hml_synthetic_company_required",
     "drive_folder_required","drive_integrity_conflict",
     "drive_db_conflict_requires_reconciliation","drive_upload_uncertain"]);
   return {status:st,error:supported.has(error.code)?error.code:"request_rejected"};
  }
  return {status:503,error:"f8_unavailable"};
+}
+async function hmlDriveCompanySynthetic(db,company){
+ if(!await a2CompanyIsSynthetic(db,company))return false;
+ const sqls=[
+  "SELECT 1 AS bad FROM documentos WHERE empresa_id=? AND (origem_dado<>'NATIVO' OR titulo NOT LIKE 'TESTE - %') LIMIT 1",
+  "SELECT 1 AS bad FROM documento_versoes WHERE empresa_id=? AND (origem_dado<>'NATIVO' OR nome_original NOT LIKE 'TESTE - %') LIMIT 1",
+  "SELECT 1 AS bad FROM documento_localizacoes WHERE empresa_id=? AND provedor<>'DRIVE' LIMIT 1",
+  "SELECT 1 AS bad FROM documento_transferencias WHERE empresa_id=? LIMIT 1"
+ ];
+ for(const sql of sqls)if(await db.prepare(sql).bind(company).first())return false;
+ return true;
 }
 async function docGate(db,p,company,doc,action){
  await requireDocumentPermission(db,p,company,identifier(doc),action);
@@ -245,7 +258,7 @@ async function detail(db,p,company,id){
 }
 async function download(db,env,p,company,doc,version,mode){
  await versionGate(db,p,company,doc,version,"READ");
- const result=mode==="prod_drive"?await readDriveVersion(db,env,p,company,doc,version):
+ const result=mode.endsWith("_drive")?await readDriveVersion(db,env,p,company,doc,version):
    await readDocumentHistoricVersion(db,env.R2,p,company,doc,version);
  const ext={"application/pdf":".pdf","application/xml":".xml","image/png":".png",
   "image/jpeg":".jpg","text/plain":".txt"}[result.mime]||".bin";
@@ -268,7 +281,7 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
   if(!route)return json({error:"method_not_allowed"},405,method);
   try{
    const mode=a3F8RuntimeMode(request,env)||f8ProdRuntimeMode(request,env)||
-    (driveFileRuntime(request,env)?"prod_drive":null);
+    driveFileRuntime(request,env);
    if(!mode)throw new SecurityError("f8_not_enabled",503);
    if(route.kind!=="list"&&route.kind!=="owners")noSearch(url);
    if(method==="POST")origin(request,env);
@@ -277,12 +290,19 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
    await requireCompanyRole(env.DB,principal,route.company,method==="POST"?"write":"read");
    if(method==="POST"&&mode==="prod_read")throw new DomainError("f8_read_only",503);
    const db=env.DB,company=route.company;
+   if(mode==="hml_drive"){
+    if(!await hmlDriveCompanySynthetic(db,company))
+     throw new SecurityError("hml_synthetic_company_required",403);
+    if(["upload","version_stream"].includes(route.kind) &&
+     !a3ValidateSyntheticDocumentRequest(request))
+     throw new DomainError("hml_synthetic_document_required",403);
+   }
    let result;
    if(route.kind==="capabilities"){
-    const connection=mode==="prod_drive"?await getConnection(db,company):null;
-    result={mode,writeEnabled:mode==="prod_drive"?!!connection?.pasta_id:mode!=="prod_read",
-     maxFileBytes:8*1024*1024,r2Private:mode!=="prod_drive",driveEnabled:mode==="prod_drive",
-     ...(mode==="prod_drive"?{folderConfigured:!!connection?.pasta_id}:{}),
+    const connection=mode==="prod_drive"||mode==="hml_drive"?await getConnection(db,company):null;
+    result={mode,writeEnabled:mode.endsWith("_drive")?!!connection?.pasta_id:mode!=="prod_read",
+     maxFileBytes:8*1024*1024,r2Private:!mode.endsWith("_drive"),driveEnabled:mode.endsWith("_drive"),
+     ...(mode.endsWith("_drive")?{folderConfigured:!!connection?.pasta_id}:{}),
      externalBackupVerified:false,archiveCopyEnabled:false,r2DeletionAuthorized:false};
    }
    else if(route.kind==="list")result=await list(db,principal,company,url);
@@ -299,11 +319,11 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
     return await download(db,env,principal,company,route.doc,id,mode);
    }else if(route.kind==="upload"){
     await uploadGate(db,principal,company,request);
-    result=mode==="prod_drive"?await uploadDriveDocument(db,env,principal,company,request):
+    result=mode.endsWith("_drive")?await uploadDriveDocument(db,env,principal,company,request):
      await uploadStreamToR2(db,env.R2,principal,company,request);
    }else if(route.kind==="version_stream"){
     await docGate(db,principal,company,route.doc,"WRITE");
-    result=mode==="prod_drive"?await appendDriveVersion(db,env,principal,company,route.doc,request):
+    result=mode.endsWith("_drive")?await appendDriveVersion(db,env,principal,company,route.doc,request):
      await uploadDocumentVersionStream(db,env.R2,principal,company,route.doc,request);
    }else if(route.kind==="archive_preview"){
     await requireCompanyRole(db,principal,company,"approve");
@@ -312,7 +332,7 @@ export function createF8Handler({fetchKeys,archiveAdapters}={}){
      {documentoId:route.doc,versaoId:route.version});
    }else if(route.kind==="archive_copy"){
     // Adaptadores de laboratório nao sao garantias externas no PROD.
-    if(mode.startsWith("prod"))throw new DomainError("archive_independent_adapters_unavailable",503);
+    if(mode.startsWith("prod")||mode==="hml_drive")throw new DomainError("archive_independent_adapters_unavailable",503);
     await requireCompanyRole(db,principal,company,"approve");
     await versionGate(db,principal,company,route.doc,route.version,"WRITE");
     const body=await bodyJSON(request);

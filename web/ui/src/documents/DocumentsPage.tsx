@@ -52,7 +52,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
  const [capabilities,setCapabilities]=useState<DocumentCapabilities|null>(null);
  const canWrite=!!company?.permissions.canWrite&&(preview||capabilities?.writeEnabled===true);
  const [refresh,setRefresh]=useState(0),intent=useRef<string|null>(null),serial=useRef(0);
- const currentIntent=()=>{if(!intent.current)intent.current=(capabilities?.mode==="hml"?"a3-test-":"")+crypto.randomUUID();return intent.current;};
+ const currentIntent=()=>{if(!intent.current)intent.current=(["hml","hml_drive"].includes(capabilities?.mode||"")?"a3-test-":"")+crypto.randomUUID();return intent.current;};
  const clearIntent=()=>{intent.current=null;};
  const clearResult=()=>{setError(null);setSuccess(null);setArchive(null);};
  const fetchJSON=useCallback(async<T,>(url:string):Promise<T>=>{
@@ -139,7 +139,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   const headers:Record<string,string>={"accept":"application/json","content-type":allowedMime(data),
    "x-content-sha256":digest,"x-doc-intent":opts.intent,
    "x-doc-name":filename};
-  if(capabilities?.mode==="hml")headers["x-lunaris-synthetic-only"]="confirmed";
+  if(["hml","hml_drive"].includes(capabilities?.mode||""))headers["x-lunaris-synthetic-only"]="confirmed";
   let endpoint=root+"/upload";
   if(opts.docId){
    endpoint=root+"/"+encodeURIComponent(opts.docId)+"/versions/stream";
@@ -183,7 +183,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    setTab("library");setBusy(false);return;
   }
   try{await putFile(file!,{intent:currentIntent(),role,ownerId:chosenOwner});
-   clearIntent();setFile(null);setSuccess(capabilities?.mode==="prod_drive"?
+   clearIntent();setFile(null);setSuccess(capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive"?
     "Arquivo guardado e conferido no Google Drive da empresa.":
     "Arquivo guardado e conferido no armazenamento privado R2.");
    setRefresh(x=>x+1);setTab("library");
@@ -212,7 +212,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   try{await putFile(replacement!,{intent:currentIntent(),
    docId:detail.item.id,version:detail.item.versao});
    clearIntent();setReplacement(null);setRefresh(x=>x+1);
-   setSuccess(capabilities?.mode==="prod_drive"?
+   setSuccess(capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive"?
     "Nova versão verificada no Google Drive; a anterior continua no histórico.":
     "Nova versão verificada no armazenamento privado R2; a anterior continua no histórico.");
   }catch(e){setError((e as {status?:number}).status?
@@ -266,10 +266,11 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    <h1>Arquivos em ordem, sem complicação.</h1>
    <p>Encontre o documento certo, confira a versão e guarde comprovantes junto ao assunto correto.</p>
   </div><FolderOpen size={36} aria-hidden="true"/></div>
-  <Notice title={preview?"Demonstração fictícia":capabilities?.mode==="hml"?"Homologação documental sintética":capabilities?.mode==="local"?"Biblioteca isolada de desenvolvimento":capabilities?.mode==="prod_drive"?"Documentos no Google Drive da empresa":capabilities?.mode==="prod_write"?"Acervo privado com escrita habilitada":capabilities?.mode==="prod_read"?"Acervo privado somente leitura":"Armazenamento documental ainda não habilitado"}>
+  <Notice title={preview?"Demonstração fictícia":capabilities?.mode==="hml"?"Homologação documental sintética":capabilities?.mode==="local"?"Biblioteca isolada de desenvolvimento":capabilities?.mode==="hml_drive"?"Google Drive fictício em homologação":capabilities?.mode==="prod_drive"?"Documentos no Google Drive da empresa":capabilities?.mode==="prod_write"?"Acervo privado com escrita habilitada":capabilities?.mode==="prod_read"?"Acervo privado somente leitura":"Armazenamento documental ainda não habilitado"}>
    {preview?"Todos os arquivos, vínculos e históricos desta tela são exemplos. Nenhum arquivo foi enviado a um serviço.":
     capabilities?.mode==="hml"?"Homologação isolada: use somente arquivos fictícios iniciados por TESTE - , sem dados pessoais. Google Drive e exclusão estão desativados.":
-    capabilities?.mode==="prod_drive"?"Os documentos são guardados no Google Drive escolhido pela empresa, com metadados no D1 e conferência SHA-256. Backup independente e exclusão automática ainda não estão disponíveis.":
+    capabilities?.mode==="hml_drive"?"Google Drive de TESTE isolado: somente documentos inteiramente fictícios, iniciados por TESTE -; D1 de homologação e exclusão desabilitada.":
+    (capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive")?"Os documentos são guardados no Google Drive escolhido pela empresa, com metadados no D1 e conferência SHA-256. Backup independente e exclusão automática ainda não estão disponíveis.":
     capabilities?"Os documentos usam D1 e armazenamento R2 privado. Google Drive, backup independente e exclusão permanecem desativados.":
     "A F8 ainda não tem armazenamento autorizado neste ambiente. Peça ao administrador para conectar o Drive e selecionar uma pasta em Configurações."}
   </Notice>
@@ -421,7 +422,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
      encerramento, nenhum compromisso pendente, cópia verificada, backup independente
      restaurado e mais 30 dias de sobreposição. Não há exclusão automática disponível.</p></details>
    <details><summary>O arquivo já foi para o Google Drive?</summary>
-    <p>{capabilities?.mode==="prod_drive"?
+    <p>{(capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive")?
      "Sim, quando configurado pela empresa: uploads e versões passam pelo Drive com verificação de integridade.":
      "O Drive ainda não está conectado neste ambiente. Um administrador deve configurá-lo."}</p></details>
    <details><summary>Como uso um comprovante de retenção?</summary>
