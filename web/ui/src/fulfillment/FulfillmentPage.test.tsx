@@ -102,7 +102,7 @@ describe("F6 edição de conferência cumulativa",()=>{
    situacao:"DESPACHADO",versao:1,origem_dado:"NATIVO",conferencia:"VALIDADO"};
   const item={id:"si1",compra_item_id:"ci1",compra_id:"cp1",
    numero_pedido:"PED A",fornecedor_nome:"Fornecedor Um",numero_item:"1",
-   descricao_exigida:"Computador",unidade:"UN",quantidade_mil:1500,
+   descricao_exigida:"Computador",unidade:"UN",quantidade_mil:2000,
    quantidade_aceita_mil:500,quantidade_recusada_mil:1000,
    motivo_recusa:"Produto avariado",versao:1};
   const posted:{intentId:string;quantidadeAceitaMil:number;quantidadeRecusadaMil:number;motivoRecusa:string}[]=[];
@@ -119,7 +119,7 @@ describe("F6 edição de conferência cumulativa",()=>{
   vi.stubGlobal("fetch",request);
   render(<FulfillmentPage kind="shipments" identity={identity} onIdentity={vi.fn()}/>);
   fireEvent.click(await screen.findByRole("button",{name:"Abrir ficha"}));
-  expect(await screen.findByText(/Conferência de itens: 1 de 1/)).toBeTruthy();
+  expect(await screen.findByText(/Conferência de itens: 0 de 1/)).toBeTruthy();
   const accepted=screen.getByRole("textbox",{name:/^Aceita item 1/}) as HTMLInputElement;
   const refused=screen.getByRole("textbox",{name:/^Recusada item 1/}) as HTMLInputElement;
   const reason=screen.getByRole("textbox",{name:/^Motivo de recusa item 1/}) as HTMLInputElement;
@@ -129,12 +129,12 @@ describe("F6 edição de conferência cumulativa",()=>{
   fireEvent.click(screen.getByRole("button",{name:/^Salvar aceite de item 1/}));
   expect(screen.getByRole("alert").textContent).toMatch(/Quantidade aceita/);
   expect(posted).toHaveLength(0);
-  fireEvent.change(accepted,{target:{value:"0,4"}});
+  fireEvent.change(accepted,{target:{value:"0,7"}});
   expect(refused.value).toBe("1");
   expect(reason.value).toBe("Produto avariado");
   fireEvent.click(screen.getByRole("button",{name:/^Salvar aceite de item 1/}));
   await waitFor(()=>expect(posted).toHaveLength(1));
-  expect(posted[0].quantidadeAceitaMil).toBe(400);
+  expect(posted[0].quantidadeAceitaMil).toBe(700);
   expect(posted[0].quantidadeRecusadaMil).toBe(1000);
   expect(posted[0].motivoRecusa).toBe("Produto avariado");
  });
