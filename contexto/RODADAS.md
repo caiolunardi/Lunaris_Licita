@@ -167,4 +167,6 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 
 | [LICITA-ROD-20261116-084](rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md) | F5: seletor de licitação real para registrar empenho | PATCH NA BRANCH; TESTES E DEPLOY PENDENTES | [análise de contrato e validação](rodadas/LICITA-ROD-20261116-084-f5-seletor-origem.md) |
 
+| [LICITA-ROD-20261116-085](rodadas/LICITA-ROD-20261116-085-f5-custo-unitario-compra.md) | F5: compra deve exigir custo real do fornecedor, nunca herdar preço de venda do empenho | PATCH EM BRANCH; TESTES/DEPLOY PENDENTES | [evidências, correção, gate](rodadas/LICITA-ROD-20261116-085-f5-custo-unitario-compra.md) |
+
 | [LICITA-ROD-20261116-086](rodadas/LICITA-ROD-20261116-086-f6-transicao-operacional.md) | F6: preparar UX e transição operacional, sem confundir registro interno com emissão de NF-e | PATCH EM BRANCH; TESTES, MERGE, DEPLOY E HOMOLOGAÇÃO REMOTA PENDENTES | [diagnóstico e gates](rodadas/LICITA-ROD-20261116-086-f6-transicao-operacional.md) |
