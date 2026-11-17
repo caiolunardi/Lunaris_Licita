@@ -5,6 +5,7 @@ import {apiGet,apiSend,baseUrl,newIntent} from "./api";
 import type {Setting,ToolsProps} from "./types";
 import DriveStoragePanel from "./DriveStoragePanel";
 export default function SettingsTool({identity}:ToolsProps){
+ const driveHml=window.location.origin==="https://licita-hml.lunaris.dev.br";
  const admin=!!identity.active?.permissions.canApprove,
   verified=identity.stage==="verified"&&identity.source==="server";
  const root=baseUrl(identity.active?.id||"")+"/settings";
@@ -12,7 +13,7 @@ export default function SettingsTool({identity}:ToolsProps){
   [days,setDays]=useState("7"),[busy,setBusy]=useState(false),
   [error,setError]=useState<string|null>(null),[message,setMessage]=useState<string|null>(null);
  const load=useCallback(async()=>{
-  if(!admin||!verified)return;
+  if(!admin||!verified||driveHml)return;
   setBusy(true);setError(null);
   try{const result=await apiGet<{items:Setting[];defaults:Record<string,string>}>(root);
    if(!Array.isArray(result.items)||result.items.length>2)throw Error("Preferências incompletas.");
@@ -21,7 +22,7 @@ export default function SettingsTool({identity}:ToolsProps){
    setDays(result.items.find(x=>x.chave==="alertas_dias_antecedencia")?.valor_texto||"7");
   }catch(e){setError(e instanceof Error?e.message:"Configurações indisponíveis.");}
   finally{setBusy(false);}
- },[admin,verified,root]);
+ },[admin,verified,root,driveHml]);
  useEffect(()=>{void load();},[load]);
  async function save(key:string,value:string){
   if(busy||!admin||!verified)return;
@@ -35,6 +36,16 @@ export default function SettingsTool({identity}:ToolsProps){
   }catch(e){setError(e instanceof Error?e.message:"Alteração não confirmada.");}
   finally{setBusy(false);}
  }
+ if(driveHml)return <div className="f9-page"><div className="page-intro">
+  <div><p className="eyebrow">F8 · Homologação Google Drive</p>
+  <h1>Armazenamento de testes</h1>
+  <p>Use somente empresa, processos e arquivos integralmente fictícios com o prefixo TESTE - .</p></div>
+  <Settings2 size={35} aria-hidden="true"/></div>
+  <Notice title="Ambiente de homologação isolado">
+   OAuth Google de testes e D1 de homologação. Nenhuma informação real deve ser enviada;
+   backups e exclusões continuam indisponíveis.</Notice>
+  <DriveStoragePanel identity={identity}/>
+ </div>;
  return <div className="f9-page"><div className="page-intro"><div><p className="eyebrow">F9 · Preferências</p>
   <h1>Ajustes sem riscos.</h1><p>Defina como a empresa prefere visualizar lembretes e orientações.</p>
  </div><Settings2 size={35} aria-hidden="true"/></div>

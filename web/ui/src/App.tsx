@@ -50,7 +50,7 @@ const isA1Hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
 const isLocalDemo=isIdentityDemoHost(window.location.hostname);
 const navigation=isA1Hml?nav.filter(item=>["overview","identity","orgaos","fornecedores",
   "finance","titles","recurrences","tenders","commitments","purchases",
-  "shipments","invoices","receivables"].includes(item.page)):nav;
+  "shipments","invoices","receivables","documents","settings"].includes(item.page)):nav;
 const future = [
   { label: "Gabi: consulta em preparação", icon: Sparkles }
 ];
