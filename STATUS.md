@@ -1,3 +1,7 @@
+## CHECKPOINT 106 — Preparação para homologar integrações externas F8/F9 (17/11/2026)
+
+Comprovado pelo usuário: `main 28d4d8a`, 81/81 Vitest, TS/build e budget verdes; Worker PROD versão `be1e7691-4c88-42d2-8551-f941c25f017b` informado a 100%. **Isto publica código, não ativa Google OAuth nem Email Service.** Preflight seguro e candidato HML documentados na rodada 106; secrets, migração 0014, domínio remetente, EMAIL binding, cron, testes reais com Google e nova publicação permanecem pendentes. Nunca aplicar 0014/0015 ou habilitar e-mail silenciosamente. [Roteiro](docs/operations/F8_F9_HOMOLOGACAO_DEPLOY_V1.md).
+
 ## CHECKPOINT 105 — Vitest com expectativas antigas corrigidas em candidato (17/11/2026)
 
 `npm --prefix web/ui run check` passou TypeScript mas teve **2 falhas em 80 testes**: teste Gabi ainda exigia botão removido; teste F9 rejeitava provedor configurado com cron desligado. Correção restrita aos testes, sem mudar aplicação nem contratos de segurança. O novo build/Vitest completos e `npx wrangler deploy` ainda precisam ser confirmados no Windows. [Rodada 105](contexto/rodadas/LICITA-ROD-20261117-105-testes-release-f8-f9.md).

@@ -1,0 +1,42 @@
+{
+  "name": "lunaris-licita-hml",
+  "account_id": "09ad7e248022291c478341825459526c",
+  "main": "./web/ui/worker/index.mjs",
+  "compatibility_date": "2026-11-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
+  "assets": {
+    "directory": "./web/ui/dist/client",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api",
+      "/api/*",
+      "/health"
+    ],
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lunaris-licita-hml",
+      "database_id": "27baeb94-1561-4737-85b0-96c86c92e4bd"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "R2",
+      "bucket_name": "lunaris-licita-hml-anexos"
+    }
+  ],
+  "vars": {
+    "APP_ORIGIN": "https://licita-hml.lunaris.dev.br",
+    "A1_HML_ORIGIN": "https://licita-hml.lunaris.dev.br",
+    "A1_HML_STAGE": "a1_hml_synthetic_only",
+    "A1_HML_ENABLED": "f1_f2_only",
+    "A2_HML_ENABLED": "f3_f7_synthetic_only",
+    "A2_HML_STAGE": "a2_synthetic_financial",
+    "A2_HML_SCOPE": "isolated_hml_d1_only",
+    "LICITA_DRIVE_HML_ENABLED": "f8_drive_hml_only"
+  }
+}

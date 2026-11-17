@@ -1,3 +1,7 @@
+## Retomada 106 — Plano de homologação F8/F9 com preflight e gates externos (17/11/2026)
+
+Código F8/F9 publicado no Worker `be1e7691-4c88-42d2-8551-f941c25f017b` (status Wrangler 100%, 81 Vitest PASS, TS/build/budget PASS), sem OAuth Google Drive, migration 0014, provedor EMAIL ou cron configurados. Rodada 106 adicionou um **candidato HML segregado**, preflight Node seguro (sem mutação por padrão) e roteiro de ativação Google Cloud/Cloudflare. **Ainda não há confirmação de conexão Drive, e-mail real nem nova publicação.** O Worker HML atual é legado (503); não substituir automaticamente sem Access/backup/rollback. [Roteiro](docs/operations/F8_F9_HOMOLOGACAO_DEPLOY_V1.md).
+
 ## Retomada 105 — Ajuste dos testes após congelamento Gabi e F9 (17/11/2026)
 
 Retorno do Windows após correção TS2739: **TypeScript PASS**, Vitest **78/80 PASS**. Os dois testes falhos tinham expectativas anteriores à release F8/F9: `App.test.tsx` esperava botão Gabi removido de propósito e `tools/types.test.ts` exigia `false` para o estado seguro "provedor configurado, cron desligado, envio desligado". A rodada 105 atualiza somente esses testes para respeitar as decisões aprovadas e acrescenta cenários negativos de envio sem provedores/gates. **Build e deploy ainda não ocorreram**, aguardando novo `npm --prefix web/ui run check` e `wrangler deploy`. Nenhuma alteração de implementação, F11 ou migração. [Rodada 105](contexto/rodadas/LICITA-ROD-20261117-105-testes-release-f8-f9.md).
