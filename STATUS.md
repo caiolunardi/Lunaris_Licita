@@ -1,4 +1,6 @@
 ## CHECKPOINT 088 — F5/F6 NA MAIN; BUILD/DEPLOY PENDENTES (16/11/2026)
+**Nota de verificação do contexto:** o script `tools/verify-context.mjs` exige metadados nas rodadas; 085–088 foram ajustadas. A inspeção estática mostrou que outras rodadas históricas posteriores à 044 já não possuem todos os campos exigidos e algumas usam `Lunaris DEV` como nome literal da empresa de testes, que o verificador trata indevidamente como dependência metodológica. Portanto, **não declarar `verify-context` verde sem execução e remediação documental futura**; esse passivo não altera os controles financeiros em runtime nem justifica reabrir F0–F10. A prioridade imediata é executar Vitest/build/Miniflare e publicar/inspecionar F5/F6.
+
 
 **GitHub comprovado:** PR #44 **merged** em `ca4087f` e PR #45 **merged** em `8c6beb6`. F5 corrigiu o custo explícito de compra; F6 acrescentou rótulos, avisos de nota interna (não NF-e/SEFAZ), teste visual e atualização de contexto. **Sem migrations, secrets, D1, Worker backend ou alterações de dados produtivos.** Revisões estruturais F5/F6 favoráveis; **nenhum teste Vitest, build, Miniflare, Chromium, CI privada nem deploy Cloudflare foi executado neste turno**. A presença do código na `main` não comprova release no site.
 
@@ -715,11 +717,11 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Corte:** `2026-11-10`
+- **Corte:** `2026-11-16`
 - **Fuso do corte:** America/Sao_Paulo
-- **Código-base referenciado:** `5d13569d43ec1d9cbdfd3375f71fdf8431d8c7cb` (`main`, observado na abertura da rodada 038; candidato A0 permanece em branch separada).
+- **Código-base referenciado:** `8c6beb69332733ae67bf3b36077ee14e5d0b9cf6` (merge PR #45, F5 PR #44 já incluído; alterações documentais subsequentes não são deploy).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261111-063`
+- **Última rodada reconhecida:** `LICITA-ROD-20261116-088`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
