@@ -55,3 +55,13 @@ O operador confirmou em capturas do Cloudflare: Worker `lunaris-licita-hml`, D1 
 O operador executou o HEAD `14e95ff` e obteve **11/12 testes Node**, com falha apenas no caso de reautorização da mesma conta: uma asserção considerava toda ocorrência de `FROM documento_localizacoes` como consulta independente, embora a string SQL do `UPDATE f8_drive_conexoes` incluísse corretamente uma subconsulta atômica `NOT EXISTS` de proteção. O TypeScript do `DocumentsPage.tsx` também apontou TS2367 por redundância da comparação `hml_drive` em ramo já estreitado. O build foi bloqueado antes do Vite.
 
 Correções no commit `8bc8a0a2`: teste agora distingue consultas `first` independentes de subconsultas embutidas no `UPDATE` e continua exigindo o `NOT EXISTS` de proteção; JSX remove condição redundante sem alterar mensagem para HML Drive. **Não houve mudança na regra OAuth nem em banco, Worker remoto ou credenciais.** Reexecutar apenas `node --test web/tests/f8-drive-service.test.mjs` e `npm --prefix web/ui run build` no novo HEAD; ainda não declaramos PASS dessa correção.
+
+## Evidência local focal recebida — 17/11/2026
+
+Após a correção da PR #50 (código no commit `8bc8a0a2`; documento posterior `dceffb06`), o operador enviou novo retorno do Windows:
+- `node --test web/tests/f8-drive-service.test.mjs`: **12/12 PASS, zero falhas**, incluindo reautorização mesma conta, negação de troca, integridade, limites e isolamento R2 físico/HML.
+- `npm --prefix web/ui run build`: **TypeScript PASS + Vite Worker PASS + Vite client PASS + F0_BUDGET_PASS**. Worker 400,11 kB; client inicial gzip 72.576/122.880 bytes; JS total gzip 177.980/245.760 bytes; CSS gzip 11.092/32.768 bytes.
+- O retorno não inclui saída de `git rev-parse HEAD`; atribuir a prova à correção funcional observada, sem inventar SHA do checkout. Nenhuma nova suíte integral Miniflare/Playwright foi executada após as modificações.
+- Google OAuth real, D1 HML migration 0014, cliente Picker, secrets, deploy e teste real de upload **ainda pendentes**. Proteção Access HML e bindings DB/R2 foram inspecionados visualmente, não substituem prova E2E.
+
+**Próximo gate:** obter identidade completa do D1 HML via comando somente leitura ou painel Cloudflare; revisar config Wrangler HML (atual tem UUID placeholder e entrypoint 503), realizar backup reversível antes de qualquer migration remota; não executar `wrangler deploy` ou `d1 migrations apply` por padrão.
