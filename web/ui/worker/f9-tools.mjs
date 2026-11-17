@@ -24,7 +24,7 @@ const ERROR_CODES=new Set(["f9_not_enabled","access_token_required","invalid_tok
  "settings_conflict","invalid_setting","notification_configuration_conflict",
  "invalid_notification_schedule","recipient_conflict","invalid_recipient",
  "recipient_version_conflict","no_verifiable_upcoming_obligations",
- "aggregate_with_restricted_rows","email_adapter_unavailable","membership_version_conflict",
+ "aggregate_with_restricted_rows","email_adapter_unavailable","notification_recipient_limit","membership_version_conflict",
  "membership_revocation_conflict","invalid_revocation","last_admin_protected",
  "entity_block_conflict","invalid_entity_block","target_unavailable",
  "idempotency_conflict","invalid_permission","invalid_cursor"]);
@@ -279,6 +279,9 @@ async function saveSchedule(db,p,company,data,{emailEnabled=false,from=null}={})
   !Number.isSafeInteger(data.quantityProximos)||data.quantityProximos<1||
   data.quantityProximos>50)throw new DomainError("invalid_notification_schedule",400);
  const days=[...data.days].sort((a,b)=>a-b),times=[...data.times].sort();
+ const toMin=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+ if(times.some((time,i)=>i>0&&toMin(time)-toMin(times[i-1])<5))
+  throw new DomainError("invalid_notification_schedule",400);
  const actor=await requireCompanyRole(db,p,company,"approve");
  const pref=await db.prepare("SELECT id,versao,origem_dado FROM notificacoes_preferencias WHERE empresa_id=?")
   .bind(company).first();
@@ -327,6 +330,9 @@ async function addRecipient(db,p,company,data){
  if(typeof data.email!=="string"||data.email.length>320||
   data.email!==data.email.trim())throw new DomainError("invalid_recipient",400);
  const email=data.email.toLowerCase();
+ const active=await db.prepare("SELECT COUNT(*) AS n FROM notificacoes_destinatarios "+
+  "WHERE empresa_id=? AND ativo=1").bind(company).first();
+ if(Number(active?.n)>=20)throw new DomainError("notification_recipient_limit",409);
  if(!EMAIL.test(email)||email.includes("..")||email.includes("@-"))
   throw new DomainError("invalid_recipient",400);
  const actor=await requireCompanyRole(db,p,company,"approve");
@@ -437,7 +443,7 @@ async function previewNotifications(db,p,company,url){
   await requireEntityPermission(db,p,company,"TITULO_PAGAR",r.id,"READ");
   const row=await db.prepare("SELECT origem_dado,conferencia FROM titulos_pagar "+
    "WHERE id=? AND empresa_id=?").bind(r.id,company).first();
-  if(!row||row.origem_dado!=="NATIVO"||row.conferencia!=="VALIDADO"||
+  if(!row||!["NATIVO","LEGADO"].includes(row.origem_dado)||row.conferencia!=="VALIDADO"||
    !Number.isSafeInteger(r.valor_nominal_cent)||r.valor_nominal_cent<0)
    throw new DomainError("no_verifiable_upcoming_obligations",409);
   if(values.length<amount)values.push(r);
