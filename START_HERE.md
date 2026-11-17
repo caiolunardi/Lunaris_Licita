@@ -1,3 +1,7 @@
+## Retomada 105 — Ajuste dos testes após congelamento Gabi e F9 (17/11/2026)
+
+Retorno do Windows após correção TS2739: **TypeScript PASS**, Vitest **78/80 PASS**. Os dois testes falhos tinham expectativas anteriores à release F8/F9: `App.test.tsx` esperava botão Gabi removido de propósito e `tools/types.test.ts` exigia `false` para o estado seguro "provedor configurado, cron desligado, envio desligado". A rodada 105 atualiza somente esses testes para respeitar as decisões aprovadas e acrescenta cenários negativos de envio sem provedores/gates. **Build e deploy ainda não ocorreram**, aguardando novo `npm --prefix web/ui run check` e `wrangler deploy`. Nenhuma alteração de implementação, F11 ou migração. [Rodada 105](contexto/rodadas/LICITA-ROD-20261117-105-testes-release-f8-f9.md).
+
 ## Retomada 104 — Correção do TS2739 na integração F9 (17/11/2026)
 
 Após merge F8/F9, o operador confirmou **19/19 testes focais PASS** e bloqueio correto do deploy por erro TypeScript TS2739 em `SettingsTool.tsx:88`. A correção mínima usa `Pick<ToolsProps,"identity">` no `NotificationsTool`, que só consome `identity`; o suporte ao uso independente e aninhado fica preservado. **TypeScript/build/deploy ainda exigem nova execução após essa correção**, não declarar publicação Cloudflare. F11 continua fora da main. [Rodada 104](contexto/rodadas/LICITA-ROD-20261117-104-f9-typecheck-hotfix.md).

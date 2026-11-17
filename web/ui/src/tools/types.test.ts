@@ -33,10 +33,21 @@ describe("F9 entradas leigas e cálculo de preços sem centavos perdidos",()=>{
   expect(r.minimumUnitCent).toBeGreaterThanOrEqual(3000);
   expect(r.belowTargetMargin).toBe(false);
  });
- it("rejeita taxas matematicamente inviáveis e não valida provedor falso",()=>{
+ it("rejeita taxas matematicamente inviáveis",()=>{
   expect(priceInputs({qty:"1",cost:"80",extra:"0",
     fee:"90",margin:"20",sale:""})).toBeNull();
-  expect(validatedNotifications({preference:null,recipients:[],history:[],
-   providerConfigured:true,dispatchEnabled:false,cronEnabled:false})).toBe(false);
+ });
+ it("permite provedor preparado com cron pausado e bloqueia disparos sem ambos",()=>{
+  const base={preference:null,recipients:[],history:[]};
+  expect(validatedNotifications({...base,
+   providerConfigured:true,dispatchEnabled:false,cronEnabled:false})).toBe(true);
+  expect(validatedNotifications({...base,
+   providerConfigured:false,dispatchEnabled:false,cronEnabled:false})).toBe(true);
+  expect(validatedNotifications({...base,
+   providerConfigured:true,dispatchEnabled:true,cronEnabled:false})).toBe(false);
+  expect(validatedNotifications({...base,
+   providerConfigured:false,dispatchEnabled:true,cronEnabled:true})).toBe(false);
+  expect(validatedNotifications({...base,
+   providerConfigured:true,dispatchEnabled:true,cronEnabled:true})).toBe(true);
  });
 });
