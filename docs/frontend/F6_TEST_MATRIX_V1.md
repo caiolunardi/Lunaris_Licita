@@ -21,3 +21,12 @@ E5 funcional remota e E6 auditoria independente continuam em aberto. Pendente ob
 
 ## Evidências locais
 SHA funcional c86d32a2a52697c98ddcab4792b754f153403955: [F6 Workerd 18/18](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42510104343), [UI Chromium 28/28, TypeScript e orçamento](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42510104394), [CI raiz/contexto](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/42510104327), regressões F1–F5, todos SUCCESS. JS inicial 120939/122880 bytes gzip (margem pequena para F7), CSS 7718/32768. Validar também o HEAD documental final.
+
+
+## Regressões acrescentadas na rodada 091
+
+- **Origem de compra e fornecedor:** ensaio Workerd/D1 com duas compras confirmadas do mesmo item empenhado, fornecedores e números de pedido distintos; saldo expedível separado, criação de remessa a partir do segundo `compra_item_id`, resposta de ficha com compra/fornecedor corretos e bloqueio interempresa.
+- **UI Envios:** `shipmentSource` é diferente para compras distintas; identificador mantém fallback quando o pedido não tem número; tabela de criação e ficha mostram `Compra / fornecedor` com rótulos acessíveis por linha.
+- **Paginação F6:** aceitar `nextCursor`, carregar páginas posteriores a 50 sem duplicar opções, rejeitar listas inválidas; teste React com segundo empenho apenas na página seguinte.
+- **Troca rápida de empenho:** uma resposta antiga não deve sobrescrever `available` e linhas da seleção mais recente; teste React com requisição atrasada.
+- **Status:** regressões foram **adicionadas em branch**, sem resultado de execução atestado até o operador rodar Vitest, Vite/TypeScript e Workerd/Miniflare do novo HEAD. Não confundir com 65/65 e 39/39 PASS do checkpoint anterior. [Rodada 091](../../contexto/rodadas/LICITA-ROD-20261116-091-f6-origem-compra-paginacao.md).

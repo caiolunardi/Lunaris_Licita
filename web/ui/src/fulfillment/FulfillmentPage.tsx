@@ -6,7 +6,7 @@ import {parseMoneyBRL} from "../finance/types";
 import {integerMil} from "../tenders/types";
 import {demoAvailable,demoCreate,demoFulfillment,demoParents,type DemoState} from "./fixtures";
 import {lineTotal,milText,moneyText,rowAmount,validAvailable,validDetail,validList,
- type Available,type Detail,type DraftLine,type Props,type Row} from "./types";
+ type Available,type Detail,type DraftLine,type Props,type Row,type ParentOption,shipmentSource,validParentPage} from "./types";
 
 const moneyInput=(v:number|null|undefined)=>v==null?"":(v/100).toFixed(2).replace(".",",");
 const name=(r:Row,invoices:boolean)=>invoices?(r.numero||"NF sem número: "+r.id.slice(0,12)):
@@ -42,8 +42,8 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
  const [demo,setDemo]=useState<DemoState>(()=>demoFulfillment(company?.id||""));
  const [rows,setRows]=useState<Row[]>(()=>demoFulfillment(company?.id||"")[kind].map(x=>x.item));
  const [screen,setScreen]=useState<"list"|"detail"|"new"|"metadata"|"rectify">("list");
- const [detail,setDetail]=useState<Detail|null>(null),[parents,setParents]=useState<{id:string;numero:string;versao:number}[]>([]);
- const [available,setAvailable]=useState<Available|null>(null),[parent,setParent]=useState("");
+ const [detail,setDetail]=useState<Detail|null>(null),[parents,setParents]=useState<ParentOption[]>([]);
+ const [available,setAvailable]=useState<Available|null>(null),[parent,setParent]=useState(""),[parentCursor,setParentCursor]=useState<string|null>(null);
  const [draft,setDraft]=useState<DraftLine[]>([]),[parcels,setParcels]=useState("");
  const [meta,setMeta]=useState<Meta>(emptyMeta);
  const [accepted,setAccepted]=useState<Record<string,{yes:string;no:string;reason:string}>>({});
@@ -51,7 +51,7 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
  const [rectParcels,setRectParcels]=useState("");
  const [query,setQuery]=useState(""),[filter,setFilter]=useState(""),[cursor,setCursor]=useState<string|null>(null);
  const [loading,setLoading]=useState(false),[pending,setPending]=useState(false),[message,setMessage]=useState<string|null>(null),[error,setError]=useState<string|null>(null);
- const [refresh,setRefresh]=useState(0),serial=useRef(0),selected=useRef<string|null>(null),intent=useRef<string|null>(null);
+ const [refresh,setRefresh]=useState(0),serial=useRef(0),sourceSeq=useRef(0),selected=useRef<string|null>(null),intent=useRef<string|null>(null);
  const intention=()=>{if(!intent.current)intent.current=a2SyntheticIntent(crypto.randomUUID());return intent.current;};
  const clear=()=>{setError(null);setMessage(null);intent.current=null;};
  const get=useCallback(async<T,>(url:string):Promise<T>=>{
@@ -91,34 +91,47 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
   return()=>{serial.current++;};},[verified,screen,load,refresh]);
  useEffect(()=>{if(verified&&screen==="detail"&&selected.current)void loadDetail(selected.current);
   return()=>{serial.current++;};},[verified,screen,loadDetail,refresh]);
- const back=()=>{selected.current=null;setDetail(null);setScreen("list");clear();};
+ const back=()=>{sourceSeq.current++;setParentCursor(null);selected.current=null;setDetail(null);setScreen("list");clear();};
  function open(id:string){clear();selected.current=id;setScreen("detail");
   if(preview)setDetail(demo[kind].find(d=>d.item.id===id)||null);}
+ async function loadParents(after:string|null=null,seq=sourceSeq.current){
+  if(!writable||preview)return;
+  setLoading(true);
+  try{
+   const url=root+"/commercial/commitments?limit=50"+(after?"&after="+encodeURIComponent(after):"");
+   const result=await get<unknown>(url);
+   if(!validParentPage(result))throw Error("invalid_parents");
+   const more=result.items.filter(x=>x.situacao==="CONFIRMADO"&&x.origem_dado==="NATIVO")
+    .map(x=>({id:x.id,numero:x.numero||x.id,versao:x.versao}));
+   if(seq===sourceSeq.current){
+    setParents(old=>after?[...old,...more.filter(x=>!old.some(y=>y.id===x.id))]:more);
+    setParentCursor(result.nextCursor);
+   }
+  }catch(e){if(seq===sourceSeq.current)setError(errorText((e as {status?:number}).status));}
+  finally{if(seq===sourceSeq.current)setLoading(false);}
+ }
  async function start(){
   if(!writable)return;
+  const seq=++sourceSeq.current;
   clear();setScreen("new");setAvailable(null);setParent("");setDraft([]);setParcels("");setParents([]);
+  setParentCursor(null);
   if(preview){setParents(demoParents(company!.id));return;}
-  setLoading(true);
-  try{const result=await get<{items:Row[]}>(root+"/commercial/commitments?limit=50");
-   if(!Array.isArray(result.items)||result.items.length>50)throw Error("invalid_parents");
-   setParents(result.items.filter(x=>x.situacao==="CONFIRMADO"&&x.origem_dado==="NATIVO")
-    .map(x=>({id:x.id,numero:x.numero||x.id,versao:x.versao})));
-  }catch(e){setError(errorText((e as {status?:number}).status));}
-  finally{setLoading(false);}
+  await loadParents(null,seq);
  }
  async function selectParent(id:string){
+  const seq=++sourceSeq.current;
   clear();setParent(id);setAvailable(null);setDraft([]);
-  if(!id)return;
+  if(!id){setLoading(false);return;}
   if(preview){const av=demoAvailable(company!.id,kind,id,demo);setAvailable(av);
    setDraft(av?.items.map(x=>({id:x.id,quantidade:"",preco:moneyInput(x.valor_unit_cent)}))||[]);return;}
-  const seq=++serial.current;setLoading(true);
+  setLoading(true);
   try{const result=await get<unknown>(root+"/fulfillment/commitments/"+encodeURIComponent(id)+
     (invoice?"/available-to-invoice":"/available-to-ship"));
    if(!validAvailable(result))throw Error("invalid_available_contract");
-   if(seq===serial.current){setAvailable(result);
+   if(seq===sourceSeq.current){setAvailable(result);
     setDraft(result.items.map(x=>({id:x.id,quantidade:"",preco:moneyInput(x.valor_unit_cent)})));}
-  }catch(e){if(seq===serial.current)setError(errorText((e as {status?:number}).status));}
-  finally{if(seq===serial.current)setLoading(false);}
+  }catch(e){if(seq===sourceSeq.current)setError(errorText((e as {status?:number}).status));}
+  finally{if(seq===sourceSeq.current)setLoading(false);}
  }
  const changeDraft=(id:string,field:"quantidade"|"preco",val:string)=>
   setDraft(xs=>xs.map(x=>x.id===id?{...x,[field]:val}:x));
@@ -329,18 +342,20 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
      <select required aria-label="Empenho de origem" value={parent} onChange={e=>void selectParent(e.target.value)}>
       <option value="">Selecione</option>
       {parents.map(x=><option key={x.id} value={x.id}>{x.numero}</option>)}</select></label>
+    {parentCursor&&<div className="f5-full"><Button type="button" variant="secondary" disabled={loading||pending} onClick={()=>void loadParents(parentCursor)}>Carregar mais empenhos</Button></div>}
     {loading&&<Skeleton lines={3}/>}
     {available&&<div className="f5-full"><p className="f4-note">
       {invoice?"Nota fiscal pode anteceder entrega. Parcelas não são dinheiro recebido.":
        "Só é possível despachar compra confirmada até o saldo quantitativo."}</p>
      <div className="table-scroll"><table className="f4-table f5-balance-table"><thead><tr>
-       <th>Item</th><th>Descrição</th><th>Disponível</th><th>Quantidade nova</th>
+       <th>Item</th><th>Descrição</th>{!invoice&&<th>Compra / fornecedor</th>}<th>Disponível</th><th>Quantidade nova</th>
        {invoice&&<th>Preço de venda ao órgão (R$)</th>}</tr></thead>
       <tbody>{available.items.map(x=><tr key={x.id}><td>{x.numero_item}</td>
        <td className="f4-name">{x.descricao_exigida}</td>
+       {!invoice&&<td>{shipmentSource(x)}</td>}
        <td>{milText(x.remaining_mil)} {x.unidade}</td>
        <td><input className="f5-cell-input" disabled={!writable||!x.remaining_mil}
-        aria-label={"Nova quantidade item "+x.numero_item} value={draft.find(d=>d.id===x.id)?.quantidade||""}
+        aria-label={"Nova quantidade item "+x.numero_item+(invoice?"":" · "+shipmentSource(x)+" · linha "+x.id)} value={draft.find(d=>d.id===x.id)?.quantidade||""}
         onChange={e=>changeDraft(x.id,"quantidade",e.target.value)}/></td>
        {invoice&&<td><input className="f5-cell-input" disabled={!writable}
         aria-label={"Preço unitário item "+x.numero_item} value={draft.find(d=>d.id===x.id)?.preco||""}
@@ -379,28 +394,30 @@ export default function FulfillmentPage({kind,identity,onIdentity}:Props){
    </div></Card>
    <Card className="f4-section"><SectionHeading title="Itens" eyebrow="Quantidades e conferência"/>
     <div className="table-scroll"><table className="f4-table f5-balance-table"><thead><tr>
-     <th>Item</th><th>Descrição</th><th>Quantidade</th>
+     <th>Item</th><th>Descrição</th>{!invoice&&<th>Compra / fornecedor</th>}<th>Quantidade</th>
      {invoice?<th>Valor</th>:<><th>Aceita</th><th>Recusada</th><th>Registrar aceite</th></>}
     </tr></thead><tbody>{detail.items.map(x=><tr key={x.id}><td>{x.numero_item}</td>
      <td className="f4-name">{x.descricao_exigida}</td>
+     {!invoice&&<td>{shipmentSource(x)}</td>}
      <td>{milText(x.quantidade_mil)} {x.unidade}</td>
      {invoice?<td>{moneyText(rowAmount(x.quantidade_mil,x.valor_unit_cent||0))}</td>:<>
       <td>{milText(x.quantidade_aceita_mil)}</td><td>{milText(x.quantidade_recusada_mil)}
        <small>{x.motivo_recusa&&" · "+x.motivo_recusa}</small></td>
       <td><div className="f6-accept">
-       <input className="f5-cell-input" aria-label={"Aceita item "+x.numero_item}
+       <input className="f5-cell-input" aria-label={"Aceita item "+x.numero_item+" · "+shipmentSource(x)+" · linha "+x.id}
         value={accepted[x.id]?.yes??milText(x.quantidade_aceita_mil??0)}
         onChange={e=>changeAcceptance(x.id,"yes",e.target.value)}
         disabled={!writable||detail.item.situacao!=="DESPACHADO"}/>
-       <input className="f5-cell-input" aria-label={"Recusada item "+x.numero_item}
+       <input className="f5-cell-input" aria-label={"Recusada item "+x.numero_item+" · "+shipmentSource(x)+" · linha "+x.id}
         value={accepted[x.id]?.no??milText(x.quantidade_recusada_mil??0)}
         onChange={e=>changeAcceptance(x.id,"no",e.target.value)}
         disabled={!writable||detail.item.situacao!=="DESPACHADO"}/>
-       <input aria-label={"Motivo de recusa item "+x.numero_item} placeholder="Motivo se recusada"
+       <input aria-label={"Motivo de recusa item "+x.numero_item+" · "+shipmentSource(x)+" · linha "+x.id} placeholder="Motivo se recusada"
         value={accepted[x.id]?.reason??x.motivo_recusa??""}
         onChange={e=>changeAcceptance(x.id,"reason",e.target.value)}
         disabled={!writable||detail.item.situacao!=="DESPACHADO"}/>
-       <Button variant="secondary" onClick={()=>void saveAcceptance(x.id)}
+       <Button variant="secondary" aria-label={"Salvar aceite de item "+x.numero_item+" · "+shipmentSource(x)+" · linha "+x.id}
+        onClick={()=>void saveAcceptance(x.id)}
         disabled={!writable||pending||detail.item.situacao!=="DESPACHADO"}>Salvar aceite</Button>
       </div></td></>}</tr>)}</tbody></table></div>
     {!invoice&&<p className="f4-note">Aceite e recusa são totais acumulados por item, não adições sucessivas.</p>}
