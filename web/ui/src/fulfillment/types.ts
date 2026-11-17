@@ -17,6 +17,20 @@ export type Detail={item:Row;items:Line[];parcelas?:Parcel[];
  retificacoes?:{nota_original_id:string;nota_substituta_id:string;motivo:string}[]};
 export type Available={parent:{id:string;numero:string|null;versao:number;origem_dado:string;
  situacao:string|null};items:Line[]};
+export type ParentOption={id:string;numero:string;versao:number};
+export function validParentPage(x:unknown):x is {items:Row[];nextCursor:string|null}{
+ if(!x||typeof x!=="object"||Array.isArray(x))return false;
+ const r=x as {items?:unknown;nextCursor?:unknown};
+ return Array.isArray(r.items)&&r.items.length<=50&&r.items.every(raw=>{
+  if(!raw||typeof raw!=="object"||Array.isArray(raw))return false;
+  const a=raw as Record<string,unknown>;
+  return typeof a.id==="string"&&a.id.length>0&&
+   (a.numero===null||typeof a.numero==="string")&&
+   (a.origem_dado==="NATIVO"||a.origem_dado==="LEGADO")&&
+   typeof a.situacao==="string"&&
+   Number.isSafeInteger(a.versao)&&Number(a.versao)>=1;
+ })&&(r.nextCursor===null||(typeof r.nextCursor==="string"&&r.nextCursor.length>0));
+}
 export type DraftLine={id:string;quantidade:string;preco:string};
 /** Identifica a compra efetiva na remessa: dois fornecedores podem fornecer o mesmo item. */
 export function shipmentSource(row:Pick<Line,"compra_id"|"numero_pedido"|"fornecedor_nome">):string{
