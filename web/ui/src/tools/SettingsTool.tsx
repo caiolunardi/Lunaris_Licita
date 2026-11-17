@@ -3,6 +3,7 @@ import {CheckCircle2,Settings2,ShieldCheck} from "lucide-react";
 import {Badge,Button,Card,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {apiGet,apiSend,baseUrl,newIntent} from "./api";
 import type {Setting,ToolsProps} from "./types";
+import DriveStoragePanel from "./DriveStoragePanel";
 export default function SettingsTool({identity}:ToolsProps){
  const admin=!!identity.active?.permissions.canApprove,
   verified=identity.stage==="verified"&&identity.source==="server";
@@ -70,12 +71,13 @@ export default function SettingsTool({identity}:ToolsProps){
      <CheckCircle2 size={16}/>Salvar antecedência</Button>
    </div>
   </Card>
-  <Card className="f9-card"><SectionHeading eyebrow="Segurança" title="Configurações da operação"/>
+  <DriveStoragePanel identity={identity}/>
+   <Card className="f9-card"><SectionHeading eyebrow="Segurança" title="Configurações da operação"/>
    <div className="f9-list">
     <div className="f9-list-line"><div><strong>Envio de e-mails</strong><small>Não habilitado na F9</small></div>
      <Badge tone="warning">Desligado</Badge></div>
-    <div className="f9-list-line"><div><strong>Transferência R2 → Google Drive</strong>
-     <small>Depende de verificação, backup e homologação</small></div>
+    <div className="f9-list-line"><div><strong>Armazenamento Google Drive</strong>
+     <small>Configure na seção acima, por empresa</small></div>
      <Badge tone="warning">Bloqueada</Badge></div>
     <div className="f9-list-line"><div><strong>Banco D1 em produção</strong>
      <small>Nenhuma alteração remota nesta fase</small></div>
