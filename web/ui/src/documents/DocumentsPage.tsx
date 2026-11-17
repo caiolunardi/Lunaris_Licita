@@ -262,7 +262,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    <h1>Arquivos em ordem, sem complicação.</h1>
    <p>Encontre o documento certo, confira a versão e guarde comprovantes junto ao assunto correto.</p>
   </div><FolderOpen size={36} aria-hidden="true"/></div>
-  <Notice title={preview?"Demonstração fictícia":capabilities?.mode==="prod_write"?"Acervo privado com escrita habilitada":capabilities?.mode==="prod_read"?"Acervo privado somente leitura":"Armazenamento documental ainda não habilitado"}>
+  <Notice title={preview?"Demonstração fictícia":capabilities?.mode==="hml"?"Homologação documental sintética":capabilities?.mode==="local"?"Biblioteca isolada de desenvolvimento":capabilities?.mode==="prod_write"?"Acervo privado com escrita habilitada":capabilities?.mode==="prod_read"?"Acervo privado somente leitura":"Armazenamento documental ainda não habilitado"}>
    {preview?"Todos os arquivos, vínculos e históricos desta tela são exemplos. Nenhum arquivo foi enviado a um serviço.":
     capabilities?.mode==="hml"?"Homologação isolada: use somente arquivos fictícios iniciados por TESTE - , sem dados pessoais. Google Drive e exclusão estão desativados.":
     capabilities?"Os documentos usam D1 e armazenamento R2 privado. Google Drive, backup independente e exclusão permanecem desativados.":
