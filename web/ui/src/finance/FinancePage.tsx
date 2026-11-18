@@ -75,6 +75,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  const [ends,setEnds]=useState<Record<string,string>>({});
  const [monthly,setMonthly]=useState<MonthlySummary|null>(null);
  const [cashMonthly,setCashMonthly]=useState<CashSummary|null>(null);
+ const [overviewScope,setOverviewScope]=useState<string|null>(null);
  const [cursor,setCursor]=useState<string|null>(null);
  const [loading,setLoading]=useState(false),[loadingMore,setLoadingMore]=useState(false);
  const [error,setError]=useState<string|null>(null),[flash,setFlash]=useState<string|null>(null);
@@ -106,7 +107,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
   listAbort.current?.abort();const abort=new AbortController();listAbort.current=abort;
   if(after)setLoadingMore(true);
   else{setLoading(true);if(mode==="titles")setTitles([]);if(mode==="recurrences")setRules([]);
-    if(mode==="overview"){setMonthly(null);setCashMonthly(null);}setCursor(null);}
+    if(mode==="overview"){setMonthly(null);setCashMonthly(null);setOverviewScope(null);}setCursor(null);}
   setError(null);
   try{
    if(mode==="overview"){
@@ -119,7 +120,10 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
       !Array.isArray(summary.incompletos)||typeof summary.completo!=="boolean"||
       summary.competencia!==month||!validCashSummary(cash)||cash.month!==month)
       throw new Error("invalid_monthly_contract");
-    if(current===requestGeneration.current){setMonthly(summary);setCashMonthly(cash);}
+    if(current===requestGeneration.current){
+      setMonthly(summary);setCashMonthly(cash);
+      setOverviewScope(company!.id+":"+month);
+     }
    }else{
     const params=new URLSearchParams({limit:"25",state:stateFilter});
     if(search)params.set("q",search.slice(0,80));
@@ -165,8 +169,10 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
   (stateFilter==="all"||stateFilter==="active"&&r.estado==="ATIVA"||
    stateFilter==="ended"&&r.estado!=="ATIVA")&&
   (!search||normalized(r.beneficiario).includes(normalized(search)))):rules;
- const summary=demo?fictionalMonthly(titles,rules,month,ends):monthly;
- const cashSummary=demo?demoSummary(company!.id,month,demoAccounts(company!.id,month)):cashMonthly;
+ const scopeVerified=overviewScope===company?.id+":"+month;
+ const summary=demo?fictionalMonthly(titles,rules,month,ends):scopeVerified?monthly:null;
+ const cashSummary=demo?demoSummary(company!.id,month,demoAccounts(company!.id,month)):
+  scopeVerified?cashMonthly:null;
  async function openDetail(item:Payable|Recurrence,isTitle:boolean){
   resetEdit();setDetailLoading(true);
   if(demo){
