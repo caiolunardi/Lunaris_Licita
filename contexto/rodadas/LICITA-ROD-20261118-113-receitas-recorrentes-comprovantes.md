@@ -23,3 +23,10 @@
 4. Homologar todos os módulos financeiros e em seguida retomar F11.
 
 [Runbook operacional](../../docs/operations/F7_RECEITAS_RECORRENTES_COMPROVANTES_V1.md).
+
+## Execução local reportada pelo gestor (18/11/2026)
+- `node tools/f7-income-evidence-check.mjs` no Windows PowerShell 5.1, Node v24.18.0, checkout do PR #65 em `666b59d`.
+- **PASS** preflight PROD OFF, **5/5** testes unitários F7R, **3/3** testes Miniflare/D1 M015, **16/16** testes de regressão F8 (total **24/24** Node).
+- `tsc --noEmit` interrompeu o gate com **3 erros exclusivamente de frontend**: `IncomePanel.test.tsx` linha 95–96, mock `vi.fn(async(url:string)=>...)` tipado com um argumento mas verificação consultava `init`; `IncomePanel.tsx` import `CalendarDays` não utilizado.
+- **Correções publicadas na branch do PR #65** (commits `1bc229b`, `4a69601`): mock recebe `init?:RequestInit`; import não utilizado removido. Não houve mudança em schema/API/produção por causa dessa correção.
+- **Retestar o gate completo**; o usuário ainda **não** reportou PASS de TypeScript, React/Vitest e build após estas correções. **Não promover PR, migrar D1 ou ativar feature flag até PASS.**
