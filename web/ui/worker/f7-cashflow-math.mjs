@@ -26,9 +26,9 @@ function safeLabel(value){
  return typeof value==="string"?value.slice(0,180):"Compromisso sem descrição";
 }
 export function summarizeCashflow({month,today,bills=[],rules=[],ruleEnds={},revisions=[],
- receivables=[],credits=[],payments=[]}){
+ receivables=[],credits=[],payments=[],personalRules=[],personalEntries=[]}){
  if(!validMonth(month)||!validDate(today))throw new Error("invalid_month");
- for(const records of [bills,rules,revisions,receivables,credits,payments])bounded(records);
+ for(const records of [bills,rules,revisions,receivables,credits,payments,personalRules,personalEntries])bounded(records);
  const monthStart=month+"-01",monthEnd=dueDateForCompetence(month,31);
  const currentMonth=today.slice(0,7);
  const outputWarnings=new Set(),inputWarnings=new Set();
@@ -125,6 +125,49 @@ export function summarizeCashflow({month,today,bills=[],rules=[],ruleEnds={},rev
    retainedThisMonth=add(retainedThisMonth,event.retencao_confirmada_cent);
   }
  }
+ // Receitas independentes: salário, aluguel etc. Nunca fabricar NF/empenho.
+ // Apenas créditos efetivamente confirmados compõem "já entrou de verdade";
+ // previsão recorrente não materializada conta somente no mês esperado.
+ const materialized=new Set();
+ for(const entry of personalEntries){
+  if(entry.regra_id&&entry.competencia===month)materialized.add(entry.regra_id);
+  if(entry.estado==="CANCELADO")continue;
+  if(!isMoney(entry.valor_cent)||entry.valor_cent===0||!validDate(entry.prevista_em)){
+   inputWarnings.add("Há receitas pessoais sem valor ou data verificável");continue;
+  }
+  if(entry.estado==="RECEBIDO"){
+   if(!validDate(entry.recebido_em)||entry.recebido_em>today){
+    inputWarnings.add("Há recebimento pessoal com data ainda não conferida");continue;
+   }
+   if(entry.recebido_em.slice(0,7)===month)
+    creditedThisMonth=add(creditedThisMonth,entry.valor_cent);
+   continue;
+  }
+  if(entry.estado!=="PENDENTE"){
+   inputWarnings.add("Há receita pessoal com situação desconhecida");continue;
+  }
+  uncreditedTotal=add(uncreditedTotal,entry.valor_cent);openReceivablesCount++;
+  if(entry.prevista_em<=monthEnd){
+   if(entry.prevista_em<monthStart)invoiceOverdue=add(invoiceOverdue,entry.valor_cent);
+   else invoiceExpected=add(invoiceExpected,entry.valor_cent);
+   upcomingReceivables.push({id:entry.id,due:entry.prevista_em,
+    name:safeLabel(entry.descricao)+" · "+safeLabel(entry.fonte),
+    amountCent:entry.valor_cent,overdue:entry.prevista_em<today,kind:"personal-income"});
+  }
+ }
+ for(const rule of personalRules){
+  if(rule.ativa!==1||materialized.has(rule.id)||!isMoney(rule.valor_cent)||
+   rule.valor_cent===0||typeof rule.primeira_competencia!=="string"||
+   rule.primeira_competencia>month||
+   rule.ultima_competencia&&rule.ultima_competencia<month)continue;
+  const due=dueDateForCompetence(month,rule.dia_credito);
+  invoiceExpected=add(invoiceExpected,rule.valor_cent);
+  uncreditedTotal=add(uncreditedTotal,rule.valor_cent);openReceivablesCount++;
+  upcomingReceivables.push({id:"previsao:"+rule.id+":"+month,due,
+   name:safeLabel(rule.descricao)+" (recorrente)",
+   amountCent:rule.valor_cent,overdue:due<today,kind:"personal-income-forecast"});
+ }
+
  upcomingBills.sort((a,b)=>a.due.localeCompare(b.due)||a.id.localeCompare(b.id));
  upcomingReceivables.sort((a,b)=>a.due.localeCompare(b.due)||a.id.localeCompare(b.id));
  // Todo pagamento já realizado está refletido no saldo ATUAL INFORMADO pelo usuário;
