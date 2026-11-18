@@ -54,7 +54,8 @@ describe("F8 - criar pasta do Drive sem depender do Picker",()=>{
   expect(screen.getByRole("button",{name:"Criar nova pasta"}).hasAttribute("disabled")).toBe(true);
  });
  it("não envia nomes inválidos nem cria pasta sem conexão",async()=>{
-  const request=vi.fn(async()=>json({connected:false,folderConfigured:false,
+  // O mock precisa declarar a assinatura de fetch para tipar mock.calls no TypeScript.
+  const request=vi.fn(async(_url:string,_init?:RequestInit)=>json({connected:false,folderConfigured:false,
    folderId:null,folderName:null,version:0,provider:"GOOGLE_DRIVE",backupEnabled:false}));
   vi.stubGlobal("fetch",request);
   render(<DriveStoragePanel identity={admin}/>);
