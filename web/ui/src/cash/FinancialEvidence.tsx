@@ -30,8 +30,10 @@ export default function FinancialEvidence({identity,type,id}:{
  const root="/api/v1/companies/"+encodeURIComponent(company);
  const path=root+"/finance-evidence/"+encodeURIComponent(type)+"/"+encodeURIComponent(id);
  const [items,setItems]=useState<Proof[]>([]);
+ const [loadedKey,setLoadedKey]=useState("");
  const [open,setOpen]=useState(false),[needsDrive,setNeedsDrive]=useState(false);
  const [expanded,setExpanded]=useState(false);
+ const canShow=loadedKey===path;
  const [file,setFile]=useState<File|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
  const [notice,setNotice]=useState<string|null>(null);
@@ -41,7 +43,7 @@ export default function FinancialEvidence({identity,type,id}:{
    const res=await fetch(path,{credentials:"same-origin",cache:"no-store"});
    if(!res.ok)throw Object.assign(Error("comprovantes"),{status:res.status});
    const data=await res.json() as {items?:Proof[]};
-   setItems(Array.isArray(data.items)?data.items:[]);
+   setItems(Array.isArray(data.items)?data.items:[]);setLoadedKey(path);
   }catch(e){setError(cause((e as {status?:number}).status||503));}
  },[verified,path,expanded]);
  useEffect(()=>{setOpen(false);setNeedsDrive(false);setFile(null);setError(null);
@@ -105,13 +107,13 @@ export default function FinancialEvidence({identity,type,id}:{
  return <section className="finance-evidence" aria-label="Comprovantes do lançamento">
   <Button type="button" variant="ghost" aria-expanded={expanded}
    onClick={()=>setExpanded(v=>!v)}><Paperclip size={15}/> Comprovantes do registro</Button>
-  {expanded&&<div className="finance-evidence-body">
+  {expanded&&canShow&&<div className="finance-evidence-body">
   <div className="finance-evidence-head">
    <strong><Paperclip size={16} aria-hidden="true"/> Comprovantes</strong>
    {canWrite&&<Button type="button" variant="secondary" disabled={busy}
     onClick={()=>void begin()}><UploadCloud size={16}/> Anexar comprovante</Button>}
   </div>
-  {items.length>0?<ul>{items.map(item=><li key={item.id}>
+  {loadedKey===path&&items.length>0?<ul>{items.map(item=><li key={item.id}>
    <span>{item.nome_original} <small>({Math.ceil(item.tamanho_bytes/1024)} KB)</small></span>
    <Button type="button" variant="ghost" disabled={busy} onClick={()=>void download(item)}>
     <Download size={15}/> Baixar</Button>
