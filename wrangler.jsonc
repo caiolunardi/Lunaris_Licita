@@ -27,6 +27,7 @@
     "APP_ORIGIN": "https://licita.lunaris.dev.br",
     "LICITA_PROD_F1F2_ENABLED": "f1_f2_live",
     "LICITA_PROD_F3F7_ENABLED": "f3_f7_live",
-    "LICITA_PROD_F9_ENABLED": "f9_tools_live"
+    "LICITA_PROD_F9_ENABLED": "f9_tools_live",
+    "LICITA_PROD_ACCOUNT_MANAGEMENT_ENABLED": "accounts_v1"
   }
 }
