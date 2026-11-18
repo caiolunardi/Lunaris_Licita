@@ -5,6 +5,7 @@ import {ArrowRight,CalendarDays,CheckCircle2,ChevronRight,
  Undo2,WalletCards} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {fictionalFinance,fictionalMonthly} from "./fixtures";
+import FinancialEvidence from "../cash/FinancialEvidence";
 import {dueForMonth,emptyRecurrence,emptyTitle,formatMoney,monthLocal,parseMoneyBRL,
  titleName,type EditingAction,type FinanceProps,type MonthlySummary,type Payable,
  type PaymentHistory,type Recurrence,type RecurrenceForm,type TitleForm} from "./types";
@@ -460,6 +461,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
           <div><strong>{x.tipo==="QUITACAO"?"Quitação":"Desfazimento"}</strong>
            <small>{x.data_pagamento||x.motivo||"Registro administrativo"}</small></div>
           <span>{x.valor_pago_cent!=null?formatMoney(x.valor_pago_cent):"—"}</span>
+          <FinancialEvidence identity={identity} type="baixa" id={x.id}/>
           {write&&detail.item.situacao==="PAGO"&&x.tipo==="QUITACAO"&&
            !detail.payments.some(a=>a.baixa_original_id===x.id)&&
            detail.item.origem_dado==="NATIVO"&&
@@ -485,6 +487,8 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
          <Button variant="ghost" onClick={()=>beginAction("end-after",detail.item)}>Definir último mês</Button>
         </div>}
       </>}
+      <FinancialEvidence identity={identity}
+       type={detail.kind==="title"?"titulo":"recorrencia"} id={detail.item.id}/>
      </Card>}
      {newKind&&<Card className="f3-form-card">
       <SectionHeading eyebrow="Lançamento controlado" title={newKind==="title"?"Nova conta":"Nova regra recorrente"}>

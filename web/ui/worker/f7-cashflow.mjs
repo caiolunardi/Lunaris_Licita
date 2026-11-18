@@ -150,7 +150,7 @@ function todaySP(){
  const get=k=>f.find(x=>x.type===k)?.value;
  return get("year")+"-"+get("month")+"-"+get("day");
 }
-async function overview(db,p,company,actor,url){
+async function overview(db,p,company,actor,url,{includePersonalIncome=false}={}){
  const month=queryMonth(url);
  await assertAggregateAccess(db,p,company);
  await aggregateGate(db,company,actor.userId);
@@ -177,8 +177,19 @@ async function overview(db,p,company,actor,url){
   "SELECT 1 FROM titulo_baixas undo WHERE undo.empresa_id=b.empresa_id "+
   "AND undo.baixa_original_id=b.id AND undo.tipo='DESFAZIMENTO') "+
   "ORDER BY b.id",[company]);
+ // M015 é aditiva. Sem o gate novo, o resumo F7 usa somente as tabelas legadas.
+ const personalRules=includePersonalIncome?await all(db,
+  "SELECT id,ativa,descricao,fonte,valor_cent,dia_credito,primeira_competencia,ultima_competencia "+
+  "FROM fluxo_receita_regras WHERE empresa_id=? ORDER BY id",[company]):[];
+ const monthEnd=month+"-"+String(new Date(Date.UTC(Number(month.slice(0,4)),
+  Number(month.slice(5,7)),0)).getUTCDate()).padStart(2,"0");
+ const personalEntries=includePersonalIncome?await all(db,
+  "SELECT id,regra_id,competencia,descricao,fonte,categoria,valor_cent,prevista_em,"+
+  "estado,recebido_em FROM fluxo_receita_lancamentos WHERE empresa_id=? "+
+  "AND (prevista_em<=? OR (recebido_em>=? AND recebido_em<=?)) ORDER BY id",
+  [company,monthEnd,month+"-01",monthEnd]):[];
  try{return summarizeCashflow({month,today:todaySP(),bills,rules,ruleEnds:ends,revisions,
-   receivables,credits,payments});}
+   receivables,credits,payments,personalRules,personalEntries});}
  catch(e){
   if(e.message==="money_overflow"||e.message==="aggregate_too_large")
    throw new DomainError(e.message,409);
@@ -257,7 +268,10 @@ export function createF7Handler({fetchKeys}={}){
    const actor=await requireCompanyRole(env.DB,principal,r.company,
      ["POST","PATCH"].includes(method)?"write":"read");
    let result;
-   if(r.kind==="overview")result=await overview(env.DB,principal,r.company,actor,url);
+   if(r.kind==="overview")result=await overview(env.DB,principal,r.company,actor,url,{
+     includePersonalIncome:env.LICITA_PROD_INCOME_ENABLED==="finance_income_v1"&&
+      a2RuntimeMode(request,env,"F7")==="prod"
+    });
    else if(r.kind==="list")result=await list(env.DB,r.company,actor,url);
    else if(r.kind==="detail")result=await detail(env.DB,principal,r.company,r.id);
    else{

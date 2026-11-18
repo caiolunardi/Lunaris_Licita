@@ -151,7 +151,7 @@ const ownerSpecs={
  conta_receber:{table:"contas_receber",field:"conta_receber_id",parents:[["NOTA_FISCAL","nota_fiscal_id"]]},
  recebimento:{table:"recebimentos",field:"recebimento_id",parents:[["CONTA_RECEBER","conta_receber_id"]]}
 };
-async function parentGate(db,p,company,type,id,action,depth=0){
+export async function parentGate(db,p,company,type,id,action,depth=0){
  if(depth>7)throw new DomainError("invalid_document_reference",400);
  const spec=ownerSpecs[type];
  if(!spec)throw new DomainError("invalid_document_reference",400);
