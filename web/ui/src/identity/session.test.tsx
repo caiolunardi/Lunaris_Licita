@@ -83,3 +83,61 @@ describe("F1 cliente sem dados persistidos",()=>{
     expect(result.current.state.message).toMatch(/Acesso à empresa negado/);
   });
 });
+
+describe("F1 primeiro cadastro real sem identidade de outro usuario",()=>{
+ it("403 de usuario nao cadastrado oferece cadastro somente apos autorizacao pelo Worker",async()=>{
+  let registered=false;
+  const request=vi.fn(async(url:string,init?:RequestInit)=>{
+   if(url==="/api/v1/me")return registered?json({user:{id:"wife-1",name:"Operadora",email:"lunaris.licitacoes@gmail.com"}}):json({error:"forbidden"},403);
+   if(url==="/api/v1/account/enrollment"&&init?.method!=="POST")
+    return json({eligible:true,email:"lunaris.licitacoes@gmail.com"});
+   if(url==="/api/v1/account/enrollment"&&init?.method==="POST"){
+    expect(JSON.parse(String(init.body))).toEqual({name:"Operadora",companyName:"Empresa Real"});
+    registered=true;
+    return json({created:true,companyId:"real-1"},201);
+   }
+   if(url==="/api/v1/companies")return json({companies:[{id:"real-1",name:"Empresa Real",role:"ADMIN"}]});
+   if(url==="/api/v1/companies/real-1/context")
+    return json({company:{id:"real-1",name:"Empresa Real",role:"ADMIN"},
+      permissions:{canRead:true,canWrite:true,canApprove:true}});
+   return json({error:"not_found"},404);
+  });
+  vi.stubGlobal("fetch",request);
+  const {result}=renderHook(()=>useIdentity());
+  await act(async()=>{await result.current.load();});
+  expect(result.current.state.stage).toBe("registration");
+  expect(result.current.state.signupEmail).toBe("lunaris.licitacoes@gmail.com");
+  expect(result.current.state.profile).toBeNull();
+  await act(async()=>{await result.current.register("Operadora","Empresa Real");});
+  expect(result.current.state.stage).toBe("verified");
+  expect(result.current.state.active?.name).toBe("Empresa Real");
+  expect(result.current.state.active?.role).toBe("ADMIN");
+ });
+ it("403 nao autoriza cadastro quando Worker proibe email",async()=>{
+  const request=vi.fn(async(url:string)=>url==="/api/v1/me"?
+   json({error:"forbidden"},403):json({error:"account_not_eligible"},403));
+  vi.stubGlobal("fetch",request);
+  const {result}=renderHook(()=>useIdentity());
+  await act(async()=>{await result.current.load();});
+  expect(result.current.state.stage).toBe("denied");
+  expect(result.current.state.signupEmail).toBeNull();
+ });
+ it("nome do perfil alterado nao muda email ou permissao no cliente",async()=>{
+  let name="Pessoa da sessão";
+  const request=vi.fn(async(url:string,init?:RequestInit)=>{
+   if(url==="/api/v1/me")return json({user:{id:"u1",name,email:"person@invalid.test"}});
+   if(url==="/api/v1/companies")return json(companies);
+   if(url==="/api/v1/me/profile"&&init?.method==="PATCH"){
+    expect(JSON.parse(String(init.body))).toEqual({name:"Novo Nome"});
+    name="Novo Nome";return json({updated:true,name});
+   }
+   return json({error:"not_found"},404);
+  });
+  vi.stubGlobal("fetch",request);
+  const {result}=renderHook(()=>useIdentity());
+  await act(async()=>{await result.current.load();});
+  await act(async()=>{await result.current.updateProfile("Novo Nome");});
+  expect(result.current.state.profile?.name).toBe("Novo Nome");
+  expect(result.current.state.profile?.email).toBe("person@invalid.test");
+ });
+});
