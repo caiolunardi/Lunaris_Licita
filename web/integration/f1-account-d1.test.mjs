@@ -33,7 +33,9 @@ function splitSQL(sql){
 before(async()=>{
  mf=new Miniflare({scriptPath:"web/ui/worker/test-local-entry.mjs",modules:true,
   modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],
-  compatibilityDate:"2026-11-06",cf:false,d1Databases:{DB:localId}});
+  // O Workerd instalado nos testes locais suporta ate 2026-08-06.
+  // A data PROD continua 2026-11-06 no wrangler.jsonc e nao se altera.
+  compatibilityDate:"2026-08-06",cf:false,d1Databases:{DB:localId}});
  db=await mf.getD1Database("DB");
  const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
  for(const name of names){
