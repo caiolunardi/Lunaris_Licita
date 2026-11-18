@@ -8,7 +8,7 @@ export type UserProfile = {id:string;name:string;email:string};
 export type SessionStage = "idle"|"loading"|"registration"|"verified"|"preview"|"denied"|"unavailable"|"signed-out";
 export type IdentityState = {
   stage:SessionStage; profile:UserProfile|null;companies:Company[];active:ActiveCompany|null;
-  pending:boolean; message:string|null; source:"server"|"fixture";signupEmail:string|null;
+  pending:boolean; message:string|null; source:"server"|"fixture";signupEmail?:string|null;
 };
 
 const blank=(stage:SessionStage,source:"server"|"fixture"="server",message:string|null=null):IdentityState=>
@@ -94,7 +94,7 @@ export function useIdentity(){
           const candidate=await readJSON<{eligible:boolean;email:string}>(
             "/api/v1/account/enrollment",abort.signal);
           if(candidate.eligible===true&&typeof candidate.email==="string"&&
-            /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(candidate.email)){
+            candidate.email.includes("@")&&candidate.email.length<=254){
             if(generation.current===current)
               setState({...blank("registration"),signupEmail:candidate.email});
             return;
