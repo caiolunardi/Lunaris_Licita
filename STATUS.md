@@ -1,3 +1,7 @@
+## CHECKPOINT 108 — OAuth Google real conectado; criar pasta via aplicativo (18/11/2026)
+
+Tela PROD confirmou Google Drive `Conta Google conectada — Autorizada`. Após corrigir restrições da API Key, Google Picker listou as pastas reais, mas não havia opção de criá-las no próprio Lunaris Licita. [PR #60](https://github.com/caiolunardi/Lunaris_Licita/pull/60) adiciona **Criar nova pasta** por ADMIN, Google Drive `files.create` com `drive.file`, verificação de pasta gravável e seleção CAS por empresa; preserva dados/arquivos. **Código candidato, testes Windows e deploy pendentes**; uploads F8 seguem desativados. [Rodada 108](contexto/rodadas/LICITA-ROD-20261118-108-f8-criar-pasta.md).
+
 ## CHECKPOINT 107 — D1 F8 PROD aplicado; correção callback Google ISS em PR #59 (18/11/2026)
 
 Operador confirmou backup D1 PROD exportado e restaurado em SQLite local (integrity_check=ok, 51 tabelas), aplicação remota bem-sucedida de **somente 0014**, e presença de ambas as tabelas F8. Credenciais e flag de conexão Google Drive cadastradas no Worker PROD. No primeiro OAuth real, o retorno Google incluiu `iss=https://accounts.google.com` e o Worker rejeitou o parâmetro, devolvendo 400 `drive_oauth_invalid`. Correção restrita + regressão preparada em [PR #59](https://github.com/caiolunardi/Lunaris_Licita/pull/59); **ainda não comprovados os testes do PR nem o deploy corrigido**. Manter upload Drive e e-mail externo desativados. [Rodada 107](contexto/rodadas/LICITA-ROD-20261118-107-f8-callback-issuer.md).
