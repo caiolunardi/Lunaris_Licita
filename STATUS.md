@@ -1,3 +1,7 @@
+## CHECKPOINT 121 — F11B D1 aprovada, TSX corrigido no candidato (18/11/2026)
+
+O log do gestor da PR #68 confirmou **4/4 Miniflare M017**, **25/25 Node F11**, **4/4 Miniflare F11 original**, **3/3 M015** e **4/4 F1**. O gate parou em **9 erros de TypeScript** concentrados no `LegacyMigrationPanel.tsx` (narrowing de `Job|null` em loop e inferência de resposta). Candidato corrigido com `const initialJob` validado, `let current:Job`, retorno de passos explicitamente tipado e fingerprint conferido; gate `tools/f11-batches-check.mjs` antecipa o typecheck antes de qualquer Miniflare. **Novo HEAD ainda não verificado no Windows**; Vitest/build/Context da tentativa anterior não executados. PRs #67/#68 em draft, D1 e produção intactos. [Rodada 121](contexto/rodadas/LICITA-ROD-20261118-121-f11b-typescript-retomada.md).
+
 ## CHECKPOINT 120 — F11B: primeiro login reparado após regressão (18/11/2026)
 
 O operador executou a primeira bateria F11B no Windows: **3/3 testes D1 M017 PASS, 24/25 testes Node F11 PASS**, com falha isolada no primeiro login F11 devido à mudança incompatível na consulta de empresa ativa. A correção mantém a consulta antiga para primeiro acesso e lê empresa inativa somente com flag F11B e vínculo ADMIN previamente existente; acrescentou prova Miniflare de recuperação e ajustou o health F1 para 51 tabelas após M017. **Nova versão ainda não testada no Windows, gate total não aprovado.** PR #68 draft, #67 intacto, PROD intocada. [Rodada 120](contexto/rodadas/LICITA-ROD-20261118-120-f11b-regressao-primeiro-login.md).
@@ -859,7 +863,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261118-120`
+- **Última rodada reconhecida:** `LICITA-ROD-20261118-121`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 

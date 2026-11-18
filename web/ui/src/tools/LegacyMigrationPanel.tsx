@@ -83,25 +83,35 @@ export default function LegacyMigrationPanel({identity}:Pick<ToolsProps,"identit
    // BEGIN pode devolver job existente do mesmo fingerprint, sem duplicar nada.
    const first=await post<JobResponse>("begin",{book,
     fingerprint:preview.fingerprint,confirm});
-   let current=first.job;
-   if(!current||current.fingerprint!==preview.fingerprint||
-    !Number.isSafeInteger(current.totalStatements)||current.totalStatements<1)
+   const initialJob=first.job;
+   if(!initialJob||initialJob.fingerprint!==preview.fingerprint||
+    !Number.isSafeInteger(initialJob.totalStatements)||initialJob.totalStatements<1)
     throw Error("O Worker não confirmou a identidade do lote.");
+   // Depois da validacao, current nunca pode ser null. O estado local recebe
+   // somente checkpoints retornados pelo D1, nao valores calculados no browser.
+   let current:Job=initialJob;
    setJob(current);
    if(current.estado==="LIBERADO"){setDone(true);return;}
    while(current.estado==="EM_ANDAMENTO"&&current.cursor<current.totalStatements){
-    const next=await post<JobResponse>("next",{
+    const response:JobResponse=await post<JobResponse>("next",{
      book,fingerprint:preview.fingerprint,expectedCursor:current.cursor});
-    if(!next.job||next.job.cursor<=current.cursor||
-     next.job.cursor>next.job.totalStatements)
+    const confirmed=response.job;
+    if(!confirmed||confirmed.cursor<=current.cursor||
+     confirmed.cursor>confirmed.totalStatements||
+     confirmed.fingerprint!==preview.fingerprint)
      throw Error("Checkpoint não avançou. Consulte o progresso antes de retomar.");
-    current=next.job;setJob(current);
+    current=confirmed;
+    setJob(current);
    }
    if(current.estado==="EM_ANDAMENTO"){
-    const finish=await post<JobResponse>("finish",{book,fingerprint:preview.fingerprint});
-    if(!finish.job||finish.job.estado!=="CONFERENCIA")
+    const response:JobResponse=await post<JobResponse>("finish",{
+     book,fingerprint:preview.fingerprint});
+    const confirmed=response.job;
+    if(!confirmed||confirmed.estado!=="CONFERENCIA"||
+     confirmed.fingerprint!==preview.fingerprint)
      throw Error("Conferência final não confirmada. Consulte o progresso.");
-    current=finish.job;setJob(current);
+    current=confirmed;
+    setJob(current);
    }
    setDone(current.estado==="CONFERENCIA"||current.estado==="LIBERADO");
    setConfirm("");

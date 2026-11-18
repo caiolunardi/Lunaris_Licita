@@ -25,6 +25,10 @@ function run(title,cmd,args){
  execFileSync(cmd,args,{cwd:root,env:process.env,stdio:"inherit",
   shell:process.platform==="win32"&&cmd==="npm.cmd"});
 }
+// Primeiro validar TSX: evita esperar varios minutos de testes D1 antes de
+// descobrir erro simples de compilacao do painel de migracao.
+run("F11B frontend TypeScript fail-fast",process.platform==="win32"?"npm.cmd":"npm",
+ ["--prefix","web/ui","run","typecheck"]);
 run("F11B D1 local em blocos + tenant lock",process.execPath,
  ["--test","web/integration/f11-batches-d1.test.mjs"]);
 run("F11 original + regressões F1/F7R + UI + contexto diferencial",

@@ -1,3 +1,7 @@
+## Retomada 121 — corrigir tipagem da F11B, novo gate pendente (18/11/2026)
+
+Na segunda execução Windows do PR #68, M017 D1 **4/4 PASS**, F11 unitário **25/25 PASS**, D1 antigo **4/4 PASS**, M015 **3/3 PASS**, F1 **4/4 PASS**. Gate parou no TSX (`LegacyMigrationPanel.tsx`) com 9 erros por inferência de `Job|null` durante retomada. Código candidato corrigido com `initialJob` e `let current:Job` após validação, respostas `JobResponse` explícitas. `node tools/f11-batches-check.mjs` agora executa typecheck logo no início, antes dos testes D1. **Novo commit ainda precisa de execução Windows e gate completo; não autorizar merge/deploy/M017 PROD.** [Rodada 121](contexto/rodadas/LICITA-ROD-20261118-121-f11b-typescript-retomada.md).
+
 ## Retomada 120 — F11B corrigida, teste Windows pendente (18/11/2026)
 
 O primeiro gate da PR #68 entregou M017 Miniflare 3/3 PASS e Node 24/25 PASS, falhando primeiro login F11. Correção em branch de F11B preserva contrato original da empresa ativa, habilitando recuperação de empresa inativa somente com flag explícita e ADMIN já vinculado; health F1 reconhece 51 tabelas após M017. **Reexecutar `node tools/f11-batches-check.mjs` após git pull --ff-only**. Sem merge/deploy/M017 D1 remoto nem planilha real. [Rodada 120](contexto/rodadas/LICITA-ROD-20261118-120-f11b-regressao-primeiro-login.md).

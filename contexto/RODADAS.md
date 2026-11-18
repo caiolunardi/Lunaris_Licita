@@ -219,3 +219,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-119](rodadas/LICITA-ROD-20261118-119-f11b-lotes-m017.md) | F11B: 16 SQL por transação, checkpoints, empresa bloqueada e staging M017 | PREPARADA; gates locais, HML, deploy e dados reais pendentes | [Roteiro](../docs/operations/F11B_LOTES_RETOMAVEIS_M017.md) |
 
 | [LICITA-ROD-20261118-120](rodadas/LICITA-ROD-20261118-120-f11b-regressao-primeiro-login.md) | F11B: 3/3 D1 PASS, 24/25 Node; primeiro login reparado sem violar lock | RELATORIO_RECEBIDO; reexecução Windows pendente | [Rodada 120](rodadas/LICITA-ROD-20261118-120-f11b-regressao-primeiro-login.md) |
+
+| [LICITA-ROD-20261118-121](rodadas/LICITA-ROD-20261118-121-f11b-typescript-retomada.md) | F11B: 4/4 D1 M017 e 25/25 Node passam; correção TSX dos 9 erros e typecheck antecipado | RELATORIO_RECEBIDO; teste Windows do novo HEAD pendente | [Rodada 121](rodadas/LICITA-ROD-20261118-121-f11b-typescript-retomada.md) |
