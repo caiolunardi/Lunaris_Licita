@@ -13,7 +13,8 @@ const rule={id:"rule-1",ativa:1,descricao:"Salário",
 function fake(row=null){
  const statements=[],batches=[];
  const db={prepare(sql){return {bind(...args){statements.push({sql,args});
-  return {sql,args,first:async()=>row,all:async()=>({results:[]})};}}},
+  return {sql,args,first:async()=>sql.includes("FROM operacoes WHERE empresa_id=")?
+    null:row,all:async()=>({results:[]})};}}},
   async batch(ops){batches.push(ops);return ops.map(()=>({meta:{changes:1}}));}};
  return {db,statements,batches};
 }
