@@ -60,7 +60,7 @@ describe("Fluxo mensal unificado em tenant DEV",()=>{
  });
  it("oculta imediatamente números do tenant anterior antes de completar a nova consulta",async()=>{
   let releaseOther=()=>{};
-  const gate=new Promise<void>(resolve=>{releaseOther=resolve;});
+  const gate=new Promise<void>(resolve=>{releaseOther=()=>resolve();});
   const request=vi.fn(async(url:string,_init?:RequestInit)=>{
    if(url.includes("/companies/operadora/"))await gate;
    return url.includes("/cash/overview")?response(cash):response(summary);
