@@ -216,9 +216,18 @@ export async function changeIncomeState(db,company,actor,id,action,data){
    crypto.randomUUID(),company,id,action==="confirm"?"RECEBER":"ESTORNAR",
    receiptDate,item.valor_cent,reason,actor,intent));
  }
- const [journal,aud]=audit(db,company,actor,intent,hash,op,id,"RECEITA_LANCAMENTO");
- // Journal só é gravado se o registro foi realmente alterado.
- // Para confirmação/reversão, changes() se refere ao evento, que também é condicional.
+ // CAS condiciona o journal ao estado efetivamente gravado. Um conflito
+ // não pode produzir evento de auditoria de uma operação que não ocorreu.
+ const journal=stmt(db,"INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
+  "origem_dado,conferencia) SELECT ?,?,?,?,?,'CONCLUIDA','NATIVO','VALIDADO' "+
+  "WHERE EXISTS(SELECT 1 FROM fluxo_receita_lancamentos WHERE id=? AND empresa_id=? "+
+  "AND operacao_id=? AND versao=?)",intent,company,op,hash,actor,
+  id,company,intent,version+1);
+ const aud=stmt(db,"INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,entidade_id_texto,"+
+  "acao,ator_id,resumo,operacao_id,origem_dado,conferencia) "+
+  "SELECT ?,?,'RECEITA_LANCAMENTO',?,?,?,'Registro financeiro auditado',?,"+
+  "'NATIVO','VALIDADO' FROM operacoes WHERE empresa_id=? AND id=? AND tipo=?",
+  crypto.randomUUID(),company,id,op,actor,intent,company,intent,op);
  statements.push(journal,aud);
  await batch(db,statements);
  return {id,estado:next,versao:version+1,replayed:false};
@@ -240,8 +249,18 @@ export async function endIncomeRule(db,company,actor,id,data){
   "atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now'),operacao_id=? "+
   "WHERE id=? AND empresa_id=? AND versao=? AND ultima_competencia IS NULL",
   month,intent,id,company,data.expectedVersion);
- await batch(db,[update,...audit(db,company,actor,intent,hash,
-  "F7_RECEITA_ENCERRAR",id,"RECEITA_REGRA")]);
+ const action="F7_RECEITA_ENCERRAR";
+ const journal=stmt(db,"INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
+  "origem_dado,conferencia) SELECT ?,?,?,?,?,'CONCLUIDA','NATIVO','VALIDADO' "+
+  "WHERE EXISTS(SELECT 1 FROM fluxo_receita_regras WHERE id=? AND empresa_id=? "+
+  "AND operacao_id=? AND versao=?)",intent,company,action,hash,actor,
+  id,company,intent,data.expectedVersion+1);
+ const auditEvent=stmt(db,"INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,"+
+  "entidade_id_texto,acao,ator_id,resumo,operacao_id,origem_dado,conferencia) "+
+  "SELECT ?,?,'RECEITA_REGRA',?,?,?,'Encerramento de recorrência',?,"+
+  "'NATIVO','VALIDADO' FROM operacoes WHERE id=? AND empresa_id=? AND tipo=?",
+  crypto.randomUUID(),company,id,action,actor,intent,intent,company,action);
+ await batch(db,[update,journal,auditEvent]);
  return {id,ultimaCompetencia:month,replayed:false};
 }
 export function createIndependentIncomeHandler({fetchKeys}={}){
