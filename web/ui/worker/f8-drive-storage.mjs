@@ -5,8 +5,8 @@ import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {a2CompanyIsSynthetic} from "./a2-runtime-gate.mjs";
 import {DomainError,strictlyObject} from "../../src/r7/domain.mjs";
 import {driveConnectionMode,sha256,getConnection,connectionPublic,beginOAuth,
- finishOAuth,chooseFolder,accessToken} from "./f8-drive-service.mjs";
-const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/storage(?:\/(oauth-start|folder|picker-session))?$/;
+ finishOAuth,chooseFolder,createDriveFolder,accessToken} from "./f8-drive-service.mjs";
+const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/storage(?:\/(oauth-start|folder|create-folder|picker-session))?$/;
 const CALLBACK="/api/v1/drive/oauth/callback";
 const H={"cache-control":"private, no-store, max-age=0","vary":"cf-access-jwt-assertion",
  "x-content-type-options":"nosniff","x-frame-options":"DENY",
@@ -17,7 +17,9 @@ const CODES=new Set(["drive_unconfigured","drive_not_connected","drive_oauth_inv
  "drive_reconnect_requires_migration","drive_account_switch_denied",
  "drive_account_unavailable","drive_account_invalid","drive_object_unavailable",
  "drive_token_unavailable","drive_token_rejected","drive_token_invalid",
- "drive_crypto_unavailable","forbidden","invalid_origin","drive_unavailable"]);
+ "drive_crypto_unavailable","drive_folder_name_invalid","drive_folder_create_failed",
+ "drive_folder_creation_uncertain","drive_folder_already_configured",
+ "forbidden","invalid_origin","drive_unavailable"]);
 function json(data,status=200){return new Response(JSON.stringify(data),{status,headers:{...H,
  "content-type":"application/json; charset=utf-8"}});}
 function error(e){
@@ -102,6 +104,14 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
     strictlyObject(data,new Set(["folderId","expectedVersion"]));
     return json(await chooseFolder(env.DB,env,company,actor.userId,
       data.folderId,data.expectedVersion,googleFetch||fetch));
+   }
+   if(action==="create-folder"){
+    const data=await body(request);
+    strictlyObject(data,new Set(["name","expectedVersion"]));
+    if(runtime==="hml"&&(typeof data.name!=="string"||!data.name.startsWith("TESTE - ")))
+     throw new SecurityError("hml_synthetic_folder_required",403);
+    return json(await createDriveFolder(env.DB,env,company,actor.userId,
+      data.name,data.expectedVersion,googleFetch||fetch),201);
    }
    return json({error:"method_not_allowed"},405);
   }catch(e){return error(e);}

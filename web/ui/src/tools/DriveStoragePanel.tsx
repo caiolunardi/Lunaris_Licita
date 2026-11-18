@@ -35,9 +35,21 @@ async function api<T>(url:string,method:"GET"|"POST"="GET",data?:unknown):Promis
   headers:{accept:"application/json",...(method==="POST"?{"content-type":"application/json"}:{})},
   ...(method==="POST"?{body:JSON.stringify(data??{})}:{})});
  if(!response.ok){
-  if(response.status===503)throw Error("O armazenamento Drive ainda não foi ativado neste ambiente.");
+  if(response.status===503){
+   const detail=await response.json().catch(()=>null) as {error?:string}|null;
+   if(detail?.error==="drive_folder_create_failed")
+    throw Error("O Google Drive não permitiu criar a pasta. Confira a autorização da conta e tente novamente.");
+   throw Error("O armazenamento Drive está indisponível neste momento.");
+  }
   if(response.status===403)throw Error("Apenas um ADMIN da empresa pode configurar o Drive.");
-  if(response.status===409)throw Error("Conflito de conexão, pasta ou versão. Atualize antes de tentar novamente.");
+  if(response.status===409){
+   const detail=await response.json().catch(()=>null) as {error?:string}|null;
+   if(detail?.error==="drive_folder_creation_uncertain")
+    throw Error("A pasta pode ter sido criada no Google Drive, mas não foi selecionada. Confira no Drive antes de tentar novamente.");
+   if(detail?.error==="drive_folder_already_configured")
+    throw Error("Já existe uma pasta configurada. Para trocar, use Selecionar pasta.");
+   throw Error("Conflito de conexão, pasta ou versão. Atualize antes de tentar novamente.");
+  }
   throw Error("Não foi possível confirmar o Google Drive ("+response.status+").");
  }
  return response.json() as Promise<T>;
@@ -51,6 +63,9 @@ export default function DriveStoragePanel({identity}:{identity:IdentityState}){
  const [error,setError]=useState<string|null>(null);
  const [message,setMessage]=useState<string|null>(null);
  const [busy,setBusy]=useState(false);
+ const [createOpen,setCreateOpen]=useState(false);
+ const hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
+ const [newFolderName,setNewFolderName]=useState(hml?"TESTE - Lunaris Licita":"Lunaris Licita");
  const reload=useCallback(async()=>{
   if(!enabled)return;
   try{setConnection(await api<Status>(root));setError(null);}
@@ -69,6 +84,24 @@ export default function DriveStoragePanel({identity}:{identity:IdentityState}){
     throw Error("Destino de autorização inválido.");
    location.assign(u.toString());
   }catch(e){setError(e instanceof Error?e.message:"Conexão não iniciada.");setBusy(false);}
+ }
+ async function createFolder(){
+  const name=newFolderName;
+  if(!enabled||busy||!connection?.connected||connection.folderConfigured||
+   name.length<3||name.length>80||name.trim()!==name||
+   /[\/\\\u0000-\u001f\u007f]/.test(name)||
+   (hml&&!name.startsWith("TESTE - ")))return;
+  setBusy(true);setError(null);setMessage(null);
+  try{
+   const result=await api<{folderName:string}>(root+"/create-folder","POST",{
+    name,expectedVersion:connection.version
+   });
+   await reload();
+   setCreateOpen(false);
+   setMessage("Pasta "+result.folderName+" criada e selecionada no Google Drive da empresa.");
+  }catch(e){
+   setError(e instanceof Error?e.message:"Não foi possível criar a pasta.");
+  }finally{setBusy(false);}
  }
  async function folder(){
   if(!enabled||busy||!connection?.connected)return;
@@ -104,8 +137,10 @@ export default function DriveStoragePanel({identity}:{identity:IdentityState}){
    <Badge tone={connection?.folderConfigured?"success":"warning"}>
     {connection?.folderConfigured?"Pronto":"Não configurado"}</Badge>
   </SectionHeading>
-  <p className="f9-muted">O administrador conecta a conta Google e seleciona uma pasta.
-   Os documentos são acessados pelo Lunaris Licita conforme as permissões da empresa.</p>
+  <p className="f9-muted">O administrador conecta a conta Google e escolhe uma pasta para a empresa.
+   O seletor do Google permite escolher pastas existentes; para criar uma nova, utilize
+   <strong> Criar nova pasta</strong> neste painel, sem abrir outra aba. A pasta será selecionada automaticamente.
+   Os documentos seguem as permissões da empresa.</p>
   {error&&<div role="alert" className="f4-error">{error}</div>}
   {message&&<div role="status" className="f4-success">{message}</div>}
   {connection?.connected?<div className="f9-list">
@@ -121,7 +156,26 @@ export default function DriveStoragePanel({identity}:{identity:IdentityState}){
     {connection?.connected?"Reautorizar Google Drive":"Conectar Google Drive"}</Button>
    <Button disabled={busy||!connection?.connected} variant="secondary" onClick={()=>void folder()}>
     Selecionar pasta</Button>
+   <Button disabled={busy||!connection?.connected||connection.folderConfigured}
+    variant="secondary" onClick={()=>setCreateOpen(v=>!v)}>
+    Criar nova pasta</Button>
   </div>
+  {createOpen&&connection?.connected&&!connection.folderConfigured&&
+   <form className="f9-form" onSubmit={e=>{e.preventDefault();void createFolder();}}>
+    <label className="f9-field"><span>Nome da nova pasta no Google Drive</span>
+     <input value={newFolderName} maxLength={80} autoComplete="off" required
+      onChange={e=>setNewFolderName(e.target.value)}/></label>
+    <p className="f9-muted">A pasta será criada na raiz do Drive conectado e selecionada para esta empresa.
+     Nenhum arquivo existente será movido ou excluído.</p>
+    <div className="f9-inline-form">
+     <Button type="submit" disabled={busy||newFolderName.length<3||
+      newFolderName.length>80||newFolderName.trim()!==newFolderName||
+      /[\/\\\u0000-\u001f\u007f]/.test(newFolderName)||
+      (hml&&!newFolderName.startsWith("TESTE - "))}>Criar e selecionar pasta</Button>
+     <Button type="button" disabled={busy} variant="ghost"
+      onClick={()=>setCreateOpen(false)}>Cancelar</Button>
+    </div>
+   </form>}
   <p className="f9-muted">Revogar o acesso ou excluir a pasta no Google poderá interromper os downloads.
    Nenhum documento é apagado automaticamente pelo aplicativo.</p>
   <div className="f9-list-line"><div><strong>Backup por empresa (.licita)</strong>
