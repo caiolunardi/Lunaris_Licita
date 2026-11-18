@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
 describe("Laboratório F0", () => {
+  beforeEach(() => { window.history.replaceState(null,"","/"); });
   it("rotula explicitamente todos os dados como fictícios e não consulta API", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(() => Promise.reject(new Error("proibido")));
     render(<App />);
@@ -18,22 +19,60 @@ describe("Laboratório F0", () => {
   });
   it("navega com History API sem carregar a página inteira", () => {
     render(<App />);
+    fireEvent.click(screen.getByRole("button",{name:/Desenvolvimento/}));
     fireEvent.click(screen.getByRole("link", { name: "Componentes" }));
     expect(window.location.pathname).toBe("/componentes");
     expect(screen.getByText("Consistência em cada detalhe.")).toBeTruthy();
     fireEvent.click(screen.getByRole("link", { name: "Desempenho" }));
     expect(screen.getByText("Rápida por arquitetura.")).toBeTruthy();
   });
-  it("habilita Licitações F4 e empenhos/compras F5; documentos continuam futuros", () => {
-    render(<App />);
-    expect(screen.getByRole("link", { name: "Licitações" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Empenhos" })).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Compras" })).toBeTruthy();
-    expect(screen.getByRole("link",{name:"Documentos"}).getAttribute("href")).toBe("/documentos");
-    expect(screen.getByRole("link",{name:"Avisos"}).getAttribute("href")).toBe("/notificacoes");
+  it("agrupa rotas operacionais sem perder nenhum link ou duplicar destinos", () => {
+    const {container}=render(<App />);
+    expect(screen.getByRole("link",{name:"Visão geral"}).getAttribute("href")).toBe("/");
     expect(screen.getByRole("link",{name:"Central de ajuda"}).getAttribute("href")).toBe("/ajuda");
+    const allLinks=Array.from(container.querySelectorAll(".sidebar-nav a[href]"))
+      .map(a=>a.getAttribute("href"));
+    expect(allLinks).toHaveLength(22);
+    expect(new Set(allLinks).size).toBe(allLinks.length);
+
+    fireEvent.click(screen.getByRole("button",{name:/Comercial/}));
+    expect(screen.getByRole("link",{name:"Licitações"}).getAttribute("href")).toBe("/licitacoes");
     expect(screen.getByRole("link",{name:"Calculadora e cotações"}).getAttribute("href")).toBe("/cotacoes");
+    expect(screen.getByRole("link",{name:"Órgãos"})).toBeTruthy();
+    expect(screen.getByRole("link",{name:"Fornecedores"})).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button",{name:/Operação/}));
+    expect(screen.getByRole("button",{name:/Comercial/}).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("link",{name:"Empenhos"})).toBeTruthy();
+    expect(screen.getByRole("link",{name:"Compras"})).toBeTruthy();
+    expect(screen.getByRole("link",{name:"Documentos"}).getAttribute("href")).toBe("/documentos");
+
+    fireEvent.click(screen.getByRole("button",{name:/Financeiro/}));
+    expect(screen.getByRole("link",{name:"Contas a pagar"})).toBeTruthy();
+    expect(screen.getByRole("button",{name:/Operação/}).getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(screen.getByRole("button",{name:/Administração/}));
+    expect(screen.getByRole("link",{name:"Avisos"}).getAttribute("href")).toBe("/notificacoes");
     expect(screen.getByRole("link",{name:"Equipe e acessos"}).getAttribute("href")).toBe("/equipe");
+    expect(screen.getByRole("button",{name:/Financeiro/}).getAttribute("aria-expanded")).toBe("false");
+
+    fireEvent.click(screen.getByRole("button",{name:/Administração/}));
+    expect(screen.getByRole("button",{name:/Administração/}).getAttribute("aria-expanded")).toBe("false");
+  });
+  it("abre grupo da rota acessada diretamente e atualiza em voltar/avançar",async()=>{
+    window.history.replaceState(null,"","/compras");
+    const fetchSpy=vi.spyOn(globalThis,"fetch").mockImplementation(()=>
+      Promise.reject(new Error("teste sem API")));
+    render(<App/>);
+    expect(screen.getByRole("button",{name:/Operação/}).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("link",{name:"Compras"}).getAttribute("aria-current")).toBe("page");
+    window.history.pushState(null,"","/contas-pagar");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(()=>
+      expect(screen.getByRole("button",{name:/Financeiro/}).getAttribute("aria-expanded")).toBe("true"));
+    expect(screen.getByRole("button",{name:/Operação/}).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("link",{name:"Contas a pagar"}).getAttribute("aria-current")).toBe("page");
+    fetchSpy.mockRestore();
   });
   it("altera preferência visual sem armazenar dados comerciais", async () => {
     render(<App />);

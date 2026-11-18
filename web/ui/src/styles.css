@@ -66,6 +66,36 @@ h1,h2,h3{color:var(--ink)}
 .nav-link--active{color:#fff;background:#2b4657}
 .nav-link--active::before{content:"";height:25px;width:3px;border-radius:4px;background:#dfa477;position:absolute;left:0;top:9px}
 .nav-marker{width:6px;height:6px;border-radius:50%;background:#dfaa82;margin-left:auto}
+/* Sidebar recolhivel (GRADIP): somente hierarquia visual; sem mudar rotas ou permissoes. */
+.sidebar-nav{display:flex;flex-direction:column;gap:4px;min-width:0}
+.nav-section{display:block;min-width:0;width:100%;border:1px solid transparent;border-radius:11px}
+.nav-section[open]{background:#1a3343;border-color:#355164;padding-bottom:4px}
+.nav-section-trigger{list-style:none;display:flex;align-items:center;gap:12px;
+  min-height:46px;padding:10px 13px;border:1px solid transparent;border-radius:10px;
+  color:#d5e1e8;font-weight:650;font-size:13px;line-height:1.25;cursor:pointer;user-select:none}
+.nav-section-trigger::-webkit-details-marker{display:none}
+.nav-section-trigger::marker{content:""}
+.nav-section-trigger:hover{background:#244557;color:#fff}
+.nav-section-trigger:focus-visible{outline:3px solid #f0b389;outline-offset:2px}
+.nav-section--active>.nav-section-trigger{color:#f1c29e}
+.nav-section-trigger>svg:first-child{flex:0 0 19px}
+.nav-section-label{flex:1;min-width:0}
+.nav-section-count{display:grid;place-items:center;flex:none;min-width:23px;height:22px;
+  border-radius:6px;background:#294657;border:1px solid #426071;
+  font-size:11px;font-weight:650;color:#dce6ec}
+.nav-section-chevron{flex:none;transform:rotate(-90deg);transition:transform .16s ease;color:#a4bccb}
+.nav-section[open] .nav-section-chevron{transform:rotate(0deg)}
+.nav-section-items{margin:0 7px 6px 21px;padding-left:9px;border-left:2px solid #385565}
+.nav-section-items .nav-link{height:auto;min-height:41px;padding:8px 10px;
+  margin:1px 0;font-size:12px;line-height:1.3;gap:9px}
+.nav-section-items .nav-link>span:not(.nav-marker){min-width:0;flex:1}
+.nav-section-items .nav-link svg{flex:0 0 17px}
+.nav-section-items .nav-link--active::before{top:7px;height:26px}
+.nav-link--help{margin-top:7px;border-top:1px solid #294657;border-radius:0 0 9px 9px;
+  padding-top:9px;height:52px}
+.nav-section:not([open])>.nav-section-items{display:none}
+@media(prefers-reduced-motion:reduce){.nav-section-chevron{transition:none}}
+
 .nav-link--disabled{color:#8597a4;cursor:not-allowed}
 .soon-dot{margin-left:auto;width:5px;height:5px;border-radius:50%;background:#516875}
 .sidebar-bottom{border-top:1px solid #2c4050;padding:15px 20px 19px}
