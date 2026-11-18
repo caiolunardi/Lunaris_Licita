@@ -5,7 +5,7 @@ import {parseDriveOAuthCallback} from "../ui/worker/f8-drive-storage.mjs";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {driveSettingsEnabled,seal,unseal,sha256,driveUpload,driveDownload,
- chooseFolder,connectionPublic,beginOAuth,finishOAuth,driveAccountIdentity,
+ chooseFolder,createDriveFolder,connectionPublic,beginOAuth,finishOAuth,driveAccountIdentity,
  driveConnectionMode,driveFileRuntime} from "../ui/worker/f8-drive-service.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const key=Buffer.from(Array.from({length:32},(_,i)=>i+1)).toString("base64");
@@ -255,4 +255,70 @@ test("Google OAuth callback accepts canonical iss and refuses spoofing/unknown p
   "state=s&code=c&code=duplicate",
   "state=s&iss=https%3A%2F%2Faccounts.google.com",
  ])assert.throws(()=>parse(qs),e=>e.code==="drive_oauth_invalid"&&e.status===400);
+});
+
+
+test("create folder in the authorized Google root and select it with D1 CAS",async()=>{
+ const refresh=await seal(env,"refresh-value","drive-refresh:tenant-a");
+ const ops=[],database=db({...row,pasta_id:null,pasta_nome:null,
+  refresh_ciphertext:refresh.ciphertext,refresh_iv:refresh.iv},ops);
+ const calls=[];
+ const fetcher=async(url,init={})=>{
+  calls.push({url,method:init.method||"GET"});
+  if(url==="https://oauth2.googleapis.com/token")
+   return new Response(JSON.stringify({access_token:"access-ephemeral",expires_in:3600}));
+  if(init.method==="POST"){
+   assert.match(url,/^https:\/\/www\.googleapis\.com\/drive\/v3\/files\?fields=/);
+   assert.equal(init.headers.authorization,"Bearer access-ephemeral");
+   const meta=JSON.parse(init.body);
+   assert.deepEqual(meta,{name:"Lunaris Licita",mimeType:"application/vnd.google-apps.folder",
+    appProperties:{licita_company:"tenant-a",licita_purpose:"primary_docs"}});
+   assert.equal(meta.parents,undefined,"must create only in authorized account root");
+   return new Response(JSON.stringify({id:"folderNew12345",name:"Lunaris Licita",
+    mimeType:"application/vnd.google-apps.folder"}),{status:200});
+  }
+  assert.match(url,/\/drive\/v3\/files\/folderNew12345/);
+  return new Response(JSON.stringify({id:"folderNew12345",name:"Lunaris Licita",
+   mimeType:"application/vnd.google-apps.folder",trashed:false,
+   capabilities:{canAddChildren:true}}),{status:200});
+ };
+ const result=await createDriveFolder(database,env,"tenant-a","user-a",
+  "Lunaris Licita",2,fetcher);
+ assert.deepEqual(result,{folderId:"folderNew12345",folderName:"Lunaris Licita",version:3});
+ assert.equal(calls.filter(x=>x.method==="POST").length,1);
+ assert.equal(ops.length,1);
+ assert.equal(ops[0].args[3],"tenant-a");
+});
+test("create folder refuses invalid names, stale version and configured folders before Google write",async()=>{
+ const refresh=await seal(env,"refresh-value","drive-refresh:tenant-a");
+ const ops=[],database=db({...row,pasta_id:null,pasta_nome:null,
+  refresh_ciphertext:refresh.ciphertext,refresh_iv:refresh.iv},ops);
+ let posts=0;
+ const fetcher=async(url,init={})=>{
+  if(init.method==="POST"){posts++;throw Error("should not create folder");}
+  return new Response(JSON.stringify({access_token:"access-ephemeral",expires_in:3600}));
+ };
+ for(const invalid of ["","  Nome  ","x","../up","Lunaris/2026","Nome\ncontaminado"])
+  await assert.rejects(()=>createDriveFolder(database,env,"tenant-a","user-a",
+   invalid,2,fetcher),e=>e.code==="drive_folder_name_invalid");
+ await assert.rejects(()=>createDriveFolder(database,env,"tenant-a","user-a",
+  "Lunaris Licita",1,fetcher),e=>e.code==="drive_connection_conflict");
+ const configured=db({...row,refresh_ciphertext:refresh.ciphertext,refresh_iv:refresh.iv});
+ await assert.rejects(()=>createDriveFolder(configured,env,"tenant-a","user-a",
+  "Lunaris Licita",2,fetcher),e=>e.code==="drive_folder_already_configured");
+ assert.equal(posts,0);
+ assert.equal(ops.length,0);
+});
+test("create folder network failure reports uncertainty without retry or delete",async()=>{
+ const refresh=await seal(env,"refresh-value","drive-refresh:tenant-a");
+ const database=db({...row,pasta_id:null,pasta_nome:null,
+  refresh_ciphertext:refresh.ciphertext,refresh_iv:refresh.iv});
+ let attempts=0;
+ const fetcher=async(url,init={})=>{
+  if(init.method==="POST"){attempts++;throw Error("connection reset");}
+  return new Response(JSON.stringify({access_token:"access-ephemeral",expires_in:3600}));
+ };
+ await assert.rejects(()=>createDriveFolder(database,env,"tenant-a","user-a",
+  "Lunaris Licita",2,fetcher),e=>e.code==="drive_folder_creation_uncertain");
+ assert.equal(attempts,1);
 });
