@@ -127,6 +127,14 @@ test("routes deny operations when deployment flag is off or Access JWT is absent
  assert.equal(missingToken.status,401);
  const unknown=await handler(new Request("https://licita.lunaris.dev.br/api/v1/anything"),base);
  assert.equal(unknown,null);
+ const renameRequest=new Request("https://licita.lunaris.dev.br/api/v1/companies/dev-id/name",{
+  method:"PATCH",headers:{origin:"https://licita.lunaris.dev.br",
+   "content-type":"application/json"},
+  body:JSON.stringify({name:"Lunaris Laboratório",expectedName:"Lunaris DEV",intentId:"rename-id"})
+ });
+ const renameBlocked=await handler(renameRequest,{...base,
+  LICITA_PROD_ACCOUNT_MANAGEMENT_ENABLED:"accounts_v1"});
+ assert.equal(renameBlocked.status,401,"rename must demand authenticated Access JWT");
 });
 
 test("rename company uses ADMIN membership, CAS old name and audit in one D1 batch",async()=>{
