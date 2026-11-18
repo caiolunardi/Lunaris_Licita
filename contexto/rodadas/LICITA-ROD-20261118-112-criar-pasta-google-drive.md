@@ -15,3 +15,11 @@
 **Cautela:** o login do Licita não escolhe automaticamente a conta de armazenamento. A Lunaris DEV foi antes conectada ao Drive `lunaris.licitacoes@gmail.com`, conforme OAuth anterior; reautorizar com a conta própria do gestor se quiser separar o depositário da DEV, desde que a proteção de acervo permita. Não confundir isolamento D1 por empresa com isolamento da conta Google depositária.
 
 **Gates:** Node testes F8, TS/Vitest/build e orçamento frontend no clone Windows. Somente após PASS merge/deploy, sem migration nem F11. Próxima frente depois de aceite: importador integral das planilhas e documentos da empresa real da operadora.
+
+## Execução real e correção dos testes — 18/11/2026
+
+- Usuário executou `node tools/f8-create-folder-check.mjs` com Node v24.18.0 e PowerShell 5.1. **13/16 testes F8 existentes passaram.**
+- 3 falhas surgiram exclusivamente na recém-adicionada bateria de criação de pasta, por mock incorreto: o teste de sucesso contava o refresh token OAuth (também HTTP POST) como tentativa de criar pasta; os testes negativos lançavam erro no POST legítimo de token antes de exercitar stale-version e falha incerta.
+- **Commit 053e626** ajustou apenas `web/tests/f8-drive-service.test.mjs`, identificando endpoints pela URL; conta os 2 refresh tokens legítimos, exige exatamente 1 `files.create`, confirma 1 UPDATE CAS no D1 e restringe falha de rede simulada ao Google `files.create`.
+- Backend produtivo, frontend, D1 e Cloudflare **não alterados pela correção**.
+- **PENDENTE:** repetir `node tools/f8-create-folder-check.mjs` com HEAD atualizado da PR #64, validar frontend TS/Vitest/build e só depois fazer merge/deploy.
