@@ -58,6 +58,26 @@ describe("Fluxo mensal unificado em tenant DEV",()=>{
   expect(screen.queryByText("Quanto entra, quanto sai e quanto sobra")).toBeNull();
   expect(screen.getByText("Balanço indisponível")).toBeTruthy();
  });
+ it("oculta imediatamente números do tenant anterior antes de completar a nova consulta",async()=>{
+  let releaseOther=()=>{};
+  const gate=new Promise<void>(resolve=>{releaseOther=resolve;});
+  const request=vi.fn(async(url:string,_init?:RequestInit)=>{
+   if(url.includes("/companies/operadora/"))await gate;
+   return url.includes("/cash/overview")?response(cash):response(summary);
+  });
+  vi.stubGlobal("fetch",request);
+  const navigator=vi.fn();
+  const {rerender}=render(<FinancePage mode="overview" identity={admin}
+   onIdentity={vi.fn()} onNavigate={navigator}/>);
+  expect(await screen.findByText("Quanto entra, quanto sai e quanto sobra")).toBeTruthy();
+  const other:IdentityState={...admin,active:{...admin.active!,id:"operadora",name:"Outra empresa"}};
+  rerender(<FinancePage mode="overview" identity={other}
+   onIdentity={vi.fn()} onNavigate={navigator}/>);
+  expect(screen.queryByText("Quanto entra, quanto sai e quanto sobra")).toBeNull();
+  releaseOther();
+  expect(await screen.findByText("Quanto entra, quanto sai e quanto sobra")).toBeTruthy();
+  expect(request.mock.calls.some(([url])=>url.includes("/companies/operadora/"))).toBe(true);
+ });
  it("o resultado não é enviado para outra empresa nem depende de gravação",async()=>{
   const request=vi.fn(async(url:string,_init?:RequestInit)=>
    url.includes("/cash/overview")?response(cash):response(summary));
