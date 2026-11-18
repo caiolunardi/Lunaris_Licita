@@ -5,7 +5,7 @@ import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/
 import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {DomainError,identifier,strictlyObject,money,dateCivil,hashIntent,
  replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
-import {dueDateForCompetence} from "../../src/r7/recurrence.mjs";
+import {dueDateForCompetence} from "../../src/r7/domain.mjs";
 
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/income(?:\/(rules|entries))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/(materialize|confirm|reverse|cancel|end))?$/;
 const H={"cache-control":"private, no-store, max-age=0",
