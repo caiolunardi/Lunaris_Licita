@@ -213,3 +213,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-116](rodadas/LICITA-ROD-20261118-116-f11-gates.md) | F11: hardening de NOT NULL, UNIQUES, tenant limpo M015 e bateria local D1 470 linhas | TESTES PREPARADOS, NODE/MINIFLARE PENDENTES | [Gate](../tools/f11-homologacao-check.mjs) |
 
 | [LICITA-ROD-20261118-117](rodadas/LICITA-ROD-20261118-117-f11-pk-global.md) | F11: evidência Windows 18/18 e 3/4; correção de PK global e FKs para empresas independentes | CORRIGIDA EM CÓDIGO, Miniflare da nova versão PENDENTE | [Rodada 117](rodadas/LICITA-ROD-20261118-117-f11-pk-global.md) |
+
+| [LICITA-ROD-20261118-118](rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md) | F11: prova funcional Windows e tratamento documental incremental sem mascarar legado | RELATORIO_RECEBIDO; novo gate diferencial pendente de execução | [Rodada 118](rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md) |

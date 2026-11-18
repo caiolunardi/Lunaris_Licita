@@ -1,5 +1,12 @@
 # LICITA-ROD-20261118-117 — F11 correção de PK globais entre empresas
 
+- **ID:** `LICITA-ROD-20261118-117`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+- **Corte:** `2026-11-18`
+
+
 **PR:** #67 (branch `feat/f11-rebase-main-m016-20261118`); **estado:** CORREÇÃO CANDIDATA, SEM EXECUÇÃO NODE/D1 DO NOVO COMMIT.
 **Origem:** retorno real do PowerShell Windows 5.1, Node 24.18.0, em 18/11/2026.
 
@@ -21,3 +28,7 @@ O importador original transportava IDs brutos (`o1`, `l1`, etc.) como chaves pri
 
 ## Gate obrigatório antes de aprovar PR
 `node tools/f11-homologacao-check.mjs` no checkout atualizado da branch. Exigir **19/19 (ou mais) testes Node F11**, **4/4 Miniflare F11**, regressões M015/F7R e F1, UI TypeScript/Vitest/build, contexto e `F11_LOCAL_ALL_GATES_PASS`. Se falhar, manter draft. Mesmo com PASS local, orçamento real Cloudflare e migração operacional exigem avaliação própria. NÃO executar M016 em PROD, merge, deploy, env vars ou importação real nesta rodada.
+
+## Evidência nova do Windows — 18/11/2026
+
+O operador repetiu `node tools/f11-homologacao-check.mjs` no commit `930904c`: **19/19 F11 unitários, 4/4 Miniflare M001–M016 (470 registros), 3/3 M015, 4/4 F1 e 110/110 Vitest**, TypeScript, Vite Worker+Client e `F0_BUDGET_PASS`. O teste de carga durou 59,57 s em Miniflare, não equivalendo à execução em Cloudflare remota. O validador canônico global encerrou com **257 inconsistências documentais**, impedindo o gate final. Estas evidências foram fornecidas pelo responsável no PowerShell e não são prova de execução independente desta sessão.

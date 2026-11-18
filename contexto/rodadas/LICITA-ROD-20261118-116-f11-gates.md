@@ -1,5 +1,12 @@
 # LICITA-ROD-20261118-116 — F11 gates de homologação
 
+- **ID:** `LICITA-ROD-20261118-116`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `PREPARADA`
+- **Corte:** `2026-11-18`
+
+
 **Estado:** CORREÇÕES IMPLEMENTADAS EM BLOBS CANDIDATOS, SEM TESTES REAIS NODE/MINIFLARE/SQLITE.
 **Data:** 18/11/2026.
 **PR:** #67, branch `feat/f11-rebase-main-m016-20261118`.

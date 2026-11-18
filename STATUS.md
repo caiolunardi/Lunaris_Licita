@@ -1,3 +1,7 @@
+## CHECKPOINT 118 — F11: testes funcionais aprovados; documentação global pendente (18/11/2026)
+
+No `930904c`, o gestor observou 19/19 Node F11, 4/4 Miniflare M001–M016 com 470 registros, 3/3 M015, 4/4 F1, 110/110 Vitest, TypeScript/build/budget PASS. O verificador canônico global terminou com 257 falhas documentais. As rodadas 115–117 receberam cabeçalhos canônicos e o novo verificador diferencial compara o PR #67 com a base Git imutável `adbd583`; **ainda não executado no Windows para o novo commit**. A aprovação funcional não equivale a homologação global do Context, nem autoriza deploy/importação. [Rodada 118](contexto/rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md).
+
 ## CHECKPOINT 117 — F11 multiempresa: colisão de PK e correção candidata (18/11/2026)
 
 O gestor executou `node tools/f11-homologacao-check.mjs` no Windows: **18/18 unitários PASS; 3/4 testes Miniflare PASS; falha de 470 registros** por trigger R4 de substituição de histórico. A análise mostrou que PK global D1 era preenchida com ID bruto da origem, repetível entre empresas. PR #67 agora prepara versão `f11-legacy-v2-tenant-ids`: cada domínio recebe ID determinístico por empresa/aba/origem, incluindo FKs compostas, baixas e mapa de referências, com ID original integralmente preservado. Ensaio V8 sintético (sem D1) com 470 linhas em duas empresas, 1.414 SQL cada, sem sobreposição de IDs. **Novos testes Node/D1 ainda não foram executados no Windows.** [Rodada 117](contexto/rodadas/LICITA-ROD-20261118-117-f11-pk-global.md). PR continua draft. Não aplicar M016, não fazer merge/deploy/corte.
@@ -847,7 +851,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261118-117`
+- **Última rodada reconhecida:** `LICITA-ROD-20261118-118`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 

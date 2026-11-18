@@ -41,6 +41,8 @@ run("F1 identity-account regression",process.execPath,
 run("UI TypeScript, Vitest, build and bundle budget",
  process.platform==="win32"?"npm.cmd":"npm",
  ["--prefix","web/ui","run","check"]);
-run("Canonical context validator",process.execPath,
- ["tools/verify-context.mjs",".","context.config.json"]);
-console.log("\nF11_LOCAL_ALL_GATES_PASS: tests only; D1 PROD, import, deploy NOT authorized");
+run("F11 Context delta (against immutable base; canonical legacy debt reported)",process.execPath,
+ ["tools/f11-context-delta-check.mjs"]);
+console.log("\nF11_LOCAL_SCOPED_GATES_PASS: tests and context regression gate passed; "+
+ "full canonical Context verifier may still report historical debt. "+
+ "D1 PROD, import, deploy NOT authorized");

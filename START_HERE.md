@@ -1,3 +1,7 @@
+## Retomada 118 — PR #67, F11 com testes aprovados, contexto diferencial pendente (18/11/2026)
+
+O PowerShell confirmou no `930904c`: F11 19/19, D1 M001–M016 4/4 incluindo 470 linhas, M015 3/3, F1 4/4, Vitest 110/110, TypeScript/Vite/budget PASS. O verificador canônico global relatou 257 inconsistências documentais. As rodadas novas 115–117 receberam metadados exigidos; `node tools/f11-context-delta-check.mjs` é o próximo gate, confrontando erros com a base imutável do PR. O verificador global continua estrito e sua dívida antiga não é homologada. **Aguardar teste diferencial no Windows; PR draft e nenhum merge/deploy/M016 PROD.** [Rodada 118](contexto/rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md).
+
 ## Retomada 117 — Falha de importação multiempresa corrigida em código (18/11/2026)
 
 O usuário executou gate F11 no Windows: **18/18 unitários PASS; 3/4 Miniflare PASS**; o teste de 470 registros falhou após 59 s com trigger R4. PR #67 permanece em draft; remapeamento de PK/FKs para namespace determinístico por empresa+aba+ID legado implementado, preservando dados originais; testes unitário e Miniflare ampliados. Verificação V8 local de 470 linhas nas duas empresas passou, mas **sem D1 real**. Próximo comando no Windows após `git pull --ff-only`: `node tools/f11-homologacao-check.mjs`. Não tocar em produção nem promover PR antes de todos os gates. [Rodada 117](contexto/rodadas/LICITA-ROD-20261118-117-f11-pk-global.md).
