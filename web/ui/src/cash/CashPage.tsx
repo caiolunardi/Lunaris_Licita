@@ -361,7 +361,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
    </>}
   </>}
   {mode==="receivables"&&<>
-   {screen==="list"&&<IncomePanel identity={identity}/>} 
+   {screen==="list"&&<IncomePanel key={identity.active?.id||"none"} identity={identity}/>} 
    {screen==="list"&&<Card className="f7-section">
     <SectionHeading title="Parcelas das notas fiscais" eyebrow="A receber e recebido">
      <Button variant="secondary" onClick={()=>onNavigate("overview")}>Ver meu caixa</Button>
