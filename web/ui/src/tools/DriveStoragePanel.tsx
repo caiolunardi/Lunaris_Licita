@@ -137,8 +137,10 @@ export default function DriveStoragePanel({identity}:{identity:IdentityState}){
    <Badge tone={connection?.folderConfigured?"success":"warning"}>
     {connection?.folderConfigured?"Pronto":"Não configurado"}</Badge>
   </SectionHeading>
-  <p className="f9-muted">O administrador conecta a conta Google e seleciona uma pasta.
-   Os documentos são acessados pelo Lunaris Licita conforme as permissões da empresa.</p>
+  <p className="f9-muted">O administrador conecta a conta Google e escolhe uma pasta para a empresa.
+   O seletor do Google permite escolher pastas existentes; para criar uma nova, utilize
+   <strong> Criar nova pasta</strong> neste painel, sem abrir outra aba. A pasta será selecionada automaticamente.
+   Os documentos seguem as permissões da empresa.</p>
   {error&&<div role="alert" className="f4-error">{error}</div>}
   {message&&<div role="status" className="f4-success">{message}</div>}
   {connection?.connected?<div className="f9-list">
