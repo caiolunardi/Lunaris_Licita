@@ -63,12 +63,12 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
     return json({error:"method_not_allowed"},405);
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
    await assertSessionActive(env.DB,principal);
-   let company=match?.[1];
+   let company=match?.[1],oauth;
    if(isCallback){
     if(request.method!=="GET")return json({error:"method_not_allowed"},405);
-    const {state,code}=parseDriveOAuthCallback(u);
+    oauth=parseDriveOAuthCallback(u);
     const record=await env.DB.prepare("SELECT empresa_id FROM f8_drive_oauth_pending "+
-     "WHERE state_sha256=?").bind(await sha256(state)).first();
+     "WHERE state_sha256=?").bind(await sha256(oauth.state)).first();
     if(!record)throw new DomainError("drive_oauth_state_invalid",403);
     company=record.empresa_id;
    }else if(u.search)throw new DomainError("invalid_query",400);
@@ -76,7 +76,7 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
    if(runtime==="hml"&&!await a2CompanyIsSynthetic(env.DB,company))
     throw new SecurityError("hml_synthetic_company_required",403);
    if(isCallback){
-    await finishOAuth(env.DB,env,state,code,
+    await finishOAuth(env.DB,env,oauth.state,oauth.code,
       company,actor.userId,googleFetch||fetch);
     return new Response(null,{status:303,headers:{...H,location:"/configuracoes?drive=connected"}});
    }
