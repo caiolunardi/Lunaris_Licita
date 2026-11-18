@@ -149,11 +149,18 @@ export function createF11ImportHandler({fetchKeys}={}){
     "(SELECT COUNT(*) FROM recebimentos WHERE empresa_id=?) AS recebimentos,"+
     "(SELECT COUNT(*) FROM recorrencias WHERE empresa_id=?) AS recorrencias,"+
     "(SELECT COUNT(*) FROM cotacoes_precos WHERE empresa_id=?) AS cotacoes_precos,"+
+    "(SELECT COUNT(*) FROM fluxo_receita_regras WHERE empresa_id=?) AS receitas_regras,"+
+    "(SELECT COUNT(*) FROM fluxo_receita_lancamentos WHERE empresa_id=?) AS receitas_lancamentos,"+
+    "(SELECT COUNT(*) FROM fluxo_receita_eventos WHERE empresa_id=?) AS receitas_eventos,"+
+    "(SELECT COUNT(*) FROM financeiro_anexos WHERE empresa_id=?) AS financeiro_anexos,"+
+    "(SELECT COUNT(*) FROM documentos WHERE empresa_id=?) AS documentos,"+
+    "(SELECT COUNT(*) FROM notificacoes_envios WHERE empresa_id=?) AS notificacoes_existentes,"+
+    "(SELECT COUNT(*) FROM lotes_migracao WHERE empresa_id=?) AS lotes_existentes,"+
     "(SELECT COUNT(*) FROM eventos_auditoria WHERE empresa_id=? "+
     "AND origem_dado='LEGADO') AS auditoria_legado,"+
     "(SELECT COUNT(*) FROM operacoes WHERE empresa_id=? "+
     "AND origem_dado='LEGADO') AS operacoes_legado")
-    .bind(...Array(14).fill(company)).first();
+    .bind(...Array(21).fill(company)).first();
    if(!occupied||Object.values(occupied).some(v=>!Number.isSafeInteger(Number(v))||
       Number(v)!==0))
     return response({error:"legacy_destination_requires_clean_company"},409);

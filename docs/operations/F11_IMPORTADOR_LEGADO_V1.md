@@ -1,3 +1,5 @@
+> **PR #67 — gate vigente em 18/11/2026:** `node tools/f11-homologacao-check.mjs` no Windows com checkout da branch (Node/Python/Miniflare/Vitest). M016 é staging, M015 é a migration financeira produtiva. Revisão corrigiu NOT NULL/colisões de avisos/tenant M015, mas os testes reais Node/D1 não foram executados nesta sessão. O importador não deve ser habilitado, integrado ou publicado até resultado `F11_LOCAL_ALL_GATES_PASS`. O Workers Free limita CPU por requisição; homologação local de 470 registros não substitui teste em Workerd com orçamento real.
+
 > **18/11/2026:** código F11 transposto para a base M015 financeira atual; staging legado passa a M016 e NAO deve ser aplicada sem testes, backup e autorizacao. O plano original de 17/11 continua historico, snapshot desatualizado.
 
 # F11 — Importador de planilhas Google para Cloudflare D1

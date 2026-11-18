@@ -207,3 +207,7 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-113](rodadas/LICITA-ROD-20261118-113-receitas-recorrentes-comprovantes.md) | F7R: salário/aluguel e receitas mensais + evidências por operação; M015 aditiva e isolamento | Candidato; gates, merge, migração PROD e deploy pendentes | [runbook](../docs/operations/F7_RECEITAS_RECORRENTES_COMPROVANTES_V1.md) |
 
 | [LICITA-ROD-20261118-114](rodadas/LICITA-ROD-20261118-114-fluxo-mensal-unificado-f3-f7.md) | F3 + F7R: entradas/saídas/sobra, gráfico, projeção x realizado; sem backend/DDL novo | PR candidato; gates/merge/deploy pendentes | [runbook](../docs/operations/F3_FLUXO_MENSAL_UNIFICADO_F7R_V1.md) |
+
+| [LICITA-ROD-20261118-115](rodadas/LICITA-ROD-20261118-115-f11-rebase-m016.md) | F11: rebase sobre a main atual, importador 21 abas/350 campos e staging M016 | CANDIDATA, sem testes e sem deploy | [Runbook](../docs/operations/F11_REBASE_MAIN_M016_20261118.md) |
+
+| [LICITA-ROD-20261118-116](rodadas/LICITA-ROD-20261118-116-f11-gates.md) | F11: hardening de NOT NULL, UNIQUES, tenant limpo M015 e bateria local D1 470 linhas | TESTES PREPARADOS, NODE/MINIFLARE PENDENTES | [Gate](../tools/f11-homologacao-check.mjs) |

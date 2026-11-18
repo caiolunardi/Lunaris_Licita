@@ -1,3 +1,7 @@
+## Retomada 116 — PR #67 F11 ainda em homologação (18/11/2026)
+
+O financeiro F3/F7R está na main `adbd583` e foi visto no navegador pelo responsável. A F11 está em PR #67 **draft**, transposta da PR #51 sem merge direto. A M015 continua de receitas/comprovantes, staging F11 é **M016**, não aplicada. Após revisão foram reforçados NOT NULL, unicidade de avisos históricos, tenant vazio incluindo tabelas F7R/M015 e contagem de linhas reais. Verificação JS sintética passou, mas **Node/Miniflare/D1/TypeScript/Vite ainda exigem execução**. Gate único: `node tools/f11-homologacao-check.mjs` na branch. Teste D1 local preparado para migrations M001–M016, 21 abas, 470 linhas e integridade de FKs. Nenhum SQL remoto, migração real, Access, Drive, e-mail ou deploy. [Rodada 116](contexto/rodadas/LICITA-ROD-20261118-116-f11-gates.md) e [Runbook F11](docs/operations/F11_IMPORTADOR_LEGADO_V1.md).
+
 ## Retomada 106 — Plano de homologação F8/F9 com preflight e gates externos (17/11/2026)
 
 Código F8/F9 publicado no Worker `be1e7691-4c88-42d2-8551-f941c25f017b` (status Wrangler 100%, 81 Vitest PASS, TS/build/budget PASS), sem OAuth Google Drive, migration 0014, provedor EMAIL ou cron configurados. Rodada 106 adicionou um **candidato HML segregado**, preflight Node seguro (sem mutação por padrão) e roteiro de ativação Google Cloud/Cloudflare. **Ainda não há confirmação de conexão Drive, e-mail real nem nova publicação.** O Worker HML atual é legado (503); não substituir automaticamente sem Access/backup/rollback. [Roteiro](docs/operations/F8_F9_HOMOLOGACAO_DEPLOY_V1.md).

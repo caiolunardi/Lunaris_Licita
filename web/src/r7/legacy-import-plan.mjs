@@ -15,6 +15,30 @@ const SOURCE_ATTACHMENT_FIELDS=new Set([
  "ArquivoEntregaURL","ArquivoPDFURL","ArquivoXMLURL",
  "ComprovantePagamentoURL","ComprovanteURL"
 ]);
+// Campos NOT NULL sem DEFAULT no DDL V1: se faltarem, bloquear no preview.
+const REQUIRED_PROJECTION_FIELDS=Object.freeze({
+ orgaos:["nome"],fornecedores:["nome"],licitacoes:["orgao_id","numero"],
+ licitacao_itens:["licitacao_id","numero_item"],
+ empenhos:["licitacao_id","orgao_id_escopo","numero"],
+ empenho_itens:["empenho_id","licitacao_item_id","licitacao_id_escopo"],
+ compras:["empenho_id","fornecedor_id"],
+ compra_itens:["compra_id","empenho_item_id","empenho_id_escopo"],
+ envios:["empenho_id"],envio_itens:["envio_id","compra_item_id","empenho_id_escopo",
+  "quantidade_aceita_mil","quantidade_recusada_mil"],
+ notas_fiscais:["empenho_id","orgao_id_escopo"],
+ nota_fiscal_itens:["nota_fiscal_id","empenho_item_id","empenho_id_escopo"],
+ recorrencias:["beneficiario","categoria_despesa","dia_vencimento","primeiro_vencimento"],
+ titulos_pagar:["tipo"],titulo_baixas:["titulo_id","tipo"],
+ contas_receber:["nota_fiscal_id","parcela"],
+ recebimentos:["conta_receber_id","tipo_movimento","data_credito",
+  "valor_recebido_cent","retencao_confirmada_cent"],
+ operacoes:["tipo","hash_pedido","estado"],
+ eventos_auditoria:["tipo_entidade","entidade_id_texto","acao"],
+ notificacoes_envios:["preferencia_id","data_referencia","horario",
+  "destinatario_hash","estado"]
+});
+const hasRequiredValue=v=>v!==null&&v!==undefined&&
+ (typeof v!=="string"||v.trim().length>0);
 const CRYPTO=async value=>{
  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(
   typeof value==="string"?value:JSON.stringify(value)));
@@ -24,7 +48,6 @@ const clean=x=>typeof x==="string"?x.trim():String(x??"");
 const empty=x=>x===null||x===undefined||x==="";
 const scalar=x=>empty(x)||typeof x==="string"||typeof x==="boolean"||
  typeof x==="number"&&Number.isFinite(x);
-const count=(src,tab)=>src?.[tab]?.rows?.length||0;
 const sql=(table,data)=>{
  // table e colunas vêm SOMENTE de mapeamentos estáticos definidos no código.
  if(!/^[a-z][a-z0-9_]*$/.test(table)||Object.keys(data).some(k=>!/^[a-z][a-z0-9_]*$/.test(k)))
@@ -144,7 +167,10 @@ export async function buildLegacyImportPlan(book,{companyId,
   (a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
  const lotId="l"+(await CRYPTO("f11|"+companyId+"|"+fingerprint)).slice(0,62);
  const snapshotId="planilha-"+fingerprint.slice(0,40);
- const totals=Object.fromEntries(IMPORT_ORDER.map(t=>[t,count(book,t)]));
+ // Contar apenas as linhas com conteudo.
+ const totals=Object.fromEntries(IMPORT_ORDER.map(t=>[
+  t,all.filter(record=>record.tab===t).length
+ ]));
  const domain={},statements=[],financial={titles:0,paymentsRecognized:0,
   paymentsReview:0,totalNominalCent:0,totalRecognizedPaidCent:0};
  let nominalSum=0n,paidSum=0n;
@@ -173,6 +199,7 @@ export async function buildLegacyImportPlan(book,{companyId,
    estado:record.tab==="Configuracoes"?"ARQUIVADO":"IMPORTADO",
    id_destino:record.tab==="Configuracoes"?null:record.id});
  }
+ const notificationSlots=new Set();
  for(const tab of IMPORT_ORDER){
   // Auto-FKs: processar primeiro recibos originais / cotações de origem.
   const records=all.filter(x=>x.tab===tab);
@@ -201,6 +228,20 @@ export async function buildLegacyImportPlan(book,{companyId,
      }
      projection.data.destinatario_hash=await CRYPTO("f11-historico:"+companyId+":"+email);
      projection.data.preferencia_id=prefId;
+     // UNIQUE(preferencia_id,data_referencia,horario,destinatario_hash) D1.
+     const slot=JSON.stringify([prefId,projection.data.data_referencia,
+      projection.data.horario,projection.data.destinatario_hash]);
+     if(notificationSlots.has(slot)){
+      issues.push(reject("duplicate_historical_notification_slot",tab,rec.line));
+      continue;
+     }
+     notificationSlots.add(slot);
+    }
+    const required=REQUIRED_PROJECTION_FIELDS[projection.table]||[];
+    const absent=required.find(field=>!hasRequiredValue(projection.data[field]));
+    if(absent){
+     issues.push(reject("schema_required_null_"+absent,tab,rec.line));
+     continue;
     }
     put(projection.table,projection.data);
    }

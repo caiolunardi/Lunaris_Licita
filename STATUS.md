@@ -1,3 +1,8 @@
+## CHECKPOINT 116 — F11 pré-homologação e blindagem (18/11/2026)
+
+**PR #67 em rascunho, main intacta:** M015 financeira preservada e staging legado M016 preparada, sem D1 remoto, sem importação, sem deploy e sem e-mail. Auditoria estática/sintética em runtime JS isolado confirmou 21 abas/350 campos e 67 INSERTs no fixture de 21 registros; detectou corretamente ausência de campo obrigatório, slot duplicado de notificação e linha vazia. Essa evidência NÃO é Node/Miniflare nem executa SQLite.
+Foram reforçados o preview (NOT NULL/UNIQUE históricas) e a exigência de empresa realmente vazia, inclusive M015, documentos, avisos e lotes. Teste transacional Miniflare criado para migrations M001–M016, rollback/idempotência, isolamento e lote sintético de 470 registros; **ainda não executado**. `node tools/f11-homologacao-check.mjs` é gate local unificado; só após PASS pode seguir para aceite/revisão do PR. M016 e aplicação remota seguem sem autorização. [Rodada 116](contexto/rodadas/LICITA-ROD-20261118-116-f11-gates.md).
+
 **GATES HOMOLOGADOS LOCALMENTE (18/11/2026, Windows PowerShell 5.1):** o gestor executou `node tools/f3-unified-monthly-check.mjs` no HEAD `46f6c9d` do PR #66, encerrando com `F3_F7_MONTHLY_ALL_GATES_PASS`. Preflight seguro `F3_F7_MONTH_PREFLIGHT_PASS`; regressão F7R Node **5/5**; TypeScript `tsc --noEmit` PASS; Vitest **24 arquivos/110 testes PASS** (inclui 8 cálculos do mês, 4 testes do painel consolidado e proteção contra troca de tenant); Vite client+Worker PASS; `F0_BUDGET_PASS` (JS inicial gzip 73.198 B/122.880, CSS total gzip 12.578 B/32.768). Avisos benignos: sugestão de otimização de jsdom e DeprecationWarning DEP0190 do shell no Windows; nenhum teste falhou. **Gate local aprovado, homologação real no navegador e deploy ainda pendentes.** 
 
 ## CHECKPOINT 114 — Balanço mensal unificado (18/11/2026)
@@ -834,11 +839,11 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Corte:** `2026-11-17`
+- **Corte:** `2026-11-18`
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261117-100`
+- **Última rodada reconhecida:** `LICITA-ROD-20261118-116`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
