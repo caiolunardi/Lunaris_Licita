@@ -28,3 +28,7 @@ Avaliação das funções de transformação/plano em V8 com entradas sintética
 
 ## Gate de aceite
 `F11_LOCAL_ALL_GATES_PASS` **NÃO FOI OBTIDO**. PR continua draft; não fazer merge/deploy nem aplicação M016 e dados reais. Nenhuma alteração no Cloudflare, Drive, Sheets, e-mails ou produção. Após teste Windows, registrar prova com SHA e corrigir falhas; só então rever promoção.
+
+## Ensaio adicional 470 registros (V8 puro, sem D1)
+
+Após as alterações, o plano foi reexecutado em V8 isolado com fixture de **470 linhas totalmente fictícias**, 450 avisos únicos e os demais registros distribuídos pelas 21 abas: **1.414 INSERTs planejados, 0 issues, 0 bloqueios, nenhum truncamento**. O hash foi implementado com função determinística de teste (NÃO SHA-256 real), portanto esse resultado só valida regras de transformação/escala, não criptografia, transação, persistência, latência ou orçamento de CPU da Cloudflare. O `db.batch` real com M001–M016 no Miniflare e todos os gates Node continuam **pendentes**. Não autoriza merge, deploy nem cutover.
