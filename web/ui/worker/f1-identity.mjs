@@ -2,6 +2,7 @@
 // Modos: Workerd local, HML sintético e produção com flags explícitas.
 import { authenticateAccess, requireCompanyRole, SecurityError } from "../../src/r7/security.mjs";
 import { assertSessionActive, revokeCurrentSession } from "../../src/r7/iam.mjs";
+import {ensureSingleOperatorAccess} from "./f11-single-operator.mjs";
 import { DomainError } from "../../src/r7/domain.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 
@@ -113,11 +114,12 @@ export function createF1Handler({fetchKeys}={}) {
       if(!runtime)throw new SecurityError("f1_not_enabled",503);
       // Primeira instalação produtiva: identifica somente o próprio usuário
       // com JWT assinado, antes do cadastro inicial de empresas no D1.
-      // Nunca concede ADMIN nem cria registros automaticamente.
+      // Sem gate F11 explicito, nunca concede ADMIN nem cria registros automaticamente.
       if(isSetupIdentity&&runtime!=="prod")return json({error:"not_found"},404,method);
       if(isLogout) sameOrigin(request,env);
       const principal=await authenticateAccess(request,env,fetchKeys||fetch);
       await assertSessionActive(env.DB,principal);
+       if(isMe&&runtime==="prod")await ensureSingleOperatorAccess(env.DB,principal,env);
       if(isSetupIdentity)return json({verified:true,issuer:principal.issuer,
         subject:principal.subject,expiresAt:principal.expiresAt},200,method);
       const user=await env.DB.prepare(
