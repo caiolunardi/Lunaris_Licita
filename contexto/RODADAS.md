@@ -201,3 +201,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-110](rodadas/LICITA-ROD-20261118-110-renomear-empresa.md) | Renomear empresa existente apenas por ADMIN, preservando dados e ID | PR #62 candidato; testes/merge/deploy pendentes | [escopo e gates](rodadas/LICITA-ROD-20261118-110-renomear-empresa.md) |
 
 | [LICITA-ROD-20261118-111](rodadas/LICITA-ROD-20261118-111-sidebar-recolhivel-gradip.md) | Sidebar recolhível baseada no GRADIP, 4 categorias + ajuda/visão geral fixas; F11 próximo | Em PR candidato, gates e deploy pendentes | [especificação](../docs/frontend/SIDEBAR_GRUPOS_GRADIP_V1.md) |
+
+| [LICITA-ROD-20261118-112](rodadas/LICITA-ROD-20261118-112-criar-pasta-google-drive.md) | F8: criar pasta via Licita porque Picker Google não permite botão customizado; resgate PR #60 | Candidata: testes/merge/deploy pendentes | [runbook](../docs/operations/F8_CRIAR_PASTA_DRIVE_V1.md) |
