@@ -82,7 +82,9 @@ export async function initialProductionReadiness(request,env) {
       "WHERE u.ativo=1 AND ue.ativo=1 AND e.ativo=1 "+
       "AND ue.papel='ADMIN') AS admin_exists"
     ).first();
-    if(Number(row?.tables)===49) {
+    // M017 adiciona exatamente duas tabelas de checkpoint (49 -> 51).
+    // Não sinalizar schema ausente após a migration aditiva.
+    if(Number(row?.tables)===49||Number(row?.tables)===51) {
       schema="installed";
       administrator=Number(row?.admin_exists)===1?"present":"missing";
     }

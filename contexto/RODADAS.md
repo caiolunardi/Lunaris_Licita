@@ -217,3 +217,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-118](rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md) | F11: prova funcional Windows e tratamento documental incremental sem mascarar legado | RELATORIO_RECEBIDO; novo gate diferencial pendente de execução | [Rodada 118](rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md) |
 
 | [LICITA-ROD-20261118-119](rodadas/LICITA-ROD-20261118-119-f11b-lotes-m017.md) | F11B: 16 SQL por transação, checkpoints, empresa bloqueada e staging M017 | PREPARADA; gates locais, HML, deploy e dados reais pendentes | [Roteiro](../docs/operations/F11B_LOTES_RETOMAVEIS_M017.md) |
+
+| [LICITA-ROD-20261118-120](rodadas/LICITA-ROD-20261118-120-f11b-regressao-primeiro-login.md) | F11B: 3/3 D1 PASS, 24/25 Node; primeiro login reparado sem violar lock | RELATORIO_RECEBIDO; reexecução Windows pendente | [Rodada 120](rodadas/LICITA-ROD-20261118-120-f11b-regressao-primeiro-login.md) |

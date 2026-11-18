@@ -1,3 +1,7 @@
+## Retomada 120 — F11B corrigida, teste Windows pendente (18/11/2026)
+
+O primeiro gate da PR #68 entregou M017 Miniflare 3/3 PASS e Node 24/25 PASS, falhando primeiro login F11. Correção em branch de F11B preserva contrato original da empresa ativa, habilitando recuperação de empresa inativa somente com flag explícita e ADMIN já vinculado; health F1 reconhece 51 tabelas após M017. **Reexecutar `node tools/f11-batches-check.mjs` após git pull --ff-only**. Sem merge/deploy/M017 D1 remoto nem planilha real. [Rodada 120](contexto/rodadas/LICITA-ROD-20261118-120-f11b-regressao-primeiro-login.md).
+
 ## Retomada 119 — F11B importação em pequenos lotes (18/11/2026)
 
 Após `F11_LOCAL_SCOPED_GATES_PASS` da PR #67, o gestor autorizou lotes menores. Branch candidata F11B/M017 sobre `d8e200b`: 16 SQL por passo, checkpoint D1, estado retomável, empresa bloqueada para operações durante importação, desbloqueio só com anexos e conciliação. A origem real e a produção não foram tocadas. Novo gate: `node tools/f11-batches-check.mjs`, além da aferição CPU Workers Free. **Ainda não homologado; sem merge/deploy/M017 remoto.** [Rodada 119](contexto/rodadas/LICITA-ROD-20261118-119-f11b-lotes-m017.md).

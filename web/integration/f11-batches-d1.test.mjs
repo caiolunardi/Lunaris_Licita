@@ -10,6 +10,7 @@ import {buildLegacyImportPlan} from "../src/r7/legacy-import-plan.mjs";
 import {batchStep} from "../src/r7/legacy-import-chunks.mjs";
 import {verifyImport} from "../ui/worker/f11-legacy-import.mjs";
 import {requireCompanyRole} from "../src/r7/security.mjs";
+import {ensureSingleOperatorAccess} from "../ui/worker/f11-single-operator.mjs";
 import {completeBook} from "../tests/fixtures/f11-book.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const issuer="https://f11-batch-local.cloudflareaccess.com";
@@ -72,6 +73,23 @@ test("BEGIN atomicamente registra job e bloqueia companhia aos modulos F1-F9",as
  assert.equal(locked.ativo,0);
  await assert.rejects(()=>db.prepare("UPDATE empresas SET ativo=1 WHERE id=?")
   .bind(company).run(),/f11_company_not_reconciled/);
+});
+test("operadora Access vinculada pode recuperar empresa INATIVA sem criar nova conta",async()=>{
+ const env={APP_ORIGIN:"https://licita.lunaris.dev.br",
+  LICITA_SINGLE_OPERATOR_ACCESS_ENABLED:"single_google_operator_only",
+  LICITA_SINGLE_OPERATOR_EMAIL:principal.email,
+  LICITA_SINGLE_OPERATOR_COMPANY_ID:company,
+  LICITA_PROD_F11_BATCHED_ENABLED:"f11_batches_v1"};
+ const access={...principal,expiresAt:Math.floor(Date.now()/1000)+3600};
+ const linked=await ensureSingleOperatorAccess(db,access,env);
+ assert.deepEqual(linked,{provisioned:false,reason:"already_linked",role:"ADMIN"});
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM usuarios WHERE "+
+  "access_issuer=? AND access_subject=?").bind(issuer,principal.subject).first()).n,1);
+ const inactive=await db.prepare("SELECT ativo FROM empresas WHERE id=?")
+  .bind(company).first();
+ assert.equal(inactive.ativo,0,"recuperacao nao pode reativar empresa");
+ await assert.rejects(()=>ensureSingleOperatorAccess(db,access,{
+  ...env,LICITA_PROD_F11_BATCHED_ENABLED:undefined}),e=>e.code==="forbidden");
 });
 test("passos de 16 statements: checkpoint atomico, replay falha e integridade fica intacta",async()=>{
  let cursor=0,steps=0;

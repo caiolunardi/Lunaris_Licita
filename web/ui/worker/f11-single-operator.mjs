@@ -23,8 +23,15 @@ export async function ensureSingleOperatorAccess(db,principal,env) {
  if(!db?.prepare||!db?.batch)throw new SecurityError("identity_unavailable",503);
  const email=env.LICITA_SINGLE_OPERATOR_EMAIL;
  const companyId=env.LICITA_SINGLE_OPERATOR_COMPANY_ID;
- const company=await db.prepare(
-  "SELECT id,ativo FROM empresas WHERE id=? LIMIT 1").bind(companyId).first();
+ // O primeiro acesso normal continua restrito a empresa ATIVA. O modo
+ // de recuperacao F11B so admite empresa inativa se o vinculo ja existir;
+ // nao permite criar conta ou conceder ADMIN enquanto o D1 esta parcial.
+ const activeCompany=await db.prepare(
+  "SELECT id FROM empresas WHERE id=? AND ativo=1 LIMIT 1").bind(companyId).first();
+ const company=activeCompany?{id:activeCompany.id,ativo:1}:
+  (env.LICITA_PROD_F11_BATCHED_ENABLED==="f11_batches_v1"
+   ?await db.prepare("SELECT id,ativo FROM empresas WHERE id=? AND ativo=0 LIMIT 1")
+     .bind(companyId).first():null);
  if(!company)throw new SecurityError("forbidden",403);
  const user=await db.prepare(
   "SELECT id,ativo,email_normalizado FROM usuarios "+
