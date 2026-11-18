@@ -8,7 +8,7 @@ const MAX=BigInt(Number.MAX_SAFE_INTEGER);
 const validMoney=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
 const validMonth=(v:unknown):v is string=>typeof v==="string"&&
  /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
-const validLine=(x:MonthlySummary["linhas"][number])=>validMoney(x.valorCent)&&
+const validLine=(x:MonthlySummary["linhas"][number])=>!!x&&validMoney(x.valorCent)&&
  (x.tipo==="TITULO"||x.tipo==="PREVISAO_RECORRENTE");
 function sum(a:number,b:number):number|null{
  if(!validMoney(a)||!validMoney(b))return null;
@@ -21,7 +21,7 @@ function difference(a:number,b:number):number|null{
  return n<=MAX&&n>=-MAX?Number(n):null;
 }
 function entries(lines:CashLine[],month:string):CashLine[]{
- return lines.filter(x=>typeof x.id==="string"&&typeof x.due==="string"&&
+ return lines.filter(x=>!!x&&typeof x.id==="string"&&typeof x.due==="string"&&
   x.due.slice(0,7)===month&&typeof x.name==="string"&&validMoney(x.amountCent))
   .sort((a,b)=>a.due.localeCompare(b.due)||b.amountCent-a.amountCent||a.id.localeCompare(b.id))
   .slice(0,3);
@@ -59,7 +59,8 @@ export function unifyMonthFlow(monthly:MonthlySummary,cash:Summary):UnifiedMonth
  const projectedNet=difference(plannedIncome,due),realizedNet=difference(received,paid);
  if(projectedNet===null||realizedNet===null)return null;
  const notices:string[]=[];
- if(!monthly.completo)notices.push("Há contas a pagar com valores pendentes de conferência.");
+ if(!monthly.completo||monthly.incompletos.length>0)
+  notices.push("Há contas a pagar com valores pendentes de conferência.");
  if(cash.warnings.incoming.length||cash.receivable.missingDueCount)
   notices.push("Há recebimentos sem conferência ou data válida.");
  if(cash.warnings.outgoing.length||cash.payable.missingDueCount)
