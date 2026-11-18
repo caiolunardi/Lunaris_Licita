@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
-import {enrollmentStatus,enroll,createOwnedCompany,updateOwnName,
+import {enrollmentStatus,enroll,createOwnedCompany,renameCompany,updateOwnName,
  createAccountManagementHandler} from "../ui/worker/f1-account-management.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const principal={issuer:"https://test.cloudflareaccess.com",subject:"google-user-123",
@@ -127,4 +127,70 @@ test("routes deny operations when deployment flag is off or Access JWT is absent
  assert.equal(missingToken.status,401);
  const unknown=await handler(new Request("https://licita.lunaris.dev.br/api/v1/anything"),base);
  assert.equal(unknown,null);
+ const renameRequest=new Request("https://licita.lunaris.dev.br/api/v1/companies/dev-id/name",{
+  method:"PATCH",headers:{origin:"https://licita.lunaris.dev.br",
+   "content-type":"application/json"},
+  body:JSON.stringify({name:"Lunaris Laboratório",expectedName:"Lunaris DEV",intentId:"rename-id"})
+ });
+ const renameBlocked=await handler(renameRequest,{...base,
+  LICITA_PROD_ACCOUNT_MANAGEMENT_ENABLED:"accounts_v1"});
+ assert.equal(renameBlocked.status,401,"rename must demand authenticated Access JWT");
+});
+
+test("rename company uses ADMIN membership, CAS old name and audit in one D1 batch",async()=>{
+ const batch=[],sqls=[];
+ const db={
+  prepare(sql){return {bind(...args){
+   sqls.push({sql,args});
+   return {sql,args,first:async()=>{
+    if(sql.includes("SELECT u.id AS usuario_id"))return {usuario_id:"admin-1",papel:"ADMIN"};
+    if(sql.startsWith("SELECT tipo,hash_pedido,estado FROM operacoes"))return null;
+    if(sql.startsWith("SELECT nome FROM empresas"))return {nome:"Lunaris DEV"};
+    throw Error("Unexpected SQL "+sql);
+   }};
+  }};},
+  async batch(ops){batch.push(ops);return ops.map(()=>({meta:{changes:1}}));}
+ };
+ const result=await renameCompany(db,principal,"dev-id",{
+  name:"Laboratório Lunaris",expectedName:"Lunaris DEV",intentId:"rename-v1"
+ });
+ assert.equal(result.updated,true);
+ assert.equal(result.companyId,"dev-id");
+ assert.equal(batch.length,1);
+ const [update,op,audit]=batch[0];
+ assert.match(update.sql,/UPDATE empresas SET nome=\?/);
+ assert.match(update.sql,/ue.papel='ADMIN'/);
+ assert.match(update.sql,/nome=\?/);
+ assert.equal(update.args[0],"Laboratório Lunaris");
+ assert.equal(update.args[1],"dev-id");
+ assert.equal(update.args[2],"Lunaris DEV");
+ assert.equal(update.args[3],principal.issuer);
+ assert.equal(update.args[4],principal.subject);
+ assert.match(op.sql,/WHERE changes\(\)=1/);
+ assert.equal(op.args[0],"rename-v1");
+ assert.equal(op.args[1],"dev-id");
+ assert.equal(op.args[3],"admin-1");
+ assert.match(audit.sql,/RENOMEAR_EMPRESA/);
+ assert.deepEqual(JSON.parse(audit.args[4]),
+  {nome:{anterior:"Lunaris DEV",novo:"Laboratório Lunaris"}});
+ assert.equal(sqls.some(x=>/DELETE|UPDATE usuarios|UPDATE usuarios_empresas/.test(x.sql)),false);
+});
+test("rename company denies non ADMIN and stale company names without batch",async()=>{
+ const sqls=[],batch=[];
+ const db={
+  prepare(sql){return {bind(...args){sqls.push({sql,args});
+   return {first:async()=>{
+    if(sql.includes("SELECT u.id AS usuario_id"))return {usuario_id:"operator-1",papel:"OPERADOR"};
+    if(sql.startsWith("SELECT nome FROM empresas"))return {nome:"Alterado externamente"};
+    if(sql.startsWith("SELECT tipo,hash_pedido,estado FROM operacoes"))return null;
+    throw Error("Unexpected query "+sql);
+   }};
+  }};},
+  async batch(ops){batch.push(ops);return ops.map(()=>({meta:{changes:1}}));}
+ };
+ await assert.rejects(()=>renameCompany(db,principal,"dev-id",{
+  name:"Fraude",expectedName:"Lunaris DEV",intentId:"intent-a"
+ }),e=>e.code==="forbidden");
+ assert.equal(batch.length,0);
+ assert.equal(sqls.some(x=>x.sql.startsWith("UPDATE empresas")),false);
 });

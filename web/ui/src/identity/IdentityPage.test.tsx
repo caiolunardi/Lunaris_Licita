@@ -7,7 +7,7 @@ const noop=async()=>{};
 const callbacks={
  onLoad:vi.fn(noop),onPreview:vi.fn(),onSelect:vi.fn(noop),
  onLogout:vi.fn(noop),onRegister:vi.fn(noop),onCreateCompany:vi.fn(noop),
- onUpdateProfile:vi.fn(noop)
+ onRenameCompany:vi.fn(noop),onUpdateProfile:vi.fn(noop)
 };
 const base:IdentityState={
  stage:"registration",source:"server",pending:false,message:null,signupEmail:"lunaris.licitacoes@gmail.com",
@@ -38,6 +38,12 @@ describe("F1 onboarding por identidade Google sem email ou role editaveis",()=>{
     permissions:{canRead:true,canWrite:true,canApprove:true}}};
   const {rerender}=render(<IdentityPage state={user} {...callbacks}/>);
   expect(screen.getByRole("button",{name:"Criar empresa separada"})).toBeTruthy();
+  expect(screen.getByRole("button",{name:"Salvar nome da empresa"}).hasAttribute("disabled")).toBe(true);
+  fireEvent.change(screen.getByLabelText("Renomear empresa selecionada"),{
+   target:{value:"Empresa Operacional"}
+  });
+  fireEvent.click(screen.getByRole("button",{name:"Salvar nome da empresa"}));
+  expect(callbacks.onRenameCompany).toHaveBeenCalledWith("real-1","Empresa Operacional");
   fireEvent.change(screen.getByLabelText("Nome de uma nova empresa independente"),{
    target:{value:"Outra Empresa"}
   });
@@ -50,5 +56,6 @@ describe("F1 onboarding por identidade Google sem email ou role editaveis",()=>{
     permissions:{canRead:true,canWrite:true,canApprove:false}}
   }} {...callbacks}/>);
   expect(screen.queryByRole("button",{name:"Criar empresa separada"})).toBeNull();
+  expect(screen.queryByRole("button",{name:"Salvar nome da empresa"})).toBeNull();
  });
 });

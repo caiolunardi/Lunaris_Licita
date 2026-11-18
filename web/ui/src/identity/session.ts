@@ -175,6 +175,31 @@ export function useIdentity(){
     }catch{setState(previous=>({...previous,pending:false,
       message:"A empresa não foi criada. Verifique suas permissões ou o limite de empresas."}));}
   },[state,load]);
+  const renameCompany=useCallback(async(companyId:string,name:string)=>{
+    if(state.stage!=="verified"||state.pending||state.active?.id!==companyId||
+      !state.active.permissions.canApprove||
+      !state.companies.some(c=>c.id===companyId&&c.role==="ADMIN"))return;
+    const previousName=state.active.name;
+    setState(previous=>({...previous,pending:true,message:null}));
+    try{
+      const result=await sendJSON<{updated:boolean;companyId:string;name:string}>(
+        "/api/v1/companies/"+encodeURIComponent(companyId)+"/name","PATCH",
+        {name,expectedName:previousName,intentId:crypto.randomUUID()});
+      if(result.updated!==true||result.companyId!==companyId||result.name!==name)
+        throw Error("company_rename_confirmation_missing");
+      // Mantém a empresa selecionada, inclusive para contas com múltiplas empresas.
+      setState(previous=>({...previous,pending:false,message:null,
+        companies:previous.companies.map(c=>c.id===companyId?{...c,name}:c),
+        active:previous.active?.id===companyId?{...previous.active,name}:previous.active}));
+    }catch(error){
+      setState(previous=>({...previous,pending:false,
+        message:error instanceof HttpError&&error.status===403?
+          "Você não tem permissão para renomear esta empresa.":
+          error instanceof HttpError&&error.status===409?
+          "O nome da empresa mudou em outra sessão. Valide a sessão novamente.":
+          "Não foi possível renomear a empresa. Tente novamente."}));
+    }
+  },[state]);
   const updateProfile=useCallback(async(name:string)=>{
     if(state.stage!=="verified"||state.pending)return;
     setState(previous=>({...previous,pending:true,message:null}));
@@ -212,5 +237,5 @@ export function useIdentity(){
     }
   },[state,invalidate]);
 
-  return {state,load,preview,selectCompany,register,createCompany,updateProfile,logout};
+  return {state,load,preview,selectCompany,register,createCompany,renameCompany,updateProfile,logout};
 }

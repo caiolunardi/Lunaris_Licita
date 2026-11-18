@@ -12,6 +12,7 @@ type Props = {
   onLogout:()=>Promise<void>;
   onRegister:(name:string,companyName:string)=>Promise<void>;
   onCreateCompany:(companyName:string)=>Promise<void>;
+  onRenameCompany:(companyId:string,name:string)=>Promise<void>;
   onUpdateProfile:(name:string)=>Promise<void>;
 };
 const roleName=(role:Role)=>({ADMIN:"Administrador",OPERADOR:"Operador",CONSULTA:"Consulta"}[role]);
@@ -22,13 +23,15 @@ function PreviewControls({onPreview}:Pick<Props,"onPreview">){
     <Button variant="ghost" onClick={()=>onPreview("denied")}>Acesso negado</Button>
   </div>;
 }
-export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout,onRegister,onCreateCompany,onUpdateProfile}:Props){
+export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout,onRegister,onCreateCompany,onRenameCompany,onUpdateProfile}:Props){
   const [newUserName,setNewUserName]=useState("");
   const [firstCompany,setFirstCompany]=useState("");
   const [companyName,setCompanyName]=useState("");
+  const [renameName,setRenameName]=useState("");
   const [profileName,setProfileName]=useState("");
   useEffect(()=>{if(state.stage==="idle")void onLoad();},[state.stage,onLoad]);
   useEffect(()=>{setProfileName(state.profile?.name||"");},[state.profile?.id,state.profile?.name]);
+  useEffect(()=>{setRenameName(state.active?.name||"");},[state.active?.id,state.active?.name]);
   function valid(value:string,min:number,max:number){
    return value.length>=min&&value.length<=max&&value.trim()===value&&
     !Array.from(value).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127);
@@ -38,6 +41,11 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout,o
   }
   function submitCompany(e:FormEvent){e.preventDefault();
    if(valid(companyName,3,180))void onCreateCompany(companyName);
+  }
+  function submitRename(e:FormEvent){e.preventDefault();
+   if(verified&&state.active?.role==="ADMIN"&&state.active.permissions.canApprove&&
+     valid(renameName,3,180)&&renameName!==state.active.name)
+    void onRenameCompany(state.active.id,renameName);
   }
   function submitProfile(e:FormEvent){e.preventDefault();
    if(valid(profileName,2,140))void onUpdateProfile(profileName);
@@ -129,6 +137,20 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout,o
                 !valid(companyName,3,180)}>Criar empresa separada</Button>
               <p className="identity-note">A nova empresa começa vazia e não recebe dados
                 das demais empresas. Você será administrador apenas da empresa criada.</p>
+            </form>}
+          {verified&&state.active?.role==="ADMIN"&&state.active.permissions.canApprove&&
+            <form className="f9-form" onSubmit={submitRename}>
+              <label className="f9-field"><span>Renomear empresa selecionada</span>
+                <input maxLength={180} required value={renameName}
+                  onChange={e=>setRenameName(e.target.value)}/></label>
+              <Button type="submit" variant="secondary" disabled={state.pending||
+                !valid(renameName,3,180)||renameName===state.active.name}>
+                Salvar nome da empresa
+              </Button>
+              <p className="identity-note">
+                Só altera o nome de exibição desta empresa. Cadastro, documentos,
+                vínculos de acesso e Google Drive permanecem inalterados.
+              </p>
             </form>}
           {state.pending&&<p className="identity-note" role="status">Conferindo permissões: dados do contexto anterior ocultados.</p>}
           {state.message&&<p className="identity-warning" role="alert">{state.message}</p>}

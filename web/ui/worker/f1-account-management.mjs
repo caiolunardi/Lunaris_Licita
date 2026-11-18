@@ -1,8 +1,8 @@
 // F1: cadastro de conta por Cloudflare Access e empresas isoladas no D1.
 // Nunca recebe email, issuer, subject, papel ou empresa_id arbitrarios do navegador.
-import {authenticateAccess,SecurityError} from "../../src/r7/security.mjs";
+import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive} from "../../src/r7/iam.mjs";
-import {DomainError,hashIntent,strictlyObject,requireBatch,identifier} from "../../src/r7/domain.mjs";
+import {DomainError,hashIntent,strictlyObject,requireBatch,identifier,replayOrConflict} from "../../src/r7/domain.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 
 const HEADERS={"cache-control":"private, no-store, max-age=0",
@@ -16,10 +16,12 @@ const GATE="accounts_v1";
 const ENROLL="/api/v1/account/enrollment";
 const PROFILE="/api/v1/me/profile";
 const COMPANIES="/api/v1/companies";
+const RENAME_COMPANY=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/name$/;
 const ALLOWED=new Set(["forbidden","invalid_origin","invalid_name","invalid_company_name",
  "invalid_fields","invalid_json","invalid_content_type","payload_too_large",
  "account_not_eligible","already_registered","account_conflict","invalid_intent",
- "company_limit","company_create_conflict","profile_conflict","invalid_session",
+ "company_limit","company_create_conflict","company_rename_conflict",
+ "company_not_found","profile_conflict","invalid_session",
  "session_revoked","access_token_required","access_not_configured",
  "access_keys_unavailable","access_keys_invalid","invalid_token"]);
 function json(data,status=200){return new Response(JSON.stringify(data),{
@@ -164,6 +166,53 @@ export async function createOwnedCompany(db,principal,data){
  }catch{throw new DomainError("company_create_conflict",409);}
  return {created:true,companyId,replayed:false};
 }
+// Renomeia SOMENTE a empresa autorizada; IDs, vinculos, Drive e registros permanecem.
+export async function renameCompany(db,principal,companyId,data){
+ requireBatch(db);
+ const actor=await requireCompanyRole(db,principal,companyId,"approve");
+ strictlyObject(data,new Set(["name","expectedName","intentId"]));
+ const intent=identifier(data.intentId);
+ const name=cleanName(data.name,3,180,"invalid_company_name");
+ const expectedName=cleanName(data.expectedName,1,500,"invalid_company_name");
+ const hash=await hashIntent("F1_RENOMEAR_EMPRESA",[companyId,expectedName,name]);
+ const prior=await replayOrConflict(db,companyId,intent,hash,"F1_RENOMEAR_EMPRESA");
+ if(prior)return {updated:true,replayed:true,companyId,name};
+ const old=await db.prepare("SELECT nome FROM empresas WHERE id=? AND ativo=1")
+  .bind(companyId).first();
+ if(!old)throw new DomainError("company_not_found",404);
+ if(old.nome!==expectedName)throw new DomainError("company_rename_conflict",409);
+ if(name===expectedName)return {updated:false,replayed:false,companyId,name};
+ // A checagem SQL da membership impede uso de permissao revogada entre SELECT e UPDATE.
+ // changes() encadeia journal/auditoria SOMENTE se a atualizacao CAS afetou 1 linha.
+ const update=db.prepare("UPDATE empresas SET nome=? "+
+  "WHERE id=? AND nome=? AND ativo=1 AND EXISTS ("+
+  "SELECT 1 FROM usuarios u JOIN usuarios_empresas ue ON ue.usuario_id=u.id "+
+  "WHERE u.access_issuer=? AND u.access_subject=? AND u.ativo=1 "+
+  "AND ue.empresa_id=? AND ue.ativo=1 AND ue.papel='ADMIN')")
+  .bind(name,companyId,expectedName,principal.issuer,principal.subject,companyId);
+ const op=db.prepare("INSERT INTO operacoes"+
+  "(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) "+
+  "SELECT ?,?,'F1_RENOMEAR_EMPRESA',?,?,'CONCLUIDA','NATIVO','VALIDADO' "+
+  "WHERE changes()=1")
+  .bind(intent,companyId,hash,actor.userId);
+ const changes=JSON.stringify({nome:{anterior:expectedName,novo:name}});
+ const audit=db.prepare("INSERT INTO eventos_auditoria"+
+  "(id,empresa_id,tipo_entidade,entidade_id_texto,acao,ator_id,resumo,"+
+  "alteracoes_json,operacao_id,origem_dado,conferencia) "+
+  "SELECT ?,?,'EMPRESA',?,'RENOMEAR_EMPRESA',?,"+
+  "'Nome da empresa alterado por administrador',?,?,'NATIVO','VALIDADO' "+
+  "FROM operacoes WHERE id=? AND empresa_id=? "+
+  "AND tipo='F1_RENOMEAR_EMPRESA' AND ator_id=?")
+  .bind(crypto.randomUUID(),companyId,companyId,actor.userId,
+   changes,intent,intent,companyId,actor.userId);
+ let res;
+ try{res=await db.batch([update,op,audit]);}
+ catch{throw new DomainError("company_rename_conflict",409);}
+ if(res?.length!==3||res.some(x=>x?.meta?.changes!==1))
+  throw new DomainError("company_rename_conflict",409);
+ return {updated:true,replayed:false,companyId,name};
+}
+
 export async function updateOwnName(db,principal,data){
  requireBatch(db);
  const user=await registered(db,principal);
@@ -193,11 +242,12 @@ function errorResponse(e){
 export function createAccountManagementHandler({fetchKeys}={}){
  return async(request,env)=>{
   const path=new URL(request.url).pathname;
-  const isEnroll=path===ENROLL,isProfile=path===PROFILE,isCreate=path===COMPANIES&&request.method==="POST";
-  if(!isEnroll&&!isProfile&&!isCreate)return null;
-  const method=request.method;
+  const method=request.method,renaming=RENAME_COMPANY.exec(path);
+  const isEnroll=path===ENROLL,isProfile=path===PROFILE,
+   isCreate=path===COMPANIES&&method==="POST";
+  if(!isEnroll&&!isProfile&&!isCreate&&!renaming)return null;
   if((isEnroll&&!["GET","POST"].includes(method))||
-   (isProfile&&method!=="PATCH")||(isCreate&&method!=="POST"))
+   (isProfile&&method!=="PATCH")||(renaming&&method!=="PATCH"))
    return json({error:"method_not_allowed"},405);
   try{
    if(a1RuntimeMode(request,env,"F1")!=="prod"||
@@ -213,6 +263,8 @@ export function createAccountManagementHandler({fetchKeys}={}){
    }
    if(isCreate)return json(await createOwnedCompany(env.DB,principal,
      await body(request,["companyName","intentId"])),201);
+   if(renaming)return json(await renameCompany(env.DB,principal,renaming[1],
+     await body(request,["name","expectedName","intentId"])));
    return json(await updateOwnName(env.DB,principal,await body(request,["name"])));
   }catch(e){return errorResponse(e);}
  };

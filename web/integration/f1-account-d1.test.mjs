@@ -6,7 +6,7 @@ import {readFileSync,readdirSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {webcrypto} from "node:crypto";
 import {Miniflare} from "miniflare";
-import {enroll,createOwnedCompany,updateOwnName,enrollmentStatus}
+import {enroll,createOwnedCompany,updateOwnName,renameCompany,enrollmentStatus}
  from "../ui/worker/f1-account-management.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const principal={issuer:"https://local-tester.cloudflareaccess.com",
@@ -104,4 +104,60 @@ test("usuaria cria segunda empresa, mantem duas memberships segregadas e edita s
  const foreign={...principal,subject:"other-google-sub",email:"other@gmail.com"};
  await assert.rejects(()=>createOwnedCompany(db,foreign,{
   companyName:"Empresa Invasora",intentId:"intent-invasor-1"}),e=>e.code==="forbidden");
+});
+
+test("ADMIN pode renomear somente sua empresa, preservando identidade, vínculos e Drive",async()=>{
+ const dev={...principal,subject:"google-developer",email:"developer@invalid.test"};
+ const rename=await renameCompany(db,dev,"dev-only",{
+  name:"Lunaris Laboratório",expectedName:"Lunaris DEV",intentId:"rename-dev-01"
+ });
+ assert.deepEqual(rename,{updated:true,replayed:false,companyId:"dev-only",name:"Lunaris Laboratório"});
+ const company=await db.prepare("SELECT id,nome FROM empresas WHERE id='dev-only'").first();
+ assert.equal(company.id,"dev-only");
+ assert.equal(company.nome,"Lunaris Laboratório");
+ const member=await db.prepare("SELECT usuario_id,papel,ativo FROM usuarios_empresas "+
+  "WHERE empresa_id='dev-only'").first();
+ assert.equal(member.usuario_id,"developer-only");
+ assert.equal(member.papel,"ADMIN");
+ assert.equal(member.ativo,1);
+ const operation=await db.prepare("SELECT tipo,estado FROM operacoes "+
+  "WHERE id='rename-dev-01' AND empresa_id='dev-only'").first();
+ assert.equal(operation.tipo,"F1_RENOMEAR_EMPRESA");
+ assert.equal(operation.estado,"CONCLUIDA");
+ const audit=await db.prepare("SELECT acao,alteracoes_json FROM eventos_auditoria "+
+  "WHERE operacao_id='rename-dev-01' AND empresa_id='dev-only'").first();
+ assert.equal(audit.acao,"RENOMEAR_EMPRESA");
+ assert.deepEqual(JSON.parse(audit.alteracoes_json),
+  {nome:{anterior:"Lunaris DEV",novo:"Lunaris Laboratório"}});
+ const replay=await renameCompany(db,dev,"dev-only",{
+  name:"Lunaris Laboratório",expectedName:"Lunaris DEV",intentId:"rename-dev-01"
+ });
+ assert.equal(replay.replayed,true);
+ const opCount=await db.prepare("SELECT COUNT(*) AS n FROM operacoes "+
+  "WHERE id='rename-dev-01'").first();
+ assert.equal(opCount.n,1);
+});
+test("outro tenant, nome antigo divergente e intent conflitante sao negados sem escrita",async()=>{
+ const dev={...principal,subject:"google-developer",email:"developer@invalid.test"};
+ const wifeCompany=await db.prepare("SELECT id,nome FROM empresas WHERE nome='Empresa Real'").first();
+ await assert.rejects(()=>renameCompany(db,principal,"dev-only",{
+  name:"Fraude",expectedName:"Lunaris Laboratório",intentId:"rename-attack-01"
+ }),e=>e.code==="forbidden"&&e.status===403);
+ await assert.rejects(()=>renameCompany(db,dev,wifeCompany.id,{
+  name:"Fraude",expectedName:"Empresa Real",intentId:"rename-attack-02"
+ }),e=>e.code==="forbidden"&&e.status===403);
+ await assert.rejects(()=>renameCompany(db,dev,"dev-only",{
+  name:"Outro nome",expectedName:"Lunaris DEV",intentId:"rename-stale-01"
+ }),e=>e.code==="company_rename_conflict"&&e.status===409);
+ await assert.rejects(()=>renameCompany(db,dev,"dev-only",{
+  name:"Nome adulterado",expectedName:"Lunaris DEV",intentId:"rename-dev-01"
+ }),e=>e.code==="idempotency_conflict"&&e.status===409);
+ const devFinal=await db.prepare("SELECT nome FROM empresas WHERE id='dev-only'").first();
+ assert.equal(devFinal.nome,"Lunaris Laboratório");
+ const wifeFinal=await db.prepare("SELECT nome FROM empresas WHERE id=?")
+  .bind(wifeCompany.id).first();
+ assert.equal(wifeFinal.nome,"Empresa Real");
+ const wrongAudit=await db.prepare("SELECT COUNT(*) AS n FROM eventos_auditoria "+
+  "WHERE operacao_id IN ('rename-attack-01','rename-attack-02','rename-stale-01')").first();
+ assert.equal(wrongAudit.n,0);
 });
