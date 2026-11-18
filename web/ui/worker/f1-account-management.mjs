@@ -123,9 +123,17 @@ export async function createOwnedCompany(db,principal,data){
  const user=await registered(db,principal);
  const companyName=cleanName(data.companyName,3,180,"invalid_company_name");
  const intent=identifier(data.intentId);
- const repeat=await db.prepare("SELECT empresa_id FROM operacoes WHERE id=? "+
-  "AND ator_id=? AND tipo='F1_CRIAR_EMPRESA' LIMIT 1").bind(intent,user.id).first();
- if(repeat)return {created:true,companyId:repeat.empresa_id,replayed:true};
+ const hash=await hashIntent("F1_CRIAR_EMPRESA",[intent,companyName]);
+ const repeat=await db.prepare("SELECT o.empresa_id,o.hash_pedido FROM operacoes o "+
+  "JOIN usuarios_empresas ue ON ue.empresa_id=o.empresa_id "+
+  "JOIN empresas e ON e.id=o.empresa_id AND e.ativo=1 "+
+  "WHERE o.id=? AND o.ator_id=? AND o.tipo='F1_CRIAR_EMPRESA' "+
+  "AND ue.usuario_id=? AND ue.ativo=1 AND ue.papel='ADMIN' LIMIT 1")
+  .bind(intent,user.id,user.id).first();
+ if(repeat){
+  if(repeat.hash_pedido!==hash)throw new DomainError("company_create_conflict",409);
+  return {created:true,companyId:repeat.empresa_id,replayed:true};
+ }
  const eligible=await db.prepare("SELECT 1 AS ok FROM usuarios_empresas ue "+
   "JOIN empresas e ON e.id=ue.empresa_id WHERE ue.usuario_id=? AND ue.ativo=1 "+
   "AND ue.papel='ADMIN' AND e.ativo=1 LIMIT 1").bind(user.id).first();
@@ -140,7 +148,6 @@ export async function createOwnedCompany(db,principal,data){
  const member=db.prepare("INSERT INTO usuarios_empresas"+
   "(usuario_id,empresa_id,papel,ativo) VALUES (?,?,'ADMIN',1)")
   .bind(user.id,companyId);
- const hash=await hashIntent("F1_CRIAR_EMPRESA",[intent,companyName]);
  const op=db.prepare("INSERT INTO operacoes"+
   "(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) "+
   "VALUES (?,?,'F1_CRIAR_EMPRESA',?,?,'CONCLUIDA','NATIVO','VALIDADO')")
