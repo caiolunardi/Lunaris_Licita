@@ -31,6 +31,19 @@ function postOrigin(req,env){
  if(req.headers.get("origin")!==env.APP_ORIGIN||new URL(req.url).origin!==env.APP_ORIGIN)
   throw new SecurityError("invalid_origin",403);
 }
+// Google inclui 'iss' (RFC 9207) no redirect OAuth. Validar o emissor
+// exatamente, sem permitir callbacks arbitrarios ou parametros inesperados.
+export function parseDriveOAuthCallback(url){
+ const params=url.searchParams;
+ const state=params.get("state"),code=params.get("code");
+ if(!state||!code||params.getAll("state").length!==1||
+  params.getAll("code").length!==1||
+  [...params.keys()].some(k=>!["state","code","scope","authuser","prompt","iss"].includes(k))||
+  (params.has("iss")&&(params.getAll("iss").length!==1||
+   params.get("iss")!=="https://accounts.google.com")))
+  throw new DomainError("drive_oauth_invalid",400);
+ return {state,code};
+}
 async function body(req){
  if(!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(req.headers.get("content-type")||""))
   throw new DomainError("invalid_content_type",415);
@@ -53,11 +66,7 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
    let company=match?.[1];
    if(isCallback){
     if(request.method!=="GET")return json({error:"method_not_allowed"},405);
-    const state=u.searchParams.get("state"),code=u.searchParams.get("code");
-    if(!state||!code||u.searchParams.getAll("state").length!==1||
-     u.searchParams.getAll("code").length!==1||
-     [...u.searchParams.keys()].some(k=>!["state","code","scope","authuser","prompt"].includes(k)))
-     throw new DomainError("drive_oauth_invalid",400);
+    const {state,code}=parseDriveOAuthCallback(u);
     const record=await env.DB.prepare("SELECT empresa_id FROM f8_drive_oauth_pending "+
      "WHERE state_sha256=?").bind(await sha256(state)).first();
     if(!record)throw new DomainError("drive_oauth_state_invalid",403);
@@ -67,7 +76,7 @@ export function createDriveStorageHandler({fetchKeys,googleFetch}={}){
    if(runtime==="hml"&&!await a2CompanyIsSynthetic(env.DB,company))
     throw new SecurityError("hml_synthetic_company_required",403);
    if(isCallback){
-    await finishOAuth(env.DB,env,u.searchParams.get("state"),u.searchParams.get("code"),
+    await finishOAuth(env.DB,env,state,code,
       company,actor.userId,googleFetch||fetch);
     return new Response(null,{status:303,headers:{...H,location:"/configuracoes?drive=connected"}});
    }
