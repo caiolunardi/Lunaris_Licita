@@ -40,6 +40,14 @@ before(async()=>{
   for(const sql of splitSQL(readFileSync("migrations/"+name,"utf8")))
    await db.prepare(sql).run();
  }
+ // Simula empresa preexistente do gestor (dados ficticios): nunca compartilhar.
+ await db.prepare("INSERT INTO empresas(id,nome) VALUES (?,?)")
+  .bind("dev-only","Lunaris DEV").run();
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado,nome) VALUES (?,?,?,?,?)")
+  .bind("developer-only",principal.issuer,"google-developer",
+   "developer@invalid.test","Desenvolvedor").run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES (?,?,?)")
+  .bind("developer-only","dev-only","ADMIN").run();
 });
 after(async()=>{await mf?.dispose();});
 test("D1 0014 multiempresa: primeiro login cria conta e empresa isoladas com auditoria",async()=>{
@@ -58,6 +66,12 @@ test("D1 0014 multiempresa: primeiro login cria conta e empresa isoladas com aud
  const member=await db.prepare("SELECT papel,ativo FROM usuarios_empresas "+
   "WHERE usuario_id=? AND empresa_id=?").bind(user.id,created.companyId).first();
  assert.deepEqual({role:member.papel,active:member.ativo},{role:"ADMIN",active:1});
+ const wifeDev=await db.prepare("SELECT 1 AS present FROM usuarios_empresas WHERE usuario_id=? AND empresa_id=?")
+  .bind(user.id,"dev-only").first();
+ const devReal=await db.prepare("SELECT 1 AS present FROM usuarios_empresas WHERE usuario_id=? AND empresa_id=?")
+  .bind("developer-only",created.companyId).first();
+ assert.equal(wifeDev,null,"operadora nao herda a empresa DEV");
+ assert.equal(devReal,null,"desenvolvedor nao herda a empresa operacional");
  const audit=await db.prepare("SELECT COUNT(*) AS n FROM eventos_auditoria "+
   "WHERE empresa_id=?").bind(created.companyId).first();
  assert.equal(audit.n,1);
