@@ -39,6 +39,33 @@ const REQUIRED_PROJECTION_FIELDS=Object.freeze({
 });
 const hasRequiredValue=v=>v!==null&&v!==undefined&&
  (typeof v!=="string"||v.trim().length>0);
+
+// Chaves primarias D1 sao globais, embora as FKs sejam compostas por empresa.
+// Cada ID legado recebe uma identidade deterministica por empresa e aba.
+// Referencias originais continuam imutaveis em legado_linhas/migracao_referencias.
+const PROJECTION_FKS=Object.freeze({
+ licitacoes:{orgao_id:"Orgaos"},
+ licitacao_itens:{licitacao_id:"Licitacoes"},
+ empenhos:{licitacao_id:"Licitacoes",orgao_id_escopo:"Orgaos"},
+ empenho_itens:{empenho_id:"Empenhos",licitacao_item_id:"ItensLicitacao",
+  licitacao_id_escopo:"Licitacoes"},
+ compras:{empenho_id:"Empenhos",fornecedor_id:"Fornecedores"},
+ compra_itens:{compra_id:"Compras",empenho_item_id:"ItensEmpenho",
+  empenho_id_escopo:"Empenhos"},
+ envios:{empenho_id:"Empenhos"},
+ envio_itens:{envio_id:"Envios",compra_item_id:"ItensCompra",
+  empenho_id_escopo:"Empenhos"},
+ notas_fiscais:{empenho_id:"Empenhos",orgao_id_escopo:"Orgaos"},
+ nota_fiscal_itens:{nota_fiscal_id:"NotasFiscais",empenho_item_id:"ItensEmpenho",
+  empenho_id_escopo:"Empenhos"},
+ titulos_pagar:{compra_id:"Compras",fornecedor_id:"Fornecedores",
+  recorrencia_id:"ContasRecorrentes"},
+ contas_receber:{nota_fiscal_id:"NotasFiscais"},
+ recebimentos:{conta_receber_id:"ContasReceber",estorno_de_id:"Recebimentos"},
+ cotacoes_precos:{licitacao_id:"Licitacoes",item_licitacao_id:"ItensLicitacao",
+  cotacao_origem_id:"CotacoesPrecos"},
+ eventos_auditoria:{licitacao_id:"Licitacoes"}
+});
 const CRYPTO=async value=>{
  const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(
   typeof value==="string"?value:JSON.stringify(value)));
@@ -163,6 +190,20 @@ export async function buildLegacyImportPlan(book,{companyId,
     issues.push(reject("cross_scope_mismatch",tab,rec.line));
   }
  }
+ // A mesma fonte pode existir em empresas diferentes: nunca usar o ID bruto
+ // como PK global do D1. A chave independe do snapshot e evita colisao entre abas.
+ const destinationIds=new Map(IMPORT_ORDER.map(tab=>[tab,new Map()]));
+ for(const rec of all){
+  if(rec.tab==="Configuracoes")continue; // configuracoes so sao arquivadas
+  const id="f11_"+(await CRYPTO(["f11-d1-tenant-id-v2",companyId,rec.tab,rec.id])).slice(0,60);
+  destinationIds.get(rec.tab).set(rec.id,id);
+ }
+ const destinationId=(tab,sourceId)=>{
+  if(empty(sourceId))return null;
+  const target=destinationIds.get(tab)?.get(clean(sourceId));
+  if(!target)throw Error("legacy_target_id_unresolved:"+tab);
+  return target;
+ };
  const fingerprint=await CRYPTO(all.map(r=>[r.tab,r.id,r.hash]).sort(
   (a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b))));
  const lotId="l"+(await CRYPTO("f11|"+companyId+"|"+fingerprint)).slice(0,62);
@@ -177,7 +218,7 @@ export async function buildLegacyImportPlan(book,{companyId,
  const put=(table,data)=>{statements.push(sql(table,data));domain[table]=(domain[table]||0)+1;};
  // O mesmo lote não pode ser aplicado duas vezes nem substituir dados nativos.
  put("lotes_migracao",{id:lotId,empresa_id:companyId,origem_snapshot:snapshotId,
-  hash_origem:fingerprint,versao_mapeamento:"f11-legacy-v1",estado:"CONFERENCIA",
+  hash_origem:fingerprint,versao_mapeamento:"f11-legacy-v2-tenant-ids",estado:"CONFERENCIA",
   origem_dado:"NATIVO",conferencia:"PENDENTE"});
  const notificationCount=totals.NotificacoesEnvios;
  const defaultPref="legacy-pref-"+(await CRYPTO("pref:"+companyId)).slice(0,40);
@@ -197,7 +238,7 @@ export async function buildLegacyImportPlan(book,{companyId,
    dados_json:JSON.stringify({headers:record.headers,values:record.values,
     sourceRowSha256:HEX.test(record.originalSha256||"")?record.originalSha256:null}),
    estado:record.tab==="Configuracoes"?"ARQUIVADO":"IMPORTADO",
-   id_destino:record.tab==="Configuracoes"?null:record.id});
+   id_destino:record.tab==="Configuracoes"?null:destinationId(record.tab,record.id)});
  }
  const notificationSlots=new Set();
  for(const tab of IMPORT_ORDER){
@@ -237,6 +278,17 @@ export async function buildLegacyImportPlan(book,{companyId,
      }
      notificationSlots.add(slot);
     }
+    // Remapear TODAS as FK tipadas, inclusive escopos compostos e auto-FKs,
+    // antes da validacao e de qualquer INSERT.
+    try{
+     const fks=PROJECTION_FKS[projection.table]||{};
+     for(const [field,targetTab] of Object.entries(fks))
+      projection.data[field]=destinationId(targetTab,projection.data[field]);
+     projection.data.id=destinationId(rec.tab,rec.id);
+    }catch(e){
+     issues.push(reject(String(e.message||"legacy_target_id_unresolved"),
+      tab,rec.line));continue;
+    }
     const required=REQUIRED_PROJECTION_FIELDS[projection.table]||[];
     const absent=required.find(field=>!hasRequiredValue(projection.data[field]));
     if(absent){
@@ -259,7 +311,7 @@ export async function buildLegacyImportPlan(book,{companyId,
       financial.paymentsRecognized++;
       paidSum+=BigInt(projection.paid.cent);
       put("titulo_baixas",{id:"baixa_"+(await CRYPTO([companyId,rec.id,"QUITACAO"])).slice(0,56),
-       empresa_id:companyId,titulo_id:rec.id,tipo:"QUITACAO",
+       empresa_id:companyId,titulo_id:destinationId("Boletos",rec.id),tipo:"QUITACAO",
        data_pagamento:projection.paid.date,valor_pago_cent:projection.paid.cent,
        origem_dado:"LEGADO",conferencia:"PENDENTE"});
      }
@@ -267,7 +319,9 @@ export async function buildLegacyImportPlan(book,{companyId,
    }
    put("migracao_referencias",{id:"ref_"+(await CRYPTO([lotId,rec.tab,rec.id])).slice(0,60),
     empresa_id:companyId,lote_id:lotId,tipo_origem:tab,
-    id_origem_estavel:rec.id,id_destino:rec.id,hash_linha:rec.hash,
+    id_origem_estavel:rec.id,
+    id_destino:projection.archived?rec.id:destinationId(rec.tab,rec.id),
+    hash_linha:rec.hash,
     estado:projection.archived?"PENDENTE":"MIGRADO",
     origem_dado:"NATIVO",conferencia:"PENDENTE"});
   }

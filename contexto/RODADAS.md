@@ -211,3 +211,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-115](rodadas/LICITA-ROD-20261118-115-f11-rebase-m016.md) | F11: rebase sobre a main atual, importador 21 abas/350 campos e staging M016 | CANDIDATA, sem testes e sem deploy | [Runbook](../docs/operations/F11_REBASE_MAIN_M016_20261118.md) |
 
 | [LICITA-ROD-20261118-116](rodadas/LICITA-ROD-20261118-116-f11-gates.md) | F11: hardening de NOT NULL, UNIQUES, tenant limpo M015 e bateria local D1 470 linhas | TESTES PREPARADOS, NODE/MINIFLARE PENDENTES | [Gate](../tools/f11-homologacao-check.mjs) |
+
+| [LICITA-ROD-20261118-117](rodadas/LICITA-ROD-20261118-117-f11-pk-global.md) | F11: evidência Windows 18/18 e 3/4; correção de PK global e FKs para empresas independentes | CORRIGIDA EM CÓDIGO, Miniflare da nova versão PENDENTE | [Rodada 117](rodadas/LICITA-ROD-20261118-117-f11-pk-global.md) |

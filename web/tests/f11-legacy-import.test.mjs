@@ -153,3 +153,37 @@ test("destination occupancy gate checks M015 and previous documents",()=>{
   "lotes_migracao"])assert.ok(code.includes("FROM "+name+" WHERE empresa_id=?"));
  assert.ok(code.includes(".bind(...Array(21).fill(company))"));
 });
+
+test("identidades D1 F11 são únicas por empresa/aba, mantendo IDs de origem e FKs",async()=>{
+ const book=completeBook();
+ const [a,b,aAgain]=await Promise.all([
+  buildLegacyImportPlan(book,{companyId:"test-tenant-1"}),
+  buildLegacyImportPlan(book,{companyId:"test-tenant-3"}),
+  buildLegacyImportPlan(book,{companyId:"test-tenant-1"})
+ ]);
+ const entries=(plan,table)=>plan.statements.filter(s=>s.table===table).map(s=>{
+  const keys=s.sql.slice(s.sql.indexOf("(")+1,s.sql.indexOf(")")).split(",");
+  assert.ok(keys,"cols: "+table);
+  return Object.fromEntries(keys.map((key,index)=>[key,s.args[index]]));
+ });
+ const first=entries(a,"orgaos")[0],other=entries(b,"orgaos")[0];
+ const firstLic=entries(a,"licitacoes")[0],otherLic=entries(b,"licitacoes")[0];
+ const firstBill=entries(a,"titulos_pagar")[0],firstPayment=entries(a,"titulo_baixas")[0];
+ const firstLedger=entries(a,"legado_linhas").find(x=>x.aba==="Orgaos");
+ const origin=entries(a,"migracao_referencias").find(x=>x.tipo_origem==="Orgaos");
+ assert.notEqual(first.id,other.id,"PK global jamais reutilizada");
+ assert.match(first.id,/^f11_[a-f0-9]{60}$/);
+ assert.equal(first.id,entries(aAgain,"orgaos")[0].id,"determinismo");
+ assert.equal(firstLic.orgao_id,first.id);
+ assert.equal(otherLic.orgao_id,other.id);
+ assert.equal(firstLedger.id_origem,"o1");
+ assert.equal(firstLedger.id_destino,first.id);
+ assert.equal(origin.id_origem_estavel,"o1");
+ assert.equal(origin.id_destino,first.id);
+ assert.equal(firstPayment.titulo_id,firstBill.id);
+ assert.equal(a.fingerprint,b.fingerprint,"mesma planilha, fingerprint da fonte igual");
+ assert.notEqual(a.lotId,b.lotId,"lote de cada empresa independente");
+ const allIds=entries(a,"orgaos").concat(entries(a,"fornecedores"),
+  entries(a,"licitacoes"),entries(a,"operacoes")).map(x=>x.id);
+ assert.equal(new Set(allIds).size,allIds.length,"IDs distintos entre abas");
+});

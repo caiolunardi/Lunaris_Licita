@@ -119,6 +119,27 @@ test("470 synthetic rows: a single D1 batch does not silently truncate",async()=
  assert.ok(saved.every(x=>x.success===true));
  assert.equal(await count("legado_linhas",company),470);
  assert.equal(await count("notificacoes_envios",company),450);
+ // A origem "o1" existe nas duas empresas, mas IDs D1 jamais se sobrepoem.
+ const firstOrg=await db.prepare("SELECT id FROM orgaos WHERE empresa_id=?")
+  .bind("test-tenant-1").first();
+ const secondOrg=await db.prepare("SELECT id FROM orgaos WHERE empresa_id=?")
+  .bind(company).first();
+ assert.ok(firstOrg?.id&&secondOrg?.id);
+ assert.notEqual(firstOrg.id,secondOrg.id);
+ const secondLic=await db.prepare("SELECT orgao_id FROM licitacoes WHERE empresa_id=?")
+  .bind(company).first();
+ assert.equal(secondLic.orgao_id,secondOrg.id);
+ const preserved=await db.prepare("SELECT id_origem,id_destino FROM legado_linhas "+
+  "WHERE empresa_id=? AND aba='Orgaos' LIMIT 1").bind(company).first();
+ assert.equal(preserved.id_origem,"o1");
+ assert.equal(preserved.id_destino,secondOrg.id);
+ const secondBill=await db.prepare("SELECT id FROM titulos_pagar WHERE empresa_id=?")
+  .bind(company).first();
+ const secondPayment=await db.prepare("SELECT titulo_id FROM titulo_baixas WHERE empresa_id=?")
+  .bind(company).first();
+ assert.equal(secondPayment.titulo_id,secondBill.id);
+ assert.equal(await count("legado_linhas","test-tenant-1"),21,
+  "segunda empresa nao altera a primeira");
  assert.equal(await count("legado_linhas","test-tenant-2"),0);
  const integrity=await db.prepare("PRAGMA foreign_key_check").all();
  assert.equal(integrity.results.length,0);
