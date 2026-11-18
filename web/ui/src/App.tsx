@@ -50,6 +50,38 @@ const isLocalDemo=isIdentityDemoHost(window.location.hostname);
 const navigation=isA1Hml?nav.filter(item=>["overview","identity","orgaos","fornecedores",
   "finance","titles","recurrences","tenders","commitments","purchases",
   "shipments","invoices","receivables","documents","settings"].includes(item.page)):nav;
+
+type NavigationGroupId = "comercial" | "operacao" | "financeiro" | "administracao" | "desenvolvimento";
+const navigationSections: ReadonlyArray<{
+  id:NavigationGroupId; label:string; icon:typeof BriefcaseBusiness; pages:ReadonlyArray<Page>;
+}> = [
+  {id:"comercial",label:"Comercial",icon:BriefcaseBusiness,
+    pages:["tenders","pricing","orgaos","fornecedores"]},
+  {id:"operacao",label:"Operação",icon:Truck,
+    pages:["commitments","purchases","shipments","invoices","documents"]},
+  {id:"financeiro",label:"Financeiro",icon:WalletCards,
+    pages:["finance","receivables","titles","recurrences"]},
+  {id:"administracao",label:"Administração",icon:Settings2,
+    pages:["identity","team","notifications","settings","audit"]},
+  {id:"desenvolvimento",label:"Desenvolvimento",icon:Layers3,
+    pages:["components","performance"]}
+];
+// As rotas continuam inalteradas: apenas a apresentação do menu muda.
+// HML mantém seus itens autorizados e páginas de laboratório não aparecem no menu PROD.
+const visibleNav = navigation.filter(item=>
+  !["components","performance"].includes(item.page) || isLocalDemo);
+const navigationGrouped = navigationSections
+  .filter(section=>section.id!=="desenvolvimento"||isLocalDemo)
+  .map(section=>({
+    ...section,
+    entries:section.pages.flatMap(page=>{
+      const item=visibleNav.find(entry=>entry.page===page);
+      return item?[item]:[];
+    })
+  })).filter(section=>section.entries.length>0);
+function groupForPage(page:Page):NavigationGroupId|null{
+  return navigationGrouped.find(section=>section.entries.some(item=>item.page===page))?.id??null;
+}
 const links: Record<Page, string> = { overview: "/", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", tenders: "/licitacoes", commitments: "/empenhos", purchases: "/compras", shipments: "/envios", invoices: "/notas-fiscais", receivables: "/contas-receber", documents: "/documentos", pricing: "/cotacoes", notifications: "/notificacoes", settings: "/configuracoes", team: "/equipe", audit: "/auditoria", help: "/ajuda", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
 function getPage(path: string): Page {
   if (path === "/identidade" || path === "/identidade/") return "identity";
@@ -156,11 +188,14 @@ export default function App() {
   const [page, setPage] = useState<Page>(() => getPage(window.location.pathname));
   const [theme, setTheme] = useState<Theme>(getTheme);
   const [isMenuOpen, setMenuOpen] = useState(false);
+  // Padrão GRADIP: somente um grupo aberto e a rota ativa sempre revelada.
+  const [expandedGroup,setExpandedGroup] = useState<NavigationGroupId|null>(()=>groupForPage(getPage(window.location.pathname)));
   const identity = useIdentity();
   useEffect(() => {
     if (["orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"].includes(page) && identity.state.stage === "idle") void identity.load();
   }, [page, identity.state.stage, identity.load]);
   useEffect(() => { const callback = () => setPage(getPage(window.location.pathname)); window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
+  useEffect(()=>{setExpandedGroup(groupForPage(page));},[page]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("licita-f0-theme", theme); } catch { /* preferência opcional */ }
@@ -185,9 +220,54 @@ export default function App() {
       <div className="workspace-select"><span className="workspace-symbol">L</span><div><small>Espaço de trabalho</small><strong>{identity.state.active?.name ?? (isA1Hml?"Homologação A2":"Lunaris Licita")}</strong></div><ChevronDown size={16} aria-hidden="true"/></div>
       <div className="sidebar-scroll">
         <p className="nav-heading">EXPERIÊNCIA</p>
-        <nav aria-label="Navegação">{navigation.map(item => <a key={item.page} href={links[item.page]} onClick={e => navigate(e, item.page)} aria-current={page === item.page ? "page" : undefined} className={`nav-link ${page === item.page ? "nav-link--active" : ""}`}><item.icon size={19} aria-hidden="true"/>{item.label}{page === item.page && <span className="nav-marker"/>}</a>)}</nav>
+        <nav className="sidebar-nav" aria-label="Navegação">
+          {visibleNav.filter(item=>item.page==="overview").map(item=>
+            <a key={item.page} href={links[item.page]} onClick={e=>navigate(e,item.page)}
+              aria-current={page===item.page?"page":undefined}
+              className={`nav-link ${page===item.page?"nav-link--active":""}`}>
+              <item.icon size={19} aria-hidden="true"/>{item.label}
+              {page===item.page&&<span className="nav-marker"/>}
+            </a>)}
+          {navigationGrouped.map(section=>{
+            const isOpen=expandedGroup===section.id;
+            const isActive=section.entries.some(entry=>entry.page===page);
+            return <details key={section.id} name="licita-sidebar-group"
+              className={`nav-section ${isActive?"nav-section--active":""}`}
+              open={isOpen}>
+              <summary role="button" className="nav-section-trigger"
+                aria-expanded={isOpen} aria-controls={`nav-section-${section.id}`}
+                onClick={event=>{
+                  event.preventDefault();
+                  setExpandedGroup(current=>current===section.id?null:section.id);
+                }}>
+                <section.icon size={18} aria-hidden="true"/>
+                <span className="nav-section-label">{section.label}</span>
+                <span className="nav-section-count" aria-label={`${section.entries.length} módulos`}>
+                  {section.entries.length}
+                </span>
+                <ChevronDown className="nav-section-chevron" size={16} aria-hidden="true"/>
+              </summary>
+              <div className="nav-section-items" id={`nav-section-${section.id}`}>
+                {section.entries.map(item=>
+                  <a key={item.page} href={links[item.page]} onClick={e=>navigate(e,item.page)}
+                    aria-current={page===item.page?"page":undefined}
+                    className={`nav-link ${page===item.page?"nav-link--active":""}`}>
+                    <item.icon size={17} aria-hidden="true"/><span>{item.label}</span>
+                    {page===item.page&&<span className="nav-marker"/>}
+                  </a>)}
+              </div>
+            </details>;
+          })}
+          {visibleNav.filter(item=>item.page==="help").map(item=>
+            <a key={item.page} href={links[item.page]} onClick={e=>navigate(e,item.page)}
+              aria-current={page===item.page?"page":undefined}
+              className={`nav-link nav-link--help ${page===item.page?"nav-link--active":""}`}>
+              <item.icon size={19} aria-hidden="true"/>{item.label}
+              {page===item.page&&<span className="nav-marker"/>}
+            </a>)}
+        </nav>
       </div>
-      <div className="sidebar-bottom"><button type="button" className="side-help" onClick={()=>goTo("help")}><BookOpen size={18} aria-hidden="true"/><div><strong>Precisa de ajuda?</strong><span>Veja orientações simples</span></div></button><div className="sidebar-version"><span className="alive-dot"/> {isA1Hml?"A2 • F1–F7 em homologação":"F9 • Operação"}</div></div>
+      <div className="sidebar-bottom"><div className="sidebar-version"><span className="alive-dot"/> {isA1Hml?"A2 • F1–F7 em homologação":"F9 • Operação"}</div></div>
     </aside>
     <div className="main-column">
       <header className="topbar">
