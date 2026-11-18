@@ -31,20 +31,22 @@ export default function FinancialEvidence({identity,type,id}:{
  const path=root+"/finance-evidence/"+encodeURIComponent(type)+"/"+encodeURIComponent(id);
  const [items,setItems]=useState<Proof[]>([]);
  const [open,setOpen]=useState(false),[needsDrive,setNeedsDrive]=useState(false);
+ const [expanded,setExpanded]=useState(false);
  const [file,setFile]=useState<File|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
  const [notice,setNotice]=useState<string|null>(null);
  const load=useCallback(async()=>{
-  if(!verified)return;
+  if(!verified||!expanded)return;
   try{
    const res=await fetch(path,{credentials:"same-origin",cache:"no-store"});
    if(!res.ok)throw Object.assign(Error("comprovantes"),{status:res.status});
    const data=await res.json() as {items?:Proof[]};
    setItems(Array.isArray(data.items)?data.items:[]);
   }catch(e){setError(cause((e as {status?:number}).status||503));}
- },[verified,path]);
+ },[verified,path,expanded]);
  useEffect(()=>{setOpen(false);setNeedsDrive(false);setFile(null);setError(null);
-  void load();},[load]);
+  setExpanded(false);},[path]);
+ useEffect(()=>{if(expanded)void load();},[expanded,load]);
  async function begin(){
   if(!canWrite||busy)return;
   setBusy(true);setError(null);setNotice(null);
@@ -101,6 +103,9 @@ export default function FinancialEvidence({identity,type,id}:{
  }
  if(!verified)return null;
  return <section className="finance-evidence" aria-label="Comprovantes do lançamento">
+  <Button type="button" variant="ghost" aria-expanded={expanded}
+   onClick={()=>setExpanded(v=>!v)}><Paperclip size={15}/> Comprovantes do registro</Button>
+  {expanded&&<div className="finance-evidence-body">
   <div className="finance-evidence-head">
    <strong><Paperclip size={16} aria-hidden="true"/> Comprovantes</strong>
    {canWrite&&<Button type="button" variant="secondary" disabled={busy}
@@ -129,5 +134,6 @@ export default function FinancialEvidence({identity,type,id}:{
   </div>}
   {error&&<p className="f4-error" role="alert">{error}</p>}
   {notice&&<p className="f4-success" role="status">{notice}</p>}
+  </div>}
  </section>;
 }
