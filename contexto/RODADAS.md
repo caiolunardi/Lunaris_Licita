@@ -223,3 +223,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-121](rodadas/LICITA-ROD-20261118-121-f11b-typescript-retomada.md) | F11B: 4/4 D1 M017 e 25/25 Node passam; correção TSX dos 9 erros e typecheck antecipado | RELATORIO_RECEBIDO; teste Windows do novo HEAD pendente | [Rodada 121](rodadas/LICITA-ROD-20261118-121-f11b-typescript-retomada.md) |
 
 | [LICITA-ROD-20261118-122](rodadas/LICITA-ROD-20261118-122-f11b-release-attachments.md) | F11B: 4/4 M017, 25/25 Node, 110/110 UI e todos os gates locais; reparo de liberação após anexos verificados | PREPARADA; nova prova local e CPU Free pendentes | [Rodada 122](rodadas/LICITA-ROD-20261118-122-f11b-release-attachments.md) |
+
+| [LICITA-ROD-20261118-123](rodadas/LICITA-ROD-20261118-123-f11b-release-documental-sql.md) | F11B RELEASE: 4/5 Miniflare; teste corrigido para transições A03 PENDENTE→VERIFICADO | RELATORIO_RECEBIDO; 5/5 e gate completo pendentes | [Rodada 123](rodadas/LICITA-ROD-20261118-123-f11b-release-documental-sql.md) |

@@ -1,3 +1,7 @@
+## CHECKPOINT 123 — F11B RELEASE: correção da prova documental, sem enfraquecer D1 (18/11/2026)
+
+O Windows confirmou na branch de reparo PR #69: **4/5 Miniflare PASS**, falhando somente o teste novo RELEASE ao inserir `documento_versoes` diretamente como VERIFICADO (`nova versao deve iniciar pendente`). Inspeção do DDL mostra os gatilhos: versão e localização LEGADO precisam nascer PENDENTE; localização verificada exige transição legítima, dados imutáveis; versão só vira VERIFICADO depois de localização R2/Drive com SHA/tamanho coincidentes. O teste foi corrigido para NEGAR essas transições ilegais, criar localizações pendentes, tentar hash divergente, preservar a evidência anterior e verificar nova localização/versão antes da reativação. **Código da PR #69 ainda não executado no Windows após a correção.** PR #68 permanece localmente homologado SHA `5536929`; D1 remoto e produção intactos. [Rodada 123](contexto/rodadas/LICITA-ROD-20261118-123-f11b-release-documental-sql.md).
+
 ## CHECKPOINT 122 — F11B verde no Windows; RELEASE com anexos corrigido em branch de reparo
 
 O gestor confirmou no HEAD `5536929` do PR #68: **F11_BATCHES_LOCAL_SCOPED_GATES_PASS**, **F11_LOCAL_SCOPED_GATES_PASS**, 4/4 M017, 25/25 Node F11, 4/4 F11 D1 original, 3/3 M015, 4/4 F1, 110/110 Vitest, TypeScript, build/budget e Context delta 0 erros novos. O Context global mantém 244 erros históricos. Depois desta homologação identificou-se defeito que inviabilizaria o RELEASE após anexos verificados: `verifyImport` contava só `PENDENTE`. Branch `fix/f11b-release-audit-20261118` preserva PR #68 intacto, corrige contagem total e exige evidência de versão e localização R2/Drive verificadas por hash/tamanho antes do RELEASE, com teste Miniflare novo. **Branch de reparo ainda sem execução Windows.** Sem merge, deploy, flags, D1 remoto ou dados reais alterados. [Rodada 122](contexto/rodadas/LICITA-ROD-20261118-122-f11b-release-attachments.md).
@@ -867,7 +871,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261118-122`
+- **Última rodada reconhecida:** `LICITA-ROD-20261118-123`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 

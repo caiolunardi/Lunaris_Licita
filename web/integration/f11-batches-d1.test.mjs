@@ -157,29 +157,69 @@ test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e pe
  await db.prepare("INSERT INTO documentos(id,empresa_id,tipo,titulo,origem_dado) "+
   "VALUES(?,?,'ANEXO_LEGADO','Comprovante ficticio','LEGADO')")
  .bind("doc-f11-test",company).run();
- await db.prepare("INSERT INTO documento_versoes "+
+ // A03: uma nova versao LEGADO nao pode nascer VERIFICADA.
+ await assert.rejects(()=>db.prepare("INSERT INTO documento_versoes "+
   "(id,empresa_id,documento_id,numero_versao,estado_integridade,sha256,tamanho_bytes,origem_dado) "+
   "VALUES(?,?,?,1,'VERIFICADO',?,123,'LEGADO')")
+  .bind("ver-f11-test",company,"doc-f11-test",sha).run(),
+  /nova versao deve iniciar pendente/);
+ await db.prepare("INSERT INTO documento_versoes "+
+  "(id,empresa_id,documento_id,numero_versao,estado_integridade,sha256,tamanho_bytes,origem_dado) "+
+  "VALUES(?,?,?,1,'PENDENTE',?,123,'LEGADO')")
  .bind("ver-f11-test",company,"doc-f11-test",sha).run();
  await db.prepare("UPDATE legado_anexos_pendentes SET estado='VERIFICADO', "+
   "documento_versao_id=? WHERE id=? AND empresa_id=?")
  .bind("ver-f11-test",attachment.id,company).run();
- // O antigo verifyImport contava apenas estado='PENDENTE' e dava falso aqui.
+ // Conferir os registros independe do estado da referencia, mas RELEASE nao.
  assert.equal(await verifyImport(db,company,plan),true,
-  "total importado deve permanecer valido depois da revisao do anexo");
+  "contagem importada permanece valida mesmo apos revisao da referencia");
  assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),1,
-  "somente marcar a referencia VERIFICADO nao comprova a existencia dos bytes");
- await db.prepare("INSERT INTO documento_localizacoes "+
+  "marcar apenas a referencia VERIFICADO nao comprova bytes");
+ await assert.rejects(()=>db.prepare("UPDATE documento_versoes "+
+  "SET estado_integridade='VERIFICADO',versao=versao+1 "+
+  "WHERE id=? AND empresa_id=?").bind("ver-f11-test",company).run(),
+  /versao sem copia R2\/Drive verificada por hash e tamanho/);
+ // A03: localizacao LEGADO tambem inicia PENDENTE, inclusive no D1 ficticio.
+ await assert.rejects(()=>db.prepare("INSERT INTO documento_localizacoes "+
   "(id,empresa_id,versao_id,provedor,chave_r2,status,tamanho_verificado,"+
   "hash_verificado,verificado_em,origem_dado) "+
   "VALUES(?,?,?,'R2','teste/f11-anexo-ficticio','VERIFICADO',123,?,"+
   "'2026-11-18T00:00:00Z','LEGADO')")
- .bind("loc-f11-test",company,"ver-f11-test","b".repeat(64)).run();
+  .bind("loc-f11-test",company,"ver-f11-test","b".repeat(64)).run(),
+  /localizacao legado entra pendente/);
+ await db.prepare("INSERT INTO documento_localizacoes "+
+  "(id,empresa_id,versao_id,provedor,chave_r2,status,origem_dado) "+
+  "VALUES(?,?,?,'R2','teste/f11-anexo-ficticio','PENDENTE','LEGADO')")
+ .bind("loc-f11-test",company,"ver-f11-test").run();
+ await db.prepare("UPDATE documento_localizacoes SET status='VERIFICADO',"+
+  "hash_verificado=?,tamanho_verificado=123,verificado_em='2026-11-18T00:00:00Z' "+
+  "WHERE id=? AND empresa_id=? AND status='PENDENTE'")
+ .bind("b".repeat(64),"loc-f11-test",company).run();
  assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),1,
-  "hash da copia divergente bloqueia a liberacao");
- await db.prepare("UPDATE documento_localizacoes SET hash_verificado=? "+
-  "WHERE id=? AND empresa_id=?").bind(sha,"loc-f11-test",company).run();
- assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),0);
+  "hash da copia divergente deve manter o bloqueio");
+ await assert.rejects(()=>db.prepare("UPDATE documento_versoes "+
+  "SET estado_integridade='VERIFICADO',versao=versao+1 "+
+  "WHERE id=? AND empresa_id=?").bind("ver-f11-test",company).run(),
+  /versao sem copia R2\/Drive verificada por hash e tamanho/);
+ // A localizacao ja verificada e imutavel quanto ao hash: corrigir criando
+ // outra localizacao valida, jamais reescrever a evidencia historica.
+ await assert.rejects(()=>db.prepare("UPDATE documento_localizacoes "+
+  "SET hash_verificado=? WHERE id=? AND empresa_id=?")
+  .bind(sha,"loc-f11-test",company).run(),
+  /localizacao: identidade ou estado protegido/);
+ await db.prepare("INSERT INTO documento_localizacoes "+
+  "(id,empresa_id,versao_id,provedor,chave_r2,status,origem_dado) "+
+  "VALUES(?,?,?,'R2','teste/f11-anexo-confirmado','PENDENTE','LEGADO')")
+ .bind("loc-f11-correct",company,"ver-f11-test").run();
+ await db.prepare("UPDATE documento_localizacoes SET status='VERIFICADO',"+
+  "hash_verificado=?,tamanho_verificado=123,verificado_em='2026-11-18T00:00:00Z' "+
+  "WHERE id=? AND empresa_id=? AND status='PENDENTE'")
+ .bind(sha,"loc-f11-correct",company).run();
+ await db.prepare("UPDATE documento_versoes SET estado_integridade='VERIFICADO',"+
+  "versao=versao+1 WHERE id=? AND empresa_id=? AND estado_integridade='PENDENTE'")
+ .bind("ver-f11-test",company).run();
+ assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),0,
+  "somente apos localizacao e versao verificadas a liberacao se torna elegivel");
  assert.equal(await verifyImport(db,company,plan),true);
  const released=await db.batch([
   db.prepare("UPDATE f11_migracao_jobs SET estado='LIBERADO' "+

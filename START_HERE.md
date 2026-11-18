@@ -1,3 +1,7 @@
+## Retomada 123 — F11B: teste RELEASE deve obedecer aos gatilhos documentais (18/11/2026)
+
+A PR #69 teve 4/5 testes Miniflare PASS; falha na prova nova de RELEASE ao tentar inserir uma `documento_versoes` como VERIFICADO, proibido por DDL. Correção candidata ajusta só o teste para o fluxo PENDENTE→localização R2 verificada por SHA/tamanho→versão VERIFICADA, com negativa de bypass, hash divergente e mutação de evidência. **Reexecutar na branch `fix/f11b-release-audit-20261118`: `node --test web/integration/f11-batches-d1.test.mjs`. Depois gate `node tools/f11-batches-check.mjs` completo.** PR #68 SHA verde intacto, #69 draft, produção não alterada. [Rodada 123](contexto/rodadas/LICITA-ROD-20261118-123-f11b-release-documental-sql.md).
+
 ## Retomada 122 — F11B gates locais verdes; correção de RELEASE separada (18/11/2026)
 
 O PR #68 SHA `5536929` passou **todos os gates locais** (`F11_BATCHES_LOCAL_SCOPED_GATES_PASS`), incluindo 110/110 UI e Context delta 0 novos erros. Em revisão após o teste, foi detectado impedimento na liberação depois de verificar anexos: `verifyImport` ainda contava somente anexos `PENDENTE`. A branch `fix/f11b-release-audit-20261118` corrige a contagem total, exige localização R2/Drive verificada por SHA/tamanho e acrescenta teste Miniflare de liberação. **Novo gate `node tools/f11-batches-check.mjs` ainda pendente para a branch de correção; CPU Free e cópia real de anexos também pendentes.** Nada foi implantado ou migrado. [Rodada 122](contexto/rodadas/LICITA-ROD-20261118-122-f11b-release-attachments.md).
