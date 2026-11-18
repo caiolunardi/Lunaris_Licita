@@ -27,3 +27,7 @@
 - Fluxo de homologação após gate: PR e merge; build + deploy; smoke em DEV com receita recorrente em Projetado e confirmada em Realizado; checar separado empresa operadora. F11 permanece pendente.
 
 [Runbook](../../docs/operations/F3_FLUXO_MENSAL_UNIFICADO_F7R_V1.md).
+
+## Resultado verificável dos testes
+
+**GATES HOMOLOGADOS LOCALMENTE (18/11/2026, Windows PowerShell 5.1):** o gestor executou `node tools/f3-unified-monthly-check.mjs` no HEAD `46f6c9d` do PR #66, encerrando com `F3_F7_MONTHLY_ALL_GATES_PASS`. Preflight seguro `F3_F7_MONTH_PREFLIGHT_PASS`; regressão F7R Node **5/5**; TypeScript `tsc --noEmit` PASS; Vitest **24 arquivos/110 testes PASS** (inclui 8 cálculos do mês, 4 testes do painel consolidado e proteção contra troca de tenant); Vite client+Worker PASS; `F0_BUDGET_PASS` (JS inicial gzip 73.198 B/122.880, CSS total gzip 12.578 B/32.768). Avisos benignos: sugestão de otimização de jsdom e DeprecationWarning DEP0190 do shell no Windows; nenhum teste falhou. **Gate local aprovado, homologação real no navegador e deploy ainda pendentes.** 
