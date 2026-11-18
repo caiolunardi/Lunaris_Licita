@@ -205,6 +205,49 @@ export async function chooseFolder(db,env,company,user,folderId,version,fetcher=
  if(out.meta?.changes!==1)throw new DomainError("drive_connection_conflict",409);
  return {folderId,folderName:file.name,version:version+1};
 }
+// Criacao explicita de pasta na raiz do Drive da conta autorizada.
+// Nao apaga arquivos, nao movimenta pastas e nao muda o armazenamento sem CAS D1.
+export async function createDriveFolder(db,env,company,user,name,version,fetcher=fetch){
+ if(typeof name!=="string"||name.length<3||name.length>80||
+  name.trim()!==name||name==="."||name===".."||
+  /[\/\\\u0000-\u001f\u007f]/.test(name))
+  throw new DomainError("drive_folder_name_invalid",400);
+ if(!Number.isInteger(version)||version<1)
+  throw new DomainError("drive_version_invalid",400);
+ const {token,connection}=await accessToken(db,env,company,fetcher);
+ if(version!==connection.versao)
+  throw new DomainError("drive_connection_conflict",409);
+ if(connection.pasta_id)
+  throw new DomainError("drive_folder_already_configured",409);
+ const url="https://www.googleapis.com/drive/v3/files?fields="+
+  encodeURIComponent("id,name,mimeType");
+ let response;
+ try{
+  response=await fetcher(url,{method:"POST",redirect:"manual",
+   headers:{authorization:"Bearer "+token,"content-type":"application/json; charset=utf-8"},
+   body:JSON.stringify({name,mimeType:"application/vnd.google-apps.folder",
+    appProperties:{licita_company:company,licita_purpose:"primary_docs"}})});
+ }catch{
+  // Google pode ter criado a pasta antes da falha de rede. Nunca repetir em silencio.
+  throw new DomainError("drive_folder_creation_uncertain",409);
+ }
+ if(!response?.ok)throw new DomainError("drive_folder_create_failed",503);
+ let created;
+ try{created=await response.json();}catch{
+  throw new DomainError("drive_folder_creation_uncertain",409);
+ }
+ if(typeof created?.id!=="string"||!/^[A-Za-z0-9_-]{5,200}$/.test(created.id)||
+  created.name!==name||created.mimeType!=="application/vnd.google-apps.folder")
+  throw new DomainError("drive_folder_creation_uncertain",409);
+ try{
+  // Reusa o verificador Google e a atualizacao versionada ja usados no Picker.
+  return await chooseFolder(db,env,company,user,created.id,version,fetcher);
+ }catch{
+  // A pasta criada permanece no Google Drive; operador pode seleciona-la manualmente.
+  throw new DomainError("drive_folder_creation_uncertain",409);
+ }
+}
+
 export async function driveUpload(db,env,company,request,name,mime,size,doc,version,digest,fetcher=fetch){
  const {token,connection}=await accessToken(db,env,company,fetcher);
  if(!connection.pasta_id)throw new DomainError("drive_folder_required",503);
