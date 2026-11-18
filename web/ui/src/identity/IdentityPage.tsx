@@ -31,7 +31,7 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout,o
   useEffect(()=>{setProfileName(state.profile?.name||"");},[state.profile?.id,state.profile?.name]);
   function valid(value:string,min:number,max:number){
    return value.length>=min&&value.length<=max&&value.trim()===value&&
-    !/[\\u0000-\\u001f\\u007f]/.test(value);
+    !Array.from(value).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127);
   }
   function submitRegister(e:FormEvent){e.preventDefault();
    if(valid(newUserName,2,140)&&valid(firstCompany,3,180))void onRegister(newUserName,firstCompany);
