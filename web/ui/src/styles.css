@@ -883,3 +883,92 @@ button.side-help:hover{background:rgba(255,255,255,.07)}
 @media(max-width:670px){.finance-income-item{padding:11px}
 .finance-income-entry{align-items:flex-start;flex-direction:column;gap:6px}
 .finance-evidence-head>.button{width:100%;justify-content:center}}
+
+/* F7R — Fluxo mensal unificado: compacto, acessível e responsivo.
+   Gráfico CSS sem dependência, com rótulos e valores textuais disponíveis. */
+.f3-flow{display:grid;gap:18px}
+.f3-flow-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.f3-flow-header>div:first-child{flex:1;min-width:220px}
+.f3-flow-header .eyebrow{margin-bottom:6px}
+.f3-flow-header h3{font-size:18px;line-height:1.3;margin:0 0 6px}
+.f3-flow-header p:not(.eyebrow){font-size:12px;color:var(--muted);margin:0;line-height:1.6}
+.f3-flow-switch{padding:4px;background:var(--surface-soft);border:1px solid var(--line);
+ border-radius:12px;display:inline-flex;gap:4px;flex:none}
+.f3-flow-switch button{border:0;background:transparent;color:var(--muted);font-weight:750;
+ font-size:12px;padding:9px 15px;border-radius:9px}
+.f3-flow-switch button.is-active{background:var(--navy);color:#fff;
+ box-shadow:0 2px 6px rgba(0,0,0,.10)}
+.f3-flow-warning{display:flex;align-items:center;gap:10px;flex-wrap:wrap;
+ padding:10px 12px;border:1px solid #d9b980;border-radius:10px;
+ background:var(--accent-soft);font-size:12px;color:var(--text)}
+.f3-flow-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.f3-flow-metric{position:relative;border:1px solid var(--line);border-radius:13px;
+ padding:18px;background:var(--surface-soft);min-width:0}
+.f3-flow-metric--income{border-top:4px solid #218764}
+.f3-flow-metric--expense{border-top:4px solid #cf7540}
+.f3-flow-metric--balance{border-top:4px solid var(--navy)}
+.f3-flow-metric--deficit{border-top:4px solid #b54747}
+.f3-flow-metric-top{display:flex;justify-content:space-between;align-items:center;gap:8px;
+ color:var(--muted);font-size:11px;font-weight:750}
+.f3-flow-metric--income .f3-flow-metric-top svg{color:#218764}
+.f3-flow-metric--expense .f3-flow-metric-top svg{color:#cf7540}
+.f3-flow-metric--deficit .f3-flow-metric-top svg{color:#b54747}
+.f3-flow-metric>strong{display:block;font-size:clamp(20px,2.3vw,29px);font-weight:780;
+ color:var(--ink);letter-spacing:-.035em;font-variant-numeric:tabular-nums;
+ line-height:1.2;margin:13px 0 8px;overflow-wrap:anywhere}
+.f3-flow-metric>small{display:block;font-size:11px;line-height:1.55;color:var(--muted)}
+.f3-flow-body{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(220px,1fr);gap:12px}
+.f3-flow-chart,.f3-flow-confirmation{border:1px solid var(--line);
+ background:var(--surface);border-radius:12px;padding:17px;min-width:0}
+.f3-flow-subhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.f3-flow-subhead h3,.f3-flow-confirmation h3,.f3-flow-mini h3{
+ font-size:13px;font-weight:780;margin:0;color:var(--ink)}
+.f3-flow-bars{display:grid;gap:13px;margin:18px 0 12px}
+.f3-flow-bar-label{display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+ font-size:11px;font-weight:650;margin-bottom:5px}
+.f3-flow-bar-label strong{font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.f3-flow-track{height:11px;border-radius:999px;background:var(--surface-soft);
+ overflow:hidden;border:1px solid var(--line)}
+.f3-flow-fill{height:100%;border-radius:999px;transition:width 180ms ease}
+.f3-flow-fill--income{background:#218764}
+.f3-flow-fill--expense{background:#cf7540}
+.f3-flow-fill--balance{background:#315f81}
+.f3-flow-fill--deficit{background:#b54747}
+.f3-flow-caption{display:flex;align-items:flex-start;gap:7px;color:var(--muted);
+ font-size:11px;line-height:1.55;margin:0}
+.f3-flow-caption svg{flex:none;margin-top:2px}
+.f3-flow-confirmation{background:var(--surface-soft);display:grid;align-content:start;gap:12px}
+.f3-flow-confirmation h3{display:flex;gap:7px;align-items:center}
+.f3-flow-confirmation h3 svg{color:#218764}
+.f3-flow-confirmation>div{display:flex;justify-content:space-between;gap:8px;
+ font-size:11px;align-items:baseline;border-bottom:1px solid var(--line);padding-bottom:10px}
+.f3-flow-confirmation>div strong{color:var(--ink);font-size:14px;font-variant-numeric:tabular-nums}
+.f3-flow-confirmation p{font-size:11px;color:var(--muted);line-height:1.65;margin:0}
+.f3-flow-upcoming{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f3-flow-mini{padding:15px;border:1px solid var(--line);border-radius:12px;
+ background:var(--surface);min-width:0}
+.f3-flow-mini ul{padding:0;margin:9px 0 0;list-style:none}
+.f3-flow-mini li{display:flex;gap:12px;justify-content:space-between;
+ align-items:center;padding:9px 0;border-top:1px solid var(--line)}
+.f3-flow-mini li>span{min-width:0;flex:1}
+.f3-flow-mini li>span strong,.f3-flow-mini li>span small{display:block}
+.f3-flow-mini li>span strong{font-size:11px;font-weight:700;overflow-wrap:anywhere;color:var(--ink)}
+.f3-flow-mini li>span small{font-size:10px;color:var(--muted);margin-top:2px}
+.f3-flow-mini-money{font-size:12px;white-space:nowrap;color:var(--ink);font-variant-numeric:tabular-nums}
+.f3-flow-empty{font-size:11px;color:var(--muted);margin:12px 0 0}
+.f3-flow-disclaimer{display:flex;align-items:flex-start;gap:7px;color:var(--muted);
+ font-size:11px;line-height:1.6;margin:0}
+.f3-flow-disclaimer svg{flex:none;margin-top:1px}
+.f3-flow-links{display:flex;align-items:center;gap:9px;flex-wrap:wrap;
+ padding-top:14px;border-top:1px solid var(--line)}
+@media(max-width:900px){.f3-flow-body{grid-template-columns:1fr}}
+@media(max-width:700px){
+ .f3-flow-metrics{grid-template-columns:1fr}
+ .f3-flow-metric{padding:14px}
+ .f3-flow-metric>strong{font-size:25px;margin:7px 0}
+ .f3-flow-upcoming{grid-template-columns:1fr}
+ .f3-flow-switch{width:100%}
+ .f3-flow-switch button{flex:1}
+ .f3-flow-links>.button{flex:1;justify-content:center}
+}
+@media(prefers-reduced-motion:reduce){.f3-flow-fill{transition:none}}
