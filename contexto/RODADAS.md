@@ -215,3 +215,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-117](rodadas/LICITA-ROD-20261118-117-f11-pk-global.md) | F11: evidência Windows 18/18 e 3/4; correção de PK global e FKs para empresas independentes | CORRIGIDA EM CÓDIGO, Miniflare da nova versão PENDENTE | [Rodada 117](rodadas/LICITA-ROD-20261118-117-f11-pk-global.md) |
 
 | [LICITA-ROD-20261118-118](rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md) | F11: prova funcional Windows e tratamento documental incremental sem mascarar legado | RELATORIO_RECEBIDO; novo gate diferencial pendente de execução | [Rodada 118](rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md) |
+
+| [LICITA-ROD-20261118-119](rodadas/LICITA-ROD-20261118-119-f11b-lotes-m017.md) | F11B: 16 SQL por transação, checkpoints, empresa bloqueada e staging M017 | PREPARADA; gates locais, HML, deploy e dados reais pendentes | [Roteiro](../docs/operations/F11B_LOTES_RETOMAVEIS_M017.md) |

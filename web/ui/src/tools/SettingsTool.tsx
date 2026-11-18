@@ -10,12 +10,13 @@ export default function SettingsTool({identity}:ToolsProps){
  const driveHml=window.location.origin==="https://licita-hml.lunaris.dev.br";
  const admin=!!identity.active?.permissions.canApprove,
   verified=identity.stage==="verified"&&identity.source==="server";
+ const migrationLocked=verified&&admin&&identity.active?.permissions.canRead===false;
  const root=baseUrl(identity.active?.id||"")+"/settings";
  const [items,setItems]=useState<Setting[]>([]),[tips,setTips]=useState("true"),
   [days,setDays]=useState("7"),[busy,setBusy]=useState(false),
   [error,setError]=useState<string|null>(null),[message,setMessage]=useState<string|null>(null);
  const load=useCallback(async()=>{
-  if(!admin||!verified||driveHml)return;
+  if(!admin||!verified||driveHml||migrationLocked)return;
   setBusy(true);setError(null);
   try{const result=await apiGet<{items:Setting[];defaults:Record<string,string>}>(root);
    if(!Array.isArray(result.items)||result.items.length>2)throw Error("Preferências incompletas.");
@@ -24,7 +25,7 @@ export default function SettingsTool({identity}:ToolsProps){
    setDays(result.items.find(x=>x.chave==="alertas_dias_antecedencia")?.valor_texto||"7");
   }catch(e){setError(e instanceof Error?e.message:"Configurações indisponíveis.");}
   finally{setBusy(false);}
- },[admin,verified,root,driveHml]);
+ },[admin,verified,root,driveHml,migrationLocked]);
  useEffect(()=>{void load();},[load]);
  async function save(key:string,value:string){
   if(busy||!admin||!verified)return;
@@ -38,6 +39,15 @@ export default function SettingsTool({identity}:ToolsProps){
   }catch(e){setError(e instanceof Error?e.message:"Alteração não confirmada.");}
   finally{setBusy(false);}
  }
+ if(migrationLocked)return <div className="f9-page">
+  <div className="page-intro"><div><p className="eyebrow">F11B · Recuperação</p>
+   <h1>Migração em andamento.</h1></div></div>
+  <Notice title="Empresa temporariamente protegida">
+   Os registros operacionais permanecem inacessíveis até terminar os lotes e
+   conferir os anexos. Esta tela permite somente consultar e retomar a F11B.
+  </Notice>
+  <LegacyMigrationPanel key={identity.active?.id||"none"} identity={identity}/>
+ </div>;
  if(driveHml)return <div className="f9-page"><div className="page-intro">
   <div><p className="eyebrow">F8 · Homologação Google Drive</p>
   <h1>Armazenamento de testes</h1>

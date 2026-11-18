@@ -131,20 +131,45 @@ export function createF1Handler({fetchKeys}={}) {
         user:{id:user.id,name:user.nome||"Usuário",email:user.email_normalizado},
         session:{expiresAt:principal.expiresAt}
       },200,method);
+      const batchRecover=env?.LICITA_PROD_F11_BATCHED_ENABLED==="f11_batches_v1"&&
+        env?.LICITA_SINGLE_OPERATOR_EMAIL===user.email_normalizado&&
+        env?.LICITA_SINGLE_OPERATOR_COMPANY_ID;
       if(isCompanies){
-        const result=await env.DB.prepare(
-          "SELECT e.id AS id,e.nome AS name,ue.papel AS role "+
-          "FROM empresas e JOIN usuarios_empresas ue ON ue.empresa_id=e.id "+
-          "WHERE ue.usuario_id=? AND ue.ativo=1 AND e.ativo=1 "+
-          "AND ue.papel IN ('ADMIN','OPERADOR','CONSULTA') "+
-          "ORDER BY e.nome,e.id LIMIT 101"
-        ).bind(user.id).all();
+        const result=await env.DB.prepare(batchRecover?
+          ("SELECT e.id AS id,e.nome AS name,ue.papel AS role "+
+           "FROM empresas e JOIN usuarios_empresas ue ON ue.empresa_id=e.id "+
+           "LEFT JOIN f11_migracao_jobs j ON j.empresa_id=e.id "+
+           "WHERE ue.usuario_id=? AND ue.ativo=1 "+
+           "AND (e.ativo=1 OR (e.ativo=0 AND e.id=? AND ue.papel='ADMIN' "+
+           "AND j.estado IN ('EM_ANDAMENTO','CONFERENCIA'))) "+
+           "AND ue.papel IN ('ADMIN','OPERADOR','CONSULTA') "+
+           "ORDER BY e.nome,e.id LIMIT 101"):
+          ("SELECT e.id AS id,e.nome AS name,ue.papel AS role "+
+           "FROM empresas e JOIN usuarios_empresas ue ON ue.empresa_id=e.id "+
+           "WHERE ue.usuario_id=? AND ue.ativo=1 AND e.ativo=1 "+
+           "AND ue.papel IN ('ADMIN','OPERADOR','CONSULTA') "+
+           "ORDER BY e.nome,e.id LIMIT 101"))
+        .bind(...(batchRecover?[user.id,batchRecover]:[user.id])).all();
         if(!Array.isArray(result?.results)||result.results.length>100)
           throw new SecurityError("identity_unavailable",503);
         return json({companies:result.results},200,method);
       }
       if(contextMatch){
         const companyId=contextMatch[1];
+        // Permitir somente recuperação F11B do ADMIN enquanto empresa inativa.
+        if(batchRecover===companyId){
+         const locked=await env.DB.prepare(
+          "SELECT e.id,e.nome FROM empresas e "+
+          "JOIN f11_migracao_jobs j ON j.empresa_id=e.id "+
+          "JOIN usuarios_empresas ue ON ue.empresa_id=e.id "+
+          "WHERE e.id=? AND e.ativo=0 AND ue.usuario_id=? AND ue.ativo=1 "+
+          "AND ue.papel='ADMIN' AND j.estado IN ('EM_ANDAMENTO','CONFERENCIA') LIMIT 1"
+         ).bind(companyId,user.id).first();
+         if(locked)return json({company:{id:locked.id,name:locked.nome,role:"ADMIN"},
+          profile:{id:user.id,name:user.nome||"Usuário"},
+          permissions:{canRead:false,canWrite:false,canApprove:true},
+          migrationLocked:true},200,method);
+        }
         const actor=await requireCompanyRole(env.DB,principal,companyId,"read");
         const company=await env.DB.prepare(
           "SELECT id,nome FROM empresas WHERE id=? AND ativo=1 LIMIT 1"

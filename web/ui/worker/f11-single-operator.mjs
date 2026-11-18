@@ -24,7 +24,7 @@ export async function ensureSingleOperatorAccess(db,principal,env) {
  const email=env.LICITA_SINGLE_OPERATOR_EMAIL;
  const companyId=env.LICITA_SINGLE_OPERATOR_COMPANY_ID;
  const company=await db.prepare(
-  "SELECT id FROM empresas WHERE id=? AND ativo=1 LIMIT 1").bind(companyId).first();
+  "SELECT id,ativo FROM empresas WHERE id=? LIMIT 1").bind(companyId).first();
  if(!company)throw new SecurityError("forbidden",403);
  const user=await db.prepare(
   "SELECT id,ativo,email_normalizado FROM usuarios "+
@@ -46,6 +46,7 @@ export async function ensureSingleOperatorAccess(db,principal,env) {
   if(membership.ativo!==1)throw new SecurityError("forbidden",403);
   return {provisioned:false,reason:"already_linked",role:membership.papel};
  }
+ if(company.ativo!==1)throw new SecurityError("forbidden",403);
  const statements=[];
  if(!user){
   statements.push(db.prepare(

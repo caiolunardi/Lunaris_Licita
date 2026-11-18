@@ -10,7 +10,10 @@ type Summary={tabs:number;fields:number;records:number;attachmentsPending:number
  issues:Problem[];warnings:Problem[];blocked:boolean;sendEmail:false;
  migrationExecuted:false};
 type Preview={fingerprint:string;lotId:string;summary:Summary};
-type ApplyResponse={imported?:boolean;fingerprint?:string;error?:string};
+type Job={lotId:string;fingerprint:string;estado:"EM_ANDAMENTO"|"CONFERENCIA"|"LIBERADO";
+ cursor:number;totalStatements:number;totalRecords:number;batchSize:number;summary:Summary};
+type JobResponse={job:Job|null;started?:boolean;resumed?:boolean;advanced?:number;
+ complete?:boolean;reconciled?:boolean;released?:boolean;attachmentsPending?:number};
 type ImportError={error?:string;detail?:string};
 
 const SOURCE_MAX_BYTES=1_500_000;
@@ -23,9 +26,11 @@ export default function LegacyMigrationPanel({identity}:Pick<ToolsProps,"identit
  const [preview,setPreview]=useState<Preview|null>(null);
  const [confirm,setConfirm]=useState(""),[busy,setBusy]=useState(false);
  const [error,setError]=useState<string|null>(null),[done,setDone]=useState(false);
- const root="/api/v1/companies/"+encodeURIComponent(company)+"/legacy-import";
+ const [job,setJob]=useState<Job|null>(null);
+ const root="/api/v1/companies/"+encodeURIComponent(company)+"/legacy-import-batch";
  async function readFile(e:ChangeEvent<HTMLInputElement>){
   setBook(null);setPreview(null);setConfirm("");setError(null);setDone(false);
+  setJob(null);
   const file=e.target.files?.[0];if(!file)return;
   if(file.size>SOURCE_MAX_BYTES||file.size<20){setError("Arquivo JSON fora do limite permitido.");return;}
   try{
@@ -42,10 +47,22 @@ export default function LegacyMigrationPanel({identity}:Pick<ToolsProps,"identit
     "accept":"application/json"},body:JSON.stringify(data)});
   const result=await response.json() as T&ImportError;
   if(!response.ok)throw Error(response.status===503?
-   "Importador ainda desabilitado no servidor. Nenhum dado foi gravado.":
-   response.status===409?"Conferência pendente ou snapshot já importado; nada foi repetido.":
-   "Prévia/importação recusada: "+(result?.error||"erro de validação"));
+   "Operação indisponível ou sem autorização do servidor; consulte o progresso antes de repetir.":
+   response.status===409?"Conflito/checkpoint de migração: "+(result?.error||"consulte o progresso"):
+   "Migração recusada: "+(result?.error||"erro de validação"));
   return result;
+ }
+ async function readProgress(){
+  if(!admin||busy)return;setError(null);setBusy(true);
+  try{
+   const r=await fetch(root+"/progress",{credentials:"same-origin",cache:"no-store",
+    headers:{accept:"application/json"}});
+   const data=await r.json() as JobResponse&ImportError;
+   if(!r.ok)throw Error("Progresso indisponível: "+(data.error||r.status));
+   setJob(data.job);
+   if(data.job?.estado==="CONFERENCIA")setDone(true);
+  }catch(e){setError(e instanceof Error?e.message:"Não foi possível consultar o progresso.");}
+  finally{setBusy(false);}
  }
  async function requestPreview(){
   if(!book||!admin||busy)return;setBusy(true);setError(null);setDone(false);
@@ -61,26 +78,53 @@ export default function LegacyMigrationPanel({identity}:Pick<ToolsProps,"identit
  async function apply(){
   if(!book||!preview||!admin||busy||preview.summary.blocked||
     confirm!=="IMPORTAR "+preview.summary.records+" REGISTROS")return;
-  setBusy(true);setError(null);
+  setBusy(true);setError(null);setDone(false);
   try{
-   const result=await post<ApplyResponse>("apply",{book,
+   // BEGIN pode devolver job existente do mesmo fingerprint, sem duplicar nada.
+   const first=await post<JobResponse>("begin",{book,
     fingerprint:preview.fingerprint,confirm});
-   if(result.imported!==true||result.fingerprint!==preview.fingerprint)
-    throw Error("Importação não confirmada; consulte a conferência.");
-   setDone(true);setBook(null);setConfirm("");
-  }catch(e){setError(e instanceof Error?e.message:"Importação não confirmada.");}
-  finally{setBusy(false);}
+   let current=first.job;
+   if(!current||current.fingerprint!==preview.fingerprint||
+    !Number.isSafeInteger(current.totalStatements)||current.totalStatements<1)
+    throw Error("O Worker não confirmou a identidade do lote.");
+   setJob(current);
+   if(current.estado==="LIBERADO"){setDone(true);return;}
+   while(current.estado==="EM_ANDAMENTO"&&current.cursor<current.totalStatements){
+    const next=await post<JobResponse>("next",{
+     book,fingerprint:preview.fingerprint,expectedCursor:current.cursor});
+    if(!next.job||next.job.cursor<=current.cursor||
+     next.job.cursor>next.job.totalStatements)
+     throw Error("Checkpoint não avançou. Consulte o progresso antes de retomar.");
+    current=next.job;setJob(current);
+   }
+   if(current.estado==="EM_ANDAMENTO"){
+    const finish=await post<JobResponse>("finish",{book,fingerprint:preview.fingerprint});
+    if(!finish.job||finish.job.estado!=="CONFERENCIA")
+     throw Error("Conferência final não confirmada. Consulte o progresso.");
+    current=finish.job;setJob(current);
+   }
+   setDone(current.estado==="CONFERENCIA"||current.estado==="LIBERADO");
+   setConfirm("");
+  }catch(e){
+   // A resposta de rede pode se perder DEPOIS de o batch gravar. Nunca
+   // repetir à força: a próxima consulta de progresso revela o cursor D1.
+   setError((e instanceof Error?e.message:"Importação interrompida.")+
+    " Os passos já confirmados foram preservados. Consulte o progresso e "+
+    "retome com o MESMO arquivo e fingerprint.");
+  }finally{setBusy(false);}
  }
  if(!isProd)return null;
  return <Card className="f9-card">
   <SectionHeading eyebrow="F11 · Legado" title="Migração das planilhas para o D1">
-   <Badge tone={done?"success":"warning"}>{done?"Importação confirmada":"Aguardando aprovação"}</Badge>
+   <Badge tone="warning">{done?"Aguardando liberação":"Aguardando aprovação"}</Badge>
   </SectionHeading>
   <Notice title="Dados sensíveis e migração controlada">
    Use somente o arquivo <strong>snapshot/rows.json</strong> do pacote privado.
-   Ele é lido no navegador e enviado ao Worker autenticado para conferência.
-   O botão de importar só funcionará depois dos testes, backup e autorização
-   temporária no Cloudflare. Não coloque este JSON no GitHub.
+   A F11B processa grupos de até 16 operações; cada grupo confirma seu checkpoint
+   no D1. A empresa ficará temporariamente bloqueada até a conferência final
+   dos dados e anexos. Se a conexão cair, selecione novamente o mesmo arquivo
+   e retome pelo checkpoint. É necessário backup e autorização Cloudflare.
+   Não coloque o JSON no GitHub.
   </Notice>
   {!admin?<p className="f9-muted">Somente o administrador autenticado da empresa pode
     conferir e iniciar uma migração.</p>:<>
@@ -90,6 +134,17 @@ export default function LegacyMigrationPanel({identity}:Pick<ToolsProps,"identit
       accept=".json,application/json" disabled={busy||done} onChange={e=>void readFile(e)}/>
    </label>
    {fileLabel&&<p className="f9-muted">Arquivo selecionado: {fileLabel}</p>}
+   <Button type="button" disabled={busy} onClick={()=>void readProgress()}>
+    <FileCheck2 size={16} aria-hidden="true"/> Consultar progresso / retomada
+   </Button>
+   {job&&<div role="status" className="f9-preview">
+    <p><strong>Lote:</strong> {job.lotId}</p>
+    <p><strong>Estado:</strong> {job.estado==="EM_ANDAMENTO"?"Importando, empresa bloqueada":
+     job.estado==="CONFERENCIA"?"Conferência, empresa bloqueada":"Liberado"}</p>
+    <p><strong>Operações confirmadas:</strong> {job.cursor} de {job.totalStatements}</p>
+    <progress max={job.totalStatements} value={job.cursor}
+     aria-label="Progresso da migração">{job.cursor} de {job.totalStatements}</progress>
+   </div>}
    <Button type="button" disabled={!book||busy||done} onClick={()=>void requestPreview()}>
     <FileCheck2 size={16} aria-hidden="true"/> Conferir sem gravar dados
    </Button>
@@ -123,14 +178,15 @@ export default function LegacyMigrationPanel({identity}:Pick<ToolsProps,"identit
           value={confirm} onChange={e=>setConfirm(e.target.value)}/></label>
       <Button type="button" disabled={busy||confirm!=="IMPORTAR "+
         preview.summary.records+" REGISTROS"} onClick={()=>void apply()}>
-        <Database size={16} aria-hidden="true"/> Importar na empresa autenticada
+        <Database size={16} aria-hidden="true"/> Iniciar ou retomar lotes na empresa
       </Button>
     </div>}
    </section>}
    {error&&<p className="f9-error" role="alert"><ShieldAlert size={16}/>{error}</p>}
    {done&&<p className="f9-success" role="status">
-    Importação confirmada pelo banco. Confira saldos, anexos e histórico
-    antes de desativar a planilha original.</p>}
+    Passos importados e conferidos no D1. A empresa permanece bloqueada até a
+    reconciliação dos anexos e eventual revisão financeira, seguida de liberação
+    administrativa separada. Não desative a planilha original.</p>}
   </>}
  </Card>;
 }

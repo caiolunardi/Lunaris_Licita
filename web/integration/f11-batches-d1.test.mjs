@@ -1,0 +1,125 @@
+// F11B M017: migracao em blocos pequenos contra D1/Miniflare LOCAL.
+// Sem Cloudflare remoto, dados reais, Google Drive, alteracao de flags ou e-mails.
+import test,{before,after} from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync,readdirSync} from "node:fs";
+import {execFileSync} from "node:child_process";
+import {webcrypto} from "node:crypto";
+import {Miniflare} from "miniflare";
+import {buildLegacyImportPlan} from "../src/r7/legacy-import-plan.mjs";
+import {batchStep} from "../src/r7/legacy-import-chunks.mjs";
+import {verifyImport} from "../ui/worker/f11-legacy-import.mjs";
+import {requireCompanyRole} from "../src/r7/security.mjs";
+import {completeBook} from "../tests/fixtures/f11-book.mjs";
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
+const issuer="https://f11-batch-local.cloudflareaccess.com";
+const principal={issuer,subject:"operator-migration",email:"operator@example.test"};
+let mf,db,plan;
+const company="company-batch";
+function splitSQL(sql){
+ const py=["import sqlite3,json,sys","s='';a=[]",
+  "for line in sys.stdin:",
+  "  if line.lstrip().startswith('--'):continue",
+  "  s+=line",
+  "  if sqlite3.complete_statement(s.strip()):a.append(s.strip());s=''",
+  "if s.strip():raise RuntimeError('SQL incompleto')",
+  "print(json.dumps(a))"].join("\n");
+ const bin=process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3");
+ return JSON.parse(execFileSync(bin,["-c",py],
+  {input:sql,encoding:"utf8",maxBuffer:12*1024*1024}));
+}
+before(async()=>{
+ mf=new Miniflare({scriptPath:"web/ui/worker/test-local-entry.mjs",modules:true,
+  modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],
+  compatibilityDate:"2026-08-06",cf:false,
+  d1Databases:{DB:"10000000-0000-4000-8000-000000000117"}});
+ db=await mf.getD1Database("DB");
+ const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
+ assert.equal(names.length,17);
+ assert.ok(names.includes("0016_f11_legado_staging.sql"));
+ assert.ok(names.includes("0017_f11_lotes_retomaveis.sql"));
+ for(const name of names){
+  let index=0;
+  for(const statement of splitSQL(readFileSync("migrations/"+name,"utf8"))){
+   try{await db.prepare(statement).run();}
+   catch(e){throw Error(name+" #"+index+" "+String(e));}
+   index++;
+  }
+ }
+ await db.prepare("INSERT INTO empresas(id,nome) VALUES(?,?)").bind(company,"Empresa fictícia").run();
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) "+
+  "VALUES('admin1',?,?,?)").bind(issuer,principal.subject,principal.email).run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel,ativo) "+
+  "VALUES('admin1',?,'ADMIN',1)").bind(company).run();
+ plan=await buildLegacyImportPlan(completeBook(),{companyId:company});
+ assert.equal(plan.summary.blocked,false);
+});
+after(async()=>{await mf?.dispose();});
+test("BEGIN atomicamente registra job e bloqueia companhia aos modulos F1-F9",async()=>{
+ assert.equal((await requireCompanyRole(db,principal,company,"approve")).role,"ADMIN");
+ const result=await db.batch([
+  db.prepare("INSERT INTO f11_migracao_jobs(id,empresa_id,fingerprint,estado,"+
+   "cursor,total_statements,total_registros,resumo_json,versao_plano) "+
+   "VALUES(?,?,?,'EM_ANDAMENTO',0,?,?,?,'f11-legacy-v2-tenant-ids')")
+   .bind(plan.lotId,company,plan.fingerprint,plan.statements.length,
+    plan.summary.records,JSON.stringify(plan.summary)),
+  db.prepare("UPDATE empresas SET ativo=0 WHERE id=? AND ativo=1").bind(company)
+ ]);
+ assert.ok(result.every(r=>r.success===true&&r.meta?.changes===1));
+ await assert.rejects(()=>requireCompanyRole(db,principal,company,"read"),
+  e=>e.code==="forbidden");
+ const locked=await db.prepare("SELECT ativo FROM empresas WHERE id=?").bind(company).first();
+ assert.equal(locked.ativo,0);
+ await assert.rejects(()=>db.prepare("UPDATE empresas SET ativo=1 WHERE id=?")
+  .bind(company).run(),/f11_company_not_reconciled/);
+});
+test("passos de 16 statements: checkpoint atomico, replay falha e integridade fica intacta",async()=>{
+ let cursor=0,steps=0;
+ while(cursor<plan.statements.length){
+  const step=batchStep(plan,cursor);
+  const statements=[
+   db.prepare("INSERT INTO f11_migracao_passos "+
+    "(id,empresa_id,job_id,numero,inicio,fim) VALUES(?,?,?,?,?,?)")
+    .bind(plan.lotId+":"+step.start,company,plan.lotId,
+     step.number,step.start,step.end),
+   ...step.statements.map(x=>db.prepare(x.sql).bind(...x.args)),
+   db.prepare("UPDATE f11_migracao_jobs SET cursor=? "+
+    "WHERE id=? AND empresa_id=? AND cursor=? AND estado='EM_ANDAMENTO'")
+    .bind(step.end,plan.lotId,company,cursor)
+  ];
+  const result=await db.batch(statements);
+  assert.equal(result.length,statements.length);
+  assert.ok(result.every(x=>x.success===true&&x.meta?.changes===1));
+  if(cursor===0){
+   await assert.rejects(()=>db.batch(statements),/constraint|checkpoint|UNIQUE/i);
+   const afterReplay=await db.prepare("SELECT cursor FROM f11_migracao_jobs "+
+    "WHERE id=?").bind(plan.lotId).first();
+   assert.equal(afterReplay.cursor,step.end);
+  }
+  cursor=step.end;steps++;
+ }
+ assert.equal(cursor,plan.statements.length);
+ assert.ok(steps>=4);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM f11_migracao_passos "+
+  "WHERE empresa_id=?").bind(company).first()).n,steps);
+ assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM legado_linhas "+
+  "WHERE empresa_id=?").bind(company).first()).n,21);
+ const fk=await db.prepare("PRAGMA foreign_key_check").all();
+ assert.equal(fk.results.length,0);
+});
+test("FINISH confere totais e mantem empresa trancada ate reconciliar anexos",async()=>{
+ assert.equal(await verifyImport(db,company,plan),true);
+ const finished=await db.prepare("UPDATE f11_migracao_jobs SET estado='CONFERENCIA' "+
+  "WHERE id=? AND estado='EM_ANDAMENTO' AND cursor=total_statements")
+ .bind(plan.lotId).run();
+ assert.equal(finished.meta.changes,1);
+ const pending=await db.prepare("SELECT COUNT(*) AS n FROM legado_anexos_pendentes "+
+  "WHERE empresa_id=? AND lote_id=? AND "+
+  "(estado<>'VERIFICADO' OR documento_versao_id IS NULL)")
+ .bind(company,plan.lotId).first();
+ assert.equal(pending.n,1);
+ await assert.rejects(()=>db.prepare("UPDATE empresas SET ativo=1 WHERE id=?")
+  .bind(company).run(),/f11_company_not_reconciled/);
+ assert.equal((await db.prepare("SELECT ativo FROM empresas WHERE id=?")
+  .bind(company).first()).ativo,0);
+});

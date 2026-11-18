@@ -38,7 +38,7 @@ async function body(request){
 }
 const report=plan=>({fingerprint:plan.fingerprint,
   lotId:plan.lotId,summary:plan.summary});
-async function verifyImport(db,company,plan){
+export async function verifyImport(db,company,plan){
  // Esta conferência ocorre APÓS o commit: uma falha exige reconciliação,
  // NUNCA repetir o lote nem anunciar que houve rollback.
  const all=await db.prepare(
@@ -84,6 +84,9 @@ export function createF11ImportHandler({fetchKeys}={}){
   const url=new URL(request.url),match=ROUTE.exec(url.pathname);
   if(!match)return null;
   const [,company,action]=match;
+  // Quando habilitado F11B, desativar definitivamente a rota atomica anterior.
+  if(action==="apply"&&env?.LICITA_PROD_F11_BATCHED_ENABLED==="f11_batches_v1")
+   return response({error:"legacy_use_batch_import"},409);
   if(url.search||((action==="status")!== (request.method==="GET"))||
    (action!=="status"&&request.method!=="POST"))
    return response({error:"method_not_allowed"},405);

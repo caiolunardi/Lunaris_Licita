@@ -16,7 +16,8 @@ import {createF9Handler} from "./f9-tools.mjs";
 import {requestEnvironment} from "./f8-drive-hml-env.mjs";
 import {runScheduledCompanyEmails} from "./f9-email-scheduler.mjs";
 import {createF11ImportHandler} from "./f11-legacy-import.mjs";
-const importer=createF11ImportHandler();
+import {createF11BatchHandler} from "./f11-batched-import.mjs";
+const importer=createF11ImportHandler(),batchImporter=createF11BatchHandler();
 const driveStorage=createDriveStorageHandler(),accountManagement=createAccountManagementHandler(),
  independentIncome=createIndependentIncomeHandler(),financeEvidence=createFinanceEvidenceHandler();
 const f1=createF1Handler(),f2=createF2Handler(),f3=createF3Handler(),f4=createF4Handler(),f5=createF5Handler(),f6=createF6Handler(),f7=createF7Handler(),f8=createF8Handler(),f9=createF9Handler();
@@ -27,6 +28,6 @@ export default {
  },
  async fetch(request,env){
   const runtimeEnv=requestEnvironment(request,env);
-  return (await importer(request,runtimeEnv)) ?? (await independentIncome(request,runtimeEnv)) ?? (await financeEvidence(request,runtimeEnv)) ?? (await accountManagement(request,runtimeEnv)) ?? (await driveStorage(request,runtimeEnv)) ?? (await f9(request,runtimeEnv)) ?? (await f8(request,runtimeEnv)) ?? (await f7(request,runtimeEnv)) ?? (await f6(request,runtimeEnv)) ?? (await f5(request,runtimeEnv)) ?? (await f4(request,runtimeEnv)) ?? (await f3(request,runtimeEnv)) ?? (await f2(request,runtimeEnv)) ?? f1(request,runtimeEnv);
+  return (await batchImporter(request,runtimeEnv)) ?? (await importer(request,runtimeEnv)) ?? (await independentIncome(request,runtimeEnv)) ?? (await financeEvidence(request,runtimeEnv)) ?? (await accountManagement(request,runtimeEnv)) ?? (await driveStorage(request,runtimeEnv)) ?? (await f9(request,runtimeEnv)) ?? (await f8(request,runtimeEnv)) ?? (await f7(request,runtimeEnv)) ?? (await f6(request,runtimeEnv)) ?? (await f5(request,runtimeEnv)) ?? (await f4(request,runtimeEnv)) ?? (await f3(request,runtimeEnv)) ?? (await f2(request,runtimeEnv)) ?? f1(request,runtimeEnv);
  }
 };

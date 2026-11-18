@@ -1,3 +1,7 @@
+## Retomada 119 — F11B importação em pequenos lotes (18/11/2026)
+
+Após `F11_LOCAL_SCOPED_GATES_PASS` da PR #67, o gestor autorizou lotes menores. Branch candidata F11B/M017 sobre `d8e200b`: 16 SQL por passo, checkpoint D1, estado retomável, empresa bloqueada para operações durante importação, desbloqueio só com anexos e conciliação. A origem real e a produção não foram tocadas. Novo gate: `node tools/f11-batches-check.mjs`, além da aferição CPU Workers Free. **Ainda não homologado; sem merge/deploy/M017 remoto.** [Rodada 119](contexto/rodadas/LICITA-ROD-20261118-119-f11b-lotes-m017.md).
+
 ## Retomada 118 — PR #67, F11 com testes aprovados, contexto diferencial pendente (18/11/2026)
 
 O PowerShell confirmou no `930904c`: F11 19/19, D1 M001–M016 4/4 incluindo 470 linhas, M015 3/3, F1 4/4, Vitest 110/110, TypeScript/Vite/budget PASS. O verificador canônico global relatou 257 inconsistências documentais. As rodadas novas 115–117 receberam metadados exigidos; `node tools/f11-context-delta-check.mjs` é o próximo gate, confrontando erros com a base imutável do PR. O verificador global continua estrito e sua dívida antiga não é homologada. **Aguardar teste diferencial no Windows; PR draft e nenhum merge/deploy/M016 PROD.** [Rodada 118](contexto/rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md).

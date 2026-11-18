@@ -1,3 +1,7 @@
+## CHECKPOINT 119 — F11B: importação por lotes preparada, não homologada (18/11/2026)
+
+A autorização do gestor para lotes pequenos gerou branch candidata `feat/f11-batches-m017-20261118`, separada da PR #67 aprovada localmente. M017 aditiva registra checkpoint único com trigger, limite de 16 SQL por transação e bloqueio de `empresas.ativo=0` até conciliação final. Fluxo UI/Worker com retomada por fingerprint, API de progresso e teste Miniflare candidatos. **Nenhuma homologação Node/D1, HML nem Workerd concluída desta alteração.** Flags F11B OFF, M017 não aplicada e empresa real intacta. [Rodada 119](contexto/rodadas/LICITA-ROD-20261118-119-f11b-lotes-m017.md).
+
 ## CHECKPOINT 118 — F11: testes funcionais aprovados; documentação global pendente (18/11/2026)
 
 No `930904c`, o gestor observou 19/19 Node F11, 4/4 Miniflare M001–M016 com 470 registros, 3/3 M015, 4/4 F1, 110/110 Vitest, TypeScript/build/budget PASS. O verificador canônico global terminou com 257 falhas documentais. As rodadas 115–117 receberam cabeçalhos canônicos e o novo verificador diferencial compara o PR #67 com a base Git imutável `adbd583`; **ainda não executado no Windows para o novo commit**. A aprovação funcional não equivale a homologação global do Context, nem autoriza deploy/importação. [Rodada 118](contexto/rodadas/LICITA-ROD-20261118-118-f11-resultados-e-contexto-diferencial.md).
@@ -851,7 +855,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261118-118`
+- **Última rodada reconhecida:** `LICITA-ROD-20261118-119`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
