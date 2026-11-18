@@ -212,7 +212,7 @@ export default function App() {
           <Suspense fallback={<Skeleton lines={3}/>}><IdentityPage state={identity.state} onLoad={identity.load} onPreview={identity.preview}
               onSelect={identity.selectCompany} onLogout={identity.logout}
               onRegister={identity.register} onCreateCompany={identity.createCompany}
-              onUpdateProfile={identity.updateProfile}/></Suspense> :
+              onRenameCompany={identity.renameCompany} onUpdateProfile={identity.updateProfile}/></Suspense> :
           page === "orgaos" || page === "fornecedores" ?
             <Suspense fallback={<Skeleton lines={3}/>}><CatalogPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
               kind={page} identity={identity.state} onIdentity={()=>goTo("identity")}/></Suspense> :
