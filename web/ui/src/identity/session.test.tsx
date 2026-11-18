@@ -141,3 +141,52 @@ describe("F1 primeiro cadastro real sem identidade de outro usuario",()=>{
   expect(result.current.state.profile?.email).toBe("person@invalid.test");
  });
 });
+
+describe("F1 renomeacao de empresa — manter isolamento e contexto",()=>{
+ it("ADMIN renomeia mantendo empresa ativa e todas as outras inalteradas",async()=>{
+  const request=vi.fn(async(url:string,init?:RequestInit)=>{
+   if(url==="/api/v1/me")return json(fakeUser);
+   if(url==="/api/v1/companies")return json({
+    companies:[{id:"dev",name:"Lunaris DEV",role:"ADMIN"},
+     {id:"wife",name:"Empresa de outra pessoa",role:"CONSULTA"}]
+   });
+   if(url==="/api/v1/companies/dev/context")
+    return json({company:{id:"dev",name:"Lunaris DEV",role:"ADMIN"},
+      permissions:{canRead:true,canWrite:true,canApprove:true}});
+   if(url==="/api/v1/companies/dev/name"&&init?.method==="PATCH"){
+    const data=JSON.parse(String(init.body));
+    expect(data.name).toBe("Laboratório Lunaris");
+    expect(data.expectedName).toBe("Lunaris DEV");
+    expect(data.intentId).toMatch(/^[a-f0-9-]{36}$/);
+    return json({updated:true,companyId:"dev",name:data.name});
+   }
+   return json({error:"not_found"},404);
+  });
+  vi.stubGlobal("fetch",request);
+  const {result}=renderHook(()=>useIdentity());
+  await act(async()=>{await result.current.load();});
+  await act(async()=>{await result.current.selectCompany("dev");});
+  await act(async()=>{await result.current.renameCompany("dev","Laboratório Lunaris");});
+  expect(result.current.state.active?.id).toBe("dev");
+  expect(result.current.state.active?.name).toBe("Laboratório Lunaris");
+  expect(result.current.state.active?.permissions.canApprove).toBe(true);
+  expect(result.current.state.companies[1].name).toBe("Empresa de outra pessoa");
+  expect(request.mock.calls.filter(([url])=>url==="/api/v1/companies/dev/name")).toHaveLength(1);
+ });
+ it("OPERADOR nao envia PATCH, mesmo se tentar usar a callback diretamente",async()=>{
+  const request=vi.fn(async(url:string)=>{
+   if(url==="/api/v1/me")return json(fakeUser);
+   if(url==="/api/v1/companies")return json({companies:[{id:"dev",name:"Lunaris DEV",role:"OPERADOR"}]});
+   if(url==="/api/v1/companies/dev/context")
+    return json({company:{id:"dev",name:"Lunaris DEV",role:"OPERADOR"},
+      permissions:{canRead:true,canWrite:true,canApprove:false}});
+   return json({error:"not_found"},404);
+  });
+  vi.stubGlobal("fetch",request);
+  const {result}=renderHook(()=>useIdentity());
+  await act(async()=>{await result.current.load();});
+  await act(async()=>{await result.current.renameCompany("dev","Nome indevido");});
+  expect(result.current.state.active?.name).toBe("Lunaris DEV");
+  expect(request.mock.calls.some(([url])=>url.endsWith("/name"))).toBe(false);
+ });
+});
