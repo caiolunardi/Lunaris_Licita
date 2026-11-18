@@ -5,6 +5,9 @@ import {ArrowRight,CalendarDays,CheckCircle2,ChevronRight,
  Undo2,WalletCards} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {fictionalFinance,fictionalMonthly} from "./fixtures";
+import {demoAccounts,demoSummary} from "../cash/fixtures";
+import {validSummary as validCashSummary,type Summary as CashSummary} from "../cash/types";
+import FlowMonthDashboard from "./FlowMonthDashboard";
 import FinancialEvidence from "../cash/FinancialEvidence";
 import {dueForMonth,emptyRecurrence,emptyTitle,formatMoney,monthLocal,parseMoneyBRL,
  titleName,type EditingAction,type FinanceProps,type MonthlySummary,type Payable,
@@ -13,7 +16,7 @@ type Detail={kind:"title";item:Payable;payments:PaymentHistory[]}|
  {kind:"recurrence";item:Recurrence;revisions:Record<string,unknown>[]};
 type ActiveAction={kind:EditingAction;item:Payable|Recurrence;eventId?:string}|null;
 const labels={
- overview:{title:"Fluxo de compromissos",eyebrow:"Visão mensal de saídas",sub:"O que vence, o que já foi lançado e o que ainda é apenas previsão."},
+ overview:{title:"Fluxo mensal",eyebrow:"Balanço consolidado",sub:"Entradas, saídas e quanto sobra, separando projeções de dinheiro efetivamente movimentado."},
  titles:{title:"Contas a pagar",eyebrow:"Boletos e despesas avulsas",sub:"Vencimentos, baixas e despesas com ou sem boleto."},
  recurrences:{title:"Contas recorrentes",eyebrow:"Compromissos mensais",sub:"Regras para despesas repetidas, sem duplicar o título da competência."}
 } as const;
@@ -55,9 +58,7 @@ function Field({label,value,onChange,type="text",required=false,children,maxLeng
 }
 function FinancialNotes(){
  return <div className="f3-caveat"><ShieldAlert size={17} aria-hidden="true"/>
-  <span><strong>Previsão não é saldo bancário.</strong> O painel F3 acompanha compromissos a pagar.
-   Parcelas e recebimentos já possuem área própria na F7 (A receber). O saldo atual do banco ainda é informado pelo operador; previsão de cobrança não é depósito.
-   Anexar PDF de boleto/comprovante depende da homologação documental R7 E5/E6.</span>
+  <span><strong>Previsão não é saldo bancário.</strong> Compromissos, pagamentos e recorrências têm históricos próprios. Comprovantes financeiros podem ser anexados ao Google Drive autorizado da empresa.</span>
  </div>;
 }
 export default function FinancePage({mode,identity,onIdentity,onNavigate}:FinanceProps){
@@ -73,6 +74,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
   ()=>fictionalFinance(company?.id||"").payments);
  const [ends,setEnds]=useState<Record<string,string>>({});
  const [monthly,setMonthly]=useState<MonthlySummary|null>(null);
+ const [cashMonthly,setCashMonthly]=useState<CashSummary|null>(null);
  const [cursor,setCursor]=useState<string|null>(null);
  const [loading,setLoading]=useState(false),[loadingMore,setLoadingMore]=useState(false);
  const [error,setError]=useState<string|null>(null),[flash,setFlash]=useState<string|null>(null);
@@ -88,6 +90,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  const listAbort=useRef<AbortController|null>(null);
  const base=company?"/api/v1/companies/"+encodeURIComponent(company.id)+"/finance":"";
  const titlesURL=base+"/titles",recURL=base+"/recurrences";
+ const cashURL=company?"/api/v1/companies/"+encodeURIComponent(company.id)+"/cash/overview":"";
  useEffect(()=>{const id=setTimeout(()=>setSearch(query.trim()),250);return ()=>clearTimeout(id);},[query]);
  const resetEdit=()=>{setNewKind(null);setAction(null);setDetail(null);
   setError(null);actionIntent.current=null;};
@@ -102,15 +105,21 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
   const current=++requestGeneration.current;
   listAbort.current?.abort();const abort=new AbortController();listAbort.current=abort;
   if(after)setLoadingMore(true);
-  else{setLoading(true);if(mode==="titles")setTitles([]);if(mode==="recurrences")setRules([]);setCursor(null);}
+  else{setLoading(true);if(mode==="titles")setTitles([]);if(mode==="recurrences")setRules([]);
+    if(mode==="overview"){setMonthly(null);setCashMonthly(null);}setCursor(null);}
   setError(null);
   try{
    if(mode==="overview"){
-    const summary=await requestJSON<MonthlySummary>(base+"/monthly?month="+month,abort.signal);
+    // Duas leituras, mesmo tenant/competência. Falha fechada se uma fonte falhar.
+    const [summary,cash]=await Promise.all([
+     requestJSON<MonthlySummary>(base+"/monthly?month="+month,abort.signal),
+     requestJSON<CashSummary>(cashURL+"?month="+month,abort.signal)
+    ]);
     if(typeof summary.totalConhecidoCent!=="number"||!Array.isArray(summary.linhas)||
       !Array.isArray(summary.incompletos)||typeof summary.completo!=="boolean"||
-      summary.competencia!==month)throw new Error("invalid_monthly_contract");
-    if(current===requestGeneration.current)setMonthly(summary);
+      summary.competencia!==month||!validCashSummary(cash)||cash.month!==month)
+      throw new Error("invalid_monthly_contract");
+    if(current===requestGeneration.current){setMonthly(summary);setCashMonthly(cash);}
    }else{
     const params=new URLSearchParams({limit:"25",state:stateFilter});
     if(search)params.set("q",search.slice(0,80));
@@ -131,12 +140,13 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
    }
   }catch(e){
    if(current===requestGeneration.current&&!abort.signal.aborted){
-    setError(readable((e as {status?:number}).status||503));setMonthly(null);
+    setError(mode==="overview"?"Não foi possível conciliar entradas e saídas. Nenhum valor foi substituído por zero.":readable((e as {status?:number}).status||503));
+     setMonthly(null);setCashMonthly(null);
    }
   }finally{
    if(current===requestGeneration.current){setLoading(false);setLoadingMore(false);}
   }
- },[verified,mode,month,stateFilter,search,base,titlesURL,recURL,requestJSON]);
+ },[verified,mode,month,stateFilter,search,base,titlesURL,recURL,cashURL,requestJSON]);
  useEffect(()=>{
   if(verified)void load();
   return ()=>{requestGeneration.current++;listAbort.current?.abort();};
@@ -156,6 +166,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
    stateFilter==="ended"&&r.estado!=="ATIVA")&&
   (!search||normalized(r.beneficiario).includes(normalized(search)))):rules;
  const summary=demo?fictionalMonthly(titles,rules,month,ends):monthly;
+ const cashSummary=demo?demoSummary(company!.id,month,demoAccounts(company!.id,month)):cashMonthly;
  async function openDetail(item:Payable|Recurrence,isTitle:boolean){
   resetEdit();setDetailLoading(true);
   if(demo){
@@ -360,40 +371,21 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
      <Badge tone={demo?"warning":"info"}>{demo?"Fictício":"D1 autorizado"}</Badge>
      <Button variant="ghost" onClick={onIdentity}>Trocar empresa <ChevronRight size={16}/></Button>
     </div>
-    <FinancialNotes/>
+    {mode!=="overview"&&<FinancialNotes/>}
     {flash&&<p className="f3-success" role="status">{flash}</p>}
     {error&&<p className="f3-error" role="alert">{error}</p>}
     {mode==="overview"&&<Card className="f3-overview">
-     <SectionHeading eyebrow="Não misturamos previsão e pagamento" title="Compromissos do mês"/>
-     <div className="f3-top-controls"><Field label="Competência" value={month} type="month"
+      <SectionHeading eyebrow="Um mês, duas perspectivas" title="Balanço do mês"/>
+      <div className="f3-top-controls"><Field label="Competência" value={month} type="month"
        onChange={setMonth}/><Button variant="secondary" onClick={()=>setRefresh(v=>v+1)}
        disabled={loading}><RefreshCcw size={16}/> Atualizar</Button></div>
-     {loading?<Skeleton lines={4}/>:
-      summary?<><div className="f3-summary-grid">
-       <div className="f3-total"><small>Total conhecido de compromissos</small>
-        <strong>{formatMoney(summary.totalConhecidoCent)}</strong>
-        <span>Inclui contas lançadas e regras futuras não materializadas.</span></div>
-       <div><small>Integridade da competência</small>
-        <div><Badge tone={summary.completo?"success":"warning"}>
-         {summary.completo?"Conferência completa":"Informação incompleta"}</Badge></div>
-        <p>{summary.completo?"Nenhuma linha pendente na base consultada.":
-         `${summary.incompletos.length} linha(s) sem conferência ou valor confiável. O total é parcial.`}</p></div>
-       <div><small>A receber</small><strong>Consulte as parcelas na F7</strong>
-        <p>Não presumimos depósitos nem saldo bancário. O histórico de cobrança fica separado das contas a pagar.</p></div>
-      </div>
-      <div className="f3-line-title"><strong>Composição do mês</strong>
-       <Badge tone="info">{summary.linhas.length} compromisso(s) computados</Badge></div>
-      <div className="table-scroll"><table className="f3-table"><thead><tr>
-       <th>Origem</th><th>Estado</th><th>Valor</th></tr></thead><tbody>
-       {summary.linhas.map(x=><tr key={x.tipo+":"+x.id}><td>{x.tipo==="TITULO"?"Conta lançada":"Previsão recorrente"}</td>
-       <td>{x.situacao}</td><td className="f3-money">{formatMoney(x.valorCent)}</td></tr>)}
-       </tbody></table></div>
-      </>:<EmptyState title="Sem prévia" message="Selecione uma competência autorizada para consultar os compromissos."/>}
-     <div className="f3-actions-inline"><Button onClick={()=>onNavigate("titles")}>Ver contas a pagar <ArrowRight size={16}/></Button>
-      <Button variant="secondary" onClick={()=>onNavigate("recurrences")}>Ver recorrências</Button>
-      <Button variant="secondary" onClick={()=>onNavigate("receivables")}>Ver parcelas a receber (F7)</Button></div>
-    </Card>}
-    {(mode==="titles"||mode==="recurrences")&&<>
+      {loading?<Skeleton lines={4}/>:
+       summary&&cashSummary?<FlowMonthDashboard monthly={summary} cash={cashSummary}
+        onNavigate={onNavigate}/>:
+       <EmptyState title="Balanço indisponível"
+        message="Não foi possível conferir juntas as entradas e saídas deste mês. Atualize ou revise as permissões."/>}
+     </Card>}
+     {(mode==="titles"||mode==="recurrences")&&<>
      <Card className="f3-records">
       <SectionHeading eyebrow={mode==="titles"?"Histórico com baixas e conferência":"Regras e competências"}
        title={mode==="titles"?"Compromissos cadastrados":"Regras mensais cadastradas"}>
