@@ -33,7 +33,6 @@ export default function FinancialEvidence({identity,type,id}:{
  const [loadedKey,setLoadedKey]=useState("");
  const [open,setOpen]=useState(false),[needsDrive,setNeedsDrive]=useState(false);
  const [expanded,setExpanded]=useState(false);
- const canShow=loadedKey===path;
  const [file,setFile]=useState<File|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
  const [notice,setNotice]=useState<string|null>(null);
@@ -107,7 +106,7 @@ export default function FinancialEvidence({identity,type,id}:{
  return <section className="finance-evidence" aria-label="Comprovantes do lançamento">
   <Button type="button" variant="ghost" aria-expanded={expanded}
    onClick={()=>setExpanded(v=>!v)}><Paperclip size={15}/> Comprovantes do registro</Button>
-  {expanded&&canShow&&<div className="finance-evidence-body">
+  {expanded&&<div className="finance-evidence-body">
   <div className="finance-evidence-head">
    <strong><Paperclip size={16} aria-hidden="true"/> Comprovantes</strong>
    {canWrite&&<Button type="button" variant="secondary" disabled={busy}
