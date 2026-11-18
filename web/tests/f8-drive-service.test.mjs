@@ -1,6 +1,7 @@
 // F8 Drive — sem chamar Google nem D1 remoto. Node 22+.
 import test from "node:test";
 import {requestEnvironment} from "../ui/worker/f8-drive-hml-env.mjs";
+import {parseDriveOAuthCallback} from "../ui/worker/f8-drive-storage.mjs";
 import assert from "node:assert/strict";
 import {webcrypto} from "node:crypto";
 import {driveSettingsEnabled,seal,unseal,sha256,driveUpload,driveDownload,
@@ -237,4 +238,21 @@ test("HML Drive Worker hides existing R2 binding for every handler, without dele
  assert.equal(requestEnvironment(req,{...hml,LICITA_DRIVE_HML_ENABLED:undefined}).R2,r2);
  assert.equal(requestEnvironment(req,{...hml,LICITA_PROD_F8_DRIVE_ENABLED:"f8_drive_live"}).R2,r2);
  assert.equal(requestEnvironment(req,{...hml,A3_HML_ENABLED:"f8_r2_synthetic_only"}).R2,r2);
+});
+
+// Regressao: Google devolve iss=https://accounts.google.com no callback OAuth.
+test("Google OAuth callback accepts canonical iss and refuses spoofing/unknown params",()=>{
+ const root="https://licita.lunaris.dev.br/api/v1/drive/oauth/callback";
+ const parse=(qs)=>parseDriveOAuthCallback(new URL(root+"?"+qs));
+ assert.deepEqual(parse("state=testState&iss=https%3A%2F%2Faccounts.google.com&code=testCode"),
+  {state:"testState",code:"testCode"});
+ assert.deepEqual(parse("state=testState&code=testCode&scope=drive.file&authuser=0"),
+  {state:"testState",code:"testCode"});
+ for(const qs of [
+  "state=s&code=c&iss=https%3A%2F%2Fevil.example",
+  "state=s&code=c&iss=https%3A%2F%2Faccounts.google.com&iss=https%3A%2F%2Faccounts.google.com",
+  "state=s&code=c&redirect_uri=https%3A%2F%2Fevil.example",
+  "state=s&code=c&code=duplicate",
+  "state=s&iss=https%3A%2F%2Faccounts.google.com",
+ ])assert.throws(()=>parse(qs),e=>e.code==="drive_oauth_invalid"&&e.status===400);
 });
