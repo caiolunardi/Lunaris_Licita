@@ -1,4 +1,4 @@
-import {useEffect} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import {Building2,CheckCircle2,LockKeyhole,LogOut,RefreshCcw,ShieldAlert,ShieldCheck,UserRound,WifiOff} from "lucide-react";
 import {Badge,Button,Card,Notice,SectionHeading,Skeleton} from "../components/UI";
 import type {Company,IdentityState,Role} from "./session";
@@ -10,6 +10,9 @@ type Props = {
   onPreview:(mode:"multi"|"empty"|"denied")=>void;
   onSelect:(id:string)=>Promise<void>;
   onLogout:()=>Promise<void>;
+  onRegister:(name:string,companyName:string)=>Promise<void>;
+  onCreateCompany:(companyName:string)=>Promise<void>;
+  onUpdateProfile:(name:string)=>Promise<void>;
 };
 const roleName=(role:Role)=>({ADMIN:"Administrador",OPERADOR:"Operador",CONSULTA:"Consulta"}[role]);
 function PreviewControls({onPreview}:Pick<Props,"onPreview">){
@@ -19,8 +22,26 @@ function PreviewControls({onPreview}:Pick<Props,"onPreview">){
     <Button variant="ghost" onClick={()=>onPreview("denied")}>Acesso negado</Button>
   </div>;
 }
-export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:Props){
+export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout,onRegister,onCreateCompany,onUpdateProfile}:Props){
+  const [newUserName,setNewUserName]=useState("");
+  const [firstCompany,setFirstCompany]=useState("");
+  const [companyName,setCompanyName]=useState("");
+  const [profileName,setProfileName]=useState("");
   useEffect(()=>{if(state.stage==="idle")void onLoad();},[state.stage,onLoad]);
+  useEffect(()=>{setProfileName(state.profile?.name||"");},[state.profile?.id,state.profile?.name]);
+  function valid(value:string,min:number,max:number){
+   return value.length>=min&&value.length<=max&&value.trim()===value&&
+    !Array.from(value).some(ch=>ch.charCodeAt(0)<32||ch.charCodeAt(0)===127);
+  }
+  function submitRegister(e:FormEvent){e.preventDefault();
+   if(valid(newUserName,2,140)&&valid(firstCompany,3,180))void onRegister(newUserName,firstCompany);
+  }
+  function submitCompany(e:FormEvent){e.preventDefault();
+   if(valid(companyName,3,180))void onCreateCompany(companyName);
+  }
+  function submitProfile(e:FormEvent){e.preventDefault();
+   if(valid(profileName,2,140))void onUpdateProfile(profileName);
+  }
   const hml=window.location.origin==="https://licita-hml.lunaris.dev.br";
   const canPreviewDemo=isIdentityDemoHost(window.location.hostname);
   const verified=state.stage==="verified";
@@ -40,6 +61,26 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
       <Button variant="secondary" onClick={()=>void onLoad()}><RefreshCcw size={16}/> Validar sessão novamente</Button>
     </div>
     {state.stage==="loading"&&<Card role="status"><SectionHeading title="Verificando sessão e empresas"/><Skeleton lines={3}/></Card>}
+    {state.stage==="registration"&&<Card className="identity-profile">
+      <SectionHeading eyebrow="Primeiro acesso" title="Cadastre sua conta e sua empresa"/>
+      <Notice title="Identidade Google já validada">
+        A conta {state.signupEmail} foi reconhecida pelo Cloudflare Access. Os dados desta
+        empresa serão separados dos de qualquer outra. Seu email e suas permissões não podem
+        ser digitados ou alterados aqui.</Notice>
+      <form className="f9-form" onSubmit={submitRegister}>
+        <label className="f9-field"><span>Nome de exibição</span>
+          <input autoComplete="name" required maxLength={140} value={newUserName}
+            onChange={e=>setNewUserName(e.target.value)} placeholder="Como deseja ser identificada no sistema"/></label>
+        <label className="f9-field"><span>Nome da sua empresa</span>
+          <input autoComplete="organization" required maxLength={180} value={firstCompany}
+            onChange={e=>setFirstCompany(e.target.value)} placeholder="Nome da empresa operacional"/></label>
+        <p className="identity-note">Você será a primeira administradora apenas da empresa que criar.
+          Nenhum dado fictício de outros usuários será copiado.</p>
+        {state.message&&<p className="identity-warning" role="alert">{state.message}</p>}
+        <Button type="submit" disabled={state.pending||!valid(newUserName,2,140)||
+          !valid(firstCompany,3,180)}><Building2 size={16}/>Cadastrar minha empresa</Button>
+      </form>
+    </Card>}
     {["unavailable","denied","signed-out"].includes(state.stage)&&
       <Card className="identity-state" role="status">
         {state.stage==="unavailable"?<WifiOff size={27} aria-hidden="true"/>:
@@ -56,6 +97,15 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
           <SectionHeading eyebrow="Perfil" title="Identificação de usuário"><Badge tone={preview?"warning":"success"}>{preview?"Fictício":hml?"HML verificado":"Produção verificada"}</Badge></SectionHeading>
           <div className="identity-user"><span className="identity-user__avatar"><UserRound size={24}/></span><div><strong>{state.profile.name}</strong><p>{state.profile.email}</p></div></div>
           <p className="identity-note"><ShieldCheck size={16}/> {preview?"Dados inventados para demonstração.":hml?"Dados fornecidos pelo cadastro sintético autorizado do D1 HML.":"Dados fornecidos pelo cadastro autorizado do D1 da empresa."}</p>
+          {verified&&<form className="f9-form" onSubmit={submitProfile}>
+            <label className="f9-field"><span>Alterar nome de exibição</span>
+              <input maxLength={140} autoComplete="name" required value={profileName}
+                onChange={e=>setProfileName(e.target.value)}/></label>
+            <p className="identity-note">O email e o vínculo Google são protegidos pelo Cloudflare Access;
+              editar o nome não altera identidade ou permissões.</p>
+            <Button type="submit" variant="secondary" disabled={state.pending||
+              !valid(profileName,2,140)||profileName===state.profile.name}>Salvar meu perfil</Button>
+          </form>}
           {state.active&&<div className="identity-active" role="status"><CheckCircle2 size={17}/><div><small>Empresa ativa em memória</small><strong>{state.active.name}</strong><span>{roleName(state.active.role)}</span></div></div>}
           {!state.active&&<p className="identity-warning">Nenhuma empresa ativa. Nenhuma consulta de negócio está autorizada nesta sessão.</p>}
         </Card>
@@ -70,6 +120,16 @@ export default function IdentityPage({state,onLoad,onPreview,onSelect,onLogout}:
               <span className="company-choice__text"><strong>{company.name}</strong><small>{roleName(company.role)} · contexto individual</small></span>
               {state.active?.id===company.id&&<CheckCircle2 size={19} color="currentColor" aria-label="Empresa ativa"/>}
             </button>)}</div>}
+          {verified&&state.companies.some(c=>c.role==="ADMIN")&&
+            <form className="f9-form" onSubmit={submitCompany}>
+              <label className="f9-field"><span>Nome de uma nova empresa independente</span>
+                <input maxLength={180} required value={companyName}
+                  onChange={e=>setCompanyName(e.target.value)} placeholder="Nova empresa"/></label>
+              <Button type="submit" variant="secondary" disabled={state.pending||
+                !valid(companyName,3,180)}>Criar empresa separada</Button>
+              <p className="identity-note">A nova empresa começa vazia e não recebe dados
+                das demais empresas. Você será administrador apenas da empresa criada.</p>
+            </form>}
           {state.pending&&<p className="identity-note" role="status">Conferindo permissões: dados do contexto anterior ocultados.</p>}
           {state.message&&<p className="identity-warning" role="alert">{state.message}</p>}
         </Card>

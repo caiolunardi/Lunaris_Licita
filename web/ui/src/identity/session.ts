@@ -5,14 +5,14 @@ export type Company = {id:string;name:string;role:Role};
 export type Permissions = {canRead:boolean;canWrite:boolean;canApprove:boolean};
 export type ActiveCompany = Company & {permissions:Permissions};
 export type UserProfile = {id:string;name:string;email:string};
-export type SessionStage = "idle"|"loading"|"verified"|"preview"|"denied"|"unavailable"|"signed-out";
+export type SessionStage = "idle"|"loading"|"registration"|"verified"|"preview"|"denied"|"unavailable"|"signed-out";
 export type IdentityState = {
   stage:SessionStage; profile:UserProfile|null;companies:Company[];active:ActiveCompany|null;
-  pending:boolean; message:string|null; source:"server"|"fixture";
+  pending:boolean; message:string|null; source:"server"|"fixture";signupEmail?:string|null;
 };
 
 const blank=(stage:SessionStage,source:"server"|"fixture"="server",message:string|null=null):IdentityState=>
-  ({stage,source,message,profile:null,companies:[],active:null,pending:false});
+  ({stage,source,message,profile:null,companies:[],active:null,pending:false,signupEmail:null});
 const ROLES=new Set(["ADMIN","OPERADOR","CONSULTA"]);
 const demoProfile:UserProfile={id:"f1-preview-person",name:"Pessoa de demonstração",email:"preview@invalid.test"};
 const demoCompanies:Company[]=[
@@ -43,6 +43,13 @@ const readJSON=async<T>(url:string,signal:AbortSignal):Promise<T>=>{
     headers:{accept:"application/json"}});
   if(!response.ok)throw new HttpError(response.status);
   return await response.json() as T;
+};
+const sendJSON=async<T>(url:string,method:"POST"|"PATCH",payload:unknown):Promise<T>=>{
+ const response=await fetch(url,{method,credentials:"same-origin",cache:"no-store",
+  headers:{"content-type":"application/json",accept:"application/json"},
+  body:JSON.stringify(payload)});
+ if(!response.ok)throw new HttpError(response.status);
+ return await response.json() as T;
 };
 function errorStage(error:unknown):SessionStage {
   return error instanceof HttpError && (error.status===401||error.status===403)?"denied":"unavailable";
@@ -80,8 +87,20 @@ export function useIdentity(){
         active={...(ctx.company as Company),permissions:rights as Permissions};
       }
       if(generation.current===current)
-        setState({stage:"verified",source:"server",profile:who.user,companies,active,pending:false,message:null});
+        setState({stage:"verified",source:"server",profile:who.user,companies,active,pending:false,message:null,signupEmail:null});
     }catch(error){
+      if(error instanceof HttpError&&error.status===403&&!abort.signal.aborted){
+        try{
+          const candidate=await readJSON<{eligible:boolean;email:string}>(
+            "/api/v1/account/enrollment",abort.signal);
+          if(candidate.eligible===true&&typeof candidate.email==="string"&&
+            candidate.email.includes("@")&&candidate.email.length<=254){
+            if(generation.current===current)
+              setState({...blank("registration"),signupEmail:candidate.email});
+            return;
+          }
+        }catch{/* Usuário não autorizado não recebe autorregistro por padrão. */}
+      }
       if(generation.current===current&&!abort.signal.aborted)
         setState(blank(errorStage(error),"server",
           errorStage(error)==="denied"?"Sessão expirada ou acesso não autorizado.":"Não foi possível obter sua identidade e suas empresas. Confirme o acesso e o cadastro no sistema."));
@@ -94,7 +113,7 @@ export function useIdentity(){
       setState(blank("denied","fixture","Simulação: esta conta não tem autorização."));
     } else {
       setState({stage:"preview",source:"fixture",profile:demoProfile,
-        companies:mode==="multi"?demoCompanies:[],active:null,pending:false,message:null});
+        companies:mode==="multi"?demoCompanies:[],active:null,pending:false,message:null,signupEmail:null});
     }
   },[invalidate]);
 
@@ -132,6 +151,41 @@ export function useIdentity(){
     }
   },[state,invalidate]);
 
+  const register=useCallback(async(name:string,companyName:string)=>{
+    if(state.stage!=="registration"||state.pending)return;
+    setState(previous=>({...previous,pending:true,message:null}));
+    try{
+      const result=await sendJSON<{created:boolean}>(
+        "/api/v1/account/enrollment","POST",{name,companyName});
+      if(result.created!==true)throw Error("registration_confirmation_missing");
+      await load();
+    }catch(error){setState(previous=>({...previous,pending:false,
+      message:error instanceof HttpError&&error.status===403?
+        "Esta conta não está autorizada para cadastro.":
+        "Não foi possível criar sua empresa. Confira os dados e tente novamente."}));}
+  },[state,load]);
+  const createCompany=useCallback(async(companyName:string)=>{
+    if(state.stage!=="verified"||state.pending)return;
+    setState(previous=>({...previous,pending:true,message:null}));
+    try{
+      const result=await sendJSON<{created:boolean}>(
+        "/api/v1/companies","POST",{companyName,intentId:crypto.randomUUID()});
+      if(result.created!==true)throw Error("company_confirmation_missing");
+      await load();
+    }catch{setState(previous=>({...previous,pending:false,
+      message:"A empresa não foi criada. Verifique suas permissões ou o limite de empresas."}));}
+  },[state,load]);
+  const updateProfile=useCallback(async(name:string)=>{
+    if(state.stage!=="verified"||state.pending)return;
+    setState(previous=>({...previous,pending:true,message:null}));
+    try{
+      const result=await sendJSON<{updated:boolean}>(
+        "/api/v1/me/profile","PATCH",{name});
+      if(result.updated!==true)throw Error("profile_confirmation_missing");
+      await load();
+    }catch{setState(previous=>({...previous,pending:false,
+      message:"Não foi possível atualizar o nome do perfil."}));}
+  },[state,load]);
   const logout=useCallback(async()=>{
     if(state.stage==="preview"){
       invalidate();setState(blank("idle"));return;
@@ -158,5 +212,5 @@ export function useIdentity(){
     }
   },[state,invalidate]);
 
-  return {state,load,preview,selectCompany,logout};
+  return {state,load,preview,selectCompany,register,createCompany,updateProfile,logout};
 }

@@ -195,3 +195,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261117-100](rodadas/LICITA-ROD-20261117-100-f8-drive-hardening-hml.md) | F8 Drive: reautorização segura, stream limitado e HML real sintética preparada | PREPARADA | Syntax JS e SQLite isolado PASS; testes NOVO HEAD, Google OAuth/HML/PROD pendentes; [runbook](../docs/operations/F8_DRIVE_EMPRESA_IMPLANTACAO_V1.md) |
 
 | [LICITA-ROD-20261118-107](rodadas/LICITA-ROD-20261118-107-f8-callback-issuer.md) | F8: D1 PROD migration 0014 aplicada; OAuth real rejeitou parâmetro Google `iss`; hotfix de callback com validação estrita | PR #59 preparado; testes/deploy/correção real pendentes | [evidência, correção e próximos gates](rodadas/LICITA-ROD-20261118-107-f8-callback-issuer.md) |
+
+| [LICITA-ROD-20261118-109](rodadas/LICITA-ROD-20261118-109-primeiro-acesso-multiempresa.md) | F1 Cadastro de identidade própria e empresa real separada, sem PowerShell de provisionamento | CANDIDATA; testes, merge, deploy e cadastro real pendentes | [Runbook](../docs/operations/F1_PRIMEIRO_ACESSO_MULTIEMPRESA_V1.md) |
