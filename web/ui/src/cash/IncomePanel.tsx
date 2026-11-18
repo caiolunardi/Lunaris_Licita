@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import {CalendarDays,CheckCircle2,Plus,RefreshCcw,Undo2} from "lucide-react";
+import {CheckCircle2,Plus,RefreshCcw,Undo2} from "lucide-react";
 import {Badge,Button,Card,Notice,SectionHeading,Skeleton} from "../components/UI";
 import type {IdentityState} from "../identity/session";
 import {localDate,localMonth,dayLabel,money,parseBRL} from "./types";
