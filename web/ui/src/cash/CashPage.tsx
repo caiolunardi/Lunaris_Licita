@@ -3,6 +3,8 @@ import {a2SyntheticIntent,a2SyntheticHeaders,a2SyntheticOrigin} from "../hml/a2-
 import {ArrowLeft,ArrowRight,CalendarClock,CheckCircle2,ChevronRight,
  CircleHelp,Clock3,Landmark,RefreshCcw,WalletCards} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
+import IncomePanel from "./IncomePanel";
+import FinancialEvidence from "./FinancialEvidence";
 import {demoAccounts,demoCredit,demoReversal,demoSummary,fictitiousBalanceHint} from "./fixtures";
 import {dayLabel,localDate,localMonth,money,monthLabel,parseBRL,
  planSpending,validDetail,validList,validSummary,
@@ -359,6 +361,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
    </>}
   </>}
   {mode==="receivables"&&<>
+   {screen==="list"&&<IncomePanel identity={identity}/>} 
    {screen==="list"&&<Card className="f7-section">
     <SectionHeading title="Parcelas das notas fiscais" eyebrow="A receber e recebido">
      <Button variant="secondary" onClick={()=>onNavigate("overview")}>Ver meu caixa</Button>
@@ -411,6 +414,10 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
       </div>
       <Button variant="secondary" onClick={()=>onNavigate("invoices")}>
        Consultar notas fiscais <ChevronRight size={15}/></Button></Card>
+      <Card className="f7-section"><SectionHeading eyebrow="Documentos financeiros"
+       title="Comprovantes desta parcela"/>
+       <FinancialEvidence identity={identity} type="conta" id={detail.item.id}/>
+      </Card>
       {detail.item.saldo_cent!==null&&detail.item.saldo_cent>0&&
        detail.item.cancelada===0&&detail.item.nf_situacao!=="CANCELADA"&&
        <Card className="f7-section"><SectionHeading eyebrow="Registro operacional" title="Dinheiro que realmente entrou"/>
@@ -482,7 +489,8 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
             "Estorno do registro":"Dinheiro registrado"}</strong>
            <small>{dayLabel(e.data_credito)} · {reversed?"Estornado — não conta mais como entrada":
             (e.tipo_movimento==="ESTORNO"?"Não transfere dinheiro":"Crédito ativo")}</small>
-           {e.motivo&&<p>Motivo: {e.motivo}</p>}</div>
+           {e.motivo&&<p>Motivo: {e.motivo}</p>}
+           <FinancialEvidence identity={identity} type="credito" id={e.id}/></div>
           <div><strong>{money(e.valor_recebido_cent)}</strong>
            {e.retencao_confirmada_cent>0&&<small>Retido: {money(e.retencao_confirmada_cent)}</small>}
            {e.tipo_movimento==="RECEBIMENTO"&&!reversed&&
