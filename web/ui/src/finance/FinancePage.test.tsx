@@ -13,7 +13,7 @@ it("F3/F7 prevê e navega sem rede em demonstração (somente fixture)",()=>{
  vi.stubGlobal("fetch",request);
  render(<FinancePage mode="overview" identity={identity} onIdentity={vi.fn()} onNavigate={navigation}/>);
  expect(screen.getByText("Quanto entra, quanto sai e quanto sobra")).toBeTruthy();
- expect(screen.getByRole("button",{name:"Projetado"})).toHaveAttribute("aria-pressed","true");
+ expect(screen.getByRole("button",{name:"Projetado"}).getAttribute("aria-pressed")).toBe("true");
  expect(screen.queryByText("Em construção na F7")).toBeNull();
  fireEvent.click(screen.getByRole("button",{name:/Receitas e parcelas a receber/}));
  expect(navigation).toHaveBeenCalledWith("receivables");
