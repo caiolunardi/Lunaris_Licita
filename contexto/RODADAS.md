@@ -205,3 +205,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-112](rodadas/LICITA-ROD-20261118-112-criar-pasta-google-drive.md) | F8: criar pasta via Licita porque Picker Google não permite botão customizado; resgate PR #60 | Candidata: testes/merge/deploy pendentes | [runbook](../docs/operations/F8_CRIAR_PASTA_DRIVE_V1.md) |
 
 | [LICITA-ROD-20261118-113](rodadas/LICITA-ROD-20261118-113-receitas-recorrentes-comprovantes.md) | F7R: salário/aluguel e receitas mensais + evidências por operação; M015 aditiva e isolamento | Candidato; gates, merge, migração PROD e deploy pendentes | [runbook](../docs/operations/F7_RECEITAS_RECORRENTES_COMPROVANTES_V1.md) |
+
+| [LICITA-ROD-20261118-114](rodadas/LICITA-ROD-20261118-114-fluxo-mensal-unificado-f3-f7.md) | F3 + F7R: entradas/saídas/sobra, gráfico, projeção x realizado; sem backend/DDL novo | PR candidato; gates/merge/deploy pendentes | [runbook](../docs/operations/F3_FLUXO_MENSAL_UNIFICADO_F7R_V1.md) |
