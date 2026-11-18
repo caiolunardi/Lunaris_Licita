@@ -82,7 +82,7 @@ describe("F7R receitas mensais",()=>{
 });
 describe("F7X comprovantes",()=>{
  it("solicita configuração de Drive antes de escolher arquivo",async()=>{
-  const fetcher=vi.fn(async(url:string,init?:RequestInit)=>{
+  const fetcher=vi.fn(async(url:string,_init?:RequestInit)=>{
    if(url.endsWith("/storage"))return res({connected:false,folderConfigured:false});
    return res({items:[]});
   });
