@@ -157,6 +157,20 @@ test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e pe
  await db.prepare("INSERT INTO documentos(id,empresa_id,tipo,titulo,origem_dado) "+
   "VALUES(?,?,'ANEXO_LEGADO','Comprovante ficticio','LEGADO')")
  .bind("doc-f11-test",company).run();
+ // R5: a verificacao da versao exige uma operacao real com ator vinculado,
+ // como no contrato do document-service/F8. A empresa ficticia ja possui
+ // o ADMIN 'admin1'. Testar com operacao NATIVA, sem forjar atestacao legada.
+ await db.prepare("INSERT INTO operacoes "+
+  "(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) "+
+  "VALUES(?,?,'VERIFICAR_DOCUMENTO_LEGADO',?,'admin1','CONCLUIDA','NATIVO','VALIDADO')")
+ .bind("op-f11-docverify",company,"f11-doc-check-"+sha).run();
+ const actor=await db.prepare(
+  "SELECT o.ator_id,u.ativo AS usuario_ativo,ue.papel,ue.ativo AS vinculo_ativo "+
+  "FROM operacoes o JOIN usuarios u ON u.id=o.ator_id "+
+  "JOIN usuarios_empresas ue ON ue.usuario_id=u.id AND ue.empresa_id=o.empresa_id "+
+  "WHERE o.id=? AND o.empresa_id=?")
+ .bind("op-f11-docverify",company).first();
+ assert.deepEqual(actor,{ator_id:"admin1",usuario_ativo:1,papel:"ADMIN",vinculo_ativo:1});
  // A03: uma nova versao LEGADO nao pode nascer VERIFICADA.
  await assert.rejects(()=>db.prepare("INSERT INTO documento_versoes "+
   "(id,empresa_id,documento_id,numero_versao,estado_integridade,sha256,tamanho_bytes,origem_dado) "+
@@ -164,9 +178,9 @@ test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e pe
   .bind("ver-f11-test",company,"doc-f11-test",sha).run(),
   /nova versao deve iniciar pendente/);
  await db.prepare("INSERT INTO documento_versoes "+
-  "(id,empresa_id,documento_id,numero_versao,estado_integridade,sha256,tamanho_bytes,origem_dado) "+
-  "VALUES(?,?,?,1,'PENDENTE',?,123,'LEGADO')")
- .bind("ver-f11-test",company,"doc-f11-test",sha).run();
+  "(id,empresa_id,documento_id,numero_versao,estado_integridade,sha256,tamanho_bytes,origem_dado,operacao_id) "+
+  "VALUES(?,?,?,1,'PENDENTE',?,123,'LEGADO',?)")
+ .bind("ver-f11-test",company,"doc-f11-test",sha,"op-f11-docverify").run();
  await db.prepare("UPDATE legado_anexos_pendentes SET estado='VERIFICADO', "+
   "documento_versao_id=? WHERE id=? AND empresa_id=?")
  .bind("ver-f11-test",attachment.id,company).run();

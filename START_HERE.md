@@ -1,3 +1,7 @@
+## Retomada 124 — F11B RELEASE: atestador exigido no R5 (18/11/2026)
+
+Na terceira tentativa de teste do RELEASE no PR #69, 4/5 Miniflare PASS; R5 negou transição da versão para VERIFICADO por ausência de `operacao_id` com ator. Teste corrigido para criar operação NATIVA com ADMIN já vinculado, verificar ator/vínculo e inserir versão PENDENTE com `operacao_id`. Gatilhos do D1 intactos. **Reexecutar `node --test web/integration/f11-batches-d1.test.mjs` na branch `fix/f11b-release-audit-20261118` após `git pull --ff-only`; exigir 5/5 PASS e só então gate completo.** PR #68 SHA verde não alterado, produção intacta. [Rodada 124](contexto/rodadas/LICITA-ROD-20261118-124-f11b-release-ator-r5.md).
+
 ## Retomada 123 — F11B: teste RELEASE deve obedecer aos gatilhos documentais (18/11/2026)
 
 A PR #69 teve 4/5 testes Miniflare PASS; falha na prova nova de RELEASE ao tentar inserir uma `documento_versoes` como VERIFICADO, proibido por DDL. Correção candidata ajusta só o teste para o fluxo PENDENTE→localização R2 verificada por SHA/tamanho→versão VERIFICADA, com negativa de bypass, hash divergente e mutação de evidência. **Reexecutar na branch `fix/f11b-release-audit-20261118`: `node --test web/integration/f11-batches-d1.test.mjs`. Depois gate `node tools/f11-batches-check.mjs` completo.** PR #68 SHA verde intacto, #69 draft, produção não alterada. [Rodada 123](contexto/rodadas/LICITA-ROD-20261118-123-f11b-release-documental-sql.md).
