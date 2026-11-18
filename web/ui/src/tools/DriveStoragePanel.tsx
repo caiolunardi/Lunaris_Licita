@@ -35,7 +35,12 @@ async function api<T>(url:string,method:"GET"|"POST"="GET",data?:unknown):Promis
   headers:{accept:"application/json",...(method==="POST"?{"content-type":"application/json"}:{})},
   ...(method==="POST"?{body:JSON.stringify(data??{})}:{})});
  if(!response.ok){
-  if(response.status===503)throw Error("O armazenamento Drive ainda não foi ativado neste ambiente.");
+  if(response.status===503){
+   const detail=await response.json().catch(()=>null) as {error?:string}|null;
+   if(detail?.error==="drive_folder_create_failed")
+    throw Error("O Google Drive não permitiu criar a pasta. Confira a autorização da conta e tente novamente.");
+   throw Error("O armazenamento Drive está indisponível neste momento.");
+  }
   if(response.status===403)throw Error("Apenas um ADMIN da empresa pode configurar o Drive.");
   if(response.status===409){
    const detail=await response.json().catch(()=>null) as {error?:string}|null;
