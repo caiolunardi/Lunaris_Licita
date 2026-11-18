@@ -71,7 +71,7 @@ test("denies duplicate accounts, invalid names and partial SQL writes",async()=>
  await assert.rejects(()=>enroll(dbMock({byEmail:{id:"other"}}).db,env,principal,
   {name:"Pessoa",companyName:"Company"}),e=>e.code==="already_registered");
  await assert.rejects(()=>enroll(dbMock().db,env,principal,
-  {name:"Pessoa",companyName:"../"}),e=>e.code==="invalid_company_name");
+  {name:"Pessoa",companyName:"x"}),e=>e.code==="invalid_company_name");
  await assert.rejects(()=>enroll(dbMock({failBatch:true}).db,env,principal,
   {name:"Pessoa",companyName:"Empresa Real"}),e=>e.code==="account_conflict");
 });
