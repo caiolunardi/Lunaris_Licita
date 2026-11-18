@@ -1,3 +1,7 @@
+## CHECKPOINT 107 — D1 F8 PROD aplicado; correção callback Google ISS em PR #59 (18/11/2026)
+
+Operador confirmou backup D1 PROD exportado e restaurado em SQLite local (integrity_check=ok, 51 tabelas), aplicação remota bem-sucedida de **somente 0014**, e presença de ambas as tabelas F8. Credenciais e flag de conexão Google Drive cadastradas no Worker PROD. No primeiro OAuth real, o retorno Google incluiu `iss=https://accounts.google.com` e o Worker rejeitou o parâmetro, devolvendo 400 `drive_oauth_invalid`. Correção restrita + regressão preparada em [PR #59](https://github.com/caiolunardi/Lunaris_Licita/pull/59); **ainda não comprovados os testes do PR nem o deploy corrigido**. Manter upload Drive e e-mail externo desativados. [Rodada 107](contexto/rodadas/LICITA-ROD-20261118-107-f8-callback-issuer.md).
+
 ## CHECKPOINT 106 — Preparação para homologar integrações externas F8/F9 (17/11/2026)
 
 Comprovado pelo usuário: `main 28d4d8a`, 81/81 Vitest, TS/build e budget verdes; Worker PROD versão `be1e7691-4c88-42d2-8551-f941c25f017b` informado a 100%. **Isto publica código, não ativa Google OAuth nem Email Service.** Preflight seguro e candidato HML documentados na rodada 106; secrets, migração 0014, domínio remetente, EMAIL binding, cron, testes reais com Google e nova publicação permanecem pendentes. Nunca aplicar 0014/0015 ou habilitar e-mail silenciosamente. [Roteiro](docs/operations/F8_F9_HOMOLOGACAO_DEPLOY_V1.md).
