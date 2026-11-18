@@ -285,8 +285,14 @@ test("create folder in the authorized Google root and select it with D1 CAS",asy
  const result=await createDriveFolder(database,env,"tenant-a","user-a",
   "Lunaris Licita",2,fetcher);
  assert.deepEqual(result,{folderId:"folderNew12345",folderName:"Lunaris Licita",version:3});
- assert.equal(calls.filter(x=>x.method==="POST").length,1);
- assert.equal(ops.length,1);
+ // chooseFolder consulta novo access token antes de confirmar pasta gravavel.
+ // A autenticação OAuth também é POST; somente um POST cria a pasta no Drive.
+ assert.equal(calls.filter(x=>x.url==="https://oauth2.googleapis.com/token"&&
+  x.method==="POST").length,2);
+ assert.equal(calls.filter(x=>x.method==="POST"&&
+  x.url.startsWith("https://www.googleapis.com/drive/v3/files?")).length,1);
+ assert.equal(ops.length,1,"somente a escolha CAS grava o vinculo da pasta no D1");
+ assert.equal(ops[0].args[0],"folderNew12345");
  assert.equal(ops[0].args[3],"tenant-a");
 });
 test("create folder refuses invalid names, stale version and configured folders before Google write",async()=>{
@@ -295,8 +301,10 @@ test("create folder refuses invalid names, stale version and configured folders 
   refresh_ciphertext:refresh.ciphertext,refresh_iv:refresh.iv},ops);
  let posts=0;
  const fetcher=async(url,init={})=>{
+  if(url==="https://oauth2.googleapis.com/token")
+   return new Response(JSON.stringify({access_token:"access-ephemeral",expires_in:3600}));
   if(init.method==="POST"){posts++;throw Error("should not create folder");}
-  return new Response(JSON.stringify({access_token:"access-ephemeral",expires_in:3600}));
+  throw Error("unexpected Drive GET in negative test: "+url);
  };
  for(const invalid of ["","  Nome  ","x","../up","Lunaris/2026","Nome\ncontaminado"])
   await assert.rejects(()=>createDriveFolder(database,env,"tenant-a","user-a",
@@ -315,8 +323,12 @@ test("create folder network failure reports uncertainty without retry or delete"
   refresh_ciphertext:refresh.ciphertext,refresh_iv:refresh.iv});
  let attempts=0;
  const fetcher=async(url,init={})=>{
-  if(init.method==="POST"){attempts++;throw Error("connection reset");}
-  return new Response(JSON.stringify({access_token:"access-ephemeral",expires_in:3600}));
+  if(url==="https://oauth2.googleapis.com/token")
+   return new Response(JSON.stringify({access_token:"access-ephemeral",expires_in:3600}));
+  if(init.method==="POST"&&url.startsWith("https://www.googleapis.com/drive/v3/files?")){
+   attempts++;throw Error("connection reset");
+  }
+  throw Error("unexpected Google endpoint: "+url);
  };
  await assert.rejects(()=>createDriveFolder(database,env,"tenant-a","user-a",
   "Lunaris Licita",2,fetcher),e=>e.code==="drive_folder_creation_uncertain");
