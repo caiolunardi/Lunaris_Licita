@@ -21,9 +21,11 @@ Em 18/11/2026, o gestor confirmou que Lunaris DEV contém dados fictícios e a c
 7. Só depois testar F8 documentos, notificações F9, importação F11 e eventual limpeza segura dos dados fictícios de PROD.
 
 ## Gates de aceite
+- No clone local com branch PR #61 selecionada: **node tools/f1-primeiro-acesso-check.mjs**. O script executa todos os gates abaixo, detecta Python 3 no Windows e não usa Wrangler nem faz deploy.
 - node --test web/tests/f1-account-management.test.mjs
 - node --test web/integration/f1-account-d1.test.mjs
 - npm --prefix web/ui run check
+- O cadastro só fica ativo se **AMBAS** as configurações existirem em PROD: flag versionada LICITA_PROD_ACCOUNT_MANAGEMENT_ENABLED=accounts_v1 e variável Cloudflare LICITA_PROD_SELF_SERVICE_EMAILS (não versionada).
 - Necessário comprovar execução local, testar bloqueios e revisar diff antes de merge/deploy. Nenhuma alteração no D1 PROD é feita por este PR.
 
 ## Segurança
