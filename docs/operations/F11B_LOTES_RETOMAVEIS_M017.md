@@ -35,3 +35,7 @@ No PowerShell do operador, a F11 original passou com 470 registros e 1.414 SQL, 
 - **Testes:** `node tools/f11-batches-check.mjs` executa prova M017 local + regressões F11/M015/F1/UX e contexto. Nenhuma alteração remota automática.
 
 **Próximo:** executar testes Windows/Miniflare e homologar CPU Free, depois fazer snapshot vivo, backup/restore, conta/empresa da operadora, migração em janela controlada e reconciliação de anexos, com aprovação humana separada.
+
+## Evidência 18/11 — gates e liberação de anexos (Rodada 122)
+
+SHA F11B `5536929` recebeu `F11_BATCHES_LOCAL_SCOPED_GATES_PASS` no Windows com D1 M017, Node F11, M015, F1, 110 testes UI, TS e build. **Isto não significa que os anexos reais foram copiados ou que a CPU Free foi homologada.** Auditoria detectou contrato inconsistente: `verifyImport` verificava apenas arquivos `PENDENTE`, mas RELEASE exige que estejam `VERIFICADO`. A correção em PR separado exige a contagem total das referências preservadas e, para liberar, documento_versao com SHA/tamanho e localização R2/Drive `VERIFICADO` com hash e tamanho coincidentes. Teste D1 utiliza localização fictícia — não prova transferência de bytes. Antes de produção, executar gate no novo HEAD e prova real de armazenamento/consistência, sem desativar planilhas originais.

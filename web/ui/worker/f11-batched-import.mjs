@@ -6,6 +6,7 @@ import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {buildLegacyImportPlan} from "../../src/r7/legacy-import-plan.mjs";
 import {checkBatchJob,batchStep,checkBatchPlan,F11_BATCH_SIZE} from "../../src/r7/legacy-import-chunks.mjs";
 import {importRuntimeAllowed,verifyImport} from "./f11-legacy-import.mjs";
+import {countUnverifiedLegacyAttachments} from "../../src/r7/legacy-import-release.mjs";
 const PROD="https://licita.lunaris.dev.br";
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/legacy-import-batch\/(preview|begin|next|finish|release|progress)$/;
 const HEAD={"cache-control":"private, no-store, max-age=0",
@@ -204,12 +205,9 @@ export function createF11BatchHandler({fetchKeys}={}){
     const summary=JSON.parse(job.resumo_json);
     if(summary.financial?.paymentsReview>0)
      return answer({error:"financial_review_pending"},409);
-    const pending=await db.prepare("SELECT COUNT(*) AS n FROM legado_anexos_pendentes "+
-     "WHERE empresa_id=? AND lote_id=? "+
-     "AND (estado<>'VERIFICADO' OR documento_versao_id IS NULL)")
-     .bind(company,job.id).first();
-    if(!pending||pending.n!==0)
-     return answer({error:"attachments_not_reconciled",remaining:pending?.n??null},409);
+    const remaining=await countUnverifiedLegacyAttachments(db,company,job.id);
+    if(remaining!==0)
+     return answer({error:"attachments_not_reconciled",remaining},409);
     if(!await verifyImport(db,company,{lotId:job.id,summary}))
      return answer({error:"reconciliation_failed_company_stays_locked"},409);
     try{

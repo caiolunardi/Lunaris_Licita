@@ -9,6 +9,7 @@ import {Miniflare} from "miniflare";
 import {buildLegacyImportPlan} from "../src/r7/legacy-import-plan.mjs";
 import {batchStep} from "../src/r7/legacy-import-chunks.mjs";
 import {verifyImport} from "../ui/worker/f11-legacy-import.mjs";
+import {countUnverifiedLegacyAttachments} from "../src/r7/legacy-import-release.mjs";
 import {requireCompanyRole} from "../src/r7/security.mjs";
 import {ensureSingleOperatorAccess} from "../ui/worker/f11-single-operator.mjs";
 import {completeBook} from "../tests/fixtures/f11-book.mjs";
@@ -140,4 +141,61 @@ test("FINISH confere totais e mantem empresa trancada ate reconciliar anexos",as
   .bind(company).run(),/f11_company_not_reconciled/);
  assert.equal((await db.prepare("SELECT ativo FROM empresas WHERE id=?")
   .bind(company).first()).ativo,0);
+});
+
+test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e permite reativar",async()=>{
+ // Os testes anteriores deixam o mesmo tenant em CONFERENCIA, intencionalmente.
+ assert.equal(plan.summary.attachmentsPending,1);
+ assert.equal(plan.summary.financial.paymentsReview,0);
+ assert.equal(await verifyImport(db,company,plan),true);
+ assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),1);
+ const attachment=await db.prepare(
+  "SELECT id FROM legado_anexos_pendentes WHERE empresa_id=? AND lote_id=? LIMIT 1"
+ ).bind(company,plan.lotId).first();
+ assert.ok(attachment?.id);
+ const sha="a".repeat(64);
+ await db.prepare("INSERT INTO documentos(id,empresa_id,tipo,titulo,origem_dado) "+
+  "VALUES(?,?,'ANEXO_LEGADO','Comprovante ficticio','LEGADO')")
+ .bind("doc-f11-test",company).run();
+ await db.prepare("INSERT INTO documento_versoes "+
+  "(id,empresa_id,documento_id,numero_versao,estado_integridade,sha256,tamanho_bytes,origem_dado) "+
+  "VALUES(?,?,?,1,'VERIFICADO',?,123,'LEGADO')")
+ .bind("ver-f11-test",company,"doc-f11-test",sha).run();
+ await db.prepare("UPDATE legado_anexos_pendentes SET estado='VERIFICADO', "+
+  "documento_versao_id=? WHERE id=? AND empresa_id=?")
+ .bind("ver-f11-test",attachment.id,company).run();
+ // O antigo verifyImport contava apenas estado='PENDENTE' e dava falso aqui.
+ assert.equal(await verifyImport(db,company,plan),true,
+  "total importado deve permanecer valido depois da revisao do anexo");
+ assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),1,
+  "somente marcar a referencia VERIFICADO nao comprova a existencia dos bytes");
+ await db.prepare("INSERT INTO documento_localizacoes "+
+  "(id,empresa_id,versao_id,provedor,chave_r2,status,tamanho_verificado,"+
+  "hash_verificado,verificado_em,origem_dado) "+
+  "VALUES(?,?,?,'R2','teste/f11-anexo-ficticio','VERIFICADO',123,?,"+
+  "'2026-11-18T00:00:00Z','LEGADO')")
+ .bind("loc-f11-test",company,"ver-f11-test","b".repeat(64)).run();
+ assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),1,
+  "hash da copia divergente bloqueia a liberacao");
+ await db.prepare("UPDATE documento_localizacoes SET hash_verificado=? "+
+  "WHERE id=? AND empresa_id=?").bind(sha,"loc-f11-test",company).run();
+ assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),0);
+ assert.equal(await verifyImport(db,company,plan),true);
+ const released=await db.batch([
+  db.prepare("UPDATE f11_migracao_jobs SET estado='LIBERADO' "+
+   "WHERE id=? AND empresa_id=? AND estado='CONFERENCIA'")
+   .bind(plan.lotId,company),
+  db.prepare("UPDATE lotes_migracao SET estado='APROVADO',conferencia='VALIDADO' "+
+   "WHERE id=? AND empresa_id=? AND estado='CONFERENCIA'")
+   .bind(plan.lotId,company),
+  db.prepare("UPDATE empresas SET ativo=1 WHERE id=? AND ativo=0").bind(company)
+ ]);
+ assert.ok(released.every(x=>x.success===true&&x.meta?.changes===1));
+ const row=await db.prepare("SELECT ativo FROM empresas WHERE id=?").bind(company).first();
+ assert.equal(row.ativo,1,"liberacao reabre somente depois das provas");
+ assert.equal((await requireCompanyRole(db,principal,company,"read")).role,"ADMIN");
+ const violations=await db.prepare("PRAGMA foreign_key_check").all();
+ assert.equal(violations.results.length,0);
+ // IMPORTANTE: o teste usa uma localizacao sintética no D1; ele NAO prova
+ // transferencia real dos bytes R2/Drive, que tera sua propria homologacao.
 });

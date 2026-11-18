@@ -65,9 +65,11 @@ export async function verifyImport(db,company,plan){
   "JOIN migracao_referencias m ON m.id_destino=n.id AND m.empresa_id=n.empresa_id "+
   "WHERE m.lote_id=? AND m.empresa_id=? AND m.tipo_origem='NotificacoesEnvios'")
   .bind(plan.lotId,company).first();
+ // A conciliação deve validar a quantidade TOTAL de referências preservadas.
+ // O estado pode evoluir de PENDENTE para VERIFICADO entre FINISH e RELEASE.
  const attachments=await db.prepare(
   "SELECT COUNT(*) AS n FROM legado_anexos_pendentes "+
-  "WHERE lote_id=? AND empresa_id=? AND estado='PENDENTE'")
+  "WHERE lote_id=? AND empresa_id=?")
   .bind(plan.lotId,company).first();
  const n=(v)=>Number.isSafeInteger(Number(v))?Number(v):NaN;
  const target=plan.summary;

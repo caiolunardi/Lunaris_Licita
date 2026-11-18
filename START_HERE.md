@@ -1,3 +1,7 @@
+## Retomada 122 — F11B gates locais verdes; correção de RELEASE separada (18/11/2026)
+
+O PR #68 SHA `5536929` passou **todos os gates locais** (`F11_BATCHES_LOCAL_SCOPED_GATES_PASS`), incluindo 110/110 UI e Context delta 0 novos erros. Em revisão após o teste, foi detectado impedimento na liberação depois de verificar anexos: `verifyImport` ainda contava somente anexos `PENDENTE`. A branch `fix/f11b-release-audit-20261118` corrige a contagem total, exige localização R2/Drive verificada por SHA/tamanho e acrescenta teste Miniflare de liberação. **Novo gate `node tools/f11-batches-check.mjs` ainda pendente para a branch de correção; CPU Free e cópia real de anexos também pendentes.** Nada foi implantado ou migrado. [Rodada 122](contexto/rodadas/LICITA-ROD-20261118-122-f11b-release-attachments.md).
+
 ## Retomada 121 — corrigir tipagem da F11B, novo gate pendente (18/11/2026)
 
 Na segunda execução Windows do PR #68, M017 D1 **4/4 PASS**, F11 unitário **25/25 PASS**, D1 antigo **4/4 PASS**, M015 **3/3 PASS**, F1 **4/4 PASS**. Gate parou no TSX (`LegacyMigrationPanel.tsx`) com 9 erros por inferência de `Job|null` durante retomada. Código candidato corrigido com `initialJob` e `let current:Job` após validação, respostas `JobResponse` explícitas. `node tools/f11-batches-check.mjs` agora executa typecheck logo no início, antes dos testes D1. **Novo commit ainda precisa de execução Windows e gate completo; não autorizar merge/deploy/M017 PROD.** [Rodada 121](contexto/rodadas/LICITA-ROD-20261118-121-f11b-typescript-retomada.md).
