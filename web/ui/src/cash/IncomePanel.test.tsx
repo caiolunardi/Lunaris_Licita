@@ -45,7 +45,7 @@ describe("F7R receitas mensais",()=>{
   });
   vi.stubGlobal("fetch",fetcher);
   render(<IncomePanel identity={admin}/>);
-  await screen.findByText(/Previsão/);
+  await screen.findByText("Previsão");
   fireEvent.click(screen.getByRole("button",{name:"Gerar "+currentMonth}));
   await waitFor(()=>expect(screen.getByText(/Competência criada/)).toBeTruthy());
   expect(screen.queryByText("Recebido")).toBeNull();
