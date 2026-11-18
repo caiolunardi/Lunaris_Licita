@@ -18,7 +18,7 @@ function dbMock({registered=null,byEmail=null,admin=true,count=1,
    return {...item,first:async()=>{
     if(sql.startsWith("SELECT id,nome,email_normalizado FROM usuarios"))return registered;
     if(sql.startsWith("SELECT id FROM usuarios WHERE email_normalizado"))return byEmail;
-    if(sql.startsWith("SELECT empresa_id FROM operacoes"))return repeat;
+    if(sql.startsWith("SELECT o.empresa_id,o.hash_pedido FROM operacoes"))return repeat;
     if(sql.startsWith("SELECT 1 AS ok FROM usuarios_empresas"))return admin?{ok:1}:null;
     if(sql.startsWith("SELECT COUNT(*) AS n FROM usuarios_empresas"))return {n:count};
     if(sql.startsWith("SELECT ue.empresa_id FROM usuarios_empresas"))return home?{empresa_id:home}:null;
@@ -92,6 +92,13 @@ test("registered ADMIN creates separate company but cannot grant access to exist
  await assert.rejects(()=>createOwnedCompany(denied.db,principal,
   {companyName:"Outra Empresa",intentId:"once-123"}),e=>e.code==="forbidden");
  assert.equal(denied.batches.length,0);
+});
+test("reused intent with different company name or revoked company must not leak a company",async()=>{
+ const user={id:"admin-1",nome:"Admin",email_normalizado:principal.email};
+ const conflict=dbMock({registered:user,repeat:{empresa_id:"other-tenant",hash_pedido:"incorrect"}});
+ await assert.rejects(()=>createOwnedCompany(conflict.db,principal,
+  {companyName:"Outra Empresa",intentId:"same-intent"}),e=>e.code==="company_create_conflict");
+ assert.equal(conflict.batches.length,0);
 });
 test("self profile edit updates only display name while keeping issuer, subject and email",async()=>{
  const user={id:"admin-1",nome:"Nome antigo",email_normalizado:principal.email};
