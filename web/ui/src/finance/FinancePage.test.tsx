@@ -4,7 +4,7 @@ import FinancePage from "./FinancePage";
 import type {IdentityState} from "../identity/session";
 
 afterEach(()=>{cleanup();vi.unstubAllGlobals();});
-it("F3 direciona parcelas ao módulo F7 sem inventar recebimentos no resumo",()=>{
+it("F3/F7 prevê e navega sem rede em demonstração (somente fixture)",()=>{
  const identity:IdentityState={stage:"preview",source:"fixture",pending:false,message:null,
   profile:null,companies:[],active:{id:"f1-demo-aurora",name:"Empresa Aurora",role:"OPERADOR",
    permissions:{canRead:true,canWrite:true,canApprove:false}}};
@@ -12,9 +12,10 @@ it("F3 direciona parcelas ao módulo F7 sem inventar recebimentos no resumo",()=
  const request=vi.fn();
  vi.stubGlobal("fetch",request);
  render(<FinancePage mode="overview" identity={identity} onIdentity={vi.fn()} onNavigate={navigation}/>);
- expect(screen.getByText("Consulte as parcelas na F7")).toBeTruthy();
+ expect(screen.getByText("Quanto entra, quanto sai e quanto sobra")).toBeTruthy();
+ expect(screen.getByRole("button",{name:"Projetado"})).toHaveAttribute("aria-pressed","true");
  expect(screen.queryByText("Em construção na F7")).toBeNull();
- fireEvent.click(screen.getByRole("button",{name:"Ver parcelas a receber (F7)"}));
+ fireEvent.click(screen.getByRole("button",{name:/Receitas e parcelas a receber/}));
  expect(navigation).toHaveBeenCalledWith("receivables");
  expect(request).not.toHaveBeenCalled();
 });
