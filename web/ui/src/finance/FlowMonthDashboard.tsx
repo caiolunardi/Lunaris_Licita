@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {ArrowDownLeft,ArrowRight,ArrowUpRight,CheckCircle2,Info,TrendingDown,Wallet} from "lucide-react";
-import {Badge,Button,SectionHeading} from "../components/UI";
+import {Badge,Button} from "../components/UI";
 import {formatMoney,type FinanceProps,type MonthlySummary} from "./types";
 import type {Summary,CashLine} from "../cash/types";
 import {unifyMonthFlow} from "./month-flow";
