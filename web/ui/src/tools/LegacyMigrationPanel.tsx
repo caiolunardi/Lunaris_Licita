@@ -2,6 +2,7 @@ import {useState,type ChangeEvent} from "react";
 import {Database,FileCheck2,ShieldAlert,UploadCloud} from "lucide-react";
 import {Badge,Button,Card,Notice,SectionHeading} from "../components/UI";
 import type {ToolsProps} from "./types";
+import F11AttachmentPanel from "./F11AttachmentPanel";
 
 type Problem={tab:string;line:number;code:string};
 type Summary={tabs:number;fields:number;records:number;attachmentsPending:number;
@@ -193,6 +194,7 @@ export default function LegacyMigrationPanel({identity}:Pick<ToolsProps,"identit
     </div>}
    </section>}
    {error&&<p className="f9-error" role="alert"><ShieldAlert size={16}/>{error}</p>}
+   {job?.estado==="CONFERENCIA"&&<F11AttachmentPanel company={company} active={admin}/>}
    {done&&<p className="f9-success" role="status">
     Passos importados e conferidos no D1. A empresa permanece bloqueada até a
     reconciliação dos anexos e eventual revisão financeira, seguida de liberação
