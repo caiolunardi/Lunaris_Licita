@@ -24,8 +24,9 @@ function run(name,exe,args){
 }
 const npm=process.platform==="win32"?"npm.cmd":"npm";
 run("F11D Node: authorization, PDF and reconciliation mocks",process.execPath,
- ["--test","web/tests/f11-document-reconciliation.test.mjs"]);
-run("F11B D1: BEGIN / FINISH / RELEASE + owners",process.execPath,
+ ["--test","web/tests/f11-document-reconciliation.test.mjs",
+  "web/tests/f11-drive-recovery.test.mjs"]);
+run("F11D D1 M018 + F11B BEGIN / FINISH / RELEASE + owners",process.execPath,
  ["--test","web/integration/f11-batches-d1.test.mjs"]);
 run("F11D TypeScript",npm,["--prefix","web/ui","run","typecheck"]);
 run("F11D frontend build + bundle",npm,["--prefix","web/ui","run","build"]);
