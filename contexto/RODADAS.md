@@ -2,6 +2,7 @@
 
 | ID | Assunto | Estado registrado | Evidência |
 | --- | --- | --- | --- |
+| [LICITA-ROD-20261120-132](rodadas/LICITA-ROD-20261120-132-f11d-canal-pdfs-candidato.md) | F11D canal PDF candidato; testes e recuperação pendentes | EM_EXECUCAO | [Código e gate](../docs/operations/F11D_IMPLEMENTACAO_CANDIDATA.md), sem execução local |
 | [LICITA-ROD-20261106-001](rodadas/LICITA-ROD-20261106-001-bootstrap.md) | Bootstrap Worker e preservação de legado | EM_EXECUCAO | SHA-base `bb494f88d55224b294c3eeacef1848be5a2f5664` |
 
 | [LICITA-ROD-20261106-002](rodadas/LICITA-ROD-20261106-002-merge-ci.md) | Integração PR #1 e CI da main | ENCERRADA (registro de evento) | Commit `fe4af3e8885547dec63e7fdef1987e7d30cf259e`; CI `42284586322` |
