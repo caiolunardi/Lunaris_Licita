@@ -235,3 +235,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261120-127](rodadas/LICITA-ROD-20261120-127-f11c-precutover.md) | F11C: 21 abas, 350 campos, 486 linhas atuais; scripts de auditoria local e D1 read-only; 17 anexos + 1 pagamento pendentes | PREPARADA; sem BEGIN/deploy/merge, preflight aguardando Windows | [Rodada 127](rodadas/LICITA-ROD-20261120-127-f11c-precutover.md) |
 
 | [LICITA-ROD-20261120-128](rodadas/LICITA-ROD-20261120-128-f11c-preflight-log-e-release.md) | F11C real: 486 linhas PASS, PROD destino vazio; RELEASE inviável com 1 pagamento incompleto; 17 PDFs metadados OK; schema read-only endurecido | RELATORIO_RECEBIDO; NÃO iniciar BEGIN PROD | [Rodada 128](rodadas/LICITA-ROD-20261120-128-f11c-preflight-log-e-release.md) |
+
+| [LICITA-ROD-20261120-129](rodadas/LICITA-ROD-20261120-129-f11c-schema-prod-zero.md) | F11C: 0/4 tabelas de M016/M017 PROD comprovadas, empresa de destino vazia, prévia 486 PASS | RELATORIO_RECEBIDO; NO-GO BEGIN; sem writes | [Rodada 129](rodadas/LICITA-ROD-20261120-129-f11c-schema-prod-zero.md) |
