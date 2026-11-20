@@ -1,3 +1,7 @@
+## Atualização da rodada 132 — Log Windows (20/11/2026)
+
+**Código F11D aprovado no escopo dos testes locais executados no SHA `50173f2`:** Node 8/8, D1 5/5, TypeScript/build e budget PASS. Gate composto falhou somente no verificador de contexto por rótulo `[F11D]` em `STATUS.md` (link maiúsculo interpretado como placeholder); rótulo corrigido sem tocar no código funcional. **Revalidar só o delta de contexto** com `node tools/f11-context-delta-check.mjs` após `git pull --ff-only`. CPU Workerd Free, recuperação do arquivo órfão, JWT/Drive end-to-end, backup/restore e 17 PDFs reais ainda pendentes. Não iniciar BEGIN, deploy, migrations ou flags. [Rodada 132](contexto/rodadas/LICITA-ROD-20261120-132-f11d-canal-pdfs-candidato.md).
+
 ## Retomada 132 — F11D candidata, ainda SEM homologação (20/11/2026)
 
 A branch `feat/f11d-reconciliacao-anexos-20261120` (base PR #70) acrescenta backend F11D opt-in para os 17 PDFs na fase `CONFERENCIA`, vinculação tipada em D1, interface no F11B, endurecimento do RELEASE por owner e testes candidatos. **NÃO AFIRMAR PASS**: ainda falta executar `node tools/f11d-local-check.mjs` no Windows, implementar recuperação segura de cópia externa incerta e homologar JWT/Drive/CPU em ambiente sintético. Flags/M016/M017 ausentes em PROD; nenhum deploy, merge, BEGIN, migração ou arquivo real transferido. [Rodada 132](contexto/rodadas/LICITA-ROD-20261120-132-f11d-canal-pdfs-candidato.md) · [Detalhes](docs/operations/F11D_IMPLEMENTACAO_CANDIDATA.md).
