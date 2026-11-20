@@ -37,9 +37,10 @@ before(async()=>{
   d1Databases:{DB:"10000000-0000-4000-8000-000000000117"}});
  db=await mf.getD1Database("DB");
  const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
- assert.equal(names.length,17);
+ assert.equal(names.length,18);
  assert.ok(names.includes("0016_f11_legado_staging.sql"));
  assert.ok(names.includes("0017_f11_lotes_retomaveis.sql"));
+ assert.ok(names.includes("0018_f11d_intencoes_pendentes.sql"));
  for(const name of names){
   let index=0;
   for(const statement of splitSQL(readFileSync("migrations/"+name,"utf8"))){
@@ -143,6 +144,27 @@ test("FINISH confere totais e mantem empresa trancada ate reconciliar anexos",as
   .bind(company).first()).ativo,0);
 });
 
+test("M018 bloqueia duas reservas F11D simultâneas na mesma empresa",async()=>{
+ const insert=(id)=>db.prepare("INSERT INTO operacoes "+
+  "(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) "+
+  "VALUES(?,?,'F11_RECONCILIAR_DOCUMENTO',?,'admin1','PENDENTE','NATIVO','VALIDADO')")
+  .bind(id,company,"a".repeat(64)).run();
+ await insert("f11d-local-first");
+ await assert.rejects(()=>insert("f11d-local-second"),/UNIQUE|constraint/i);
+ const first=await db.prepare("SELECT COUNT(*) AS n FROM operacoes WHERE "+
+  "empresa_id=? AND tipo='F11_RECONCILIAR_DOCUMENTO' AND estado='PENDENTE'")
+  .bind(company).first();
+ assert.equal(first.n,1);
+ await db.prepare("UPDATE operacoes SET estado='RECUSADA' "+
+  "WHERE id='f11d-local-first' AND empresa_id=?").bind(company).run();
+ await insert("f11d-local-second");
+ await db.prepare("UPDATE operacoes SET estado='RECUSADA' "+
+  "WHERE id='f11d-local-second' AND empresa_id=?").bind(company).run();
+ const noPending=await db.prepare("SELECT COUNT(*) AS n FROM operacoes WHERE "+
+  "empresa_id=? AND tipo='F11_RECONCILIAR_DOCUMENTO' AND estado='PENDENTE'")
+  .bind(company).first();
+ assert.equal(noPending.n,0);
+});
 test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e permite reativar",async()=>{
  // Os testes anteriores deixam o mesmo tenant em CONFERENCIA, intencionalmente.
  assert.equal(plan.summary.attachmentsPending,1);
