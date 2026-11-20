@@ -2,7 +2,6 @@
 
 | ID | Assunto | Estado registrado | Evidência |
 | --- | --- | --- | --- |
-| [LICITA-ROD-20261120-132](rodadas/LICITA-ROD-20261120-132-f11d-canal-pdfs-candidato.md) | F11D canal PDF candidato; testes e recuperação pendentes | EM_EXECUCAO | [Código e gate](../docs/operations/F11D_IMPLEMENTACAO_CANDIDATA.md), sem execução local |
 | [LICITA-ROD-20261106-001](rodadas/LICITA-ROD-20261106-001-bootstrap.md) | Bootstrap Worker e preservação de legado | EM_EXECUCAO | SHA-base `bb494f88d55224b294c3eeacef1848be5a2f5664` |
 
 | [LICITA-ROD-20261106-002](rodadas/LICITA-ROD-20261106-002-merge-ci.md) | Integração PR #1 e CI da main | ENCERRADA (registro de evento) | Commit `fe4af3e8885547dec63e7fdef1987e7d30cf259e`; CI `42284586322` |
@@ -242,3 +241,4 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261120-130](rodadas/LICITA-ROD-20261120-130-f11c-friopecas-snapshot.md) | Friopeças boleto pago confirmado: somente K3 da fonte atualizada; novo snapshot privado com SHA | RELATORIO_RECEBIDO; planejador do novo JSON pendente; NO-GO BEGIN PROD | [Rodada 130](rodadas/LICITA-ROD-20261120-130-f11c-friopecas-snapshot.md) |
 
 | [LICITA-ROD-20261120-131](rodadas/LICITA-ROD-20261120-131-f11c-snapshot-validado-f11d.md) | F11C novo snapshot 486/21/350 PASS, 11 pagamentos e 0 revisão; identificado F8 inativo vs F11 RELEASE e elaborado contrato F11D | RELATORIO_RECEBIDO; F11D não implementado; NO-GO BEGIN | [Rodada 131](rodadas/LICITA-ROD-20261120-131-f11c-snapshot-validado-f11d.md) |
+| [LICITA-ROD-20261120-132](rodadas/LICITA-ROD-20261120-132-f11d-canal-pdfs-candidato.md) | F11D canal PDF candidato; testes e recuperação pendentes | RELATORIO_RECEBIDO (13/13 Node+D1, TypeScript/build; delta contexto pendente) | [Código e gate](../docs/operations/F11D_IMPLEMENTACAO_CANDIDATA.md), sem execução local |
