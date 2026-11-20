@@ -231,3 +231,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261119-125](rodadas/LICITA-ROD-20261119-125-f11b-release-r4-namespace.md) | F11B RELEASE 4/5 local: R4 namespace obrigatório para chave R2 no teste | RELATORIO_RECEBIDO; novo gate 5/5 pendente | [Rodada 125](rodadas/LICITA-ROD-20261119-125-f11b-release-r4-namespace.md) |
 
 | [LICITA-ROD-20261119-126](rodadas/LICITA-ROD-20261119-126-f11b-release-d1-5de5.md) | F11B: 5/5 Miniflare D1 RELEASE, R4/R5/A03 respeitados | RELATORIO_RECEBIDO; 5/5 PASS; gate completo pendente | [Rodada 126](rodadas/LICITA-ROD-20261119-126-f11b-release-d1-5de5.md) |
+
+| [LICITA-ROD-20261120-127](rodadas/LICITA-ROD-20261120-127-f11c-precutover.md) | F11C: 21 abas, 350 campos, 486 linhas atuais; scripts de auditoria local e D1 read-only; 17 anexos + 1 pagamento pendentes | PREPARADA; sem BEGIN/deploy/merge, preflight aguardando Windows | [Rodada 127](rodadas/LICITA-ROD-20261120-127-f11c-precutover.md) |

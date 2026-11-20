@@ -1,3 +1,7 @@
+## CHECKPOINT 127 — F11C pré-corte: fonte real 486, bloqueios de conciliação (20/11/2026)
+
+O login Cloudflare Access da Gabriela e a pasta F8 "Lunaris Licita" constam validados na UI. Fonte legada Google Sheets `Boletos` consultada em modo leitura: **21/21 abas, 350/350 campos, 486 linhas** (316 notificações inertes), ZIP privado foi entregue ao gestor fora do Git. Há 39 boletos, **1 pagamento legado incompleto** e **17 anexos ainda sem bytes verificados**; o F11B atual recusa RELEASE com qualquer pendência e BEGIN deixa o tenant INATIVO até liberar. Por isso **BEGIN PROD não autorizado**, nem merge/deploy/M016/M017 remoto. Preparadas ferramentas somente leitura `tools/f11-live-snapshot-check.mjs` e `tools/f11-prod-readonly-check.ps1`, a testar em Windows; exigem validação do planejador, ocupação do tenant, Workerd CPU/Access e conciliação antes de importar. [Rodada 127](contexto/rodadas/LICITA-ROD-20261120-127-f11c-precutover.md).
+
 ## CHECKPOINT 126 — F11B RELEASE D1 5/5 PASS no Windows (19/11/2026)
 
 **Evidência real recebida:** PR #69 SHA `c04d0cb`, execução de `node --test web/integration/f11-batches-d1.test.mjs` com Python 3 configurado: **5/5 PASS, 0 FAIL**. BEGIN/tenant lock, ADMIN Access empresa inativa, lote e replay, FINISH com lock e RELEASE após anexo verificado por hash/tamanho passaram. Os gatilhos R4 (namespace), A03 (integridade da versão) e R5 (operação com ator) permaneceram protegidos. PR #68 com seus gates locais homologados SHA `5536929` segue inalterado. **Ainda pendente gate F11B integral no HEAD atual (#69), CPU Free/Workerd, anexos reais/bytes, HTTP Access, reconciliação financeira e autorização de deploy/importação.** [Rodada 126](contexto/rodadas/LICITA-ROD-20261119-126-f11b-release-d1-5de5.md). Nenhum merge, D1 remoto ou produção alterados.
@@ -883,7 +887,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261119-126`
+- **Última rodada reconhecida:** `LICITA-ROD-20261120-127`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 

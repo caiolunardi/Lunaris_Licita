@@ -1,3 +1,7 @@
+## Retomada 127 — F11C preflight real sem produção (20/11/2026)
+
+Foi gerado snapshot privado atualizado da fonte nativa Google Sheets `Boletos`, **21 abas/350 campos/486 registros**, entregue ao gestor fora do Git. Diagnóstico: 17 links de anexos sem bytes comprovados e 1 boleto pago incompleto, ambos **bloqueiam RELEASE do F11B**; além disso, checar se empresa `Comercial Lunardi - ME` está vazia no D1. Não rodar BEGIN ou migration D1 PROD neste ponto. No draft F11C, testar localmente `node tools/f11-live-snapshot-check.mjs <rows.json privado>`, depois `powershell -NoProfile -ExecutionPolicy Bypass -File tools/f11-prod-readonly-check.ps1`; ferramentas sem writes. CPU Free/Workerd, JWT Access real e reconciliação exigidos antes de cutover. [Rodada 127](contexto/rodadas/LICITA-ROD-20261120-127-f11c-precutover.md).
+
 ## Retomada 126 — F11B RELEASE 5/5 D1 PASS (19/11/2026)
 
 Com `LICITA_PYTHON` configurado no Windows, o PR #69 no commit `c04d0cb` passou os cinco testes `node --test web/integration/f11-batches-d1.test.mjs`, inclusive RELEASE com localização documental verificada e tenant reativado. **Este é um gate local direcionado, NÃO homologação completa/produção.** Executar `node tools/f11-batches-check.mjs` na branch `fix/f11b-release-audit-20261118` atualizada e registrar `F11_BATCHES_LOCAL_SCOPED_GATES_PASS`. PR #67/#68/#69 seguem draft, sem merge, flags e D1 PROD. [Rodada 126](contexto/rodadas/LICITA-ROD-20261119-126-f11b-release-d1-5de5.md).
