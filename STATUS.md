@@ -1,3 +1,7 @@
+## CHECKPOINT 130 — F11C: quitação confirmada e fonte corrigida, novo ZIP privado (20/11/2026)
+
+Gestor confirmou pagamento INTEGRAL do boleto Friopeças `Boletos!K3`: **R$ 3.466,66**. Google Sheets original atualizado exclusivamente em `K3` e relido (valor nominal, Pago SIM, data e ID intactos). XLSX reexportado do Drive **após a alteração**; comparação de matrizes com pacote original via artifact_tool confirmou **21 abas/350 campos/486 registros e só uma célula alterada**, exatamente `K3`. ZIP privado renovado contém XLSX, JSON e manifesto com SHA-256 verificados, não versionados; entrega apenas fora do Git. **Próximo gate é executar o planejador F11 local com o novo JSON**; pagamentos reconhecidos=11 e pagamentos a revisar=0 são expectativas não validadas ainda. D1 PROD continua sem M016/M017 (0/4), empresa vazia; 17 PDFs sem transferência/verificação real, CPU/Access/backup pendentes, **NO-GO BEGIN PROD**. [Rodada 130](contexto/rodadas/LICITA-ROD-20261120-130-f11c-friopecas-snapshot.md).
+
 ## CHECKPOINT 129 — F11C: D1 PROD 0/4 tabelas importador, destino limpo (20/11/2026)
 
 **Log Windows no SHA `105815d`:** `tools/f11-prod-readonly-check.ps1` devolveu `F11_SCHEMA_MISSING` com `tabelas_encontradas=0` das quatro tabelas obrigatórias (M016/M017), `changed_db=false`, `rows_written=0`, e `F11_PROD_NOT_READY_M016_M017`. A empresa PROD `Comercial Lunardi - ME` da operadora ADMIN `lunaris.licitacoes@gmail.com` segue ativa e sem registros operacionais nas 23 tabelas consultadas. **NO-GO BEGIN PROD.** O snapshot privado já passou no planejador com 486 linhas/350 campos/21 abas, 17 anexos e 1 baixa incompleta. `RELEASE` é impossível com `paymentsReview=1` persistente; 17 PDFs não foram copiados/atestados. Antes de migrations/corte: conciliar boleto na fonte com evidência, novo snapshot, ensaiar CPU/Access, copiar e verificar bytes, backup/restore, autorização de promoção. Nenhuma escrita PROD. [Rodada 129](contexto/rodadas/LICITA-ROD-20261120-129-f11c-schema-prod-zero.md).
@@ -895,7 +899,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261120-129`
+- **Última rodada reconhecida:** `LICITA-ROD-20261120-130`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 

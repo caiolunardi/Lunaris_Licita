@@ -1,3 +1,7 @@
+## Retomada 130 — F11C: boleto corrigido na fonte, novo pacote privado (20/11/2026)
+
+Gestor autorizou e foi executada uma única alteração: `Boletos!K3` no Google Sheets fonte, `ValorPago=3466.66` (Friopeças quitado integralmente). Revisão pós-edição e reexportação XLSX confirmaram apenas K3 diferente em 21 abas/350 campos/486 registros. Novo ZIP privado fora do Git, com hashes no manifesto. **Executar `node tools/f11-live-snapshot-check.mjs` com o `rows.json` do pacote corrigido; NÃO reutilizar snapshot/fingerprint anterior.** A D1 PROD está 0/4 tabelas F11; anexos R2/Drive, CPU Free, JWT, backup/corte ainda não comprovados. Sem BEGIN, migrations, deploy, flag ou merge. [Rodada 130](contexto/rodadas/LICITA-ROD-20261120-130-f11c-friopecas-snapshot.md).
+
 ## Retomada 129 — F11C: banco destino vazio, mas M016/M017 0/4 na produção (20/11/2026)
 
 Novo preflight READ-ONLY executado após pull SHA `105815d` confirmou na D1 PROD **F11_SCHEMA_MISSING, tabelas_encontradas=0**, e 0 writes; 23 tabelas operacionais vazias na empresa da Gabriela, que está ativa e ADMIN. **NÃO EXECUTAR BEGIN PROD OU MIGRATIONS SEM GATES.** O snapshot real de 486 registros passou prévia, mas a baixa sem valor da aba Boletos linha 3 torna RELEASE impossível pelo resumo imutável do job; 17 PDFs ainda sem cópia/hash no destino. Próximo ato útil: validar pagamento real na fonte com comprovante, gerar snapshot novo e preparar transferências/CPU HML/backup antes do corte. [Rodada 129](contexto/rodadas/LICITA-ROD-20261120-129-f11c-schema-prod-zero.md).

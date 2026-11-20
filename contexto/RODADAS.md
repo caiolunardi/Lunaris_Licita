@@ -237,3 +237,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261120-128](rodadas/LICITA-ROD-20261120-128-f11c-preflight-log-e-release.md) | F11C real: 486 linhas PASS, PROD destino vazio; RELEASE inviável com 1 pagamento incompleto; 17 PDFs metadados OK; schema read-only endurecido | RELATORIO_RECEBIDO; NÃO iniciar BEGIN PROD | [Rodada 128](rodadas/LICITA-ROD-20261120-128-f11c-preflight-log-e-release.md) |
 
 | [LICITA-ROD-20261120-129](rodadas/LICITA-ROD-20261120-129-f11c-schema-prod-zero.md) | F11C: 0/4 tabelas de M016/M017 PROD comprovadas, empresa de destino vazia, prévia 486 PASS | RELATORIO_RECEBIDO; NO-GO BEGIN; sem writes | [Rodada 129](rodadas/LICITA-ROD-20261120-129-f11c-schema-prod-zero.md) |
+
+| [LICITA-ROD-20261120-130](rodadas/LICITA-ROD-20261120-130-f11c-friopecas-snapshot.md) | Friopeças boleto pago confirmado: somente K3 da fonte atualizada; novo snapshot privado com SHA | RELATORIO_RECEBIDO; planejador do novo JSON pendente; NO-GO BEGIN PROD | [Rodada 130](rodadas/LICITA-ROD-20261120-130-f11c-friopecas-snapshot.md) |
