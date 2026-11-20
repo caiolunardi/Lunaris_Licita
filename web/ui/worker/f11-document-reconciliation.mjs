@@ -63,10 +63,17 @@ async function jobInConference(db,company){
 }
 async function allRefs(db,company,job){
  const res=await db.prepare("SELECT a.id,a.aba,a.campo,a.id_origem,a.estado,"+
-  "a.documento_versao_id,m.id_destino FROM legado_anexos_pendentes a "+
+  "a.documento_versao_id,m.id_destino,"+
+  "COALESCE(NULLIF(t.descricao_boleto,''),NULLIF(t.beneficiario,''),"+
+  "NULLIF(t.fornecedor_nome_original,''),NULLIF(l.numero,''),a.id_origem) AS rotulo "+
+  "FROM legado_anexos_pendentes a "+
   "JOIN migracao_referencias m ON m.empresa_id=a.empresa_id "+
   "AND m.lote_id=a.lote_id AND m.tipo_origem=a.aba "+
   "AND m.id_origem_estavel=a.id_origem "+
+  "LEFT JOIN titulos_pagar t ON t.empresa_id=a.empresa_id AND t.id=m.id_destino "+
+  "AND a.aba='Boletos' "+
+  "LEFT JOIN licitacoes l ON l.empresa_id=a.empresa_id AND l.id=m.id_destino "+
+  "AND a.aba='Licitacoes' "+
   "WHERE a.empresa_id=? AND a.lote_id=? ORDER BY a.aba,a.id_origem,a.campo LIMIT 751")
  .bind(company,job.id).all();
  const refs=res?.results;
@@ -118,7 +125,7 @@ export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload}
    if(action==="list"){
     const refs=await allRefs(env.DB,company,job);
     return respond({lotId:job.id,items:refs.map(r=>({id:r.id,aba:r.aba,campo:r.campo,
-     idOrigem:r.id_origem,estado:r.estado,role:r.role,
+     idOrigem:r.id_origem,rotulo:String(r.rotulo||r.id_origem).slice(0,100),estado:r.estado,role:r.role,
      verificado:r.estado==="VERIFICADO"}))});
    }
    if(action==="progress")return respond(await progress(env.DB,company,job));
