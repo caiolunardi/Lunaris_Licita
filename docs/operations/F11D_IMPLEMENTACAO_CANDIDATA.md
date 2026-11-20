@@ -1,3 +1,13 @@
+## Incremento 133 — recuperação de Drive sem reenvio (pendente homologação)
+
+A validação diferencial anterior **passou no SHA `a8fa717`** com 0 novas regressões e 244 débitos históricos. O incremento de código novo de recuperação introduz:
+- Reserva `operacoes.plano_json` com IDs `documentId/versionId/linkId/locationId`, referência, owner tipado, hash e tamanho; preserva os metadados para recuperar após queda.
+- `POST legacy-attachments/recover` restrito ao ator ADMIN original, tenant inativo e job em `CONFERENCIA`. Exige assentamento de 5 min desde `criado_em` para evitar busca concorrente ao upload original.
+- Busca Drive por appProperties do próprio aplicativo e pasta selecionada; exige cópia única, metadata consistente, download de bytes e SHA exatos. **Nunca** reenvia, usa URL histórica ou apaga cópia incerta. Se 0 ou múltiplos candidatos, mantém PENDENTE e exige revisão técnica.
+- Finalização D1 compartilhada para upload novo e recuperação da cópia; M018 UNIQUE parcial impedindo duas operações pendentes por empresa.
+- Testes adversariais unitários e D1 local atualizados; `node tools/f11d-local-check.mjs` ainda **não executado** no novo SHA. Não afirmar que os testes anteriores validam recuperação. 
+- Infra PROD continua bloqueada: M016/M017 ausentes e M018 apenas no Git; CPU Free, JWT real, Drive real, navegador, backup/restore e 17 documentos ainda não homologados.
+
 ## Evidência local de 20/11/2026
 
 Log PowerShell no SHA `50173f2`: **8/8 Node F11D, 5/5 D1 F11B, TypeScript, build e F0_BUDGET_PASS**. O gate composto não exibiu PASS porque o verificador diferencial achou um rótulo de link maiúsculo `F11D (texto maiúsculo entre colchetes)` em `STATUS.md` (`uninstantiated template`); foi substituído sem alterar código. Executar apenas `node tools/f11-context-delta-check.mjs` no novo HEAD, registrar resultado. **Nenhuma evidência nova de CPU/Access/Drive real, backup/restore ou autorização de produção**.
