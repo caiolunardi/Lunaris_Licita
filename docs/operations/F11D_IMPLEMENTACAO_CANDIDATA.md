@@ -1,6 +1,6 @@
 ## Evidência local de 20/11/2026
 
-Log PowerShell no SHA `50173f2`: **8/8 Node F11D, 5/5 D1 F11B, TypeScript, build e F0_BUDGET_PASS**. O gate composto não exibiu PASS porque o verificador diferencial achou um rótulo de link maiúsculo `[F11D]` em `STATUS.md` (`uninstantiated template`); foi substituído sem alterar código. Executar apenas `node tools/f11-context-delta-check.mjs` no novo HEAD, registrar resultado. **Nenhuma evidência nova de CPU/Access/Drive real, backup/restore ou autorização de produção**.
+Log PowerShell no SHA `50173f2`: **8/8 Node F11D, 5/5 D1 F11B, TypeScript, build e F0_BUDGET_PASS**. O gate composto não exibiu PASS porque o verificador diferencial achou um rótulo de link maiúsculo `F11D (texto maiúsculo entre colchetes)` em `STATUS.md` (`uninstantiated template`); foi substituído sem alterar código. Executar apenas `node tools/f11-context-delta-check.mjs` no novo HEAD, registrar resultado. **Nenhuma evidência nova de CPU/Access/Drive real, backup/restore ou autorização de produção**.
 
 # F11D — implementação candidata (rodada 132)
 
