@@ -102,7 +102,8 @@ async function attached(db,company,job,ref,intent){
   "AND a.estado='VERIFICADO' AND v.estado_integridade='VERIFICADO' "+
   "AND v.operacao_id=?").bind(company,job.id,ref,intent).first();
 }
-export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload}={}){
+export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload,
+ findUploadedDriveFile=findF11DriveCopy}={}){
  return async function(request,env){
   let url;try{url=new URL(request.url);}catch{return null;}
   const match=ROUTE.exec(url.pathname);if(!match)return null;
@@ -193,7 +194,7 @@ export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload}
      "WHERE empresa_id=? AND "+spec.column+"=? AND papel=? AND ativo=1 LIMIT 1")
      .bind(company,plan.ownerId,spec.role).first();
     if(duplicate)throw new DomainError("f11_recovery_owner_conflict",409);
-    const driveId=await findF11DriveCopy(db,env,company,plan);
+    const driveId=await findUploadedDriveFile(db,env,company,plan);
     if(await admin(db,principal,company,env)!==actor||
      (await jobInConference(db,company)).id!==job.id)
      throw new DomainError("f11_recovery_context_changed",409);
