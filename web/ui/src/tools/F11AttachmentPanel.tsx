@@ -93,7 +93,7 @@ export default function F11AttachmentPanel({company,active}:{
      disabled={busy||blocked} onChange={e=>{setRefId(e.target.value);setFile(null);}}>
      <option value="">Escolha uma referência</option>
      {unresolved.map(r=><option key={r.id} value={r.id} disabled={!r.role}>
-      {r.aba} · {r.rotulo||r.idOrigem} · {r.campo}
+      {r.aba} · {r.rotulo||"Registro"} ({r.idOrigem}) · {r.campo}
      </option>)}
     </select></label>
    <label className="f9-field"><span>Selecionar o arquivo PDF correspondente</span>
@@ -111,7 +111,7 @@ export default function F11AttachmentPanel({company,active}:{
   {error&&<p className="f9-error" role="alert"><ShieldAlert size={16}/>{error}</p>}
   {items.length>0&&<div className="f9-list" aria-label="Documentos do lote">
    {items.map(r=><div key={r.id} className="f9-list-line">
-    <div><strong>{r.aba}: {r.rotulo||r.idOrigem}</strong>
+    <div><strong>{r.aba}: {r.rotulo||"Registro"} ({r.idOrigem})</strong>
      <small>{r.campo} · {r.role||"Tipo não reconhecido"}</small></div>
     <Badge tone={r.verificado?"success":"warning"}>
      {r.verificado?"Conferido":"Pendente"}</Badge>
