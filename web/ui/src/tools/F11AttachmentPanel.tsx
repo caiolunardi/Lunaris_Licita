@@ -67,6 +67,27 @@ export default function F11AttachmentPanel({company,active}:{
    setBusy(false);
   }
  }
+ async function recover(intentId:string){
+  if(busy||!blocked)return;
+  setBusy(true);setError(null);setMessage(null);
+  try{
+   const response=await fetch(root+"/recover",{
+    method:"POST",credentials:"same-origin",cache:"no-store",
+    headers:{"content-type":"application/json",accept:"application/json"},
+    body:JSON.stringify({intentId})});
+   const result=await response.json() as ApiError&{verified?:boolean};
+   if(!response.ok||!result.verified)throw Error(
+    "Recuperação sem comprovação ("+(result.error||response.status)+
+    "). A cópia pode não existir, estar em processamento ou exigir revisão.");
+   setMessage("Cópia existente localizada no Drive, bytes conferidos e vínculo recuperado.");
+  }catch(e){setError(e instanceof Error?e.message:"Recuperação não confirmada.");}
+  finally{
+   try{await load();}catch{
+    setError("Não foi possível reler o progresso. Não reenvie o documento.");
+   }
+   setBusy(false);
+  }
+ }
  return <Card className="f9-card">
   <SectionHeading eyebrow="F11D · Documentos" title="Conferência dos PDFs da migração">
    <Badge tone="warning">Empresa bloqueada</Badge>
@@ -84,9 +105,14 @@ export default function F11AttachmentPanel({company,active}:{
     aria-label="Anexos conciliados">{status.verified} de {status.total}</progress>
   </div>}
   {blocked&&<p className="f9-error" role="alert"><ShieldAlert size={16}/>
-   Existe uma intenção de envio sem confirmação final no D1. É necessária
-   reconciliação manual do arquivo possivelmente gravado no Drive antes de novos envios.
-   Nenhum arquivo será reenviado automaticamente.</p>}
+   Existe uma intenção de envio sem confirmação final no D1.
+   O sistema pode procurar e verificar a cópia existente no Google Drive sem reenviar o PDF.
+   A recuperação só fica elegível após cinco minutos; se falhar, mantenha o bloqueio
+   e solicite conferência técnica. Nenhum arquivo é apagado automaticamente.</p>}
+  {blocked&&status?.pendingIntents.map((id)=><Button key={id}
+   type="button" variant="secondary" disabled={busy}
+   onClick={()=>void recover(id)}><FileCheck2 size={16}/>
+   Recuperar envio pendente sem reenviar PDF</Button>)}
   <div className="f9-fields">
    <label className="f9-field"><span>Documento histórico a reconciliar</span>
     <select aria-label="Referência de anexo legado" value={refId}
