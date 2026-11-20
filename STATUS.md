@@ -1,3 +1,9 @@
+## CHECKPOINT 133 — F11D recuperação Drive e bloqueio de concorrência (20/11/2026)
+
+**Delta documental anterior comprovado em Windows:** SHA `a8fa717239a2f59ace0bc7a8b6201e64e1ef76ae`, `F11_CONTEXT_DELTA_PASS`, novas regressões=0; dívida histórica=244, não aprovada globalmente. O bloco funcional anterior passou 8/8 testes F11D, 5/5 F11B D1, TS/build e orçamento de assets, no SHA `50173f2`.
+
+**Mudanças novas AINDA SEM EXECUÇÃO DE TESTES:** recuperação sem reenvio por `POST legacy-attachments/recover`, plano de reserva com IDs determinantes para localizar cópia Drive por metadados appProperties e comprovação de bytes/SHA, finalizador D1 compartilhado e M018 UNIQUE parcial garantindo uma intenção pendente por empresa. API/UI e novos testes candidatos incluídos no PR #71. Rodar `node tools/f11d-local-check.mjs` no Windows e corrigir falhas. F11D ainda não tem teste real Access/Drive/CPU, nem backup/restore, e continua **NO-GO BEGIN PROD / flags / migrations / merge / deploy**. [Rodada 133](contexto/rodadas/LICITA-ROD-20261120-133-f11d-drive-recovery.md).
+
 ## CHECKPOINT 132 — F11D canal PDF candidato em branch isolada (20/11/2026)
 
 **Homologação local Windows recebida no SHA `50173f2` (20/11/2026):** `node tools/f11d-local-check.mjs` concluiu **8/8 testes Node F11D, 5/5 testes D1 F11B, TypeScript e build Vite**, com `F0_BUDGET_PASS` (first_js_gzip 73227/122880; total_js_gzip 189209/245760). A única falha foi do verificador diferencial de contexto: `F11_CONTEXT_REGRESSION STATUS.md: uninstantiated template`, acionada pelo rótulo maiúsculo entre colchetes do link F11D do checkpoint 131; rótulo normalizado nesta revisão, sem alterar código funcional. **O gate integral ainda precisa ser reexecutado no novo SHA para registrar delta PASS.** Nenhum dado real, D1 remoto, deploy ou migration alterado.\n\n
@@ -909,7 +915,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261120-132`
+- **Última rodada reconhecida:** `LICITA-ROD-20261120-133`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
