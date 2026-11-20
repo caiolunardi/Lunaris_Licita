@@ -3,7 +3,8 @@
 - **ID:** `LICITA-ROD-20261119-126`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado:** `HOMOLOGACAO_LOCAL_PARCIAL_APROVADA`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+- **Resultado técnico local:** `5/5 PASS; gate F11B integral pendente`
 - **Corte:** `2026-11-19`
 - **PR:** #69 (draft, empilhado sobre #68)
 - **SHA efetivamente testado:** `c04d0cb3ea4ddcdab5e81d0c78387dfa41308faf`
