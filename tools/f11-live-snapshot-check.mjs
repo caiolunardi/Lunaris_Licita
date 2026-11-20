@@ -47,8 +47,12 @@ async function main(){
   process.exitCode=1;return;
  }
  console.log("F11_PRIVATE_SNAPSHOT_PREVIEW_LOCAL_PASS");
- if(summary.attachmentsPending>0||summary.financial.paymentsReview>0)
-  console.log("F11_RELEASE_PENDING: anexos/financeiro impedem reativacao; nao iniciar BEGIN PROD");
+ if(summary.financial.paymentsReview>0)
+  console.log("F11_RELEASE_PENDING_FINANCIAL: "+summary.financial.paymentsReview+
+   " pagamento(s) exigem revisao; nao iniciar BEGIN PROD");
+ if(summary.attachmentsPending>0)
+  console.log("F11_RELEASE_PENDING_ATTACHMENTS: "+summary.attachmentsPending+
+   " referencia(s) exigem copia e verificacao de bytes/hash; nao iniciar BEGIN PROD");
  console.log("F11_PREVIEW_NOT_PRODUCTION: validar em Worker Access/CPU e empresa vazia antes de gravar");
 }
 main().catch(e=>{console.error("F11_PRIVATE_SNAPSHOT_ERROR "+String(e?.message||e));process.exitCode=2;});

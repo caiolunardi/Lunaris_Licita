@@ -239,3 +239,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261120-129](rodadas/LICITA-ROD-20261120-129-f11c-schema-prod-zero.md) | F11C: 0/4 tabelas de M016/M017 PROD comprovadas, empresa de destino vazia, prévia 486 PASS | RELATORIO_RECEBIDO; NO-GO BEGIN; sem writes | [Rodada 129](rodadas/LICITA-ROD-20261120-129-f11c-schema-prod-zero.md) |
 
 | [LICITA-ROD-20261120-130](rodadas/LICITA-ROD-20261120-130-f11c-friopecas-snapshot.md) | Friopeças boleto pago confirmado: somente K3 da fonte atualizada; novo snapshot privado com SHA | RELATORIO_RECEBIDO; planejador do novo JSON pendente; NO-GO BEGIN PROD | [Rodada 130](rodadas/LICITA-ROD-20261120-130-f11c-friopecas-snapshot.md) |
+
+| [LICITA-ROD-20261120-131](rodadas/LICITA-ROD-20261120-131-f11c-snapshot-validado-f11d.md) | F11C novo snapshot 486/21/350 PASS, 11 pagamentos e 0 revisão; identificado F8 inativo vs F11 RELEASE e elaborado contrato F11D | RELATORIO_RECEBIDO; F11D não implementado; NO-GO BEGIN | [Rodada 131](rodadas/LICITA-ROD-20261120-131-f11c-snapshot-validado-f11d.md) |
