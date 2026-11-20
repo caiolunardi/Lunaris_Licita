@@ -5,6 +5,7 @@ import {generateKeyPairSync,sign,webcrypto} from "node:crypto";
 import {createF11AttachmentHandler,f11AttachmentSpec}
  from "../ui/worker/f11-document-reconciliation.mjs";
 import {sha256} from "../ui/worker/f8-drive-service.mjs";
+import {hashIntent,DomainError} from "../src/r7/domain.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 
 const ORIGIN="https://licita.lunaris.dev.br";
@@ -23,7 +24,8 @@ function token(email=EMAIL){
  return s+"."+sign("RSA-SHA256",Buffer.from(s),privateKey).toString("base64url");
 }
 const PDF=new TextEncoder().encode("%PDF-1.7\n%conteudo-ficticio");
-function makeDB({active=0,stage="CONFERENCIA",refExists=true,ownerExists=true}={}){
+function makeDB({active=0,stage="CONFERENCIA",refExists=true,ownerExists=true,
+ recoverOperation=null}={}){
  const recorded=[],state={writes:0,uploads:0,batchCount:0};
  const ref={id:"attachment-f11",aba:"Boletos",campo:"Arquivo",id_origem:"boleto-001",
   estado:"PENDENTE",documento_versao_id:null,id_destino:"title-001",rotulo:"Boleto sintético"};
@@ -34,6 +36,8 @@ function makeDB({active=0,stage="CONFERENCIA",refExists=true,ownerExists=true}={
     return {
      async first(){
       if(sql.includes("r7_sessoes_revogadas"))return null;
+      if(sql.includes("SELECT tipo,hash_pedido,estado,ator_id,plano_json,criado_em "+
+       "FROM operacoes"))return recoverOperation;
       if(sql.includes("FROM usuarios u JOIN usuarios_empresas"))return {actor:"actor-admin",ativo:active};
       if(sql.includes("FROM f11_migracao_jobs"))
        return {id:"job-001",estado:stage,cursor:20,total_statements:20,
@@ -158,4 +162,88 @@ test("cross-company route never reaches upload even with valid operator JWT",asy
  const db=makeDB(),env=makeEnv(db.database);
  const res=await handler(request("list",{company:"tenant-foreign"}),env);
  assert.equal(res.status,503);assert.equal(db.state.writes,0);
+});
+
+async function recoveryFixture(overrides={}){
+ const plan={schema:"f11d-v1",lotId:"job-001",referenceId:"attachment-f11",
+  sourceTab:"Boletos",sourceField:"Arquivo",sourceId:"boleto-001",
+  ownerId:"title-001",ownerColumn:"titulo_pagar_id",role:"BOLETO",kind:"BOLETO",
+  name:"TESTE.pdf",size:PDF.length,sha256:await sha256(PDF),
+  documentId:"f11-doc-test",versionId:"f11-version-test",
+  linkId:"f11-link-test",locationId:"f11-location-test",...overrides};
+ const hash=await hashIntent("F11_RECONCILIAR_DOCUMENTO",[
+  plan.lotId,plan.referenceId,plan.sourceTab,plan.sourceField,
+  plan.ownerId,plan.role,plan.name,plan.sha256,plan.size]);
+ return {plan,operation:{tipo:"F11_RECONCILIAR_DOCUMENTO",
+  hash_pedido:hash,estado:"PENDENTE",ator_id:"actor-admin",
+  plano_json:JSON.stringify(plan),criado_em:"2026-01-01T00:00:00.000Z"}};
+}
+test("recover: existing Drive PDF commits typed link without re-upload",async()=>{
+ const {operation}=await recoveryFixture(),db=makeDB({recoverOperation:operation});
+ let copyCalls=0;
+ const recovery=createF11AttachmentHandler({fetchKeys,
+  uploadToDrive:async()=>{throw Error("must never reupload")},
+  findUploadedDriveFile:async(_db,_env,tenant,plan)=>{
+   copyCalls++;assert.equal(tenant,COMPANY);
+   assert.equal(plan.referenceId,"attachment-f11");return "googleFile12345";
+  }});
+ const response=await recovery(request("recover",{method:"POST",headers:{
+  origin:ORIGIN,"content-type":"application/json"},
+  bytes:JSON.stringify({intentId:"uuid-safe-test"})}),makeEnv(db.database));
+ assert.equal(response.status,200,JSON.stringify(await response.clone().json()));
+ assert.deepEqual(await response.json(),{
+  referenceId:"attachment-f11",intentId:"uuid-safe-test",verified:true,recovered:true});
+ assert.equal(copyCalls,1);assert.equal(db.state.writes,0);
+ assert.equal(db.state.batchCount,1);
+});
+test("recover: reservation must settle before reading Google Drive",async()=>{
+ const {operation}=await recoveryFixture(),db=makeDB({recoverOperation:{
+  ...operation,criado_em:new Date().toISOString()}});
+ let called=false;
+ const recovery=createF11AttachmentHandler({fetchKeys,
+  findUploadedDriveFile:async()=>{called=true;throw Error("must not run")}});
+ const response=await recovery(request("recover",{method:"POST",headers:{
+  origin:ORIGIN,"content-type":"application/json"},
+  bytes:JSON.stringify({intentId:"uuid-safe-test"})}),makeEnv(db.database));
+ assert.equal(response.status,409);assert.equal(called,false);
+ assert.equal((await response.json()).error,"f11_recovery_settlement_pending");
+ assert.equal(db.state.batchCount,0);
+});
+test("recover: mismatched original reference cannot be paired with a Drive file",async()=>{
+ const {operation}=await recoveryFixture({ownerId:"another-title"});
+ const db=makeDB({recoverOperation:operation});
+ let fetched=false;
+ const recovery=createF11AttachmentHandler({fetchKeys,
+  findUploadedDriveFile:async()=>{fetched=true;return "googleFile12345"}});
+ const response=await recovery(request("recover",{method:"POST",headers:{
+  origin:ORIGIN,"content-type":"application/json"},
+  bytes:JSON.stringify({intentId:"uuid-safe-test"})}),makeEnv(db.database));
+ assert.equal(response.status,409);assert.equal(fetched,false);
+ assert.equal((await response.json()).error,"f11_recovery_reference_changed");
+ assert.equal(db.state.batchCount,0);
+});
+test("recover: missing or ambiguous Drive copy remains pending and locked",async()=>{
+ const {operation}=await recoveryFixture();
+ for(const code of ["f11_recovery_copy_missing","f11_recovery_drive_ambiguous"]){
+  const db=makeDB({recoverOperation:operation});
+  const recovery=createF11AttachmentHandler({fetchKeys,
+   findUploadedDriveFile:async()=>{throw new DomainError(code,409)}});
+  const response=await recovery(request("recover",{method:"POST",headers:{
+   origin:ORIGIN,"content-type":"application/json"},
+   bytes:JSON.stringify({intentId:"uuid-safe-test"})}),makeEnv(db.database));
+  assert.equal(response.status,409);assert.equal((await response.json()).error,code);
+  assert.equal(db.state.batchCount,0);
+ }
+});
+test("recover: invalid request cannot touch Drive or commit",async()=>{
+ const {operation}=await recoveryFixture();
+ for(const bytes of ["{}",JSON.stringify({intentId:"safe",extra:true}),"not-json"]){
+  const db=makeDB({recoverOperation:operation});
+  const recovery=createF11AttachmentHandler({fetchKeys,
+   findUploadedDriveFile:async()=>{throw Error("not reachable")}});
+  const response=await recovery(request("recover",{method:"POST",headers:{
+   origin:ORIGIN,"content-type":"application/json"},bytes}),makeEnv(db.database));
+  assert.equal(response.status,400);
+  assert.equal(db.state.batchCount,0);
+ }
 });
