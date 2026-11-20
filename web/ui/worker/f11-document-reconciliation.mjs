@@ -8,9 +8,11 @@ import {batchRuntimeAllowed} from "./f11-batched-import.mjs";
 import {countUnverifiedLegacyAttachments} from "../../src/r7/legacy-import-release.mjs";
 import {driveFileRuntime,sha256} from "./f8-drive-service.mjs";
 import {driveUpload} from "./f8-drive-service.mjs";
+import {findF11DriveCopy} from "./f11-drive-recovery.mjs";
+import {finalizeF11DriveAttachment} from "./f11-document-commit.mjs";
 
 const PROD="https://licita.lunaris.dev.br";
-const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/legacy-attachments\/(list|upload|progress)$/;
+const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/legacy-attachments\/(list|upload|progress|recover)$/;
 const H={"cache-control":"private, no-store, max-age=0",
  "content-type":"application/json; charset=utf-8","vary":"cf-access-jwt-assertion",
  "x-content-type-options":"nosniff","x-frame-options":"DENY",
@@ -100,13 +102,12 @@ async function attached(db,company,job,ref,intent){
   "AND a.estado='VERIFICADO' AND v.estado_integridade='VERIFICADO' "+
   "AND v.operacao_id=?").bind(company,job.id,ref,intent).first();
 }
-function add(cmd,db,sql,...args){cmd.push(db.prepare(sql).bind(...args));}
 export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload}={}){
  return async function(request,env){
   let url;try{url=new URL(request.url);}catch{return null;}
   const match=ROUTE.exec(url.pathname);if(!match)return null;
   const [,company,action]=match;
-  const method=action==="upload"?"POST":"GET";
+  const method=["upload","recover"].includes(action)?"POST":"GET";
   if(request.method!==method||url.search||url.hash)
    return respond({error:"method_not_allowed"},405);
   try{
@@ -129,7 +130,78 @@ export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload}
      verificado:r.estado==="VERIFICADO"}))});
    }
    if(action==="progress")return respond(await progress(env.DB,company,job));
-   const m=header(request),db=env.DB;
+   const db=env.DB;
+   if(action==="recover"){
+    const contentType=request.headers.get("content-type")||"";
+    if(!/^application\/json(?:;\s*charset=utf-8)?$/i.test(contentType))
+     throw new DomainError("f11_recovery_invalid_request",415);
+    const raw=await request.text();
+    if(new TextEncoder().encode(raw).byteLength>1024)
+     throw new DomainError("f11_recovery_invalid_request",413);
+    let body;try{body=JSON.parse(raw);}catch{
+     throw new DomainError("f11_recovery_invalid_request",400);
+    }
+    if(!body||typeof body!=="object"||Array.isArray(body)||
+     Object.keys(body).length!==1||!Object.hasOwn(body,"intentId"))
+     throw new DomainError("f11_recovery_invalid_request",400);
+    const intentId=identifier(body.intentId);
+    const op=await db.prepare("SELECT tipo,hash_pedido,estado,ator_id,plano_json,criado_em "+
+     "FROM operacoes WHERE empresa_id=? AND id=?").bind(company,intentId).first();
+    if(!op||op.tipo!=="F11_RECONCILIAR_DOCUMENTO"||op.ator_id!==actor)
+     throw new DomainError("f11_recovery_intent_not_found",404);
+    if(op.estado==="CONCLUIDA"){
+     const p=JSON.parse(op.plano_json||"null");
+     if(p?.schema==="f11d-v1"&&p.lotId===job.id&&
+      await attached(db,company,job,p.referenceId,intentId))
+      return respond({referenceId:p.referenceId,intentId,verified:true,replayed:true});
+     throw new DomainError("f11_recovery_inconsistent",409);
+    }
+    if(op.estado!=="PENDENTE")throw new DomainError("f11_recovery_inconsistent",409);
+    // Aguarda a janela de assentamento da requisicao original, para nao
+    // concorrer com um envio externo ainda em andamento.
+    const reservedAt=Date.parse(op.criado_em||"");
+    if(!Number.isFinite(reservedAt)||Date.now()-reservedAt<5*60*1000)
+     throw new DomainError("f11_recovery_settlement_pending",409);
+    let plan;try{plan=JSON.parse(op.plano_json);}catch{
+     throw new DomainError("f11_recovery_plan_missing",409);
+    }
+    if(!plan||plan.schema!=="f11d-v1"||plan.lotId!==job.id||
+     !plan.referenceId||!plan.sourceTab||!plan.sourceField)
+     throw new DomainError("f11_recovery_plan_missing",409);
+    const ref=await db.prepare("SELECT a.id,a.aba,a.campo,a.id_origem,a.estado,"+
+     "a.documento_versao_id,m.id_destino FROM legado_anexos_pendentes a "+
+     "JOIN migracao_referencias m ON m.empresa_id=a.empresa_id "+
+     "AND m.lote_id=a.lote_id AND m.tipo_origem=a.aba "+
+     "AND m.id_origem_estavel=a.id_origem "+
+     "WHERE a.empresa_id=? AND a.lote_id=? AND a.id=?")
+     .bind(company,job.id,plan.referenceId).first();
+    const spec=ref&&f11AttachmentSpec(ref.aba,ref.campo);
+    if(!ref||!spec||ref.estado!=="PENDENTE"||
+     ref.documento_versao_id!==null||
+     ref.aba!==plan.sourceTab||ref.campo!==plan.sourceField||
+     ref.id_origem!==plan.sourceId||ref.id_destino!==plan.ownerId||
+     spec.role!==plan.role||spec.kind!==plan.kind||spec.column!==plan.ownerColumn)
+     throw new DomainError("f11_recovery_reference_changed",409);
+    const expected=await hashIntent("F11_RECONCILIAR_DOCUMENTO",[
+     job.id,ref.id,ref.aba,ref.campo,ref.id_destino,
+     spec.role,plan.name,plan.sha256,plan.size]);
+    if(expected!==op.hash_pedido)throw new DomainError("f11_recovery_plan_mismatch",409);
+    const owner=await db.prepare("SELECT id FROM "+spec.table+
+     " WHERE empresa_id=? AND id=?").bind(company,plan.ownerId).first();
+    if(!owner)throw new DomainError("f11_recovery_owner_missing",409);
+    const duplicate=await db.prepare("SELECT id FROM documento_vinculos "+
+     "WHERE empresa_id=? AND "+spec.column+"=? AND papel=? AND ativo=1 LIMIT 1")
+     .bind(company,plan.ownerId,spec.role).first();
+    if(duplicate)throw new DomainError("f11_recovery_owner_conflict",409);
+    const driveId=await findF11DriveCopy(db,env,company,plan);
+    if(await admin(db,principal,company,env)!==actor||
+     (await jobInConference(db,company)).id!==job.id)
+     throw new DomainError("f11_recovery_context_changed",409);
+    const completed=await finalizeF11DriveAttachment(db,company,job.id,actor,
+     intentId,op.hash_pedido,plan,driveId,spec);
+    return respond({...completed,recovered:true});
+   }
+   const m=header(request);
    const row=await db.prepare("SELECT a.id,a.aba,a.campo,a.id_origem,a.estado,"+
     "a.documento_versao_id,m.id_destino FROM legado_anexos_pendentes a "+
     "JOIN migracao_referencias m ON m.empresa_id=a.empresa_id "+
@@ -166,16 +238,29 @@ export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload}
     String.fromCharCode(...bytes.subarray(0,5))!=="%PDF-"||
     await sha256(bytes)!==m.hash)
     throw new DomainError("f11_pdf_integrity_mismatch",409);
-   // Reserva uma intencao ANTES do efeito externo. Em falha, nao reenviar
-   // automaticamente: Drive pode ter recebido bytes sem confirmacao D1.
-   const reserved=await db.prepare("INSERT INTO operacoes "+
-    "(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) "+
-    "VALUES(?,?,'F11_RECONCILIAR_DOCUMENTO',?,?,'PENDENTE','NATIVO','VALIDADO')")
-    .bind(m.intent,company,fingerprint,actor).run();
-   if(reserved?.meta?.changes!==1)
-    throw new DomainError("f11_intent_requires_review",409);
+   // Serializar apenas uma operacao pendente por empresa.
+   // Esta checagem reduz conflitos; ainda falta UNIQUE parcial no D1 (gate de concorrencia).
+   const other=await db.prepare("SELECT id FROM operacoes WHERE empresa_id=? "+
+    "AND tipo='F11_RECONCILIAR_DOCUMENTO' AND estado='PENDENTE' LIMIT 1")
+    .bind(company).first();
+   if(other)throw new DomainError("f11_pending_intent_requires_recovery",409);
    const doc=crypto.randomUUID(),version=crypto.randomUUID(),link=crypto.randomUUID(),
     location=crypto.randomUUID();
+   const plan={schema:"f11d-v1",lotId:job.id,referenceId:row.id,
+    sourceTab:row.aba,sourceField:row.campo,sourceId:row.id_origem,
+    ownerId:row.id_destino,ownerColumn:spec.column,role:spec.role,kind:spec.kind,
+    name:m.name,size:m.size,sha256:m.hash,documentId:doc,versionId:version,
+    linkId:link,locationId:location};
+   // Plano imutavel da reserva contem IDs da copia, para buscar no Drive
+   // depois de falha. Nunca inclui localizador_original nem refresh token.
+   const reserved=await db.prepare("INSERT INTO operacoes "+
+    "(id,empresa_id,tipo,hash_pedido,ator_id,estado,plano_json,criado_em,"+
+    "origem_dado,conferencia) "+
+    "VALUES(?,?,'F11_RECONCILIAR_DOCUMENTO',?,?,'PENDENTE',?,"+
+    "strftime('%Y-%m-%dT%H:%M:%fZ','now'),'NATIVO','VALIDADO')")
+    .bind(m.intent,company,fingerprint,actor,JSON.stringify(plan)).run();
+   if(reserved?.meta?.changes!==1)
+    throw new DomainError("f11_intent_requires_review",409);
    // driveUpload faz refresh OAuth da empresa e releitura SHA/tamanho
    // do arquivo gravado na pasta F8, nao apenas do metadata do Google.
    let driveId;
@@ -186,49 +271,9 @@ export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload}
    const freshJob=await jobInConference(db,company);
    if(freshActor!==actor||freshJob.id!==job.id)
     throw new DomainError("f11_upload_uncertain_check_progress",409);
-   const cmds=[];
-   add(cmds,db,"UPDATE operacoes SET estado='CONCLUIDA' WHERE id=? AND empresa_id=? "+
-    "AND tipo='F11_RECONCILIAR_DOCUMENTO' AND estado='PENDENTE' "+
-    "AND hash_pedido=? AND ator_id=?",m.intent,company,fingerprint,actor);
-   add(cmds,db,"INSERT INTO documentos(id,empresa_id,tipo,titulo,operacao_id,conferencia) "+
-    "VALUES(?,?,?,?,?,'VALIDADO')",doc,company,spec.kind,m.name,m.intent);
-   add(cmds,db,"INSERT INTO documento_versoes(id,empresa_id,documento_id,numero_versao,"+
-    "nome_original,mime_type,tamanho_bytes,sha256,enviado_por,estado_integridade,"+
-    "operacao_id,conferencia) VALUES(?,?,?,1,?,?,?,?,?,'PENDENTE',?,'VALIDADO')",
-    version,company,doc,m.name,"application/pdf",m.size,m.hash,actor,m.intent);
-   add(cmds,db,"INSERT INTO documento_localizacoes(id,empresa_id,versao_id,provedor,"+
-    "drive_file_id,status,operacao_id,conferencia) "+
-    "VALUES(?,?,?,'DRIVE',?,'PENDENTE',?,'VALIDADO')",
-    location,company,version,driveId,m.intent);
-   add(cmds,db,"UPDATE documento_localizacoes SET status='VERIFICADO',"+
-    "hash_verificado=?,tamanho_verificado=?,"+
-    "verificado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
-    "WHERE id=? AND empresa_id=? AND status='PENDENTE'",
-    m.hash,m.size,location,company);
-   add(cmds,db,"UPDATE documento_versoes SET estado_integridade='VERIFICADO',"+
-    "versao=versao+1 WHERE id=? AND empresa_id=? AND estado_integridade='PENDENTE'",
-    version,company);
-   add(cmds,db,"UPDATE documentos SET versao_corrente_id=?,versao=versao+1 "+
-    "WHERE id=? AND empresa_id=? AND versao_corrente_id IS NULL",
-    version,doc,company);
-   add(cmds,db,"INSERT INTO documento_vinculos(id,empresa_id,documento_id,papel,"+
-    spec.column+",ativo,operacao_id,conferencia) VALUES(?,?,?,?,?,1,?,'VALIDADO')",
-    link,company,doc,spec.role,row.id_destino,m.intent);
-   // A referencia so pode ser resolvida pelo MESMO job em CONFERENCIA,
-   // quando a empresa ainda estiver inativa e houver um owner tipado.
-   add(cmds,db,"UPDATE legado_anexos_pendentes SET estado='VERIFICADO',documento_versao_id=? "+
-    "WHERE id=? AND empresa_id=? AND lote_id=? AND estado='PENDENTE' "+
-    "AND documento_versao_id IS NULL AND EXISTS(SELECT 1 FROM f11_migracao_jobs j "+
-    "JOIN empresas e ON e.id=j.empresa_id WHERE j.id=? AND j.empresa_id=? "+
-    "AND j.estado='CONFERENCIA' AND e.ativo=0)",
-    version,row.id,company,job.id,job.id,company);
-   let result;
-   try{result=await db.batch(cmds);}
-   catch{throw new DomainError("f11_db_uncertain_check_progress",409);}
-   if(result?.length!==cmds.length||
-    result.some(r=>r?.success!==true||r.meta?.changes!==1))
-    throw new DomainError("f11_db_uncertain_check_progress",409);
-   return respond({referenceId:m.ref,intentId:m.intent,verified:true,replayed:false},201);
+   const result=await finalizeF11DriveAttachment(db,company,job.id,actor,
+    m.intent,fingerprint,plan,driveId,spec);
+   return respond({...result,replayed:false},201);
   }catch(e){
    if(e instanceof SecurityError)return respond({error:"access_denied"},e.status===401?401:403);
    if(e instanceof DomainError)return respond({error:e.code},
