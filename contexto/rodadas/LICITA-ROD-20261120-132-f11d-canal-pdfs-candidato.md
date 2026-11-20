@@ -17,7 +17,7 @@ Execução real informada pelo gestor na branch F11D, HEAD `50173f2407553770888c
 - `F11B D1`: **5/5 PASS** (BEGIN, autenticação, lotes, FINISH e RELEASE com vínculo correto).
 - TypeScript `tsc --noEmit`: **PASS**.
 - Build Vite Worker/client: **PASS**; `F0_BUDGET_PASS` (JS inicial 73.227 de 122.880 bytes gzip; JS total 189.209 de 245.760 bytes gzip).
-- Verificador de contexto: **FAIL, uma regressão editorial:** `F11_CONTEXT_REGRESSION STATUS.md: uninstantiated template`. A causa foi o rótulo de link em maiúsculas `[F11D]` no checkpoint anterior, que a regra canônica trata como placeholder; substituído por rótulo normalizado em commit posterior ao log.
+- Verificador de contexto: **FAIL, uma regressão editorial:** `F11_CONTEXT_REGRESSION STATUS.md: uninstantiated template`. A causa foi o rótulo de link em maiúsculas `F11D (texto maiúsculo entre colchetes)` no checkpoint anterior, que a regra canônica trata como placeholder; substituído por rótulo normalizado em commit posterior ao log.
 - Portanto, **não afirmar `F11D_LOCAL_SCOPED_GATES_PASS` antes de executar novamente o delta de contexto no novo commit**. Os 245 erros totais são débito histórico (baseline 245) e não significam aprovação global.
 - Sem upload real, deploy, flags, migration, BEGIN ou escrita remota. Próxima prova focalizada: `node tools/f11-context-delta-check.mjs` após `git pull --ff-only`, sem necessidade de repetir o D1 e o build que passaram no código funcional idêntico.
 
