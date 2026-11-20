@@ -1,0 +1,29 @@
+# F11D — implementação candidata (rodada 132)
+
+Esta página complementa [o contrato F11D](F11D_RECONCILIACAO_ANEXOS_CONFERENCIA.md).
+**Código em branch não homologada, sem merge, deploy ou mudança de flags.**
+
+## Caminho funcional
+- Dentro do painel F11B, após `FINISH` e empresa inativa em `CONFERENCIA`, a operadora ADMIN visualiza a lista dos PDFs faltantes. Cada linha vem de `legado_anexos_pendentes` e do mapeamento `migracao_referencias` para o mesmo lote/empresa. Nunca devolve `localizador_original` ao browser nem acessa URLs antigas.
+- Seleção explícita do arquivo PDF de até 8 MiB; o navegador calcula SHA-256. O Worker valida origem, JWT Cloudflare Access, email/tenant exatos, estado do job, assinatura `%PDF-`, tamanho e digest do conteúdo antes de criar reserva de operação `PENDENTE`.
+- Upload pelo F8 `driveUpload()` na pasta da empresa: bytes escritos e relidos pelo Worker sob OAuth Drive, comparando tamanho e hash. Depois, D1.batch reúne `operacoes`, `documentos`, `documento_versoes`, `documento_localizacoes`, `documento_vinculos` e atualização de `legado_anexos_pendentes`. Falha de batch não reativa a empresa.
+- `GET /progress` e `GET /list` permitem ver o que foi comprovado. `RELEASE` só é permitido pelo F11B com flag própria e conferência integral, não por este canal.
+
+## Rotas e opt-in
+`/api/v1/companies/:company/legacy-attachments/list` GET
+
+`/api/v1/companies/:company/legacy-attachments/progress` GET
+
+`/api/v1/companies/:company/legacy-attachments/upload` POST (PDF binário).
+
+Flags necessárias, nenhuma habilitada neste PR: `LICITA_PROD_F11_BATCHED_ENABLED=f11_batches_v1`, `LICITA_PROD_F11_ATTACHMENT_RECONCILE_ENABLED=f11_documents_once`, F11 preview/apply/fingerprint aprovado e F8 Google Drive real habilitado. Não ativar agora.
+
+## Riscos, bloqueios e critérios
+1. **Falta recuperação automática de arquivo órfão:** a reserva impede reenvio cego, mas um `PENDENTE` deixado após erro de Drive ou D1 exige reconciliação manual. Implementar busca/releitura por intenção e retomada idempotente antes de liberar para PROD; jamais apagar cópia incerta.
+2. **Testes ainda não executados:** executar `node tools/f11d-local-check.mjs` no Windows. Provar negativos por owner divergente, permissão retirada e concorrência além das verificações iniciais. Acompanhar `meta.changes` do batch.
+3. **Navegador / Content-Length:** confirmar no Worker Cloudflare que o navegador envia cabeçalho `Content-Length` ao subir Blob; o servidor deve rejeitar corpo sem tamanho verificável, não confiar em texto do cliente.
+4. **CPU Free:** medir ~93 NEXT e o processamento de 8 MiB no Workerd. Limite do Free não está homologado.
+5. **Infra:** configurar HML sintética e Access/Drive reais, backup D1 e ensaio de restore, revisão de PRs #67–#70 e novo PR candidato, autorização separada para flags/M016/M017/cutover.
+6. **Sem envio histórico:** 316 notificações da fonte continuam inertes; Gabi congelada; Google Sheets fonte intacta.
+
+**Não executar `BEGIN` de produção** enquanto recuperação, CPU, integração HTTP e backups não estiverem testados.
