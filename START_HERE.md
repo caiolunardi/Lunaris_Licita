@@ -1,6 +1,6 @@
 ## Atualização da rodada 132 — Log Windows (20/11/2026)
 
-**Código F11D aprovado no escopo dos testes locais executados no SHA `50173f2`:** Node 8/8, D1 5/5, TypeScript/build e budget PASS. Gate composto falhou somente no verificador de contexto por rótulo `[F11D]` em `STATUS.md` (link maiúsculo interpretado como placeholder); rótulo corrigido sem tocar no código funcional. **Revalidar só o delta de contexto** com `node tools/f11-context-delta-check.mjs` após `git pull --ff-only`. CPU Workerd Free, recuperação do arquivo órfão, JWT/Drive end-to-end, backup/restore e 17 PDFs reais ainda pendentes. Não iniciar BEGIN, deploy, migrations ou flags. [Rodada 132](contexto/rodadas/LICITA-ROD-20261120-132-f11d-canal-pdfs-candidato.md).
+**Código F11D aprovado no escopo dos testes locais executados no SHA `50173f2`:** Node 8/8, D1 5/5, TypeScript/build e budget PASS. Gate composto falhou somente no verificador de contexto por rótulo `F11D (texto maiúsculo entre colchetes)` em `STATUS.md` (link maiúsculo interpretado como placeholder); rótulo corrigido sem tocar no código funcional. **Revalidar só o delta de contexto** com `node tools/f11-context-delta-check.mjs` após `git pull --ff-only`. CPU Workerd Free, recuperação do arquivo órfão, JWT/Drive end-to-end, backup/restore e 17 PDFs reais ainda pendentes. Não iniciar BEGIN, deploy, migrations ou flags. [Rodada 132](contexto/rodadas/LICITA-ROD-20261120-132-f11d-canal-pdfs-candidato.md).
 
 ## Retomada 132 — F11D candidata, ainda SEM homologação (20/11/2026)
 
