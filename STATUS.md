@@ -1,3 +1,7 @@
+## CHECKPOINT 126 — F11B RELEASE D1 5/5 PASS no Windows (19/11/2026)
+
+**Evidência real recebida:** PR #69 SHA `c04d0cb`, execução de `node --test web/integration/f11-batches-d1.test.mjs` com Python 3 configurado: **5/5 PASS, 0 FAIL**. BEGIN/tenant lock, ADMIN Access empresa inativa, lote e replay, FINISH com lock e RELEASE após anexo verificado por hash/tamanho passaram. Os gatilhos R4 (namespace), A03 (integridade da versão) e R5 (operação com ator) permaneceram protegidos. PR #68 com seus gates locais homologados SHA `5536929` segue inalterado. **Ainda pendente gate F11B integral no HEAD atual (#69), CPU Free/Workerd, anexos reais/bytes, HTTP Access, reconciliação financeira e autorização de deploy/importação.** [Rodada 126](contexto/rodadas/LICITA-ROD-20261119-126-f11b-release-d1-5de5.md). Nenhum merge, D1 remoto ou produção alterados.
+
 ## CHECKPOINT 125 — F11B RELEASE: teste respeita namespace R4 (19/11/2026)
 
 O gestor rodou PR #69 SHA `e4d43b8` com Python corretamente localizado. **4/5 Miniflare PASS**, falhando apenas RELEASE porque a chave R2 sintética `teste/f11-anexo-ficticio` não começava por `empresa_id + '/'`. Regra confirmada no gatilho `trg_r4_localizador_inserir` da `migrations/0002_ddl_v1r_r4.sql`. Corrigido **somente o teste**: inclui negativa explícita de namespace inválido e usa chaves únicas `company + '/f11/...'` nas demais etapas, preservando A03 e R5. O novo HEAD **ainda não foi testado no Windows**. PR #68 localmente homologado SHA `5536929`; #69 draft; nenhum deploy, M017 remota ou dado real alterado. [Rodada 125](contexto/rodadas/LICITA-ROD-20261119-125-f11b-release-r4-namespace.md).
@@ -879,7 +883,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261119-125`
+- **Última rodada reconhecida:** `LICITA-ROD-20261119-126`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 

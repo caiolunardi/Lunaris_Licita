@@ -1,3 +1,7 @@
+## Retomada 126 — F11B RELEASE 5/5 D1 PASS (19/11/2026)
+
+Com `LICITA_PYTHON` configurado no Windows, o PR #69 no commit `c04d0cb` passou os cinco testes `node --test web/integration/f11-batches-d1.test.mjs`, inclusive RELEASE com localização documental verificada e tenant reativado. **Este é um gate local direcionado, NÃO homologação completa/produção.** Executar `node tools/f11-batches-check.mjs` na branch `fix/f11b-release-audit-20261118` atualizada e registrar `F11_BATCHES_LOCAL_SCOPED_GATES_PASS`. PR #67/#68/#69 seguem draft, sem merge, flags e D1 PROD. [Rodada 126](contexto/rodadas/LICITA-ROD-20261119-126-f11b-release-d1-5de5.md).
+
 ## Retomada 125 — F11B RELEASE: namespace R4 (19/11/2026)
 
 PR #69 SHA `e4d43b8` testado no Windows com Python resolvido: 4/5 Miniflare PASS. RELEASE falhou porque o teste inseria localização R2 com chave sem prefixo da empresa. Corrigido teste para exigir namespace `empresa_id + '/'` e comprovar rejeição de chave inválida. **Executar novamente `node --test web/integration/f11-batches-d1.test.mjs` após pull na branch `fix/f11b-release-audit-20261118`; exigir 5/5 PASS; depois gate completo.** PR #68 permanece homologado no SHA original, produção intacta. [Rodada 125](contexto/rodadas/LICITA-ROD-20261119-125-f11b-release-r4-namespace.md).
