@@ -193,18 +193,26 @@ test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e pe
   "SET estado_integridade='VERIFICADO',versao=versao+1 "+
   "WHERE id=? AND empresa_id=?").bind("ver-f11-test",company).run(),
   /versao sem copia R2\/Drive verificada por hash e tamanho/);
- // A03: localizacao LEGADO tambem inicia PENDENTE, inclusive no D1 ficticio.
+ // R4/N07: a chave R2 exige prefixo do TENANT; uma chave livre nao
+ // pode ser usada sequer para simular um anexo legado PENDENTE.
+ await assert.rejects(()=>db.prepare("INSERT INTO documento_localizacoes "+
+  "(id,empresa_id,versao_id,provedor,chave_r2,status,origem_dado) "+
+  "VALUES(?,?,?,'R2',?,'PENDENTE','LEGADO')")
+ .bind("loc-f11-test",company,"ver-f11-test","teste/f11-anexo-ficticio").run(),
+ /R4: localizador invalido ou fora do namespace/);
+ const r2FakeKey=company+"/f11/arquivo-ficticio";
+ // A03: com namespace R4 valido, localizacao LEGADO nao nasce VERIFICADA.
  await assert.rejects(()=>db.prepare("INSERT INTO documento_localizacoes "+
   "(id,empresa_id,versao_id,provedor,chave_r2,status,tamanho_verificado,"+
   "hash_verificado,verificado_em,origem_dado) "+
-  "VALUES(?,?,?,'R2','teste/f11-anexo-ficticio','VERIFICADO',123,?,"+
+  "VALUES(?,?,?,'R2',?,'VERIFICADO',123,?,"+
   "'2026-11-18T00:00:00Z','LEGADO')")
-  .bind("loc-f11-test",company,"ver-f11-test","b".repeat(64)).run(),
-  /localizacao legado entra pendente/);
+ .bind("loc-f11-test",company,"ver-f11-test",r2FakeKey,"b".repeat(64)).run(),
+ /localizacao legado entra pendente/);
  await db.prepare("INSERT INTO documento_localizacoes "+
   "(id,empresa_id,versao_id,provedor,chave_r2,status,origem_dado) "+
-  "VALUES(?,?,?,'R2','teste/f11-anexo-ficticio','PENDENTE','LEGADO')")
- .bind("loc-f11-test",company,"ver-f11-test").run();
+  "VALUES(?,?,?,'R2',?,'PENDENTE','LEGADO')")
+ .bind("loc-f11-test",company,"ver-f11-test",r2FakeKey).run();
  await db.prepare("UPDATE documento_localizacoes SET status='VERIFICADO',"+
   "hash_verificado=?,tamanho_verificado=123,verificado_em='2026-11-18T00:00:00Z' "+
   "WHERE id=? AND empresa_id=? AND status='PENDENTE'")
@@ -223,8 +231,9 @@ test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e pe
   /localizacao: identidade ou estado protegido/);
  await db.prepare("INSERT INTO documento_localizacoes "+
   "(id,empresa_id,versao_id,provedor,chave_r2,status,origem_dado) "+
-  "VALUES(?,?,?,'R2','teste/f11-anexo-confirmado','PENDENTE','LEGADO')")
- .bind("loc-f11-correct",company,"ver-f11-test").run();
+  "VALUES(?,?,?,'R2',?,'PENDENTE','LEGADO')")
+ .bind("loc-f11-correct",company,"ver-f11-test",
+  company+"/f11/arquivo-copia-correta").run();
  await db.prepare("UPDATE documento_localizacoes SET status='VERIFICADO',"+
   "hash_verificado=?,tamanho_verificado=123,verificado_em='2026-11-18T00:00:00Z' "+
   "WHERE id=? AND empresa_id=? AND status='PENDENTE'")

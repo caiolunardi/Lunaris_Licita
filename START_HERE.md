@@ -1,3 +1,7 @@
+## Retomada 125 — F11B RELEASE: namespace R4 (19/11/2026)
+
+PR #69 SHA `e4d43b8` testado no Windows com Python resolvido: 4/5 Miniflare PASS. RELEASE falhou porque o teste inseria localização R2 com chave sem prefixo da empresa. Corrigido teste para exigir namespace `empresa_id + '/'` e comprovar rejeição de chave inválida. **Executar novamente `node --test web/integration/f11-batches-d1.test.mjs` após pull na branch `fix/f11b-release-audit-20261118`; exigir 5/5 PASS; depois gate completo.** PR #68 permanece homologado no SHA original, produção intacta. [Rodada 125](contexto/rodadas/LICITA-ROD-20261119-125-f11b-release-r4-namespace.md).
+
 ## Retomada 124 — F11B RELEASE: atestador exigido no R5 (18/11/2026)
 
 Na terceira tentativa de teste do RELEASE no PR #69, 4/5 Miniflare PASS; R5 negou transição da versão para VERIFICADO por ausência de `operacao_id` com ator. Teste corrigido para criar operação NATIVA com ADMIN já vinculado, verificar ator/vínculo e inserir versão PENDENTE com `operacao_id`. Gatilhos do D1 intactos. **Reexecutar `node --test web/integration/f11-batches-d1.test.mjs` na branch `fix/f11b-release-audit-20261118` após `git pull --ff-only`; exigir 5/5 PASS e só então gate completo.** PR #68 SHA verde não alterado, produção intacta. [Rodada 124](contexto/rodadas/LICITA-ROD-20261118-124-f11b-release-ator-r5.md).

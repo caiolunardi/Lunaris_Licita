@@ -227,3 +227,5 @@ Transições posteriores são eventos novos, não edições retroativas de estad
 | [LICITA-ROD-20261118-123](rodadas/LICITA-ROD-20261118-123-f11b-release-documental-sql.md) | F11B RELEASE: 4/5 Miniflare; teste corrigido para transições A03 PENDENTE→VERIFICADO | RELATORIO_RECEBIDO; 5/5 e gate completo pendentes | [Rodada 123](rodadas/LICITA-ROD-20261118-123-f11b-release-documental-sql.md) |
 
 | [LICITA-ROD-20261118-124](rodadas/LICITA-ROD-20261118-124-f11b-release-ator-r5.md) | RELEASE: 4/5 Miniflare; corrigido teste de operação com ator exigida no R5 | RELATORIO_RECEBIDO; novo gate Windows pendente | [Rodada 124](rodadas/LICITA-ROD-20261118-124-f11b-release-ator-r5.md) |
+
+| [LICITA-ROD-20261119-125](rodadas/LICITA-ROD-20261119-125-f11b-release-r4-namespace.md) | F11B RELEASE 4/5 local: R4 namespace obrigatório para chave R2 no teste | RELATORIO_RECEBIDO; novo gate 5/5 pendente | [Rodada 125](rodadas/LICITA-ROD-20261119-125-f11b-release-r4-namespace.md) |
