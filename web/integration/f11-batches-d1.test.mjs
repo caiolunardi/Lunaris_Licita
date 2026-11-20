@@ -150,7 +150,8 @@ test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e pe
  assert.equal(await verifyImport(db,company,plan),true);
  assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),1);
  const attachment=await db.prepare(
-  "SELECT id FROM legado_anexos_pendentes WHERE empresa_id=? AND lote_id=? LIMIT 1"
+  "SELECT id,aba,campo,id_origem FROM legado_anexos_pendentes "+
+  "WHERE empresa_id=? AND lote_id=? LIMIT 1"
  ).bind(company,plan.lotId).first();
  assert.ok(attachment?.id);
  const sha="a".repeat(64);
@@ -241,8 +242,22 @@ test("RELEASE: o anexo verificado preserva total, exige hash/localizacao R2 e pe
  await db.prepare("UPDATE documento_versoes SET estado_integridade='VERIFICADO',"+
   "versao=versao+1 WHERE id=? AND empresa_id=? AND estado_integridade='PENDENTE'")
  .bind("ver-f11-test",company).run();
+ // F11D: bytes e versao nao bastam. O documento precisa apontar para
+ // a licitacao/boleto certo, proveniente do mesmo lote.
+ assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),1,
+  "sem documento_vinculos tipado a empresa permanece bloqueada");
+ assert.equal(attachment.aba,"Boletos");
+ assert.equal(attachment.campo,"Arquivo");
+ const mapped=await db.prepare("SELECT id_destino FROM migracao_referencias "+
+  "WHERE empresa_id=? AND lote_id=? AND tipo_origem=? AND id_origem_estavel=?")
+  .bind(company,plan.lotId,attachment.aba,attachment.id_origem).first();
+ assert.ok(mapped?.id_destino);
+ await db.prepare("INSERT INTO documento_vinculos "+
+  "(id,empresa_id,documento_id,papel,titulo_pagar_id,ativo,operacao_id,conferencia) "+
+  "VALUES(?,?,?,'BOLETO',?,1,?,'VALIDADO')")
+  .bind("link-f11-test",company,"doc-f11-test",mapped.id_destino,"op-f11-docverify").run();
  assert.equal(await countUnverifiedLegacyAttachments(db,company,plan.lotId),0,
-  "somente apos localizacao e versao verificadas a liberacao se torna elegivel");
+  "somente copia verificada E owner tipado correto permitem RELEASE");
  assert.equal(await verifyImport(db,company,plan),true);
  const released=await db.batch([
   db.prepare("UPDATE f11_migracao_jobs SET estado='LIBERADO' "+
