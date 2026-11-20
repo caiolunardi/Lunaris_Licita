@@ -15,7 +15,19 @@ export async function countUnverifiedLegacyAttachments(db,company,lotId){
   "OR NOT EXISTS (SELECT 1 FROM documento_localizacoes l "+
   "WHERE l.versao_id=v.id AND l.empresa_id=v.empresa_id "+
   "AND l.provedor IN ('R2','DRIVE') AND l.status='VERIFICADO' "+
-  "AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes))")
+  "AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes) "+
+  "OR NOT EXISTS (SELECT 1 FROM documentos d "+
+  "JOIN documento_vinculos dv ON dv.documento_id=d.id AND dv.empresa_id=d.empresa_id "+
+  "JOIN migracao_referencias m ON m.empresa_id=a.empresa_id "+
+  "AND m.lote_id=a.lote_id AND m.tipo_origem=a.aba "+
+  "AND m.id_origem_estavel=a.id_origem "+
+  "WHERE d.id=v.documento_id AND d.empresa_id=a.empresa_id AND dv.ativo=1 "+
+  "AND ((a.aba='Boletos' AND a.campo='Arquivo' "+
+  "AND dv.papel='BOLETO' AND dv.titulo_pagar_id=m.id_destino) "+
+  "OR (a.aba='Boletos' AND a.campo='ComprovantePagamentoURL' "+
+  "AND dv.papel='COMPROVANTE_PAGAMENTO' AND dv.titulo_pagar_id=m.id_destino) "+
+  "OR (a.aba='Licitacoes' AND a.campo='ArquivoPropostaURL' "+
+  "AND dv.papel='PROPOSTA' AND dv.licitacao_id=m.id_destino))))")
   .bind(company,lotId).first();
  const n=Number(r?.n);
  if(!Number.isSafeInteger(n)||n<0)
