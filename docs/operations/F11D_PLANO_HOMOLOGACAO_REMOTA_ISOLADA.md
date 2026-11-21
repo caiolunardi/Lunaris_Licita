@@ -1,0 +1,51 @@
+# F11D — Plano dos gates remotos isolados (sem autorização de execução)
+
+**Data:** 2026-11-21  
+**Referência:** `LICITA-ROD-20261121-136`, HEAD comprovado `9fc69dec36c539589e7c4c061fd177a49375a9cd`.  
+**Status:** PLANEJADO / SEM EXECUÇÃO CLOUDFARE REMOTA.
+
+## O que já passou
+
+No Windows: 8/8 Workerd HTTP + 23/23 Node F11D + 6/6 D1/M018, TypeScript/build/budget e delta de contexto com 0 novas regressões. Dados e Drive eram inteiramente sintéticos. Batch D1 reportou `changes=[1,1,1,1,1,2,1,1,1]` com 9 `success=true`; finalização só foi confirmada após readback integral.
+
+**Não extrapolar** para integração Access OAuth/Google Drive real, runtime CPU Free, backups remotos ou migração de produção.
+
+## Fase H0 — inventário e autorização separada (READ ONLY)
+
+1. Identificar plano Cloudflare, workers, routes, banco `lunaris-licita-hml` (se houver), segregação física de D1/R2/Drive da produção, Google OAuth/Access e controles de deploy. **Não supor** recursos que não tenham sido verificados pelo gestor ou pelo API/CLI em modo leitura.
+2. Registrar identidades de recursos sem credenciais/segredos. Diferenciar conta Cloudflare, origem/hostname, D1, bindings, client OAuth e Drive test folder do par produtivo.
+3. Elaborar backup imutável verificável e ensaio de restauração D1 num **banco descartável separado**, sem restaurar sobre o PROD; comparar `schema`, contagens, chaves e invariantes R7/F11.
+4. Definir explicitamente aprovação do gestor antes de criar worker/HML, aplicar M016–M018 **somente em HML isolada** ou mudar flags.
+5. Se o HML atual compartilhar D1, R2, credenciais ou pasta de Drive com PROD, **NO-GO**; criar isolamento antes de testar.
+
+## Fase H1 — runtime CPU e 93 NEXT sintéticos
+
+1. Em worker/DB isolado, com conta e recursos fictícios, executar `BEGIN` sintético, `NEXT` em 16 statements por lote para representar a carga (~93 passos), `FINISH`, reconciliação 1 PDF sintético e `RELEASE` sintético. Nunca usar snapshot privado no HML.
+2. Capturar **`cpuTimeMs` de invocações Cloudflare**, erros/outcomes, taxa de 1102/`exceededCpu`, D1 round trips e distribuição p50/p95/p99, identificando cada etapa sem armazenar conteúdo privado.
+3. Cobrir leituras SHA/PDF: pequeno, limite 8 MiB, digest errado, stream excedido, falhas de timeout e contagem D1. O tempo `duration_ms` ou wall time do Miniflare local **não** é medição de CPU de produção.
+4. **Gate Free:** documentação Cloudflare de 18/11/2026 indica **10 ms CPU por requisição HTTP** na Free, 128 MiB RAM e 50 subrequests; excesso causa 1102. Se algum caminho crítico exceder o limite com frequência ou causar 1102, **NO-GO Free**. Redesenhar computação em fatias menores, medir novamente ou obter decisão explícita de mudança de plano. Não assumir que a flexibilidade ocasional do runtime é segurança operacional.
+5. Guardar resultados tabulados por etapa/operação, dataset sintético, versão do Worker e identificação da conta/plano sem dados privados.
+
+Fontes oficiais: <https://developers.cloudflare.com/workers/platform/limits/>; <https://developers.cloudflare.com/workers/observability/logs/workers-logs/>; <https://developers.cloudflare.com/changelog/post/2025-04-09-workers-timing/>.
+
+## Fase H2 — Access, Drive e browser reais SOMENTE com conta fictícia
+
+1. Validar Access real (JWT por issuer/audience/assinatura/expiração), administrador autorizado e negativa por tenant/papel; sem pinning em produção.
+2. OAuth Google Drive `drive.file` da conta de **teste**, pasta de teste e arquivo PDF sintético, confirmar upload+leitura de bytes/SHA, vínculo tipado D1, localização `DRIVE`, replay e recuperação sem reenvio depois de condição artificial de falha. Não reutilizar `lunaris.licitacoes@gmail.com` ou arquivos históricos no laboratório.
+3. Teste manual de navegador com `x-doc-size`, comportamento de `Content-Length`, `Origin`, erros 400/401/403/409/413, limite 8 MiB e interface de progresso/recuperação.
+4. Exigir inspeção separada dos logs: tokens, PII, PDFs e credenciais jamais aparecem na saída.
+
+## Fase H3 — backup/restore + promoção governada
+
+1. Realizar backup de produção **antes** de qualquer migration produtiva e ensaio de restauração em D1 isolado. Evidenciar sucesso com hashes e contagens, e plano operacional de rollback/rollforward. Nenhum overwrite do banco PROD.
+2. Rever pré-requisitos de PRs anteriores `#67`–`#70`, ordem de promoção, migrations M016–M018 e travas de release. PR `#71` permanece draft enquanto os gates remotos estiverem abertos.
+3. Somente com gates H0–H3 documentados, snapshot F11C revalidado, 17 PDFs identificados e conta de destino confirmada, solicitar **autorização separada** para janela de corte e os passos PROD. NÃO ativar `BEGIN`, aplicar SQL remoto, flags, deploy ou importar dados neste plano.
+
+## Critérios de saída
+
+- `H0`: isolamento, inventário read-only e aprovação formal.
+- `H1`: 93 NEXT sintéticos, CPU Free comprovada ou estratégia aprovada, 0 falhas não tratadas e log observável.
+- `H2`: JWT Access real, OAuth Drive real com **conta de teste**, PDF testado no navegador e recuperação sem duplicidade.
+- `H3`: backup e restore comprovados, plano rollback/rollforward, checklist de PR/migrations e autorização separada para PROD.
+
+**Nenhuma fase remota foi executada no ato de criar este documento.**
