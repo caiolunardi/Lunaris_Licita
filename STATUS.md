@@ -1,3 +1,7 @@
+## CHECKPOINT 135 — F11D HTTP Workerd LOCAL sintético, aguardando gate (21/11/2026)
+
+**Resultado recebido da rodada 134:** `node tools/f11d-local-check.mjs` passou no SHA `fe97fdf1e160fc1d69e0fd262cb2717ac243d64f`: **21/21 Node, 6/6 Miniflare D1/M018, tsc/build/F0 budget e F11 context delta 0 regressões** (244 falhas históricas). **Código novo apenas de teste na rodada 135 ainda SEM EXECUÇÃO Windows**: entrypoint Workerd local isolado, teste HTTP via `Miniflare.dispatchFetch` com JWT RS256 e D1 001–018, Drive falso/no network, verificações PDF/Origin/tenant, replay e empresa bloqueada. Gate focalizado `node tools/f11d-http-local-check.mjs`; não repetir a bateria já aprovada para código funcional idêntico. Workerd local não prova CPU Cloudflare Free **10 ms** nem acesso Google/Access real; backup/restauração e HML isolada ainda pendentes. **NO-GO** deploy, BEGIN, M016–M018 PROD, flags, merge ou PDFs reais. [Rodada 135](contexto/rodadas/LICITA-ROD-20261121-135-f11d-http-workerd-local.md).
+
 ## CHECKPOINT 134 — F11D HTTP: fallback Blob size + limite real de 8 MiB (21/11/2026)
 
 Log Windows do SHA `5bdf4b3` validou rodada 133: 17/17 Node, 6/6 D1 (M018), TS, Vite, F0 budget e `F11_CONTEXT_DELTA_PASS` (newErrors=0, dívida histórica 244). A rodada 134 é **NOVA e AINDA NÃO TESTADA**: `F11AttachmentPanel` envia `x-doc-size`; backend aceita fallback quando `Content-Length` não vier e substitui `arrayBuffer()` sem limite por leitura de stream com teto 8 MiB, assinatura e SHA; quatro testes de cobertura. **Executar somente gate local** `node tools/f11d-local-check.mjs` no novo HEAD (esperados 21 Node + 6 D1, TS/build/context). HTTP/Workerd/Access, CPU Free/93 NEXT, Drive real, backup/restauração e M016–M018 remotas pendentes; nenhum deploy/BEGIN/merge/flags/arquivo real. [Rodada 134](contexto/rodadas/LICITA-ROD-20261121-134-f11d-http-upload-limites.md).
@@ -919,7 +923,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261121-134`
+- **Última rodada reconhecida:** `LICITA-ROD-20261121-135`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
