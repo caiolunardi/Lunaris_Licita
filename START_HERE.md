@@ -1,3 +1,9 @@
+## RETOMADA 138 — pré-check HML D1, somente leitura (21/11/2026)
+
+**H0 D1 remoto COMPROVADO no Windows:** 17/17 testes PASS, `HML_EXISTS_SEPARATE`, D1 produtivo identificado por nome e UUID, D1 HML já existente e fisicamente distinto (3 bancos na conta). Não criar outra base. O config HML no Git segue dummy/503 e **não comprova schema, banco vazio, Access/Drive, R2 nem CPU 60 s efetiva no Workers Paid**.
+
+**Próximo ato H1 limitado e seguro:** novos `tools/f11-h1-hml-readonly.ps1` e parser com 8 testes. Após `git pull --ff-only`, executar uma única vez `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-readonly.ps1`. O comando valida outra vez a identidade D1 e executa apenas SELECT de metadados `sqlite_master` na HML para contar tabelas; **nenhum dado de negócio e nenhuma escrita**. Resultado ainda pendente. [Rodada 138](contexto/rodadas/LICITA-ROD-20261121-138-f11-h1-hml-schema-readonly.md).
+
 ## H0 — reteste focalizado do diagnóstico D1 (21/11/2026)
 
 O primeiro log PowerShell, HEAD `7141bad`, **passou 7/7 testes locais de isolamento**, mas terminou em `F11_H0_ACCOUNT_MISMATCH` após listagem Wrangler. Mensagem anterior não distinguia banco ausente, UUID divergente ou parse PowerShell 5.1; não assumir conta Cloudflare errada. Corrigido `tools/f11-h0-cloudflare-readonly.ps1` com parser `f11-h0-d1-list-diagnostic.mjs` e **10 testes novos**; somente `d1 list --json` continua sendo consultado remotamente. Execute após pull `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h0-cloudflare-readonly.ps1`, sem trocar de conta/login nem alterar D1. [Rodada 137](contexto/rodadas/LICITA-ROD-20261121-137-f11-h0-inventario-paid-isolamento.md).
