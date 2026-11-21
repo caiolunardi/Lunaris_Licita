@@ -57,7 +57,7 @@ export function summarizeHmlCounts(raw,joinedNames){
  return {status:"COUNTS_OK",readOnly:true,writes:false,
   checkedTables:names.length,nonEmptyTables:populated.length,
   totalRowsAcrossTables:total,populated,
-  wholeDatabaseEmpty:populated.length===0,
+  allApplicationTablesEmpty:populated.length===0,
   businessContentRead:false,tableListOnly:true};
 }
 export function summarizeHmlQuickCheck(raw){
