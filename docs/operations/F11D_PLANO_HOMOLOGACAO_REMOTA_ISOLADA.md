@@ -1,3 +1,9 @@
+## Evidência H0 e pré-check H1 (21/11/2026)
+
+**H0 D1 concluído em leitura remota:** 7 testes de isolamento + 10 de parser PASS no Windows, `HML_EXISTS_SEPARATE` sobre 3 bancos listados; D1 PROD verificado por nome/UUID, D1 `lunaris-licita-hml` confirmado com UUID distinto. **Não criar outro D1 HML**. O config `wrangler.hml.jsonc` permanece intentionally placeholder/503; a existência do banco remoto não comprova schema, ocupação, bind funcional, Access/Google Drive, R2 ou CPU 60s.
+
+Para começar H1 em modo de somente leitura, usar `tools/f11-h1-hml-readonly.ps1` (não executado no Windows ainda). Reconfirma a identidade separada via Wrangler D1 list e faz exclusivamente um SELECT contra `sqlite_master` na HML, retornando contagens estruturais. **Não consulta tabelas com registros de negócio, não exige criar/alterar HML e não aplica migration.** O gate de CPU real (93 NEXT), Access/Drive real e backup/restore continua aguardando avaliação independente e liberação da HML. A documentação oficial permite `wrangler d1 execute --remote --command --json`: <https://developers.cloudflare.com/d1/wrangler-commands/>. [Rodada 138](../../contexto/rodadas/LICITA-ROD-20261121-138-f11-h1-hml-schema-readonly.md).
+
 # F11D — Plano dos gates remotos isolados (sem autorização de execução)
 
 **Data:** 2026-11-21  
