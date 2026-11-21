@@ -302,3 +302,57 @@ test("oversized untrusted PDF stream fails at 8 MiB before reservation",async()=
  assert.equal(db.state.writes,0);
  assert.equal(db.state.batchCount,0);
 });
+
+
+test("batch changes anomalous confirms full D1 readback before responding 201",async()=>{
+ const db=makeDB(),digest=await sha256(PDF);
+ let uploads=0,readbacks=0;
+ const originalPrepare=db.database.prepare;
+ db.database.prepare=function(sql){
+  if(sql.includes("SELECT 1 AS verified FROM operacoes o")){
+   return {bind(...args){
+    assert.equal(args.length,22,"full D1 readback must bind every proof");
+    return {async first(){readbacks++;return {verified:1};}};
+   }};
+  }
+  return originalPrepare.call(db.database,sql);
+ };
+ db.database.batch=async(statements)=>{
+  db.state.batchCount++;
+  return statements.map((_,i)=>({success:true,meta:{changes:i===0?2:1}}));
+ };
+ const positive=createF11AttachmentHandler({fetchKeys,
+  uploadToDrive:async()=>{uploads++;return "googleFile12345";}});
+ const response=await positive(request("upload",{method:"POST",headers:{
+  origin:ORIGIN,"content-type":"application/pdf","x-doc-size":String(PDF.length),
+  "x-f11-reference-id":"attachment-f11","x-doc-intent":"anomalous-readback-test",
+  "x-doc-name":"TESTE.pdf","x-content-sha256":digest
+ }}),makeEnv(db.database));
+ assert.equal(response.status,201,await response.clone().text());
+ assert.equal((await response.json()).verified,true);
+ assert.equal(uploads,1);assert.equal(readbacks,1);assert.equal(db.state.batchCount,1);
+});
+test("batch changes anomalous with incomplete D1 readback remains 409",async()=>{
+ const db=makeDB(),digest=await sha256(PDF);
+ let checked=0;
+ const originalPrepare=db.database.prepare;
+ db.database.prepare=function(sql){
+  if(sql.includes("SELECT 1 AS verified FROM operacoes o"))
+   return {bind(){return {async first(){checked++;return null;}}}};
+  return originalPrepare.call(db.database,sql);
+ };
+ db.database.batch=async(statements)=>{
+  db.state.batchCount++;
+  return statements.map((_,i)=>({success:true,meta:{changes:i===3?0:1}}));
+ };
+ const positive=createF11AttachmentHandler({fetchKeys,
+  uploadToDrive:async()=> "googleFile12345"});
+ const res=await positive(request("upload",{method:"POST",headers:{
+  origin:ORIGIN,"content-type":"application/pdf","x-doc-size":String(PDF.length),
+  "x-f11-reference-id":"attachment-f11","x-doc-intent":"anomalous-readback-incomplete",
+  "x-doc-name":"TESTE.pdf","x-content-sha256":digest
+ }}),makeEnv(db.database));
+ assert.equal(res.status,409);
+ assert.equal((await res.json()).error,"f11_db_uncertain_check_progress");
+ assert.equal(checked,1);assert.equal(db.state.batchCount,1);
+});
