@@ -36,6 +36,19 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h0-cloudflar
 
 O relatório mostrará apenas os estados da HML/PROD D1, se o projeto local manteve isolamento e se a conta conectada pelo Wrangler corresponde ao D1 produtivo conhecido. **Não comprovam plano Paid nem 60 s no deployment**; para isso consultar Cloudflare Dashboard `Workers & Pages > lunaris-licita > Settings > CPU Limits` na conta autenticada, sem alterar configuração e sem enviar dados sensíveis.
 
+## Primeiro log Windows H0 — isolamento estático 7/7 PASS; D1 remoto inconclusivo
+
+O gestor executou `git pull --ff-only` e `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h0-cloudflare-readonly.ps1` no HEAD **`7141badd4d4b3b709d3ad41e547890f92cca0afe`**. Resultado: **7/7 testes Node PASS**, `F11_H0_STATIC_SAFETY_PASS`, `staticSafety=PASS`, `issues=[]`; D1/R2 HML ainda placeholders e CPU 60 s sem comprovação.
+
+A CLI `wrangler d1 list --json` retornou código de execução zero, mas o script emitiu `F11_H0_ACCOUNT_MISMATCH` após converter JSON por PowerShell 5.1. **O script anterior agrupava numa mensagem só** produção ausente da listagem, UUID diferente e dados JSON aninhados/interpretados de maneira incompatível; **não é possível afirmar que a conta errada estava conectada**. Nenhum dado SQL ou recurso remoto foi alterado.
+
+**Patch de diagnóstico, ainda sem novo log Windows:**
+- `tools/f11-h0-d1-list-diagnostic.mjs`: recebe JSON Wrangler somente pelo STDIN, faz parse tipado com `name`/`uuid` e retorna apenas status/booleans/total. Distingue `PROD_NOT_LISTED`, `PROD_UUID_MISMATCH`, `HML_SHARED_WITH_PROD`, `HML_NOT_LISTED`, `HML_EXISTS_SEPARATE`, `UNEXPECTED_RECORD_SHAPE` e `UNRECOGNIZED_FORMAT`. Nunca imprime UUID, account_id, JWT, nomes de outros bancos ou payload JSON.
+- `tools/f11-h0-d1-list-diagnostic.test.mjs`: **10 testes fictícios**, para leitura de lista, arrays JSON, wrapper, avisos, banco ausente, nome repetido, UUID divergente, HML compartilhada. Os 10 cenários foram **avaliados diretamente sobre o código obtido do GitHub e passaram**, mas **ainda não foram executados no Windows**.
+- `tools/f11-h0-cloudflare-readonly.ps1` agora executa 7 + 10 testes antes do inventário e substitui `ConvertFrom-Json` por parser Node. A única operação externa segue `wrangler d1 list --json`; não há login/logout automáticos, escrita D1, deploy, flag ou alteração de recursos.
+
+**Próxima ação focada:** repetir após pull apenas `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h0-cloudflare-readonly.ps1`. O novo campo `status` determinará se é ausência de banco PROD na conta da CLI, UUID divergente, JSON inesperado ou sucesso/ausência de HML. Em caso de `PROD_NOT_LISTED`, investigar conta/escopo/permissão do Wrangler, sem mudar conta automaticamente. H1/H2/H3 e PROD seguem bloqueados.
+
 ## Bloqueios mantidos
 
 - **NO-GO** criar/associar HML D1, mudar `wrangler.hml.jsonc`, provisionar bucket, ativar Access/Drive, habilitar F11, mexer em PROD ou fazer deploy nesta rodada. Dependem de conclusão H0 e de decisão explícita depois do inventário.
