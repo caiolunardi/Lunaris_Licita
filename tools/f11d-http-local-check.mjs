@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // F11D HTTP: porta isolada para Miniflare LOCAL, sem rede/Google/Cloudflare real.
-// Execute depois da rodada 134 aprovada. Nao reexecuta todos os testes anteriores.
+// Executa a integracao HTTP e a bateria completa, pois o commit D1 produtivo mudou.
 import assert from "node:assert/strict";
 import {execFileSync} from "node:child_process";
 import {readFileSync} from "node:fs";
@@ -20,6 +20,8 @@ console.log("F11D_HTTP_LOCAL_PREFLIGHT_PASS: Worker/D1 sinteticos; sem host exte
 const run=(args)=>execFileSync(process.execPath,args,{
  cwd:root,stdio:"inherit",env:process.env});
 run(["--test","web/integration/f11d-http-workerd.test.mjs"]);
-run(["tools/f11-context-delta-check.mjs"]);
-console.log("F11D_HTTP_WORKERD_LOCAL_PASS: apenas HTTP+JWT+D1 mock Drive local; "+
- "CPU Free remoto, Access/Google Drive reais e corte PROD ainda NAO aprovados");
+console.log("F11D_HTTP_WORKERD_LOCAL_PASS: HTTP+JWT+D1/Drive sinteticos");
+console.log("F11D_COMMIT_REGRESSION_RECHECK: codigo de confirmacao D1 alterado, validar gates completos");
+run(["tools/f11d-local-check.mjs"]);
+console.log("F11D_HTTP_AND_LOCAL_SCOPED_GATES_PASS: sem migracao remota; "+
+ "CPU Free, Access/Google Drive reais, backup/restauracao e PROD NAO aprovados");
