@@ -5,6 +5,8 @@ $ErrorActionPreference='Stop'
 $repo=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Push-Location $repo
 try {
+  & node.exe --test (Join-Path $repo 'tools\f11-h0-paid-inventory.test.mjs')
+  if($LASTEXITCODE -ne 0){throw 'F11_H0_OFFLINE_TESTS_FAILED'}
   & node.exe (Join-Path $repo 'tools\f11-h0-paid-inventory.mjs')
   if($LASTEXITCODE -ne 0){throw 'F11_H0_OFFLINE_PRECHECK_FAILED'}
   $cli=Join-Path $repo 'node_modules\.bin\wrangler.cmd'
