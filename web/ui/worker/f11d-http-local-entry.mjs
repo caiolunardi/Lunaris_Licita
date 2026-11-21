@@ -3,7 +3,7 @@
 // Google Drive e um adaptador em memoria; nenhuma chamada HTTP externa.
 import {createF11AttachmentHandler} from "./f11-document-reconciliation.mjs";
 import {sha256} from "./f8-drive-service.mjs";
-import {authenticateAccess} from "../../src/r7/security.mjs";
+import {authenticateAccess,verifyAccessToken} from "../../src/r7/security.mjs";
 import {assertSessionActive} from "../../src/r7/iam.mjs";
 
 const localDriveUpload=async(_db,_env,_company,request,_name,_mime,size,_doc,_version,digest)=>{
@@ -26,8 +26,19 @@ export default {
    const report={urlOriginMatch:new URL(request.url).origin===env.APP_ORIGIN,
     originHeaderMatch:request.headers.get("origin")===env.APP_ORIGIN,
     jwtHeaderPresent:!!request.headers.get("cf-access-jwt-assertion"),
+    directJwtVerified:false,jwksContainsKid:false,
     jwtVerified:false,sessionValid:false,adminMatched:false,
     stage:"initial",code:null};
+   try{
+    const parts=(request.headers.get("cf-access-jwt-assertion")||"").split(".");
+    const h=parts.length===3?JSON.parse(atob(parts[0].replace(/-/g,"+").replace(/_/g,"/"))):null;
+    const keys=JSON.parse(env.F11D_TEST_JWKS_PUBLIC).keys;
+    report.jwksContainsKid=keys.some(k=>k.kid===h?.kid);
+    await verifyAccessToken(request.headers.get("cf-access-jwt-assertion"),{
+     issuer:env.ACCESS_TEAM_DOMAIN,audience:env.ACCESS_AUD,keys});
+    report.directJwtVerified=true;
+   }catch{/* do not bypass real handler or expose token */}
+
    try{
     report.stage="authenticate";
     const p=await authenticateAccess(request,env,keys);
