@@ -1,3 +1,9 @@
+## CHECKPOINT 141 — R140 HML 49/49 PASS, export local HML preparado com consentimento (21/11/2026)
+
+**Log Windows R140 recebido e aprovado:** 10/10 testes; D1 HML separado do PROD; 49 tabelas contadas (6 com linhas, 43 vazias), **10 linhas** no total: `empresas=3`, `usuarios_empresas=3`, `usuarios=1`, `operacoes=1`, `fornecedores=1`, `eventos_auditoria=1`. `QUICK_CHECK_OK`, `FOREIGN_KEYS_OK` (0 violações), `F11_HML_FULL_READONLY_AUDIT_PASS`, `F11_HML_NO_REMOTE_WRITE`. Não existe justificativa para apagar a HML; F11 ainda 0/4 tabelas. **Este resultado não é um backup/restauração.**
+
+**R141 pronta, NÃO executada:** `tools/f11-hml-export-local.ps1` requer **`-ConfirmHmlExport`** para exportar exclusivamente D1 HML (após novo guarda PROD/HML) a arquivo **privado no `%LOCALAPPDATA%`**, fora do Git; calcula SHA256 e cria manifesto com `restoreTested=false`. Sem a flag, nenhuma chamada remota. Há **6 testes estáticos**; sua execução no Windows ainda pendente. Export pode bloquear momentaneamente requests HML, não executá-lo sem concordância do gestor. Nunca colar `.sql` no chat ou publicar em GitHub. Restauração em D1 descartável exige decisão separada; CPU Workers Paid 60 s, Access/Drive, M016–M018 e PROD seguem NO-GO. [Rodada 141](contexto/rodadas/LICITA-ROD-20261121-141-f11-hml-backup-local-candidato.md).
+
 ## CHECKPOINT 140 — HML NÃO VAZIA, auditoria read-only integral preparada (21/11/2026)
 
 **Rodada 139 Windows aprovada:** 8/8 testes PASS e `F11_H1_HML_OCCUPANCY_SAMPLE_PASS`, D1 HML separado: **empresas=3, usuarios=1, vinculos=3, operacoes=1, documentos=0, titulos_pagar=0**. `HML_SAMPLE_HAS_ROWS`; **não inferir dados descartáveis, não limpar/resetar ou migrar sobre registros existentes sem backup e autorização**. Essa amostra de seis tabelas não cobre o schema de 49 tabelas.
