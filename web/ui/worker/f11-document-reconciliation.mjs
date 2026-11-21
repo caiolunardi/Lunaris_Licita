@@ -34,13 +34,46 @@ function header(request){
  const intent=identifier(h.get("x-doc-intent"));
  const name=h.get("x-doc-name")||"";
  const hash=h.get("x-content-sha256")||"";
- const raw=h.get("content-length")||"",size=Number(raw);
+ const declared=h.get("content-length"),clientSize=h.get("x-doc-size");
+ // Browser nao define Content-Length explicitamente; o tamanho do Blob pode
+ // vir em x-doc-size. Ambos sao INCONFIAVEIS e serao conferidos pelo stream.
+ if(declared!==null&&clientSize!==null&&declared!==clientSize)
+  throw new DomainError("f11_invalid_pdf",400);
+ const raw=declared??clientSize??"",size=Number(raw);
  if(h.get("content-type")!=="application/pdf"||
-  !/^[1-9][0-9]{0,7}$/.test(raw)||!Number.isInteger(size)||size>LIMIT||
+  !/^[1-9][0-9]{0,7}$/.test(raw)||!Number.isSafeInteger(size)||size>LIMIT||
   !HEX.test(hash)||!name||name.length>255||name!==name.trim()||
   name.includes("/")||name.includes("\\")||!request.body)
   throw new DomainError("f11_invalid_pdf",400);
  return {ref,intent,name,size,hash};
+}
+// NUNCA usar arrayBuffer() sem limite sobre corpo arbitrario. O Content-Length
+// e x-doc-size servem apenas como teto declarado; o Worker mede todos os bytes.
+async function readBoundedPdf(request,expectedSize,digest){
+ const reader=request.clone().body?.getReader?.();
+ if(!reader)throw new DomainError("f11_invalid_pdf",400);
+ const parts=[];let total=0;
+ try{
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(!(value instanceof Uint8Array)||value.byteLength>LIMIT-total)
+    throw new DomainError("f11_pdf_too_large",413);
+   total+=value.byteLength;parts.push(value);
+  }
+ }catch(e){
+  try{await reader.cancel();}catch{/* preserve original failure */}
+  if(e instanceof DomainError)throw e;
+  throw new DomainError("f11_pdf_unreadable",409);
+ }finally{reader.releaseLock();}
+ if(total!==expectedSize||total<5)
+  throw new DomainError("f11_pdf_integrity_mismatch",409);
+ const bytes=new Uint8Array(total);let index=0;
+ for(const part of parts){bytes.set(part,index);index+=part.byteLength;}
+ if(String.fromCharCode(...bytes.subarray(0,5))!=="%PDF-"||
+    await sha256(bytes)!==digest)
+  throw new DomainError("f11_pdf_integrity_mismatch",409);
+ return total;
 }
 async function admin(db,principal,company,env){
  if(!env.LICITA_SINGLE_OPERATOR_EMAIL||
@@ -232,13 +265,9 @@ export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload,
     "AND "+spec.column+"=? AND papel=? AND ativo=1 LIMIT 1")
     .bind(company,row.id_destino,spec.role).first();
    if(duplicate)throw new DomainError("f11_owner_role_conflict",409);
-   // Rejeita corpo que nao corresponda a um PDF com digest informado.
-   // Limite ja validado antes da leitura; nenhuma URL historica e buscada.
-   const bytes=new Uint8Array(await request.clone().arrayBuffer());
-   if(bytes.length!==m.size||bytes.length<5||
-    String.fromCharCode(...bytes.subarray(0,5))!=="%PDF-"||
-    await sha256(bytes)!==m.hash)
-    throw new DomainError("f11_pdf_integrity_mismatch",409);
+   // Contagem real limitada de bytes e digest antes de criar reserva ou
+   // usar Drive. Nunca carregar corpo ilimitado em arrayBuffer().
+   await readBoundedPdf(request,m.size,m.hash);
    // Serializar apenas uma operacao pendente por empresa.
    // Esta checagem reduz conflitos; ainda falta UNIQUE parcial no D1 (gate de concorrencia).
    const other=await db.prepare("SELECT id FROM operacoes WHERE empresa_id=? "+
