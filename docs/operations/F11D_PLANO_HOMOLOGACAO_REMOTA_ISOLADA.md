@@ -1,3 +1,9 @@
+## R140 confirmada e R141 backup preparado — 21/11/2026
+
+**Contagem integral remota aprovada no Windows:** 10/10 testes, D1 HML separado, `COUNT(*)` das 49 tabelas, **6 não vazias, total 10 registros** (empresas=3, usuarios_empresas=3, usuarios=1, operacoes=1, fornecedores=1, eventos_auditoria=1). `quick_check=ok` e `foreign_key_check` sem violações; nenhum write remoto ou uso da produção. HML F11 mantém 0/4 tabelas. **Não limpar nem aplicar migrations sobre HML sem preservação verificável.**
+
+**R141 preparada sem execução:** script `tools/f11-hml-export-local.ps1`, que exige autorização operacional `-ConfirmHmlExport` para realizar apenas `wrangler d1 export lunaris-licita-hml --remote --output=<arquivo local>` depois de conferir UUID PROD/HML separados. Arquivo SQL pode conter dados pessoais; manter fora do Git/Drive em perfil local e não colar no chat. Gravar SHA256 e manifesto local `restoreTested=false`; backup não se torna restaurável até prova em D1 isolado. A Cloudflare informa que exportações podem bloquear temporariamente requests do banco e que há limitações com tabelas virtuais: <https://developers.cloudflare.com/d1/best-practices/import-export-data/>. Nenhuma restauração, criação de banco ou migration autorizada nesta rodada. [R141](../../contexto/rodadas/LICITA-ROD-20261121-141-f11-hml-backup-local-candidato.md).
+
 ## H1 — esquema verificado em HML, amostra de ocupação planejada (21/11/2026)
 
 **Prova real remota da rodada 138:** `F11_H1_HML_SCHEMA_READ_ONLY_PASS`, 8/8 Node, 49 tabelas e 255 gatilhos no D1 `lunaris-licita-hml`, 0 de 4 tabelas F11, `empresas` e `operacoes` presentes. Conta e banco distinto PROD revalidados. Nenhum registro de negócio consultado, nenhum backup realizado e nenhuma migration aplicada. **A HML já existe; não provisionar outra.**
