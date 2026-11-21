@@ -2,7 +2,7 @@
 
 - **Rodada:** `LICITA-ROD-20261121-137`
 - **Data:** 21/11/2026
-- **Estado:** `EM_EXECUCAO`; prova remota read-only ainda não recebida
+- **Estado:** `H0_D1_INVENTORY_ACCEPTED`; H0 global pendente de CPU/Access/Drive/R2/backup
 - **Repositório:** `caiolunardi/Lunaris_Licita`
 - **PR:** #71, draft; branch `feat/f11d-reconciliacao-anexos-20261120`
 - **Último gate funcional completo:** SHA `9fc69dec36c539589e7c4c061fd177a49375a9cd`, 8/8 HTTP + 23/23 Node + 6/6 D1 + TS/build/contexto PASS.
@@ -48,6 +48,19 @@ A CLI `wrangler d1 list --json` retornou código de execução zero, mas o scrip
 - `tools/f11-h0-cloudflare-readonly.ps1` agora executa 7 + 10 testes antes do inventário e substitui `ConvertFrom-Json` por parser Node. A única operação externa segue `wrangler d1 list --json`; não há login/logout automáticos, escrita D1, deploy, flag ou alteração de recursos.
 
 **Próxima ação focada:** repetir após pull apenas `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h0-cloudflare-readonly.ps1`. O novo campo `status` determinará se é ausência de banco PROD na conta da CLI, UUID divergente, JSON inesperado ou sucesso/ausência de HML. Em caso de `PROD_NOT_LISTED`, investigar conta/escopo/permissão do Wrangler, sem mudar conta automaticamente. H1/H2/H3 e PROD seguem bloqueados.
+
+## Segundo log Windows H0 — inventário D1 REMOTO APROVADO (21/11/2026)
+
+O gestor executou `git pull --ff-only` (Already up to date) e `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h0-cloudflare-readonly.ps1` com o parser corrigido. **Evidências reais**, não expectativas:
+
+- **7/7** testes de isolamento e plano Paid **PASS**, **10/10** testes do parser D1 **PASS**; `F11_H0_STATIC_SAFETY_PASS`, `staticSafety=PASS`, `issues=[]`.
+- `F11_H0_D1_LIST_DIAG {"status":"HML_EXISTS_SEPARATE","totalListed":3,"prodFound":true,"prodUuidMatch":true,"hmlFound":true,"hmlSeparate":true}`.
+- `F11_H0_REMOTE_D1_INVENTORY_PASS` e `F11_H0_NO_REMOTE_WRITE: apenas wrangler d1 list --json`.
+- A conta autenticada pelo Wrangler é compatível com a base produtiva versionada, **D1 PROD identificado exatamente pelo UUID esperado**. A lista da mesma conta contém um **D1 HML com nome `lunaris-licita-hml` e UUID diferente**, provando segregação de identidade de banco. **Não criar outro banco HML por engano**.
+- **NENHUMA** leitura de conteúdo da HML, prova de banco vazio, prova de schema/migrations, verificação de R2/Access/Google Drive, deploy ou configuração de 60 s CPU foi realizada. A configuração versionada do Worker HML continua **bloqueada com placeholders/503**, inclusive UUID dummy, enquanto o banco HML remoto já existe.
+- O erro anterior `F11_H0_ACCOUNT_MISMATCH` deve ser tratado como **falso positivo/resultado ambíguo do parser PowerShell antigo**, não como evidência de conta errada.
+
+**Veredito de escopo:** `H0_D1_INVENTORY_ACCEPTED` (17/17 testes; produção/HML D1 separados). **H0 global parcialmente concluída**: Access/Worker remoto, plano/CPU efetivo, R2, Drive e backup ainda precisam de inventário. H1 (carga/CPU remota) NÃO INICIADA. PR #71 draft, sem merge/deploy/BEGIN/M016–M018/flags/arquivos reais.
 
 ## Bloqueios mantidos
 
