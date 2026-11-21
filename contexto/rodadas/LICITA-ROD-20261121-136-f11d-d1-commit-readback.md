@@ -3,7 +3,7 @@
 - **ID:** `LICITA-ROD-20261121-136`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `EM_EXECUCAO`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
 - **Corte:** `2026-11-21`
 - **PR:** `#71`, draft; branch `feat/f11d-reconciliacao-anexos-20261120`.
 - **Último SHA confirmado como PASS funcional:** `fe97fdf1e160fc1d69e0fd262cb2717ac243d64f` (21 Node + 6 D1, build/context).
@@ -23,6 +23,25 @@
 2. `web/tests/f11-document-reconciliation.test.mjs`: dois casos para resposta D1 anômala com readback confirmado (201) e readback ausente (409), mantendo download/upload Drive sem repetição.
 3. `web/ui/worker/f11d-http-local-entry.mjs`: captura exclusivamente local e sanitizada das 9 `success`/`changes` do batch. Não grava SQL/bindings, PDFs, chaves ou JWT. `web/integration/f11d-http-workerd.test.mjs` imprime `F11D_LOCAL_D1_BATCH_META` antes da asserção positiva.
 4. `tools/f11d-http-local-check.mjs`: **agora inclui `tools/f11d-local-check.mjs` após o teste HTTP** porque o commit D1 produtivo mudou. Deve comprovar HTTP (esperados 8/8), **23/23 Node F11D**, **6/6 Miniflare D1**, TypeScript, build, F0 budget e contexto sem regressão; não foi executado ainda neste SHA.
+
+## Evidência Windows final — rodada 136 LOCAL APROVADA (21/11/2026)
+
+O gestor executou `git pull --ff-only` até HEAD **`9fc69dec36c539589e7c4c061fd177a49375a9cd`** e `node tools/f11d-http-local-check.mjs`, sem acessar Cloudflare/Google remoto e sem aplicar migrations PROD.
+
+**Resultado integral do gate:**
+- `F11D_HTTP_LOCAL_PREFLIGHT_PASS`.
+- **8/8 HTTP Workerd PASS** (JWT RS256, sessão, ADMIN, Origin, tenant, PDF inválido/válido, replay e progresso; empresa continua inativa).
+- `F11D_LOCAL_D1_BATCH_META`: 9/9 statements com `success=true`; `meta.changes` = **[1,1,1,1,1,2,1,1,1]**. Divergência na **sexta** instrução, `UPDATE documento_versoes SET estado_integridade='VERIFICADO'`, que registra 2 alterações por efeito de trigger(es) e/ou contagem reportada pelo D1; **a fonte exata da contagem não foi isolada**. O readback integral confirmou a transação e permitiu HTTP **201** somente depois da validação. `F11D_HTTP_WORKERD_LOCAL_PASS`.
+- **23/23 Node F11D PASS**, incluindo dois novos testes do readback completo/incompleto.
+- **6/6 Miniflare D1/M018 PASS**, cobrindo BEGIN, acesso excepcional, checkpoint, FINISH, trava concorrente de intenção pendente e RELEASE; sem importar dados reais.
+- `tsc --noEmit` **PASS**, Vite Worker/frontend **PASS**.
+- `F0_BUDGET_PASS`: first JS gzip **73223/122880**, total JS **189501/245760**, largest lazy JS **13758/40960**, CSS **12578/32768**.
+- `F11_CONTEXT_DELTA_PASS`: baseline **245** issues, corrente **244**, **0 novas regressões**, `baselineRounds=105`, `currentRounds=127`. **Dívida global 244 não aprovada**.
+- `F11D_LOCAL_SCOPED_GATES_PASS` e **`F11D_HTTP_AND_LOCAL_SCOPED_GATES_PASS`**. Warning Node `DEP0190` (shell true) permanece dívida secundária do executor, sem falha neste log.
+
+**Veredito:** `ACEITA_NO_ESCOPO_LOCAL` na revisão/HEAD acima, 37 testes aprovados, sem defeitos constatados nesse escopo. A homologação **NÃO** cobre CPU Free real, HML com JWT Access real, integração Google Drive real, backups/restauração, browser Cloudflare, nem cutover.
+
+**Proibições vigentes:** NÃO executar `BEGIN` de produção, migrations M016–M018 remotamente, flags F11, deploy, merge ou uploads/migração dos 17 PDFs reais. O PR #71 permanece draft. Em resposta incerta real, observar `progress`/`recover`, nunca fazer reupload automático.
 
 ## Critérios, escopo e segurança
 
