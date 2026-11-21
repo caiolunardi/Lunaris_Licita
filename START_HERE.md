@@ -1,3 +1,7 @@
+## CORREÇÃO DE INFRAESTRUTURA — Workers Paid (21/11/2026)
+
+O gestor esclareceu: **Workers Paid de US$ 5/mês**, com **60 s de CPU por requisição como capacidade pretendida**, e não Free/10 ms. A Cloudflare indica 30 s padrão e até 300 s configuráveis no Paid; no Git atual `wrangler.jsonc` não contém `limits.cpu_ms`, então **confirmar 60 s efetivos no dashboard/deploy** antes de depender disso. O plano de HML H0–H3 foi corrigido; **não é preciso redesenhar 93 NEXT para 10 ms**. CPU real, Access/Drive reais, backup/restore e promoção continuam pendentes; PR #71 permanece draft. **Nenhuma alteração na produção foi autorizada/executada.** [Plano HML](docs/operations/F11D_PLANO_HOMOLOGACAO_REMOTA_ISOLADA.md).
+
 ## ACEITE LOCAL DA F11D — RODADA 136 (21/11/2026)
 
 **Comprovado em Windows HEAD `9fc69de`:** 8/8 Workerd HTTP, 23/23 Node, 6/6 D1/M018, TS/build/F0 budget e contexto delta sem regressão. `F11D_HTTP_AND_LOCAL_SCOPED_GATES_PASS`. O batch 9/9 success informou `meta.changes=[1,1,1,1,1,2,1,1,1]`; a sexta contagem atípica é confirmada pelo novo readback integral e o teste HTTP passou em 201. **Local aprovado, remoto pendente.** Não exigir mais PowerShell para estes gates já validados sem nova mudança de código. Próxima frente: preparar/verificar HML isolado de CPU real/Access/Drive, backup/restauração e promoção, **sem ativar F11 PROD ou BEGIN**. [Rodada 136](contexto/rodadas/LICITA-ROD-20261121-136-f11d-d1-commit-readback.md).
