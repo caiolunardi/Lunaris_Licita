@@ -32,8 +32,8 @@ try {
   # SQL CONSTANTE, estritamente read-only; nao acessa nenhuma tabela de negocios.
   # Conta apenas estrutura via sqlite_master (nomes internos nao sao exibidos).
   $sql="SELECT "+
-   "SUM(CASE WHEN type='table' AND name NOT LIKE 'sqlite_%' "+
-   "AND name NOT LIKE '_cf_%' THEN 1 ELSE 0 END) AS appTables, "+
+   "SUM(CASE WHEN type='table' AND substr(name,1,7)<>'sqlite_' "+
+   "AND substr(name,1,4)<>'_cf_' THEN 1 ELSE 0 END) AS appTables, "+
    "SUM(CASE WHEN type='table' AND name IN "+
    "('legado_linhas','legado_anexos_pendentes','f11_migracao_jobs',"+
    "'f11_migracao_passos') THEN 1 ELSE 0 END) AS f11Tables, "+
