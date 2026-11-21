@@ -1,3 +1,9 @@
+## Rodada 135 — HTTP Workerd local e planejamento CPU (sem gate)
+
+A rodada 134 recebeu **21/21 Node + 6/6 D1/M018 + TypeScript/build/contexto PASS** no SHA `fe97fdf`. A rodada 135 adiciona **somente ferramentas de teste**, sem mudar o backend F11D já aprovado. `f11d-http-local-entry.mjs` e `f11d-http-workerd.test.mjs` exercitam HTTP real do Workerd Miniflare com issuer/audience RS256, empresa inativa em CONFERENCIA, D1 local migrations 001–018 e `completeBook()` sintético; Google Drive estritamente simulado, nenhum network/API real. Gate focalizado `node tools/f11d-http-local-check.mjs` ainda não executado. Não confundir com homologação remota de Access/Drive.
+
+A documentação oficial do Cloudflare Workers indica **10 ms CPU por requisição na modalidade Free** (<https://developers.cloudflare.com/workers/platform/limits/>); tempo total local, `duration_ms` e `performance.now` sem separar I/O não comprovam que um `NEXT` cabe nesse orçamento. Quando houver autorização para ambiente HML isolado, medir `cpuTimeMs` real, `exceededCpu` e percentis com workload sintético antes de qualquer BEGIN produtivo. Sem migrar dados pessoais/arquivos para laboratório.
+
 ## Rodada 134 — upload PDF com limite em stream (ainda não homologada)
 
 A rodada 133 recebeu log Windows de aprovação do gate composto (`5bdf4b3`: 17/17 Node, 6/6 D1/M018, TypeScript/build/budget e delta contexto PASS). A rodada 134 modifica o tratamento de upload: UI passa `x-doc-size` sem configurar `Content-Length`; Worker aceita ambos quando consistentes, mede bytes por stream limitada a 8 MiB, confere assinatura e SHA antes da reserva D1 e de chamar Drive. Quatro novos testes adversariais foram adicionados; **não foram executados no novo SHA ainda**. Em Workerd/Cloudflare real, observar header do navegador, tempo CPU e limites de payload/bytes antes de autorizar importação. Não alterar produção.
