@@ -62,7 +62,10 @@ async function readBoundedPdf(request,expectedSize,digest){
    total+=value.byteLength;parts.push(value);
   }
  }catch(e){
-  try{await reader.cancel();}catch{/* preserve original failure */}
+  // request.clone() cria duas ramificacoes (tee). Aguardar somente
+  // reader.cancel() pode travar indefinidamente enquanto a original
+  // continuar aberta. Como o PDF foi rejeitado, cancelar AS DUAS.
+  await Promise.allSettled([reader.cancel(),request.body.cancel()]);
   if(e instanceof DomainError)throw e;
   throw new DomainError("f11_pdf_unreadable",409);
  }finally{reader.releaseLock();}
