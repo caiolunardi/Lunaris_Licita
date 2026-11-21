@@ -1,3 +1,9 @@
+## CHECKPOINT 139 — H1 HML schema remoto aprovado; ocupação read-only preparada (21/11/2026)
+
+**Evidência Windows rodada 138 recebida:** 8/8 testes PASS, `F11_H1_HML_D1_SEPARATE_VERIFIED`, `F11_H1_HML_SCHEMA_READ_ONLY_PASS`; `appTables=49`, `f11Tables=0`, `triggers=255`, `hasEmpresas=true`, `hasOperacoes=true`, `businessRowsChecked=false`, `migrationsApplied=false`, `writes=false`. D1 HML já existente permanece distinto do PROD; **não criar outro**. Uma tabela existente não prova que a HML esteja vazia ou íntegra. Nenhuma escrita/deploy.
+
+**Rodada 139 preparada, ainda não executada no Windows:** `tools/f11-h1-hml-occupancy-readonly.ps1` reconfirma `HML_EXISTS_SEPARATE` antes de seis `COUNT(*)` exclusivos da HML (empresas, usuarios, vínculos, operacoes, documentos, titulos_pagar), com parser sanitizado e 8 testes de fixture. Mesmo seis zeros **não** atestam banco inteiro vazio. Próximo único comando após pull: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-occupancy-readonly.ps1`. CPU Workers Paid 60 s efetiva, dados completos HML, backup/restore e H1 carga ainda pendentes. **NO-GO** BEGIN, migrations, flags, deploy, merge e PDFs reais. [Rodada 139](contexto/rodadas/LICITA-ROD-20261121-139-f11-h1-hml-ocupacao-readonly.md).
+
 ## CHECKPOINT 138 — H1 pré-check read-only do schema D1 HML preparado (21/11/2026)
 
 **Log Windows H0 recebido e aceito:** 7/7 testes de isolamento + 10/10 parser D1 PASS, `F11_H0_D1_LIST_DIAG` com `status=HML_EXISTS_SEPARATE`, `totalListed=3`, `prodFound=true`, `prodUuidMatch=true`, `hmlFound=true`, `hmlSeparate=true`. `F11_H0_REMOTE_D1_INVENTORY_PASS` e `F11_H0_NO_REMOTE_WRITE`. D1 HML já existe em conta correta, UUID diferente de PROD; **não criar outro**. `wrangler.hml.jsonc` segue dummy/503, HML schema/ocupação/Access/R2/Drive e CPU Paid 60s efetivo ainda **não atestados**.
