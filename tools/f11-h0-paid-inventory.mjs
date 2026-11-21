@@ -3,6 +3,7 @@
 // Compativel com Node 22+ / PowerShell 5.1. Nunca altera config nem segredos.
 import {readFileSync} from "node:fs";
 import {fileURLToPath} from "node:url";
+import {resolve} from "node:path";
 import {inspectHmlIsolation,HML_DUMMY_D1_ID,HML_DUMMY_R2_NAME}
  from "./check-hml-isolation.mjs";
 
@@ -64,8 +65,7 @@ export function inspectF11H0Offline(sources){
 function read(path){
  return readFileSync(new URL("../"+path,import.meta.url),"utf8");
 }
-const isMain=process.argv[1]&&fileURLToPath(import.meta.url)===
- fileURLToPath(new URL("file://"+process.argv[1].replaceAll("\\","/")));
+const isMain=!!process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url);
 if(isMain){
  const audit=inspectF11H0Offline({
   productionConfig:read("wrangler.jsonc"),
