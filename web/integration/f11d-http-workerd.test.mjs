@@ -114,6 +114,29 @@ before(async()=>{
 });
 after(async()=>await mf?.dispose());
 
+test("Workerd local probe: JWT, sessao, ADMIN e Origin com resposta sem segredos",async()=>{
+ const reports=[];
+ for(const method of ["GET","POST"]){
+  const headers={"cf-access-jwt-assertion":token(),
+   "x-f11d-local-probe":"synthetic",
+   ...(method==="POST"?{origin:ORIGIN,"content-type":"application/json"}:{})};
+  const response=await mf.dispatchFetch(ORIGIN+"/__f11d_local_auth_probe",{
+   method,headers,...(method==="POST"?{body:"{}"}:{})});
+  assert.equal(response.status,200);
+  const diagnostic=await response.json();
+  reports.push({method,...diagnostic});
+ }
+ // Apenas booleans e codigo de erro. Nunca emitir token, e-mail ou JWK.
+ console.log("F11D_HTTP_AUTH_PROBE "+JSON.stringify(reports));
+ for(const report of reports){
+  assert.equal(report.jwtHeaderPresent,true,report.method+" jwt header missing");
+  assert.equal(report.urlOriginMatch,true,report.method+" URL origin rewrite");
+  assert.equal(report.jwtVerified,true,report.method+" JWT failed: "+report.code);
+  assert.equal(report.sessionValid,true,report.method+" session failed: "+report.code);
+  assert.equal(report.adminMatched,true,report.method+" ADMIN failed: "+report.code);
+ }
+ assert.equal(reports[1].originHeaderMatch,true,"POST origin header rewrite");
+});
 test("Workerd HTTP: DB real local e tenant em CONFERENCIA permanece bloqueado",async()=>{
  const row=await db.prepare("SELECT ativo FROM empresas WHERE id=?").bind(COMPANY).first();
  assert.equal(row.ativo,0);
