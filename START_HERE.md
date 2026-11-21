@@ -1,3 +1,7 @@
+## RETOMADA 139 — ocupação mínima HML read-only (21/11/2026)
+
+**H0 PASS:** D1 HML existe e é distinto do PROD. **H1 schema PASS** no Windows: 8/8 testes, 49 tabelas, 255 triggers, 0/4 F11, empresas e operacoes presentes, nenhum write. **A ocupação ainda não foi medida**. Preparados parser, oito testes novos e `tools/f11-h1-hml-occupancy-readonly.ps1`: após `git pull --ff-only`, executar só `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-occupancy-readonly.ps1` para seis contagens no banco HML, **sem afirmar que o banco inteiro está vazio**. Mesmo após isso, preservar HML e solicitar aprovação antes de migrations. Sem deploy ou SQL PROD. [Rodada 139](contexto/rodadas/LICITA-ROD-20261121-139-f11-h1-hml-ocupacao-readonly.md).
+
 ## RETOMADA 138 — pré-check HML D1, somente leitura (21/11/2026)
 
 **H0 D1 remoto COMPROVADO no Windows:** 17/17 testes PASS, `HML_EXISTS_SEPARATE`, D1 produtivo identificado por nome e UUID, D1 HML já existente e fisicamente distinto (3 bancos na conta). Não criar outra base. O config HML no Git segue dummy/503 e **não comprova schema, banco vazio, Access/Drive, R2 nem CPU 60 s efetiva no Workers Paid**.
