@@ -52,7 +52,7 @@ async function call(action="list",{
  const h={...(jwt?{"cf-access-jwt-assertion":jwt}:{}),
   ...(method==="POST"?{origin}:{}),...headers};
  return mf.dispatchFetch(hostname+"/api/v1/companies/"+company+
-  "/legacy-attachments/"+action,{method,headers,...(body!==undefined?{body}:{})});
+  "/legacy-attachments/"+action,{method,headers:h,...(body!==undefined?{body}:{})});
 }
 
 before(async()=>{
