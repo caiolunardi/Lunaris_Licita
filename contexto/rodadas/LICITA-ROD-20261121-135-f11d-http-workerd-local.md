@@ -40,6 +40,16 @@ Log do operador no HEAD `db71c663715cd2251aa0f6d19e71db3502690067`, comando `nod
 
 **Próximo comando focalizado:** atualizar a branch e executar `node tools/f11d-http-local-check.mjs`. Corrigir somente a causa apontada pelo probe; não mudar flags/segurança/identidade produtivas nem iniciar deploy.
 
+## Causa confirmada no terceiro log Windows (HEAD `0d4d66d`)
+
+O probe local `F11D_HTTP_AUTH_PROBE` executado no Workerd devolveu, para **GET e POST**, `urlOriginMatch=true`, `jwtHeaderPresent=true`, `directJwtVerified=true`, `jwksContainsKid=true`, `jwtVerified=true`, `sessionValid=true`, `adminMatched=true`; também `originHeaderMatch=true` no POST. O falso em `originHeaderMatch` do GET é **esperado**: esse método não envia cabeçalho `Origin`.
+
+A bateria anterior concluiu **3/8 PASS**, **5/8 FAIL** por 401/403 `access_denied`. Inspeção de `web/integration/f11d-http-workerd.test.mjs` identificou a causa exata: `call()` monta JWT e Origin em `const h={...}`, mas chamava `mf.dispatchFetch(...,{method,headers,...})` com a variável **`headers` de entrada**, não `h`. Logo o tráfego para rotas normais perdia os cabeçalhos obrigatórios; o probe separado passava porque repassava `headers` corretamente.
+
+**Correção exclusivamente no teste (SHA `959f894f4c03b4fe74a9e87727a98bceb4339d28`):** usar `{method,headers:h,...}` em `call()`. Nenhuma alteração no JWT, sessão, ACL, Worker de produção, migrations, flags ou dados.
+
+**Situação:** causa diagnosticada e patch revisado por inspeção; **não houve nova execução do teste HTTP após a correção**. O próximo log deverá mostrar `F11D_HTTP_WORKERD_LOCAL_PASS` para homologar o teste completo. Se surgir erro de D1, tratar pontualmente sem reabrir a autenticação já confirmada.
+
 ## Limites operacionais
 
 - **A primeira execução foi bloqueada no bootstrap por data de compatibilidade local.** O programa F11D não foi exercitado; correção de configuração de teste publicada, reteste pendente.
