@@ -1,7 +1,7 @@
 # LICITA-ROD-20261121-139 — H1 pré-check ocupação HML, somente leitura
 
 - **Data:** 21/11/2026
-- **Estado:** `EM_EXECUCAO` — script novo sem execução Windows/remota
+- **Estado:** `ACEITO_AMOSTRA_READ_ONLY` — log Windows 8/8 PASS, com registros presentes
 - **PR:** #71 em rascunho; branch `feat/f11d-reconciliacao-anexos-20261120`
 - **F11D:** 37/37 testes locais anteriormente aprovados; nenhum código funcional alterado na rodada.
 - **H0:** 17/17 local PASS, `HML_EXISTS_SEPARATE`, 3 D1 listados, PROD nome e UUID confirmados, HML nome encontrado com UUID distinto.
@@ -27,6 +27,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-occup
 ```
 
 **O que será provado:** apenas se essas **seis tabelas** possuem registros (contagens agregadas). Não declarar a HML inteira vazia com base em uma amostra. Depois disso, planejar a auditoria completa da HML, backup/restauração e só então H1 CPU sintético. Antes de executar qualquer teste com escrita na HML, solicitar autorização separada.
+
+## Evidência Windows — R139 aprovada no escopo da amostra (21/11/2026)
+
+O operador atualizou a branch no Windows (`git pull --ff-only` até **`ba5de7894ca5b5e1ef4db39f3a99ace7c489c725`**) e executou `f11-h1-hml-occupancy-readonly.ps1`. Evidências:
+
+- **8/8 testes Node PASS**, `F11_H1_HML_D1_SEPARATE_VERIFIED`, `F11_H1_HML_OCCUPANCY_SAMPLE_PASS`, `F11_H1_NO_REMOTE_WRITE`.
+- `F11_H1_HML_OCCUPANCY_DIAG {"status":"HML_SAMPLE_HAS_ROWS","readOnly":true,"counts":{"empresas":3,"usuarios":1,"vinculos":3,"operacoes":1,"documentos":0,"titulos":0},"checkedTables":6,"completeDatabaseAudit":false,"migrationsApplied":false,"writes":false}`.
+- **A HML NÃO está vazia.** Há 3 empresas, 1 usuário, 3 vínculos e 1 operação já registrados; não inferir se esses dados são descartáveis. Outras 43 tabelas de aplicação ainda não tiveram ocupação avaliada.
+- **Não houve acesso SQL ao PROD nem escrita, migration, deploy ou alteração do Worker**. O script não leu detalhes pessoais, somente contagens.
+
+**Veredito:** `ACEITO_AMOSTRA_READ_ONLY`; **não** autoriza limpar ou migrar o banco HML. Próximo passo: verificar ocupação de **todas as 49 tabelas** e `PRAGMA quick_check` / `foreign_key_check` na HML, com resultados sanitizados; preparar backup antes de qualquer alteração remota.
 
 ## Gates que continuam bloqueados
 
