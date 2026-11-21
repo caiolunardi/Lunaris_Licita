@@ -1,3 +1,7 @@
+## Errata posterior ao aceite local — conta Workers Paid (21/11/2026)
+
+O gestor esclareceu após o aceite da rodada que o Lunaris Licita opera no **Cloudflare Workers Paid US$ 5/mês**. Não se aplica a premissa de **10 ms CPU por requisição do Free** que consta nos registros históricos. Workers Paid suporta 30 s padrão e até 300 s configurados, inclusive **60 s**, mas o `wrangler.jsonc` atual não declara `limits.cpu_ms`: confirmar valor efetivamente aplicado (dashboard/deploy) antes de concluir que 60 s estão ativos. A prova de CPU remoto H1 passa a ser dimensionada para Paid; 8/8 HTTP, 23/23 Node, 6/6 D1 e os demais gates locais já homologados não são afetados. [Plano HML atualizado](../../docs/operations/F11D_PLANO_HOMOLOGACAO_REMOTA_ISOLADA.md).
+
 # LICITA-ROD-20261121-136 — F11D confirmação por readback da transação documental D1
 
 - **ID:** `LICITA-ROD-20261121-136`
