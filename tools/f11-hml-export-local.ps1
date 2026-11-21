@@ -57,7 +57,7 @@ try {
     exit 7
   }
   # Comando de LEITURA REMOTA; grava somente arquivo local .sql.
-  # Nunca usar --no-data (backup incompleto) nem mudar nome para PROD.
+  # Exportar schema e dados completos; jamais trocar destino por PROD.
   & $cli 'd1' 'export' 'lunaris-licita-hml' '--remote' "--output=$temp" '--skip-confirmation' 2>&1 | Out-Null
   $exportCode=$LASTEXITCODE
   if($exportCode -ne 0 -or -not(Test-Path -LiteralPath $temp)){
