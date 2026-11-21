@@ -2,13 +2,19 @@
 
 **Data:** 2026-11-21  
 **Referência:** `LICITA-ROD-20261121-136`, HEAD comprovado `9fc69dec36c539589e7c4c061fd177a49375a9cd`.  
-**Status:** PLANEJADO / SEM EXECUÇÃO CLOUDFARE REMOTA.
+**Status:** PLANEJADO / SEM EXECUÇÃO CLOUDFLARE REMOTA. **Plano informado pelo gestor em 21/11/2026:** Workers Paid (US$ 5/mês), capacidade pretendida de 60 s CPU por HTTP request. Confirmar limite efetivo na configuração/observabilidade do Worker antes de atribuir 60 s ao deploy.
+
+## Errata de infraestrutura — Workers Paid (21/11/2026)
+
+O gestor informou que a conta opera no plano Workers Paid de US$ 5/mês, e que pretende trabalhar com **60 segundos de CPU por requisição**. Toda referência anterior neste projeto ao teto de **10 ms do Workers Free como restrição ativa do Lunaris Licita está superada**; referências em rodadas históricas devem ser lidas como hipóteses antigas, não fatos do plano atual.
+
+Fonte oficial: <https://developers.cloudflare.com/workers/platform/limits/> (Paid padrão 30 s, configurável até 300 s). A configuração versionada `wrangler.jsonc` **não mostra `limits.cpu_ms`**: sem inspeção do dashboard/deploy não se pode afirmar que 60 s já estejam efetivamente habilitados neste Worker. A cobrança do Paid tem base US$ 5/mês, com possibilidade de excedentes conforme uso; ver <https://developers.cloudflare.com/workers/platform/pricing/>.
 
 ## O que já passou
 
 No Windows: 8/8 Workerd HTTP + 23/23 Node F11D + 6/6 D1/M018, TypeScript/build/budget e delta de contexto com 0 novas regressões. Dados e Drive eram inteiramente sintéticos. Batch D1 reportou `changes=[1,1,1,1,1,2,1,1,1]` com 9 `success=true`; finalização só foi confirmada após readback integral.
 
-**Não extrapolar** para integração Access OAuth/Google Drive real, runtime CPU Free, backups remotos ou migração de produção.
+**Não extrapolar** para integração Access OAuth/Google Drive real, CPU do Workers Paid configurado, backups remotos ou migração de produção.
 
 ## Fase H0 — inventário e autorização separada (READ ONLY)
 
@@ -18,12 +24,12 @@ No Windows: 8/8 Workerd HTTP + 23/23 Node F11D + 6/6 D1/M018, TypeScript/build/b
 4. Definir explicitamente aprovação do gestor antes de criar worker/HML, aplicar M016–M018 **somente em HML isolada** ou mudar flags.
 5. Se o HML atual compartilhar D1, R2, credenciais ou pasta de Drive com PROD, **NO-GO**; criar isolamento antes de testar.
 
-## Fase H1 — runtime CPU e 93 NEXT sintéticos
+## Fase H1 — runtime Workers Paid, configuração e 93 NEXT sintéticos
 
 1. Em worker/DB isolado, com conta e recursos fictícios, executar `BEGIN` sintético, `NEXT` em 16 statements por lote para representar a carga (~93 passos), `FINISH`, reconciliação 1 PDF sintético e `RELEASE` sintético. Nunca usar snapshot privado no HML.
 2. Capturar **`cpuTimeMs` de invocações Cloudflare**, erros/outcomes, taxa de 1102/`exceededCpu`, D1 round trips e distribuição p50/p95/p99, identificando cada etapa sem armazenar conteúdo privado.
 3. Cobrir leituras SHA/PDF: pequeno, limite 8 MiB, digest errado, stream excedido, falhas de timeout e contagem D1. O tempo `duration_ms` ou wall time do Miniflare local **não** é medição de CPU de produção.
-4. **Gate Free:** documentação Cloudflare de 18/11/2026 indica **10 ms CPU por requisição HTTP** na Free, 128 MiB RAM e 50 subrequests; excesso causa 1102. Se algum caminho crítico exceder o limite com frequência ou causar 1102, **NO-GO Free**. Redesenhar computação em fatias menores, medir novamente ou obter decisão explícita de mudança de plano. Não assumir que a flexibilidade ocasional do runtime é segurança operacional.
+4. **Gate Paid (corrigido pelo gestor):** a conta usa **Workers Paid, US$ 5/mês**, não Workers Free. A documentação Cloudflare informa **30 s CPU padrão** por requisição HTTP no Paid e configuração de até **300 s** via `limits.cpu_ms`; **60 s (`60000` ms) são permitidos**. Antes do teste, confirmar no dashboard/deploy **qual limite de CPU foi aplicado ao Worker**. O `wrangler.jsonc` versionado atualmente **não contém `limits.cpu_ms`**, portanto o repositório não comprova 60 s configurados (o padrão documentado é 30 s, salvo ajuste efetivo em dashboard/deploy). Propor `limits.cpu_ms: 60000` e obter autorização de mudança antes de alterar o Worker remoto; **não modificar config PROD agora**. Testar CPU e falhas 1102/`exceededCpu` com carga sintética, sem precisar fragmentar cada operação por causa dos 10 ms do Free. O teto Paid não torna ilimitado tempo de espera, subrequests, D1, memória ou custos mensais.
 5. Guardar resultados tabulados por etapa/operação, dataset sintético, versão do Worker e identificação da conta/plano sem dados privados.
 
 Fontes oficiais: <https://developers.cloudflare.com/workers/platform/limits/>; <https://developers.cloudflare.com/workers/observability/logs/workers-logs/>; <https://developers.cloudflare.com/changelog/post/2025-04-09-workers-timing/>.
@@ -44,7 +50,7 @@ Fontes oficiais: <https://developers.cloudflare.com/workers/platform/limits/>; <
 ## Critérios de saída
 
 - `H0`: isolamento, inventário read-only e aprovação formal.
-- `H1`: 93 NEXT sintéticos, CPU Free comprovada ou estratégia aprovada, 0 falhas não tratadas e log observável.
+- `H1`: confirmar Workers Paid, limite HTTP efetivo (alvo 60 s se configurado), 93 NEXT sintéticos, CPU observada abaixo do limite aplicado, 0 falhas não tratadas e log observável.
 - `H2`: JWT Access real, OAuth Drive real com **conta de teste**, PDF testado no navegador e recuperação sem duplicidade.
 - `H3`: backup e restore comprovados, plano rollback/rollforward, checklist de PR/migrations e autorização separada para PROD.
 
