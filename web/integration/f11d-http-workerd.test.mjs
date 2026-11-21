@@ -58,7 +58,9 @@ async function call(action="list",{
 before(async()=>{
  mf=new Miniflare({scriptPath:"web/ui/worker/f11d-http-local-entry.mjs",
   modules:true,modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],
-  compatibilityDate:"2026-11-06",cf:false,
+  // Compatibilidade minima suportada pelo binario Workerd local (2026-08-06).
+  // NAO alterar wrangler.jsonc da producao (2026-11-06).
+  compatibilityDate:"2026-08-06",cf:false,
   d1Databases:{DB:"b6bfc20d-0000-4000-8000-000000000018"},
   bindings:{
    APP_ORIGIN:ORIGIN,ACCESS_TEAM_DOMAIN:ISSUER,ACCESS_AUD:AUDIENCE,
