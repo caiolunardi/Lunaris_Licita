@@ -53,7 +53,8 @@ export default function F11AttachmentPanel({company,active}:{
    const response=await fetch(root+"/upload",{method:"POST",
     credentials:"same-origin",cache:"no-store",
     headers:{"content-type":"application/pdf","x-f11-reference-id":refId,
-     "x-doc-intent":intent,"x-doc-name":file.name,"x-content-sha256":digest},
+     "x-doc-intent":intent,"x-doc-name":file.name,"x-doc-size":String(file.size),
+     "x-content-sha256":digest},
     body:file});
    const outcome=await response.json() as ApiError&{verified?:boolean};
    if(!response.ok||!outcome.verified)
