@@ -1,0 +1,38 @@
+# LICITA-ROD-20261121-135 — F11D: contrato HTTP em Workerd local
+
+- **ID:** `LICITA-ROD-20261121-135`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `EM_EXECUCAO`
+- **Corte:** `2026-11-21`
+- **PR:** #71 draft, branch `feat/f11d-reconciliacao-anexos-20261120`
+- **Base homologada:** SHA `fe97fdf1e160fc1d69e0fd262cb2717ac243d64f`.
+
+## Resultado anterior comprovado
+
+Log Windows do gestor no SHA `fe97fdf`: `F11D_LOCAL_SCOPED_GATES_PASS`; 21/21 Node F11D, 6/6 D1/M018, TypeScript/build/F0 budget PASS, `F11_CONTEXT_DELTA_PASS` com 0 novas regressões (244 falhas históricas). Nenhum upload remoto, deploy ou migration PROD.
+
+## Escopo novo (não homologado até receber log Windows)
+
+1. `web/ui/worker/f11d-http-local-entry.mjs` — entrypoint **somente Workerd Miniflare**, que importa handler F11D real, usa JWKS RS256 gerado e passado por binding local e adaptador Google Drive 100% fictício. Nenhum fetch para endpoints externos, ausência de dados privados, flags de produção não persistidas.
+2. `web/integration/f11d-http-workerd.test.mjs` — instala migrations 001–018 **num D1 efêmero**, importa `completeBook()` (fixture inteiramente sintética), cria job `CONFERENCIA`, inativa empresa e envia **requisições HTTP** via `Miniflare.dispatchFetch` dentro do processo local. Testa listagem, identidade correta e negação de JWT ausente/adulterado/expirado, isolamento tenant e Origin, hash inválido sem operações D1, PDF válido x-doc-size até 8 MiB, atomismo de vínculos/versão/localização, replay de intenção e progress, sem reativação da empresa.
+3. `tools/f11d-http-local-check.mjs` — gate **focalizado**: configura Python local no Windows quando necessário, executa apenas teste HTTP Workerd e o delta de contexto. Não repete 27 testes D1/Node nem build já aprovados no código anterior.
+4. Documentação de CPU: Cloudflare lista **10 ms CPU por requisição na modalidade Free** (<https://developers.cloudflare.com/workers/platform/limits/>). Tempo de execução total local (`duration_ms`) não é prova de CPU Free. O ensaio local Workerd **não autoriza** nem substitui medição de `cpuTimeMs` em ambiente Cloudflare isolado e autorizado.
+
+## Limites operacionais
+
+- **Nenhum teste novo desta rodada executado pelo agente no Windows.** Parse preliminar JS não equivale a `Miniflare.dispatchFetch` com D1 real.
+- O teste URL `https://licita.lunaris.dev.br` é passada a **dispatchFetch LOCAL** exclusivamente para exercitar os gates exatos de origem. Isso **não** faz rede, deploy ou contato com a produção. Fake Drive é adaptador em memória; não prova OAuth ou Google API.
+- Guardas de autenticação continuam com assinatura RS256 real usando chave **gerada somente em memória**, expiração, issuer/audience e subject checados pelo código real da aplicação; nunca usar credenciais ou PDFs reais.
+- **Próxima execução:** `node tools/f11d-http-local-check.mjs`. Não executar migrations M016–M018 remotas, flags, BEGIN PROD, merge/deploy, migração ou e-mails históricos.
+- Após aprovação local: desenhar/pedir autorização separada para HML **isolada**, com Access e Drive sintéticos e observabilidade CPU, backup e teste de restauração antes do corte; ao encontrar limite Free não relaxar segurança, replanejar CPU ou avaliar Paid.
+
+## Prova focalizada planejada
+
+```powershell
+cd D:\Projetos\Lunaris_Licita
+git pull --ff-only
+node tools/f11d-http-local-check.mjs
+```
+
+Sem necessidade de repetir `tools/f11d-local-check.mjs` nesta rodada: os arquivos funcionais da F11D foram preservados do SHA aprovado; os novos arquivos são apenas de teste/captura de contexto.
