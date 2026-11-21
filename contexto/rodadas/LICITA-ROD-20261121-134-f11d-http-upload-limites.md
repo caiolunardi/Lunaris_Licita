@@ -20,7 +20,7 @@ Log Windows do operador, SHA `5bdf4b3`:
 
 ## Alteração de código candidata nesta rodada (ainda NÃO testada)
 - `web/ui/src/tools/F11AttachmentPanel.tsx`: UI envia `x-doc-size` (bytes do `File`); navegador não tenta definir o cabeçalho restrito `Content-Length`.
-- `web/ui/worker/f11-document-reconciliation.mjs`: aceita `Content-Length` e/ou `x-doc-size`; se ambos existirem e forem diferentes, rejeita. Nunca trata a declaração como prova: `readBoundedPdf` lê o corpo clonado por chunks até **8 MiB**, compara quantidade efetiva, assinatura PDF e SHA-256 antes de reservar intenção D1 ou acionar Google Drive. Rejeita streams maiores que 8 MiB (413) mesmo que mintam no header.
+- `web/ui/worker/f11-document-reconciliation.mjs`: aceita `Content-Length` e/ou `x-doc-size`; se ambos existirem e forem diferentes, rejeita. Nunca trata a declaração como prova: `readBoundedPdf` lê o corpo clonado por chunks até **8 MiB**, compara quantidade efetiva, assinatura PDF e SHA-256 antes de reservar intenção D1 ou acionar Google Drive. Rejeita streams maiores que 8 MiB (413) mesmo que mintam no header. Em rejeição, cancela **ambas as ramificações** do `request.clone()`: esperar só o cancelamento da cópia poderia bloquear indefinidamente uma stream dividida (tee).
 - `web/tests/f11-document-reconciliation.test.mjs`: quatro testes adicionais para cabeçalho ausente com fallback Blob, conflito de cabeçalhos, tamanho declarado divergente e corpo maior que limite. Testes candidatos, não contar como PASS ainda.
 - Sintaxe JavaScript do Worker e testes validada preliminarmente; não comprova HTTP/Workerd nem execução dos testes.
 
