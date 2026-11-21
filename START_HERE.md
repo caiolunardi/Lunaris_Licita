@@ -1,3 +1,7 @@
+## Rodada 135 — reteste HTTP 2/7, diagnóstico local preparado (21/11/2026)
+
+O log Windows no HEAD `db71c66` mostrou 2/7 PASS: a data Workerd local foi corrigida, mas GET válido recebe 401 e POST válido recebe 403 `access_denied`. A causa **ainda não está demonstrada**; JWT e Origin/ADMIN são caminhos de negação diferentes. Foi adicionado um probe **somente no entrypoint Miniflare**, sem token, chave ou PII no retorno, e um teste que imprime `F11D_HTTP_AUTH_PROBE` com booleans e etapa do erro. Executar apenas `git pull --ff-only` e `node tools/f11d-http-local-check.mjs`; corrigir resultado focalizado sem relaxar autenticação produtiva. 27 testes locais anteriores continuam PASS (SHA `fe97fdf`); HTTP, CPU, Drive e PROD NO-GO. [Rodada 135](contexto/rodadas/LICITA-ROD-20261121-135-f11d-http-workerd-local.md).
+
 ## Rodada 135 — tentativa Workerd local bloqueada por data de compatibilidade
 
 Log PowerShell no SHA `00bc28d`: preflight aprovado, mas `workerd` recusou a data `2026-11-06`, pois o binário instalado suporta até `2026-08-06`; as 8 falhas são derivadas desse único erro de inicialização, não resultados dos testes de negócio. Apenas `web/integration/f11d-http-workerd.test.mjs` mudou para `compatibilityDate: 2026-08-06`; **produção mantém 2026-11-06**. Executar `git pull --ff-only` e `node tools/f11d-http-local-check.mjs`; nenhuma migração/flag/deploy/BEGIN autorizada. [Rodada 135](contexto/rodadas/LICITA-ROD-20261121-135-f11d-http-workerd-local.md).
