@@ -2,7 +2,7 @@
 
 - **Rodada:** `LICITA-ROD-20261121-138`
 - **Data:** 21/11/2026
-- **Estado:** `EM_EXECUCAO`, sem log Windows do novo script
+- **Estado:** `ACEITO_SCHEMA_READ_ONLY`, com log Windows; demais gates em aberto
 - **Branch:** `feat/f11d-reconciliacao-anexos-20261120` / PR #71 draft
 - **Pré-requisito comprovado:** H0 read-only no Windows, 7/7 + 10/10 testes PASS, D1 PROD confirmado por nome/UUID e D1 HML na mesma conta com UUID **DISTINTO** (`HML_EXISTS_SEPARATE`, 3 bancos listados). Nenhuma escrita remota.
 
@@ -27,6 +27,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-reado
 ```
 
 **Saídas esperadas, ainda não observadas:** oito testes PASS, `F11_H1_HML_D1_SEPARATE_VERIFIED`, `F11_H1_HML_SCHEMA_DIAG` com contagens e `F11_H1_HML_SCHEMA_READ_ONLY_PASS`. Se a HML estiver com schema antigo, preparar migração exclusivamente sintética **após autorização explícita** e comprovação de backup/restore da HML; se estiver sem schema, avaliar inicialização isolada. Não presumir resultado.
+
+## Log Windows recebido — schema HML PASS (21/11/2026)
+
+O gestor executou `git pull --ff-only` até SHA **`9be039676ef5545796f1f8908f1b39e6cb355835`**, seguido de `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-readonly.ps1`. Evidência: **8/8 testes Node PASS**, `F11_H1_HML_D1_SEPARATE_VERIFIED`, `F11_H1_HML_SCHEMA_DIAG {"status":"HML_APP_SCHEMA_PRESENT","readOnly":true,"appTables":49,"f11Tables":0,"hasEmpresas":true,"hasOperacoes":true,"triggers":255,"businessRowsChecked":false,"migrationsApplied":false,"writes":false}`, `F11_H1_HML_SCHEMA_READ_ONLY_PASS`, `F11_H1_NO_REMOTE_WRITE`.
+
+**Veredito:** `ACEITO_SCHEMA_READ_ONLY`, restrito a contagens de `sqlite_master`. **Nenhum SELECT de linhas de negócio**, nem prova de banco inteiro vazio, nem CPU/Access/Drive/backups, nem migrations/alterações remotas. A HML possui 49 tabelas, 255 triggers, ambas entidades básicas e nenhuma das quatro tabelas F11. A D1 HML isolada deve ser reutilizada, sem criar outra. Próxima frente: inventário de ocupação read-only (rodada 139), depois auditoria/backup e autorização específica antes de qualquer DML.
 
 ## Critérios de saída e restrições
 
