@@ -3,6 +3,8 @@
 // Google Drive e um adaptador em memoria; nenhuma chamada HTTP externa.
 import {createF11AttachmentHandler} from "./f11-document-reconciliation.mjs";
 import {sha256} from "./f8-drive-service.mjs";
+import {authenticateAccess} from "../../src/r7/security.mjs";
+import {assertSessionActive} from "../../src/r7/iam.mjs";
 
 const localDriveUpload=async(_db,_env,_company,request,_name,_mime,size,_doc,_version,digest)=>{
  const bytes=new Uint8Array(await request.arrayBuffer());
@@ -16,6 +18,41 @@ export default {
   // e claims Access sao verificados pelo modulo oficial de security.
   const keys=async()=>new Response(env.F11D_TEST_JWKS_PUBLIC,{
    status:200,headers:{"content-type":"application/json"}});
+  // PROBE SEM SEGREDOS, somente neste entrypoint de teste Miniflare. Este
+  // caminho nao existe no Worker publicado. Nao devolve token, JWK ou e-mail.
+  if(new URL(request.url).pathname==="/__f11d_local_auth_probe"&&
+   request.headers.get("x-f11d-local-probe")==="synthetic"&&
+   typeof env.F11D_TEST_JWKS_PUBLIC==="string"){
+   const report={urlOriginMatch:new URL(request.url).origin===env.APP_ORIGIN,
+    originHeaderMatch:request.headers.get("origin")===env.APP_ORIGIN,
+    jwtHeaderPresent:!!request.headers.get("cf-access-jwt-assertion"),
+    jwtVerified:false,sessionValid:false,adminMatched:false,
+    stage:"initial",code:null};
+   try{
+    report.stage="authenticate";
+    const p=await authenticateAccess(request,env,keys);
+    report.jwtVerified=true;
+    report.stage="session";
+    await assertSessionActive(env.DB,p);
+    report.sessionValid=true;
+    report.stage="membership";
+    const row=await env.DB.prepare("SELECT u.id AS actor,e.ativo "+
+     "FROM usuarios u JOIN usuarios_empresas ue ON ue.usuario_id=u.id "+
+     "JOIN empresas e ON e.id=ue.empresa_id "+
+     "WHERE u.access_issuer=? AND u.access_subject=? "+
+     "AND u.email_normalizado=? AND u.ativo=1 "+
+     "AND ue.empresa_id=? AND ue.ativo=1 AND ue.papel='ADMIN' LIMIT 1")
+     .bind(p.issuer,p.subject,env.LICITA_SINGLE_OPERATOR_EMAIL,
+      env.LICITA_SINGLE_OPERATOR_COMPANY_ID).first();
+    report.adminMatched=!!row&&row.ativo===0&&
+      p.email?.toLowerCase()===env.LICITA_SINGLE_OPERATOR_EMAIL;
+    report.stage=report.adminMatched?"complete":"membership";
+   }catch(e){report.code=typeof e?.code==="string"?e.code:
+    (e instanceof Error?e.name:"unknown");}
+   return new Response(JSON.stringify(report),{
+    headers:{"content-type":"application/json; charset=utf-8",
+     "cache-control":"no-store"}});
+  }
   const handler=createF11AttachmentHandler({fetchKeys:keys,
    uploadToDrive:localDriveUpload,
    findUploadedDriveFile:async()=>{throw Error("F11D_LOCAL_NO_REAL_DRIVE");}});
