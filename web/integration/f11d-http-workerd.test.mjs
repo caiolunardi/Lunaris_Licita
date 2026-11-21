@@ -185,6 +185,8 @@ test("Workerd HTTP: PDF valido + Blob size, D1 atomicamente verifica owner",asyn
   "x-f11-reference-id":attachmentId,"x-doc-intent":"f11d-http-valid",
   "x-doc-name":"TESTE.pdf","x-content-sha256":hash
  },body:PDF});
+ const batchMeta=res.headers.get("x-f11d-local-batch-meta");
+ if(batchMeta)console.log("F11D_LOCAL_D1_BATCH_META "+batchMeta);
  assert.equal(res.status,201,await res.clone().text());
  assert.equal((await res.json()).verified,true);
  const link=await db.prepare("SELECT a.estado,v.estado_integridade,l.status,l.hash_verificado,"+
