@@ -1,3 +1,9 @@
+## RETOMADA 141 — HML 10 registros e backup local controlado (21/11/2026)
+
+**R140 PASS remoto read-only:** 10/10 testes, 49 tabelas HML verificadas; **10 registros em 6 tabelas** (3 empresas, 3 vínculos, 1 usuário, 1 operação, 1 fornecedor, 1 evento de auditoria); 43 tabelas sem dados; `QUICK_CHECK_OK` e `FOREIGN_KEYS_OK`. D1 HML existente é distinto da produção; sem escrita ou migrations. **Não apagar HML nem presumir os 10 registros descartáveis.**
+
+**Próximo artefato:** `tools/f11-hml-export-local.ps1`, opt-in explícito `-ConfirmHmlExport` para exportar schema+dados SOMENTE da HML ao `%LOCALAPPDATA%\LunarisLicita\HML-Backups`, com SHA256 e manifesto de cópia ainda **sem restauração verificada**. Script sem flag não chama Cloudflare; contém guard de isolamento. 6 testes estáticos em `tools/f11-hml-export-local.test.mjs` ainda sem execução Windows. Execução de export requer concordância do gestor (impacta temporariamente outros requests HML). Não alterar PROD, HML D1, Worker, migrations, Access ou Drive neste checkpoint. [Rodada 141](contexto/rodadas/LICITA-ROD-20261121-141-f11-hml-backup-local-candidato.md).
+
 ## RETOMADA 140 — HML já contém registros, auditoria somente leitura (21/11/2026)
 
 **H0 PASS (17/17):** D1 HML existe e é distinto do PROD. **H1 schema PASS (8/8):** 49 tabelas, 255 triggers, F11 0/4. **H1 ocupação PASS (8/8, R139):** HML **NÃO vazia** — 3 empresas, 1 usuário, 3 vínculos, 1 operação, 0 documentos, 0 títulos na amostra de seis tabelas. Nenhum write. Não criar outra base, apagar registros ou aplicar migrations.
