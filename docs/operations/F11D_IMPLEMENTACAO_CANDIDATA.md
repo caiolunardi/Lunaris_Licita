@@ -1,3 +1,7 @@
+## Rodada 134 — upload PDF com limite em stream (ainda não homologada)
+
+A rodada 133 recebeu log Windows de aprovação do gate composto (`5bdf4b3`: 17/17 Node, 6/6 D1/M018, TypeScript/build/budget e delta contexto PASS). A rodada 134 modifica o tratamento de upload: UI passa `x-doc-size` sem configurar `Content-Length`; Worker aceita ambos quando consistentes, mede bytes por stream limitada a 8 MiB, confere assinatura e SHA antes da reserva D1 e de chamar Drive. Quatro novos testes adversariais foram adicionados; **não foram executados no novo SHA ainda**. Em Workerd/Cloudflare real, observar header do navegador, tempo CPU e limites de payload/bytes antes de autorizar importação. Não alterar produção.
+
 ## Incremento 133 — recuperação de Drive sem reenvio (pendente homologação)
 
 A validação diferencial anterior **passou no SHA `a8fa717`** com 0 novas regressões e 244 débitos históricos. O incremento de código novo de recuperação introduz:
