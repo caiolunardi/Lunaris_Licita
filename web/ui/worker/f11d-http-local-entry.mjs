@@ -64,9 +64,35 @@ export default {
     headers:{"content-type":"application/json; charset=utf-8",
      "cache-control":"no-store"}});
   }
+  // Apenas Workerd de teste: observar o resultado D1 de nove statements,
+  // sem registrar SQL, bindings, dados sensiveis, JWT ou bytes PDF.
+  let localBatchDiagnostic=null;
+  const db={
+   prepare:sql=>env.DB.prepare(sql),
+   batch:async statements=>{
+    try{
+     const response=await env.DB.batch(statements);
+     if(statements.length===9)
+      localBatchDiagnostic={kind:"returned",length:response?.length??null,
+       steps:(response||[]).map((r,i)=>({step:i+1,
+        success:r?.success===true,changes:r?.meta?.changes??null}))};
+     return response;
+    }catch(e){
+     if(statements.length===9)
+      localBatchDiagnostic={kind:"threw",name:e?.name||"unknown"};
+     throw e;
+    }
+   }
+  };
   const handler=createF11AttachmentHandler({fetchKeys:keys,
    uploadToDrive:localDriveUpload,
    findUploadedDriveFile:async()=>{throw Error("F11D_LOCAL_NO_REAL_DRIVE");}});
-  return (await handler(request,env))??new Response("not_found",{status:404});
+  const result=(await handler(request,{...env,DB:db}))??
+   new Response("not_found",{status:404});
+  if(!localBatchDiagnostic)return result;
+  // Header redigido APENAS no ambiente de teste para facilitar inspeção do log.
+  const headers=new Headers(result.headers);
+  headers.set("x-f11d-local-batch-meta",JSON.stringify(localBatchDiagnostic));
+  return new Response(result.body,{status:result.status,headers});
  }
 };
