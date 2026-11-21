@@ -1,7 +1,7 @@
 # LICITA-ROD-20261121-140 — HML: contagem integral e integridade, exclusivamente leitura
 
 - **Data:** 21/11/2026
-- **Estado:** `EM_EXECUCAO` — ferramentas prontas; sem evidência Windows para esta revisão
+- **Estado:** `ACEITO_FULL_READONLY_AUDIT` — Windows 10/10 PASS, 49 tabelas, 10 linhas, integridade OK no escopo
 - **PR:** #71 draft, branch `feat/f11d-reconciliacao-anexos-20261120`
 - **Escopo:** apenas D1 `lunaris-licita-hml`. Nenhum DDL/DML, migration, BEGIN, criação de recursos, deploy ou alteração PROD.
 
@@ -28,6 +28,18 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-full-
 ```
 
 **Resultados NÃO confirmados ainda:** contagens 49 tabelas, quantas não vazias, `quick_check` e `foreign_key_check`. Se houver erro do Wrangler/PRAGMA, isso é bloqueio de evidência, **não autorização para migrar**. A consistência entre consultas em momentos diferentes não é garantia de snapshot transacional; nada é alterado.
+
+## Log Windows recebido — R140 ACEITA, ocupação integral e integridade (21/11/2026)
+
+O operador executou `git pull --ff-only` até **`b1c7a309522c2a8c67594305ab812f835db26414`**, seguido de `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-full-audit-readonly.ps1`. Evidências:
+
+- **10/10 testes Node PASS**; `F11_HML_D1_SEPARATE_VERIFIED`; `F11_HML_49_TABLE_NAMES_VALIDATED`.
+- `F11_H1_HML_ALL_TABLE_COUNTS`: `status=COUNTS_OK`, `checkedTables=49`, `nonEmptyTables=6`, `totalRowsAcrossTables=10`, `allApplicationTablesEmpty=false`.
+- Únicas seis tabelas populadas: `empresas=3`, `usuarios_empresas=3`, `usuarios=1`, `operacoes=1`, `fornecedores=1`, `eventos_auditoria=1`. As outras **43 tabelas de aplicação** estavam sem linhas nas consultas executadas.
+- `F11_H1_HML_QUICK_CHECK` = `QUICK_CHECK_OK`; `F11_H1_HML_FOREIGN_KEYS` = `FOREIGN_KEYS_OK` com 0 violações.
+- `F11_HML_FULL_READONLY_AUDIT_PASS`, `F11_HML_NO_REMOTE_WRITE`; nenhuma DDL/DML, PROD, migration, deploy ou upload. **Verificações realizadas em chamadas distintas, não snapshot transacional.** `quick_check` e `foreign_key_check` passam em seus respectivos escopos; não são promessa de ausência de qualquer defeito na aplicação ou de restauração garantida.
+
+**Veredito R140: `ACEITO_FULL_READONLY_AUDIT`.** Não declarar dados existentes descartáveis; não executar M016–M018 ou importação sintética sobre HML sem backup do estado de 10 registros e decisão explícita. R141 abre plano de export **da HML exclusivamente**, hash local e teste de restauração futuro **somente em D1 descartável e isolado**, que depende de autorização separada. A Cloudflare informa `wrangler d1 export <database> --remote --output=<arquivo>` e que exportações podem bloquear outros requests enquanto ocorrem: https://developers.cloudflare.com/d1/best-practices/import-export-data/. CPU Workers Paid 60 s efetivo, Access, Google Drive e H1 de carga continuam pendentes.
 
 ## Próxima decisão somente após este resultado
 
