@@ -1,3 +1,7 @@
+## Rodada 135 — bug de headers na fixture HTTP corrigido; reteste pendente
+
+Log `0d4d66d` passou no probe `F11D_HTTP_AUTH_PROBE` (JWT, JWKS, sessão, ADMIN e Origin verdadeiros nos métodos relevantes), mas ficou **3/8 testes PASS**. A função `call()` no teste real montava `h` com JWT/Origin e transmitia `headers` por engano. Corrigido exclusivamente `web/integration/f11d-http-workerd.test.mjs` para `headers:h` (SHA `959f894`); nenhum código de produção alterado. Executar `git pull --ff-only` e `node tools/f11d-http-local-check.mjs`. Somente após o resultado declarar HTTP PASS, sem iniciar migrations PROD/BEGIN/flags/deploy. [Rodada 135](contexto/rodadas/LICITA-ROD-20261121-135-f11d-http-workerd-local.md).
+
 ## Rodada 135 — reteste HTTP 2/7, diagnóstico local preparado (21/11/2026)
 
 O log Windows no HEAD `db71c66` mostrou 2/7 PASS: a data Workerd local foi corrigida, mas GET válido recebe 401 e POST válido recebe 403 `access_denied`. A causa **ainda não está demonstrada**; JWT e Origin/ADMIN são caminhos de negação diferentes. Foi adicionado um probe **somente no entrypoint Miniflare**, sem token, chave ou PII no retorno, e um teste que imprime `F11D_HTTP_AUTH_PROBE` com booleans e etapa do erro. Executar apenas `git pull --ff-only` e `node tools/f11d-http-local-check.mjs`; corrigir resultado focalizado sem relaxar autenticação produtiva. 27 testes locais anteriores continuam PASS (SHA `fe97fdf`); HTTP, CPU, Drive e PROD NO-GO. [Rodada 135](contexto/rodadas/LICITA-ROD-20261121-135-f11d-http-workerd-local.md).
