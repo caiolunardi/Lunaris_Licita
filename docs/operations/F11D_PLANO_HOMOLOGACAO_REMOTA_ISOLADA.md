@@ -1,3 +1,9 @@
+## H1 — esquema verificado em HML, amostra de ocupação planejada (21/11/2026)
+
+**Prova real remota da rodada 138:** `F11_H1_HML_SCHEMA_READ_ONLY_PASS`, 8/8 Node, 49 tabelas e 255 gatilhos no D1 `lunaris-licita-hml`, 0 de 4 tabelas F11, `empresas` e `operacoes` presentes. Conta e banco distinto PROD revalidados. Nenhum registro de negócio consultado, nenhum backup realizado e nenhuma migration aplicada. **A HML já existe; não provisionar outra.**
+
+**Próxima verificação sem alteração remota:** `tools/f11-h1-hml-occupancy-readonly.ps1` faz somente 6 `COUNT(*)` em entidades principais da HML após conferir nome+UUID PROD e HML distintos. Mesmo seis contagens zeradas **não provam que as demais tabelas estejam vazias**. H1 CPU Workers Paid (93 NEXT), configuração efetiva 60 s, Access/Drive, backup/restore e qualquer DML continuam separados e pendentes de autorização. [Rodada 139](../../contexto/rodadas/LICITA-ROD-20261121-139-f11-h1-hml-ocupacao-readonly.md).
+
 ## Evidência H0 e pré-check H1 (21/11/2026)
 
 **H0 D1 concluído em leitura remota:** 7 testes de isolamento + 10 de parser PASS no Windows, `HML_EXISTS_SEPARATE` sobre 3 bancos listados; D1 PROD verificado por nome/UUID, D1 `lunaris-licita-hml` confirmado com UUID distinto. **Não criar outro D1 HML**. O config `wrangler.hml.jsonc` permanece intentionally placeholder/503; a existência do banco remoto não comprova schema, ocupação, bind funcional, Access/Google Drive, R2 ou CPU 60s.
