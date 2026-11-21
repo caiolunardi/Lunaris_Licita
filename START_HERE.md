@@ -1,3 +1,9 @@
+## RETOMADA 140 — HML já contém registros, auditoria somente leitura (21/11/2026)
+
+**H0 PASS (17/17):** D1 HML existe e é distinto do PROD. **H1 schema PASS (8/8):** 49 tabelas, 255 triggers, F11 0/4. **H1 ocupação PASS (8/8, R139):** HML **NÃO vazia** — 3 empresas, 1 usuário, 3 vínculos, 1 operação, 0 documentos, 0 títulos na amostra de seis tabelas. Nenhum write. Não criar outra base, apagar registros ou aplicar migrations.
+
+Próxima prova focalizada `tools/f11-h1-hml-full-audit-readonly.ps1` (nova, **ainda não executada no Windows**): 10 testes, validação dos UUID PROD/HML, 49 contagens `COUNT(*)`, `PRAGMA quick_check` e `PRAGMA foreign_key_check` exclusivamente HML. Após `git pull --ff-only`, executar `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-full-audit-readonly.ps1`. CPU 60 s efetiva/backup/Access/Drive e migrations HML/PROD ainda NO-GO. [Rodada 140](contexto/rodadas/LICITA-ROD-20261121-140-f11-hml-auditoria-integral-readonly.md).
+
 ## RETOMADA 139 — ocupação mínima HML read-only (21/11/2026)
 
 **H0 PASS:** D1 HML existe e é distinto do PROD. **H1 schema PASS** no Windows: 8/8 testes, 49 tabelas, 255 triggers, 0/4 F11, empresas e operacoes presentes, nenhum write. **A ocupação ainda não foi medida**. Preparados parser, oito testes novos e `tools/f11-h1-hml-occupancy-readonly.ps1`: após `git pull --ff-only`, executar só `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-occupancy-readonly.ps1` para seis contagens no banco HML, **sem afirmar que o banco inteiro está vazio**. Mesmo após isso, preservar HML e solicitar aprovação antes de migrations. Sem deploy ou SQL PROD. [Rodada 139](contexto/rodadas/LICITA-ROD-20261121-139-f11-h1-hml-ocupacao-readonly.md).
