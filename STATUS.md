@@ -1,3 +1,7 @@
+## CHECKPOINT 134 — F11D HTTP: fallback Blob size + limite real de 8 MiB (21/11/2026)
+
+Log Windows do SHA `5bdf4b3` validou rodada 133: 17/17 Node, 6/6 D1 (M018), TS, Vite, F0 budget e `F11_CONTEXT_DELTA_PASS` (newErrors=0, dívida histórica 244). A rodada 134 é **NOVA e AINDA NÃO TESTADA**: `F11AttachmentPanel` envia `x-doc-size`; backend aceita fallback quando `Content-Length` não vier e substitui `arrayBuffer()` sem limite por leitura de stream com teto 8 MiB, assinatura e SHA; quatro testes de cobertura. **Executar somente gate local** `node tools/f11d-local-check.mjs` no novo HEAD (esperados 21 Node + 6 D1, TS/build/context). HTTP/Workerd/Access, CPU Free/93 NEXT, Drive real, backup/restauração e M016–M018 remotas pendentes; nenhum deploy/BEGIN/merge/flags/arquivo real. [Rodada 134](contexto/rodadas/LICITA-ROD-20261121-134-f11d-http-upload-limites.md).
+
 ## CHECKPOINT 133 — F11D recuperação Drive e bloqueio de concorrência (20/11/2026)
 
 **Delta documental anterior comprovado em Windows:** SHA `a8fa717239a2f59ace0bc7a8b6201e64e1ef76ae`, `F11_CONTEXT_DELTA_PASS`, novas regressões=0; dívida histórica=244, não aprovada globalmente. O bloco funcional anterior passou 8/8 testes F11D, 5/5 F11B D1, TS/build e orçamento de assets, no SHA `50173f2`.
@@ -915,7 +919,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261120-133`
+- **Última rodada reconhecida:** `LICITA-ROD-20261121-134`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
