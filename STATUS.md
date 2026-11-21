@@ -1,3 +1,9 @@
+## CHECKPOINT 140 — HML NÃO VAZIA, auditoria read-only integral preparada (21/11/2026)
+
+**Rodada 139 Windows aprovada:** 8/8 testes PASS e `F11_H1_HML_OCCUPANCY_SAMPLE_PASS`, D1 HML separado: **empresas=3, usuarios=1, vinculos=3, operacoes=1, documentos=0, titulos_pagar=0**. `HML_SAMPLE_HAS_ROWS`; **não inferir dados descartáveis, não limpar/resetar ou migrar sobre registros existentes sem backup e autorização**. Essa amostra de seis tabelas não cobre o schema de 49 tabelas.
+
+**Rodada 140 (script ainda sem log Windows):** `tools/f11-h1-hml-full-audit-readonly.ps1` + parser e 10 fixtures. Revalida D1 PROD/HML UUID distintos antes de ler `sqlite_master`, obter `COUNT(*)` das **49 tabelas**, `PRAGMA quick_check` e `PRAGMA foreign_key_check`, tudo **somente no banco HML**. Sem conteúdo de registros pessoais; sem escrita. Próximo comando após pull: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1-hml-full-audit-readonly.ps1`. CPU Workers Paid 60 s efetiva, backup/restore, Access/Drive e M016–M018 continuam pendentes. PROD NO-GO. [Rodada 140](contexto/rodadas/LICITA-ROD-20261121-140-f11-hml-auditoria-integral-readonly.md).
+
 ## CHECKPOINT 139 — H1 HML schema remoto aprovado; ocupação read-only preparada (21/11/2026)
 
 **Evidência Windows rodada 138 recebida:** 8/8 testes PASS, `F11_H1_HML_D1_SEPARATE_VERIFIED`, `F11_H1_HML_SCHEMA_READ_ONLY_PASS`; `appTables=49`, `f11Tables=0`, `triggers=255`, `hasEmpresas=true`, `hasOperacoes=true`, `businessRowsChecked=false`, `migrationsApplied=false`, `writes=false`. D1 HML já existente permanece distinto do PROD; **não criar outro**. Uma tabela existente não prova que a HML esteja vazia ou íntegra. Nenhuma escrita/deploy.
