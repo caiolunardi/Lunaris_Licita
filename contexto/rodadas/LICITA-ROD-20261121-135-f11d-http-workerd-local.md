@@ -19,9 +19,17 @@ Log Windows do gestor no SHA `fe97fdf`: `F11D_LOCAL_SCOPED_GATES_PASS`; 21/21 No
 3. `tools/f11d-http-local-check.mjs` — gate **focalizado**: configura Python local no Windows quando necessário, executa apenas teste HTTP Workerd e o delta de contexto. Não repete 27 testes D1/Node nem build já aprovados no código anterior.
 4. Documentação de CPU: Cloudflare lista **10 ms CPU por requisição na modalidade Free** (<https://developers.cloudflare.com/workers/platform/limits/>). Tempo de execução total local (`duration_ms`) não é prova de CPU Free. O ensaio local Workerd **não autoriza** nem substitui medição de `cpuTimeMs` em ambiente Cloudflare isolado e autorizado.
 
+## Resultado da primeira execução Windows — bloqueio de runtime, sem prova funcional
+
+O operador executou `node tools/f11d-http-local-check.mjs` no HEAD `00bc28d246bfed224f6e3262a9a90e38ce5db164`. `F11D_HTTP_LOCAL_PREFLIGHT_PASS` foi emitido. Em seguida, o Miniflare recusou a inicialização: `This Worker requires compatibility date "2026-11-06", but the newest date supported by this server binary is "2026-08-06"`. O relatório listou **8 falhas com a mesma causa de bootstrap**, incluindo o arquivo como subteste, sem chegar às verificações de JWT, HTTP ou D1.
+
+**Correção aplicada à branch:** no arquivo exclusivamente local `web/integration/f11d-http-workerd.test.mjs`, `compatibilityDate` passou de `2026-11-06` para `2026-08-06`. **O `wrangler.jsonc` produtivo permanece com `compatibility_date: 2026-11-06`**, sem deploy. Esta diferença significa que o teste comprova HTTP com o runtime disponível localmente, mas não equivalência integral com a compatibilidade futura do deploy.
+
+O script focalizado deve ser reexecutado após `git pull --ff-only`; NÃO marcar HTTP Workerd como PASS até receber o novo log. Não reinstalar pacotes nem mudar a data de produção para contornar o erro.
+
 ## Limites operacionais
 
-- **Nenhum teste novo desta rodada executado pelo agente no Windows.** Parse preliminar JS não equivale a `Miniflare.dispatchFetch` com D1 real.
+- **A primeira execução foi bloqueada no bootstrap por data de compatibilidade local.** O programa F11D não foi exercitado; correção de configuração de teste publicada, reteste pendente.
 - O teste URL `https://licita.lunaris.dev.br` é passada a **dispatchFetch LOCAL** exclusivamente para exercitar os gates exatos de origem. Isso **não** faz rede, deploy ou contato com a produção. Fake Drive é adaptador em memória; não prova OAuth ou Google API.
 - Guardas de autenticação continuam com assinatura RS256 real usando chave **gerada somente em memória**, expiração, issuer/audience e subject checados pelo código real da aplicação; nunca usar credenciais ou PDFs reais.
 - **Próxima execução:** `node tools/f11d-http-local-check.mjs`. Não executar migrations M016–M018 remotas, flags, BEGIN PROD, merge/deploy, migração ou e-mails históricos.
