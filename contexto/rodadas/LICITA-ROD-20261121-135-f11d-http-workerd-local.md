@@ -27,6 +27,19 @@ O operador executou `node tools/f11d-http-local-check.mjs` no HEAD `00bc28d246bf
 
 O script focalizado deve ser reexecutado após `git pull --ff-only`; NÃO marcar HTTP Workerd como PASS até receber o novo log. Não reinstalar pacotes nem mudar a data de produção para contornar o erro.
 
+## Reteste após ajuste de data: 2/7 PASS; investigação Access/Origin
+
+Log do operador no HEAD `db71c663715cd2251aa0f6d19e71db3502690067`, comando `node tools/f11d-http-local-check.mjs`:
+
+- Miniflare/Workerd **iniciou**; incompatibilidade de data superada.
+- **2/7 testes HTTP PASS**: rejeição de JWT ausente/inválido/expirado e casos negativos de tenant/origem.
+- **5/7 falharam antes da lógica documental**: `list` e `progress` receberam **401 `access_denied`**; `upload` inválido/válido e replay receberam **403 `access_denied`**. Não atribuir tudo a JWT: o 403 pode surgir de `Origin` ou ADMIN e o 401 de JWT/sessão.
+- Os 27 testes funcionais da rodada 134 (21 Node + 6 D1) **continuam aprovados** no SHA `fe97fdf`; não há homologação HTTP.
+- Para identificar a causa sem enfraquecer a autenticação produtiva, foi criado **probe somente no entrypoint Miniflare `f11d-http-local-entry.mjs`**, em rota não existente no Worker público. Ele retorna exclusivamente booleanos: header JWT presente, URL e Origin corretos, chave JWKS com `kid`, verificação direta RS256, autenticação via `authenticateAccess`, sessão `assertSessionActive`, membership ADMIN; indica etapa e código de erro sem expor token, JWK, endereço de e-mail ou segredo.
+- O teste HTTP imprime `F11D_HTTP_AUTH_PROBE` com dados redigidos antes dos testes positivos. Nenhum código do handler produtivo F11D, da segurança, do D1 ou do importador foi alterado. **Ainda NÃO há resultado após adicionar o probe.**
+
+**Próximo comando focalizado:** atualizar a branch e executar `node tools/f11d-http-local-check.mjs`. Corrigir somente a causa apontada pelo probe; não mudar flags/segurança/identidade produtivas nem iniciar deploy.
+
 ## Limites operacionais
 
 - **A primeira execução foi bloqueada no bootstrap por data de compatibilidade local.** O programa F11D não foi exercitado; correção de configuração de teste publicada, reteste pendente.
