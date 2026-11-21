@@ -32,7 +32,7 @@ test("HML full audit: complete set empty is distinct from 6-table sample",()=>{
  const r=summarizeHmlCounts(response([counts()]),names.join(","));
  assert.equal(r.status,"COUNTS_OK");
  assert.equal(r.checkedTables,49);
- assert.equal(r.wholeDatabaseEmpty,true);
+ assert.equal(r.allApplicationTablesEmpty,true);
  assert.equal(r.businessContentRead,false);
 });
 test("HML full audit: populated tables return names and counts only",()=>{
