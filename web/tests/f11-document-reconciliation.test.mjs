@@ -247,3 +247,58 @@ test("recover: invalid request cannot touch Drive or commit",async()=>{
   assert.equal(db.state.batchCount,0);
  }
 });
+
+
+test("PDF Blob size header works without Content-Length; actual bytes remain authoritative",async()=>{
+ const db=makeDB(),digest=await sha256(PDF);
+ let uploads=0;
+ const h={"origin":ORIGIN,"content-type":"application/pdf","x-doc-size":String(PDF.length),
+  "x-f11-reference-id":"attachment-f11","x-doc-intent":"blob-size-test",
+  "x-doc-name":"TESTE.pdf","x-content-sha256":digest};
+ const positive=createF11AttachmentHandler({fetchKeys,
+  uploadToDrive:async()=>{uploads++;return "googleFile12345";}});
+ const req=request("upload",{method:"POST",headers:h});
+ assert.equal(req.headers.get("content-length"),null,
+  "test must exercise browser-like missing Content-Length");
+ const res=await positive(req,makeEnv(db.database));
+ assert.equal(res.status,201,JSON.stringify(await res.clone().json()));
+ assert.equal((await res.json()).verified,true);
+ assert.equal(uploads,1);
+ assert.equal(db.state.batchCount,1);
+});
+test("PDF conflicting Content-Length and Blob size rejects before D1 reservation",async()=>{
+ const db=makeDB();
+ const h={"origin":ORIGIN,"content-type":"application/pdf",
+  "content-length":String(PDF.length+1),"x-doc-size":String(PDF.length),
+  "x-f11-reference-id":"attachment-f11","x-doc-intent":"conflicting-size-test",
+  "x-doc-name":"TESTE.pdf","x-content-sha256":await sha256(PDF)};
+ const res=await handler(request("upload",{method:"POST",headers:h}),makeEnv(db.database));
+ assert.equal(res.status,400);
+ assert.equal((await res.json()).error,"f11_invalid_pdf");
+ assert.equal(db.state.writes,0);
+ assert.equal(db.state.batchCount,0);
+});
+test("PDF body larger than declared size fails before Drive or D1 reservation",async()=>{
+ const db=makeDB(),digest=await sha256(PDF);
+ const h={"origin":ORIGIN,"content-type":"application/pdf","x-doc-size":"5",
+  "x-f11-reference-id":"attachment-f11","x-doc-intent":"wrong-size-test",
+  "x-doc-name":"TESTE.pdf","x-content-sha256":digest};
+ const res=await handler(request("upload",{method:"POST",headers:h}),makeEnv(db.database));
+ assert.equal(res.status,409);
+ assert.equal((await res.json()).error,"f11_pdf_integrity_mismatch");
+ assert.equal(db.state.writes,0);
+ assert.equal(db.state.batchCount,0);
+});
+test("oversized untrusted PDF stream fails at 8 MiB before reservation",async()=>{
+ const db=makeDB(),overlong=new Uint8Array(8*1024*1024+1);
+ overlong.set(new TextEncoder().encode("%PDF-"),0);
+ const h={"origin":ORIGIN,"content-type":"application/pdf","x-doc-size":"5",
+  "x-f11-reference-id":"attachment-f11","x-doc-intent":"oversize-body-test",
+  "x-doc-name":"TESTE.pdf","x-content-sha256":"a".repeat(64)};
+ const res=await handler(request("upload",{method:"POST",headers:h,bytes:overlong}),
+  makeEnv(db.database));
+ assert.equal(res.status,413);
+ assert.equal((await res.json()).error,"f11_pdf_too_large");
+ assert.equal(db.state.writes,0);
+ assert.equal(db.state.batchCount,0);
+});
