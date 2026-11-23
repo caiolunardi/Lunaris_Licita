@@ -27,9 +27,9 @@ test("dados divergentes bloqueiam",()=>{
  assert.equal(inspectR142Result(response([{...counts,empresas:2}]),"rows").status,"ROWS_MISMATCH");
 });
 test("quick_check e integrity_check devem dizer ok",()=>{
- assert.equal(inspectR142Result(response([{quick:"ok"}]),"quick").status,"QUICK_PASS");
- assert.equal(inspectR142Result(response([{integrity:"ok"}]),"integrity").status,"INTEGRITY_PASS");
- assert.equal(inspectR142Result(response([{integrity:"corrupt"}]),"integrity").status,"INTEGRITY_FAILED");
+ assert.equal(inspectR142Result(response([{quick_check:"ok"}]),"quick").status,"QUICK_PASS");
+ assert.equal(inspectR142Result(response([{integrity_check:"ok"}]),"integrity").status,"INTEGRITY_PASS");
+ assert.equal(inspectR142Result(response([{integrity_check:"corrupt"}]),"integrity").status,"INTEGRITY_FAILED");
 });
 test("foreign_key_check sem linha e obrigatorio",()=>{
  assert.equal(inspectR142Result(response([]),"fk").status,"FK_PASS");
