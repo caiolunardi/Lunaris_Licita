@@ -1,9 +1,25 @@
 # LICITA-ROD-20261123-142 — Plano para restaurar HML em D1 descartável separado
 
 - **Data:** 23/11/2026
-- **Estado:** `PLANEJADO_SEM_EXECUCAO_REMOTA` — criação do D1 e importação dependem de autorização explícita
+- **Estado:** `AUTORIZADO_EXECUTOR_PREPARADO_SEM_EXECUCAO_REMOTA` — gestor autorizou 1 D1 novo/import; aguardando execução do PowerShell
 - **Branch:** `feat/f11d-reconciliacao-anexos-20261120`, PR #71 draft
 - **Objetivo:** provar que o export SQL de R141 pode restaurar **em outro D1 Cloudflare**, sem sobrescrever/alterar `lunaris-licita-hml`, `lunaris-licita-prod`, qualquer Worker, binding, R2, Access ou Drive.
+
+## DESPACHO DE AUTORIZAÇÃO DO GESTOR — 23/11/2026
+
+O gestor autorizou expressamente **criar UM D1 temporário e importar o backup exclusivamente nele**. Escopo operacional AUTORIZADO somente para criar banco novo com prefixo F11 R142 restore e importar SQL R141 nesse banco. **Sem autorização** para escrita em produção/HML originais, exclusão de banco, Worker/binding/deploy, migrations M016–M018, Access, Drive ou dados reais. As proibições de criação/importação descritas abaixo são históricas e agora se aplicam a qualquer banco FORA do D1 temporário autorizado.
+
+**Não existe ferramenta Cloudflare conectada na sessão do revisor**, portanto a execução remota é pelo Wrangler autenticado no Windows do operador. O revisor deixou scripts prontos no PR #71, mas NENHUM D1 remoto foi criado ou importado nesta atualização.
+
+Executor: tools/f11-r142-create-import-restore.ps1, com switch -ExecuteAuthorizedRestore. Executa automaticamente 34 testes locais antes de permitir qualquer escrita remota. Usa tools/f11-r142-target-guard.mjs para reconfirmar nome+UUID de PROD e UUID diferente da HML, nome novo não existente, e que o UUID criado é exclusivo. Usa tools/f11-r142-verify.mjs para conferir estrutura, dez registros, quick_check, integrity_check e foreign_key_check, sem revelar PII ou consultas brutas.
+
+A fonte é EXCLUSIVAMENTE o backup local R141 sob LOCALAPPDATA/LunarisLicita/HML-Backups, e nunca o SQL anexado a chat/GitHub. Exige tamanho 209011 bytes, SHA256 21af63c4065f62b7cf431a4203d588eb492e38b423b488d3910800aa1e1fe725 e manifesto correspondente. Cria journal antes de provisionar, em LOCALAPPDATA/LunarisLicita/R142/restore-state.json. Caso exista journal de tentativa anterior, aborta, nunca cria um segundo banco ou reaplica parcialmente a importação. Não apaga o banco depois. Força --update-config=false no Wrangler e verifica hashes dos arquivos de configuração.
+
+O único DDL/DML autorizado é a importação por Wrangler D1 execute --remote --file no D1 temporário NOVO; nenhuma SQL de escrita ocorre em HML ou PROD. O relatório após import confirma apenas contagens estruturais (49 tabelas, 255 triggers, 58 índices, quatro views, dez linhas em seis tabelas) e integridade do banco; **não é comparação lógica linha-a-linha**. O journal mantém restoreCloudVerified=false e migrationApproved=false até futura prova lógica independente. Erros ou interrupções deixam o journal e o novo banco intactos, sem retry automático.
+
+**Comando do operador após git pull --ff-only:** powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-r142-create-import-restore.ps1 -ExecuteAuthorizedRestore. NÃO repetir automaticamente após falhas. Enviar somente linhas F11_R142 de saída; não enviar SQL, UUIDs nem conteúdo do journal.
+
+Documentação Cloudflare: https://developers.cloudflare.com/d1/wrangler-commands/ e https://developers.cloudflare.com/d1/best-practices/import-export-data/.
 
 ## Evidência existente (sem inferir cloud restore)
 
