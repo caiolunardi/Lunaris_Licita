@@ -28,7 +28,8 @@ export function inspectR142Result(raw,mode){
   return fail("D1_RESULT_SHAPE_INVALID");
  const r=rows[0];
  if(mode==="quick"||mode==="integrity"){
-  if(r?.[mode]!=="ok")return fail(mode.toUpperCase()+"_FAILED");
+  const key=mode==="quick"?"quick_check":"integrity_check";
+  if(r?.[key]!=="ok")return fail(mode.toUpperCase()+"_FAILED");
   return {status:mode.toUpperCase()+"_PASS",ok:true};
  }
  if(mode==="empty"){
