@@ -1,3 +1,9 @@
+## RETOMADA R142 — export HML + replay local PASS, cloud restore pendente (23/11/2026)
+
+**R141 CONCLUÍDA quanto ao backup e replay local:** log Windows 6/6 PASS e `-ConfirmHmlExport`; SQL HML de 209011 bytes com SHA256 igual ao manifesto. Restauração **SQLite `:memory:`** realizada no revisor: 49 tabelas, 255 triggers, 58 índices, 4 views, dez registros originais, `quick_check`/`integrity_check` OK, 0 FKs inválidas. O SQL original é privado; não colocar no GitHub/Drive/chat. **Manifesto `restoreTested=false` permanece porque RESTORE CLOUD D1 NÃO FOI TESTADO.**
+
+**R142 próximo gate:** plano de prova de restauração em **D1 novo, descartável e não vinculado a Workers**, nunca no HML/PROD existente, com comparação de conteúdo lógico após importar/exportar. Necessário consentimento separado do gestor para criar e importar em D1 remoto; nenhuma execução dessa parte. HML permanece 10 registros, F11 0/4; CPU Paid 60s efetiva, Access/Drive, H1 carga e M016–M018 ainda NO-GO. [Rodada 142](contexto/rodadas/LICITA-ROD-20261123-142-f11-hml-restore-d1-descartavel-plano.md).
+
 ## RETOMADA 141 — HML 10 registros e backup local controlado (21/11/2026)
 
 **R140 PASS remoto read-only:** 10/10 testes, 49 tabelas HML verificadas; **10 registros em 6 tabelas** (3 empresas, 3 vínculos, 1 usuário, 1 operação, 1 fornecedor, 1 evento de auditoria); 43 tabelas sem dados; `QUICK_CHECK_OK` e `FOREIGN_KEYS_OK`. D1 HML existente é distinto da produção; sem escrita ou migrations. **Não apagar HML nem presumir os 10 registros descartáveis.**
