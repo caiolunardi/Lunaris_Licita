@@ -1,3 +1,7 @@
+## RETOMADA R142 — 1 D1 descartável + import autorizado (23/11/2026)
+
+**Autorização expressa recebida:** criar um banco D1 novo, separado de `lunaris-licita-prod` e `lunaris-licita-hml`, e importar nele o backup privado R141. **Script preparado no PR #71, ainda não executado no Wrangler/Windows**: `tools/f11-r142-create-import-restore.ps1 -ExecuteAuthorizedRestore`. Após `git pull --ff-only`, executar somente esse script, que roda 34 testes locais, confere hash de 209011 bytes, isola conta/UUID, cria journal fora do Git, cria um D1 único (sem config/binding), importa SQL nele e faz consultas de verificação. Se falhar, **não repetir** nem remover journal; enviar somente linhas `F11_R142_*`. Não usar SQL anexado ao chat, somente arquivo local R141. Validação integral lógica ainda pendente, não marcar restoreCloudVerified true. [Rodada 142](contexto/rodadas/LICITA-ROD-20261123-142-f11-hml-restore-d1-descartavel-plano.md).
+
 ## RETOMADA R142 — export HML + replay local PASS, cloud restore pendente (23/11/2026)
 
 **R141 CONCLUÍDA quanto ao backup e replay local:** log Windows 6/6 PASS e `-ConfirmHmlExport`; SQL HML de 209011 bytes com SHA256 igual ao manifesto. Restauração **SQLite `:memory:`** realizada no revisor: 49 tabelas, 255 triggers, 58 índices, 4 views, dez registros originais, `quick_check`/`integrity_check` OK, 0 FKs inválidas. O SQL original é privado; não colocar no GitHub/Drive/chat. **Manifesto `restoreTested=false` permanece porque RESTORE CLOUD D1 NÃO FOI TESTADO.**
