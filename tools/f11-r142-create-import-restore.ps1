@@ -26,7 +26,7 @@ try {
   if(-not(Test-Path -LiteralPath $backupRoot)){throw 'PRIVATE_BACKUP_NOT_FOUND'}
   # Selecionar apenas o manifesto da R141 pelo SHA ja validado no Git.
   $expectedHash='21af63c4065f62b7cf431a4203d588eb492e38b423b488d3910800aa1e1fe725'
-  $matches=@()
+  $manifestsFound=@()
   foreach($entry in @(Get-ChildItem -LiteralPath $backupRoot -File -Filter '*.manifest.json')){
     try{$m=Get-Content -LiteralPath $entry.FullName -Raw | ConvertFrom-Json}
     catch{continue}
@@ -35,11 +35,11 @@ try {
        $m.sha256 -eq $expectedHash -and
        $m.bytes -eq 209011 -and
        $m.restoreTested -eq $false -and $m.migrationApproved -eq $false){
-      $matches+=@([pscustomobject]@{manifest=$entry.FullName;data=$m})
+      $manifestsFound+=@([pscustomobject]@{manifest=$entry.FullName;data=$m})
     }
   }
-  if($matches.Count -ne 1){throw 'R141_MANIFEST_NOT_UNIQUE_OR_ABSENT'}
-  $selected=$matches[0].data
+  if($manifestsFound.Count -ne 1){throw 'R141_MANIFEST_NOT_UNIQUE_OR_ABSENT'}
+  $selected=$manifestsFound[0].data
   if($selected.fileName -notmatch '^lunaris-licita-hml-\d{8}T\d{6}Z-[a-f0-9]{8}\.sql$'){
     throw 'R141_BACKUP_NAME_INVALID'
   }
@@ -75,6 +75,7 @@ try {
     expectedSourceBytes=209011
     createdUtc=(Get-Date).ToUniversalTime().ToString('o')
     stage='PREPARED'
+    structuralCountsIntegrityVerified=$false
     restoreCloudVerified=$false
     migrationApproved=$false
   }
@@ -158,7 +159,7 @@ try {
   Require-R142Query 'integrity' 'PRAGMA integrity_check;'
   Require-R142Query 'fk' 'PRAGMA foreign_key_check;'
   Set-R142Stage 'RESTORE_COUNTS_INTEGRITY_PASS'
-  $state.restoreCloudVerified=$true
+  $state.structuralCountsIntegrityVerified=$true
   Set-R142Stage 'RESTORE_COUNTS_INTEGRITY_PASS'
   Write-Host 'F11_R142_D1_RESTORE_STRUCTURAL_PASS: D1 temporario, estrutura, 10 registros e integridade aprovados'
   Write-Host ('F11_R142_TEMP_D1_NAME '+$target)
