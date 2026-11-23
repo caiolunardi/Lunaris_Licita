@@ -1,10 +1,20 @@
-# LICITA-ROD-20261121-141 — Backup local HML sob autorização explícita, sem restauração
+# LICITA-ROD-20261121-141 — Backup HML exportado, SHA confirmado, replay local PASS
 
 - **Data:** 21/11/2026
-- **Estado:** `PREPARADO_NAO_EXECUTADO` — aguardando decisão do gestor e prova operacional no Windows
+- **Estado:** `EXPORT_HML_HASH_CONFIRMED_LOCAL_SQLITE_REPLAY_PASS` — execução Windows comprovada em 23/11; D1 restore remoto pendente
 - **PR:** #71 draft, branch `feat/f11d-reconciliacao-anexos-20261120`
 - **Escopo:** proteção dos dados existentes no D1 `lunaris-licita-hml`; **nenhuma** migração/DDL/DML/Worker/deploy/PROD, sem acesso a Drive.
-- **Autorização:** backup local NÃO realizado neste checkpoint. O script exige o switch explícito `-ConfirmHmlExport` para fazer uma exportação remota somente-leitura para arquivo local privado. Sem flag, não chama a Cloudflare.
+- **Autorização:** usuário executou voluntariamente `-ConfirmHmlExport`; a exportação HML foi feita em 23/11, sem autorização para criar D1, importar, migrar ou deploy.
+
+## Evidência real recebida em 23/11/2026 — export SHA-256 PASS + replay SQLite em memória PASS
+
+**Operador Windows:** `git pull --ff-only` atualizou a branch até `43aff19`; `node --test tools/f11-hml-export-local.test.mjs` **6/6 PASS**; execução voluntária `f11-hml-export-local.ps1 -ConfirmHmlExport` (autorização operacional só para export HML) retornou `F11_R141_HML_ONLY_VERIFIED`, `F11_R141_HML_LOCAL_EXPORT_HASHED_NOT_RESTORED`, `F11_R141_NO_REMOTE_WRITE`. Exportou schema+dados somente de `lunaris-licita-hml` ao `%LOCALAPPDATA%\LunarisLicita\HML-Backups` (SQL e manifesto **privados, não versionados**).
+
+**Manifesto e SQL enviados pelo responsável para validação pontual** — nunca publicar seu conteúdo no GitHub ou usar os arquivos anexados como fixture. O arquivo SQL tem **209.011 bytes**, SHA-256 `21af63c4065f62b7cf431a4203d588eb492e38b423b488d3910800aa1e1fe725`, idêntico ao hash informado pelo PowerShell e ao manifesto (tamanho e origem conferidos). `createdUtc=2026-11-23T23:24:52.1413571Z`; manifesto declara `restoreTested=false` e `migrationApproved=false`, **sem alteração desses campos**.
+
+**Ensaio local executado pelo revisor, sem Cloudflare:** leitura do SQL original, conexão SQLite **`:memory:`** com FKs ligadas, extensão desativada, autorizer proibindo `ATTACH/DETACH` e PRAGMAs não necessárias; `executescript()` concluído. Resultado reconstruído: **49 tabelas**, **255 triggers**, **58 índices**, **4 views**, **10 registros em 6 tabelas** exatamente como R140 (`empresas=3`, `usuarios_empresas=3`, `usuarios=1`, `operacoes=1`, `fornecedores=1`, `eventos_auditoria=1`). `PRAGMA quick_check` e `integrity_check` **OK**, `foreign_key_check` **0 violações**. **Nenhuma cópia de SQL foi versionada, nenhuma chamada Cloudflare para restaurar ou criar D1 foi executada.** A sessão local descartou o banco em memória ao terminar.
+
+**Veredito R141:** `EXPORT_HML_HASH_CONFIRMED_LOCAL_SQLITE_REPLAY_PASS`; restauração **em Cloudflare D1 isolado continua NÃO testada**. Dado que `restoreTested=false` no manifesto, não modificar para `true` com base no SQLite local. Antes de aplicar M016–M018 HML é necessário ensaio de D1 separado, resguardo dos dez registros e autorização de execução que permita criar banco descartável e importar dump. CPU Workers Paid 60s, Access/Drive, F11 BEGIN e PROD seguem NO-GO. **Arquivos SQL podem conter identificadores de autenticação: não compartilhar novamente em chat ou repositório; manter as cópias locais protegidas.**
 
 ## Base comprovada
 
