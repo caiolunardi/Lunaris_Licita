@@ -10,6 +10,9 @@ try {
     Write-Host 'F11_R142_NOT_EXECUTED: use -ExecuteAuthorizedRestore para criar 1 D1 isolado e importar backup HML'
     exit 2
   }
+  & node.exe --test (Join-Path $repo 'tools\f11-r142-target-guard.test.mjs') (Join-Path $repo 'tools\f11-r142-verify.test.mjs') (Join-Path $repo 'tools\f11-r142-create-import-restore.test.mjs')
+  if($LASTEXITCODE -ne 0){throw 'R142_LOCAL_GATES_FAILED_NO_REMOTE_ACTION'}
+  Write-Host 'F11_R142_LOCAL_GATES_PASS: validadores e escopo verificados'
   $cli=Join-Path $repo 'node_modules\.bin\wrangler.cmd'
   $targetGuard=Join-Path $repo 'tools\f11-r142-target-guard.mjs'
   $verifier=Join-Path $repo 'tools\f11-r142-verify.mjs'
