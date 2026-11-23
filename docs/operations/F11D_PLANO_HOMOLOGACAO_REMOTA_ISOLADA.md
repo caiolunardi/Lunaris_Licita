@@ -1,3 +1,9 @@
+## 23/11/2026 — R141 HML export + replay local PASS; R142 cloud restore pendente
+
+O operador autorizou e executou o backup **somente da HML**, export SQL local privado de **209011 bytes**, hash SHA256 igual ao manifesto e ao arquivo recebido. Os dados **não foram comitados**. O revisor restaurou o SQL **apenas no SQLite local `:memory:`**: 49 tabelas, 255 triggers, 58 índices, 4 views, 10 registros distribuídos como a R140, `quick_check`/`integrity_check` OK e `foreign_key_check=0`. **Não é restore em D1 Cloudflare**; `restoreTested=false` segue no manifesto.
+
+Antes de migrar o D1 HML existente, R142 propõe autorização separada para criar D1 descartável **não vinculado** e distinto de PROD/HML, importar SQL de backup e verificar dados/schema com reexport e comparação lógica. Comandos Cloudflare documentados: <https://developers.cloudflare.com/d1/wrangler-commands/> (`d1 create`, `d1 execute --remote --file`) e <https://developers.cloudflare.com/d1/best-practices/import-export-data/>. **Nada disso executado**. Não migrar sobre a HML já populada, nem tocar PROD/Access/Drive, antes dos gates. [R142](../../contexto/rodadas/LICITA-ROD-20261123-142-f11-hml-restore-d1-descartavel-plano.md).
+
 ## R140 confirmada e R141 backup preparado — 21/11/2026
 
 **Contagem integral remota aprovada no Windows:** 10/10 testes, D1 HML separado, `COUNT(*)` das 49 tabelas, **6 não vazias, total 10 registros** (empresas=3, usuarios_empresas=3, usuarios=1, operacoes=1, fornecedores=1, eventos_auditoria=1). `quick_check=ok` e `foreign_key_check` sem violações; nenhum write remoto ou uso da produção. HML F11 mantém 0/4 tabelas. **Não limpar nem aplicar migrations sobre HML sem preservação verificável.**
