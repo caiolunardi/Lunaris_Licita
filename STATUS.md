@@ -1,3 +1,11 @@
+## CHECKPOINT 142 — R141 BACKUP CONFIRMADO + REPLAY SQLite EM MEMÓRIA PASS (23/11/2026)
+
+O gestor executou **R141** no Windows: 6/6 testes Node PASS e `-ConfirmHmlExport`, com `F11_R141_HML_ONLY_VERIFIED`, `F11_R141_HML_LOCAL_EXPORT_HASHED_NOT_RESTORED`, `F11_R141_NO_REMOTE_WRITE`. Backup SQL HML privado em `%LOCALAPPDATA%\LunarisLicita\HML-Backups`, **209011 bytes**, SHA256 `21af63c4065f62b7cf431a4203d588eb492e38b423b488d3910800aa1e1fe725`, conferido contra manifesto e bytes recebidos. **O SQL e o manifesto foram fornecidos ao revisor mas NÃO colocados no GitHub**. Sem restore remoto.
+
+O revisor executou **restauração do arquivo recebido num SQLite `:memory:` exclusivamente local**, com FKs ligadas, extensões desabilitadas e guardas contra ATTACH/DETACH. Replay PASS: **49 tabelas, 255 triggers, 58 índices, 4 views e 10 registros** em 6 tabelas nas quantidades da R140; `quick_check=ok`, `integrity_check=ok`, `foreign_key_check=0`. **Isso comprova replay SQLite, NÃO restore na Cloudflare**: `restoreTested=false` permanece correto. [R141](contexto/rodadas/LICITA-ROD-20261121-141-f11-hml-backup-local-candidato.md).
+
+**Próxima frente R142 somente planejada:** criar **D1 descartável distinto da HML e PROD**, importar o SQL da cópia privada, comparar schema e linhas com export original e verificar integridade **SOMENTE após autorização explícita para criar e escrever nesse novo banco**. R142 não foi executada. Sem merges, deploys, M016–M018, BEGIN, dados reais/Drive ou alterações PROD. [R142](contexto/rodadas/LICITA-ROD-20261123-142-f11-hml-restore-d1-descartavel-plano.md).
+
 ## CHECKPOINT 141 — R140 HML 49/49 PASS, export local HML preparado com consentimento (21/11/2026)
 
 **Log Windows R140 recebido e aprovado:** 10/10 testes; D1 HML separado do PROD; 49 tabelas contadas (6 com linhas, 43 vazias), **10 linhas** no total: `empresas=3`, `usuarios_empresas=3`, `usuarios=1`, `operacoes=1`, `fornecedores=1`, `eventos_auditoria=1`. `QUICK_CHECK_OK`, `FOREIGN_KEYS_OK` (0 violações), `F11_HML_FULL_READONLY_AUDIT_PASS`, `F11_HML_NO_REMOTE_WRITE`. Não existe justificativa para apagar a HML; F11 ainda 0/4 tabelas. **Este resultado não é um backup/restauração.**
