@@ -43,7 +43,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1c-p1a-crea
 
 ## Autorização a solicitar: passo P1A (apenas um banco D1 novo vazio)
 
-**O gestor ainda NÃO autorizou P1A.** Requer decisão expressa antes de qualquer criação remota:
+**O gestor autorizou P1A em 24/11/2026.** O enunciado a seguir delimita exatamente o alcance dessa autorização; a execução Cloudflare ainda está pendente:
 
 > Autorizo criar **um único D1 novo, vazio e descartável**, exclusivo do laboratório H1C, com nome `lunaris-licita-f11-h1c-` seguido de data UTC e sufixo aleatório, **sem importar backup, criar Worker, publicar endpoints, executar migrations, conectar Drive/R2 ou tocar PROD/HML/R142**.
 
@@ -57,7 +57,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1c-p1a-crea
 6. **Não modificar** `wrangler.f11-h1c.lab.jsonc` (UUID placeholder e Worker 503 continuarão bloqueados), `wrangler.jsonc`, PROD, HML, D1 R142 ou outros recursos. Não executar import, `d1 execute --file`, migrations, deploy, `versions upload`, flags, cron ou limpeza.
 7. Log externo deve incluir somente nome do novo D1, confirmação de isolamento/ocupação zero e estados, nunca credenciais/UUIDs de bancos existentes/linhas privadas. Nenhum D1 poderá ser deletado sem autorização separada.
 
-**Importante:** a R146 ainda não possui executor de criação autorizado. Não converter o plano em comando para o gestor até haver aprovação inequívoca.
+**Atualização 24/11/2026:** a autorização inequívoca foi recebida e o executor único está preparado, conforme o registro acima. A criação continua pendente de execução no Windows.
 
 ## Depois do P1A (etapas separadas)
 
@@ -74,7 +74,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1c-p1a-crea
 | Ação | Autorização |
 |---|---|
 | Documentar R146 e escrever código de testes offline | Permitida nesta rodada |
-| Criar **um** D1 vazio H1C exclusivo de laboratório | **AGUARDA autorização expressa** |
+| Criar **um** D1 vazio H1C exclusivo de laboratório | **AUTORIZADA EM 24/11; AINDA NÃO EXECUTADA** |
 | Alterar bindings LAB com UUID novo | Aguardar P1A e aprovação específica |
 | Criar/publicar Worker LAB, configurar Access, abrir URL | **Não autorizada** |
 | Migrar M016–M018, importar 486 registros reais, transferir 17 PDFs | **Não autorizada** |
