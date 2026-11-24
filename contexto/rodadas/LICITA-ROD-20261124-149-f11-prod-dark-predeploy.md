@@ -1,3 +1,13 @@
+## Diagnóstico v1 recebido e scanner v2 publicado — 24/11/2026
+
+**Log real Windows:** após `git pull --ff-only` até `4334b9f`, operador executou `node tools/f11-r149-failure-diagnose.mjs`, produzindo `status=PRIVATE_LOG_SCANNED`, `phase=F11D_INTEGRATION`, `stage=F11D_NESTED_LOCAL_SUITE`, marcadores `F11D_HTTP_LOCAL_PREFLIGHT_PASS`, `F11D_HTTP_WORKERD_LOCAL_PASS`, `F11D_COMMIT_REGRESSION_RECHECK`, `F11D_LOCAL_PREFLIGHT_PASS`. `failedNames=[]`, `tapCounts={}`. O scanner v1 relatou categorias `D1_SQL_ERROR`, `TYPECHECK_ERROR`, `CONTEXT_REGRESSION`, `EXIT_NONZERO`, mas **elas não são diagnósticos causais**: o detector de D1 encontrava `D1_BATCH` em textos de teste, e o TypeScript detectava o comando `tsc --noEmit` mesmo quando bem-sucedido. Não corrigir migrations ou Context sem evidência específica.
+
+**Correção do diagnóstico, não do integrador:** `tools/f11-r149-failure-diagnose.mjs` agora identifica último subprocesso do `f11d-local-check.mjs` entre `DOCUMENT_AND_DRIVE_TESTS`, `D1_BATCH_INTEGRATION`, `TYPESCRIPT`, `FRONTEND_BUILD`, `CONTEXT_DIFFERENTIAL`; limita códigos de erro à última seção e decodifica apenas números do snapshot Context. Nunca imprime nomes de tests, paths, e-mails, JWTs ou log bruto; nenhuma API externa. `tools/f11-r149-failure-diagnose.test.mjs` acrescenta 5 testes sintéticos, simulados por V8 com **5/5 PASS** no revisor; **execução real Node Windows pendente**.
+
+**Próximo comando:** `git pull --ff-only` seguido somente de `node tools/f11-r149-failure-diagnose.mjs`; enviar linhas `F11_R149_DIAG*`. Não reexecutar `tools/f11-r149-prod-dark-predeploy.ps1` até conhecer a causa. Predeploy R149, UI check, Wrangler dry-run, backup D1 PROD, deploy e migrations continuam BLOQUEADOS.
+
+---
+
 - **ID:** `LICITA-ROD-20261124-149`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
