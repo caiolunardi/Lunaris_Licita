@@ -1,3 +1,8 @@
+- **ID:** `LICITA-ROD-20261123-144`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `ENCERRADA`
+
 
 ## R144 — evidência posterior de configuração no Dashboard (23/11/2026)
 
