@@ -1,3 +1,11 @@
+## Fechamento R143 H1A — homologada no Windows em 23/11/2026
+
+**Estado final: `H1A_LOCAL_93_NEXT_PASS`**. Operador Windows PowerShell 5.1 / Node v24.18.0 sincronizou branch até `15c09ea` e executou `node tools/f11-h1a-local-check.mjs`. Marcadores reais: `F11_H1A_STATIC_GUARD_PASS`, `F11_H1A_93NEXT_LOCAL_PASS`, 1/1 teste Node PASS, `F11_H1A_LOCAL_GATE_PASS`. O ensaio usou 21 abas, **486 registros totalmente fictícios**, **1474 statements**, **93/93 NEXT**, checkpoint final 1474, **486 linhas persistidas**, **7 anexos sintéticos ainda pendentes**, final `CONFERENCIA` com empresa **INATIVA** e **0 violações FK**. Latências wall-time LOCAL por batch: p50 **6,84 ms**, p95 **11,18 ms**, p99 **18,35 ms**. Teste integral ~106,4 s no Windows, incluindo inicialização, migrations e preparação; não usar esse total como CPU de uma requisição do Worker.
+
+**Limites explícitos:** o resultado declarou `cloudflareCpuMs=null`, `cloudflareCpu60sVerified=false`, `productionTouched=false`, `hmlTouched=false`. **Não** é homologação remota Workers Paid/60 s, Access OAuth, Google Drive/R2 ou importação da planilha real. **A R143 foi encerrada no escopo local**; próxima etapa R144 H1B é inspeção somente leitura da implantação e dos limites efetivos do Worker; H1C exige Worker/tenant/DB exclusivamente fictícios e nova autorização.
+
+---
+
 # LICITA-ROD-20261123-143 — H1A: 93 NEXT fictícios com D1/Miniflare local
 
 - **Data:** 23/11/2026
