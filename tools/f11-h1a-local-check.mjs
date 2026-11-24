@@ -19,8 +19,8 @@ assert.equal(hml.name,"lunaris-licita-hml");
 assert.equal(hml.d1_databases?.[0]?.database_id,"00000000-0000-4000-8000-000000000000");
 assert.equal(hml.workers_dev,false);
 assert.equal(hml.preview_urls,false);
-assert.equal(prod.limits?.cpu_ms,undefined,
- "O limite efetivo deve ser avaliado no remoto: reexaminar preflight se config mudar");
+assert.equal(prod.limits?.cpu_ms,60000,
+ "O limite configurado no Git deve permanecer 60000 ms; CPU remota ainda exige telemetria");
 assert.ok(existsSync(resolve(root,"migrations/0018_f11d_intencoes_pendentes.sql")));
 const script=readFileSync(resolve(root,"web/integration/f11-h1-93next-local.test.mjs"),"utf8");
 assert.match(script,/Miniflare/);
