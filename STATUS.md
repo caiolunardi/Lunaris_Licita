@@ -1,3 +1,7 @@
+## R144 H1B — CPU 60 segundos configurada no Dashboard (23/11/2026)
+
+Gestor confirmou ter salvo manualmente 60000 ms em Configurações/Geral do Worker PROD `lunaris-licita`, captura evidencia valor. CLI 8/8 PASS, 1 versão ativa, mas não expôs `cpu_ms`; prova manual fecha H1B para configuração (não para CPU medida em 93 NEXT). `wrangler.jsonc` ainda não codifica limite, deve ser alinhado antes de deploy futuro para evitar divergência. H1C Worker/D1 de laboratório, H2/H3 remotos ainda exigem autorização. [R144](contexto/rodadas/LICITA-ROD-20261123-144-f11-h1b-workers-paid-cpu-deploy-readonly.md).
+
 ## R144 H1B — 8/8 PASS, versão ativa identificada; CPU pendente (23/11/2026)
 
 Script read-only Windows PASS: 1 versão do Worker `lunaris-licita` atende 100% tráfego, metadados não revelam `cpu_ms`, limite 60 s não comprovado, sem Cloudflare writes. Abrir seção CPU Limits no Dashboard somente leitura; nenhum PowerShell novo. H1C remota ainda não autorizada. [R144](contexto/rodadas/LICITA-ROD-20261123-144-f11-h1b-workers-paid-cpu-deploy-readonly.md).
