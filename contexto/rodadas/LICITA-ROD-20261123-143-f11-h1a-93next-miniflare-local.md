@@ -40,3 +40,13 @@ Critérios: `F11_H1A_STATIC_GUARD_PASS`, `F11_H1A_93NEXT_LOCAL_PASS`, `F11_H1A_L
 4. O D1 temporário R142, backup original R141 e dez registros HML devem ser preservados; sem exclusão, limpeza ou reaproveitamento.
 
 Referências Cloudflare: https://developers.cloudflare.com/workers/platform/limits/ e https://developers.cloudflare.com/workers/wrangler/configuration/ .
+
+## R143 — primeiro log Windows e correção do volume sintético (23/11/2026)
+
+**Execução Windows recebida: NÃO APROVADA, nenhuma alteração remota.** Operador fez pull até `725c74a` e rodou `node tools/f11-h1a-local-check.mjs` em Node 24.18.0. Preflight `F11_H1A_STATIC_GUARD_PASS`; integração falhou antes do primeiro BEGIN/NEXT local, na asserção de volume `92 !== 93`. São lotes previstos **sintéticos**; isso não comprova defeito da migração dos 486 registros reais nem falha de Cloudflare.
+
+Diagnóstico pela implementação `legacy-import-plan.mjs`: fixture inicial com 486 registros (todos geram ledger + referência, 485 geram projeção, 1 lote, 1 preferência, 1 baixa de pagamento, 1 referência de anexo com 2 SQL) gera **1462 SQL = ceil(1462/16) = 92 NEXT**. O volume de 486 linhas, sozinho, não garante os 93 NEXT da planilha real (1486 SQL). O erro do teste estava na distribuição artificial de origem, que duplicava quase exclusivamente avisos históricos.
+
+**Correção preparada no PR #71, ainda sem log Windows de reteste:** a fixture continua com **486 registros** em 21 abas, mas simula seis referências documentais extras (edital da licitação, arquivo de empenho, pedido da compra, despacho de envio, PDF de nota fiscal, comprovante de recebimento). Cada referência cria exatamente dois SQL tipados (`legado_anexos_pendentes` e `migracao_itens`), sem gerar arquivo ou acessar Drive. Os sete anexos sintéticos totais implicam **1474 SQL = ceil(1474/16) = 93 NEXT**. O teste agora exige explicitamente `sqlStatements=1474`, `attachmentsPending=7`, 486 linhas, 93 NEXT, checkpoints e integridade; mantém `FINISH` bloqueado para `RELEASE` quando existem anexos pendentes. A asserção de carga foi movida **antes** da inicialização Miniflare/migrations locais, para falhar rapidamente se a projeção mudar. Nenhum alvo Cloudflare real é acessado; D1 temporário R142, backups privados, HML e PROD preservados.
+
+**Próximo único comando do operador, após `git pull --ff-only`:** `node tools/f11-h1a-local-check.mjs`. Não executar nenhuma migração remota, deploy, BEGIN real ou tentativa de importar o snapshot privado. Exigir os três marcadores PASS. **R143 H1A segue PENDENTE de homologação Windows; H1B/H1C remotos ainda NÃO autorizados.**
