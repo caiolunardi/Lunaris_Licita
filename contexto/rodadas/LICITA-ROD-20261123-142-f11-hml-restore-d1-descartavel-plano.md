@@ -1,3 +1,13 @@
+# R142 — FECHAMENTO FORMAL (23/11/2026)
+
+**Estado final: `RESTORE_D1_DESCARTAVEL_LOGICALLY_VERIFIED_R142_CLOSED`.** O operador executou `git pull --ff-only` até `2d41c2b` e `py -3 .\tools\f11-r142-roundtrip-compare.test.py`: **9 testes executados, 9 PASS, 0 FAIL/ERROR**, em 0,050 s, no Windows PowerShell 5.1. A correção de `LF/CRLF` em fixture sintética está confirmada; a falha anterior não representa divergência no backup real.
+
+**Prova combinada aceita:** 34/34 testes do executor inicial; D1 `lunaris-licita-r142-restore-20261123-2566ac5a` criado isolado, importado, consultado e reexportado; 49 tabelas, 255 triggers, 58 índices, 4 views, 10 registros em seis tabelas; comparação lógica de todas as definições e linhas/células entre SQL R141 e export do D1 temporário PASS, integridade SQLite local em ambos PASS. `PRAGMA quick_check` e `foreign_key_check` do D1 remoto PASS; `PRAGMA integrity_check` remoto foi recusado (`SQLITE_AUTH 7500`), não deve ser informado como PASS remoto. Journal privado de R142 contém `restoreCloudVerified=true` segundo a saída do executor; manifesto R141 original não foi alterado pelo script. **R142 concluída no escopo de prova de restauração; não significa HML F11 homologada ou PROD liberada.**
+
+**Conduta:** não repetir CREATE/IMPORT/EXPORT, não apagar banco temporário, journal nem backups. PR #71 continua draft. Próximo trabalho é especificar e homologar H1/H2/H3 F11 com isolamento, observabilidade de CPU Workers Paid, 93 NEXT sintéticos, Access/Drive em ambiente de teste e revisão de promoção, sempre mediante autorização de cada alteração remota. M016–M018 HML/PROD, deploy, flags, BEGIN e migração real **NÃO AUTORIZADOS**.
+
+---
+
 # LICITA-ROD-20261123-142 — Plano para restaurar HML em D1 descartável separado
 
 - **Data:** 23/11/2026
