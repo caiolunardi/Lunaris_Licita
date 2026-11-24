@@ -1,7 +1,32 @@
 - **ID:** `LICITA-ROD-20261123-146`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `PLANEJADA`
+- **Estado da rodada:** `EM_EXECUCAO`
+
+## Autorização recebida e executor preparado — 24/11/2026
+
+**Autorização:** gestor respondeu literalmente **“autorizo”** à pergunta delimitada que solicitava **exatamente um D1 remoto novo, vazio e descartável**, exclusivo do LAB H1C, sem importar dados, modificar PROD/HML/R142, fazer deploy nem apagar qualquer recurso. A aprovação **não** se estende ao Worker P1B, Access P1C, migrations, dados reais ou exclusão.
+
+**Estado neste checkpoint:** `P1A_AUTHORIZED_EXECUTOR_READY_NOT_RUN_ON_CLOUDFLARE`. Não existe conector Cloudflare disponível na sessão do revisor, portanto o D1 **ainda não foi criado**. O script deve rodar **uma única vez** na sessão Wrangler do operador Windows; nenhum comando remoto foi executado nesta atualização.
+
+**Arquivos novos no PR #71 draft:**
+- `tools/f11-h1c-p1a-target-guard.mjs`: parse de `d1 list --json` antes/depois, identidade do D1 PROD exata, HML distinto, R142 existente e UUID correspondente ao journal privado concluído; qualquer DB com prefixo H1C preexistente bloqueia **toda** criação; após criação, exige nome único e UUID distinto. Modo `empty` só aceita `appTables=0`, `success=true`, `changed_db=false`, `rows_written=0`.
+- `tools/f11-h1c-p1a-target-guard.test.mjs`: **14 testes sintéticos** de identidades, duplicatas, nome restrito, guarda de UUID e leitura do banco vazio. Rodada local H1C-P0 anterior tem **11 testes**. O revisor executou as 14 assertivas via simulação V8 no ambiente de análise (**14/14 PASS**), não equivalentes a uma execução Node no Windows. O script exige os **25 testes Node locais** antes de qualquer operação remota.
+- `tools/f11-h1c-p1a-create-empty-d1.ps1`: único executor PowerShell 5.1 com switch obrigatório `-ExecuteAuthorizedEmptyLabD1Creation`. Reconfere `wrangler.jsonc` CPU 60000/UUID PROD, placeholders da HML/LAB, hashes SHA256 das três configurações, journal R142, inventário antes, e ausência de qualquer H1C. Grava journal `%LOCALAPPDATA%\LunarisLicita\H1C\d1-create-state.json` por `FileMode.CreateNew`, com estágio `CREATE_ATTEMPTED` **antes** de um único `wrangler d1 create <target> --update-config=false`; verifica lista pós-criação, UUID, banco vazio via `SELECT sqlite_master` somente leitura e imutabilidade de configs. **Falha/parada: nunca repetir** — journal preservado e reconciliar somente leitura.
+
+**Comando autorizado para o operador no Windows:**
+
+```powershell
+cd D:\Projetos\Lunaris_Licita
+git pull --ff-only
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1c-p1a-create-empty-d1.ps1 -ExecuteAuthorizedEmptyLabD1Creation
+```
+
+**Saída de sucesso esperada:** `F11_R146_LOCAL_TESTS_PASS` (25), `F11_R146_PRECREATE_PASS`, `F11_R146_D1_CREATED_ISOLATED <nome>`, `F11_R146_NEW_D1_EMPTY_PASS`, `F11_R146_SINGLE_D1_CREATION_COMPLETE`, `F11_R146_NO_WORKER_DEPLOY_NO_MIGRATION`. Em qualquer `F11_R146_HALTED` ou `F11_R146_PREVIOUS_ATTEMPT_EXISTS`, não reexecutar, não editar/deletar journal nem D1; enviar apenas os marcadores sanitizados. Nunca publicar UUID de bancos existentes, credenciais ou SQL privado.
+
+**P1B/P1C permanecem não autorizadas**. O D1 novo vazio ficará sem vínculo no `wrangler.f11-h1c.lab.jsonc` (UUID dummy), sem Worker, Access, rota, deploy, triggers ou migrations nesta rodada.
+
+---
 
 # R146 — H1C-P1: autorização para provisionamento mínimo e isolado
 
