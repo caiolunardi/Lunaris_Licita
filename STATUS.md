@@ -1,3 +1,7 @@
+## R146-P1A — D1 H1C criação única AUTORIZADA (24/11/2026), ainda sem execução
+
+Após R145 offline 11/11 Windows PASS, gestor autorizou criar um D1 novo, vazio e exclusivo LAB H1C. Preparados `tools/f11-h1c-p1a-create-empty-d1.ps1`, guard de UUID PROD/HML/R142 e 14 testes (V8 14/14 simulated PASS); executor exigirá 25 testes Node locais, journal antes da criação e verificará zero tabelas sem alterar configurações. **D1 ainda NÃO criado**. PR #71 draft, nenhum deploy/migration, Worker LAB permanece 503 sem rota e UUID placeholder. Próxima ação Windows autorizada: `git pull --ff-only` e script one-shot com `-ExecuteAuthorizedEmptyLabD1Creation`. Em erro não repetir. [R146](contexto/rodadas/LICITA-ROD-20261123-146-f11-h1c-p1-d1-lab-isolado-plano.md).
+
 ## R146 — H1C-P0 aprovada; criação D1 de laboratório aguardando aprovação (23/11/2026)
 
 R145 foi encerrada após `node tools/f11-h1c-offline-check.mjs` em Windows: 11/11 PASS, nenhuma ação Cloudflare. R146 é apenas plano de criar um D1 **novo, vazio, isolado**, exclusivo de dados sintéticos para H1C; **não autorizado** e nenhum script de criação executado. P1B Worker e P1C endpoint Access são autorizações independentes. `wrangler.jsonc` CPU 60000 ms versionado; H1A 93 NEXT local já PASS, `cpuTimeMs` remoto ainda pendente. [R146](contexto/rodadas/LICITA-ROD-20261123-146-f11-h1c-p1-d1-lab-isolado-plano.md).
