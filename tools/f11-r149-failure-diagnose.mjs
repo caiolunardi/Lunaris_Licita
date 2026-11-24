@@ -3,7 +3,8 @@
 // Emits exclusively allowlisted stage names, boolean markers, numeric counters
 // and error classifications. Raw tests/stacktraces/SQL/paths are NEVER echoed.
 import {existsSync,readdirSync,readFileSync,statSync} from "node:fs";
-import {join} from "node:path";
+import {join,resolve} from "node:path";
+import {fileURLToPath} from "node:url";
 
 const PREFIX="F11_R149_DIAG ";
 const MARKERS=[
@@ -103,9 +104,11 @@ function main(){
  if(size===0||size>12*1024*1024)return {status:"LOG_SIZE_UNEXPECTED"};
  return inspectR149Log(readFileSync(logs[0].path,"utf8"));
 }
-let report;
-try{report=main();}
-catch{report={status:"SCANNER_ERROR",rawLogExposed:false};}
-console.log(PREFIX+JSON.stringify(report));
-console.log("F11_R149_DIAG_READ_ONLY: log local inspecionado, testes e Cloudflare não executados");
-if(report.status!=="PRIVATE_LOG_SCANNED")process.exitCode=2;
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ let report;
+ try{report=main();}
+ catch{report={status:"SCANNER_ERROR",rawLogExposed:false};}
+ console.log(PREFIX+JSON.stringify(report));
+ console.log("F11_R149_DIAG_READ_ONLY: log local inspecionado, testes e Cloudflare não executados");
+ if(report.status!=="PRIVATE_LOG_SCANNED")process.exitCode=2;
+}
