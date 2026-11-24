@@ -1,3 +1,13 @@
+
+## R144 — evidência posterior de configuração no Dashboard (23/11/2026)
+
+**Configuração CPU exibida: 60000 ms = 60 segundos.** O gestor informou ter **salvado manualmente** esse limite no Cloudflare Dashboard, seção **Workers & Pages > lunaris-licita > Produção > Configurações > Geral > Limite de tempo de CPU (ms)**, e forneceu uma captura do campo mostrando `60000`. A captura não foi versionada para evitar armazenar identificação da conta ou informações de infraestrutura.
+
+**Veredito do escopo H1B:** `CPU_60000_DASHBOARD_CONFIG_EVIDENCE_PASS`. O relatório anterior de `versions view` continua correto: API/CLI não expôs `cpu_ms`; a evidência adicional é **manual via Dashboard**. Não confundir limite configurado com medição remota de `cpuTimeMs` nem prova de funcionamento sob carga. O gestor fez essa alteração de configuração no ambiente de produção; o revisor não executou deploy, D1 SQL, alterações Access/Drive nem migrações. O teste local H1A 93 NEXT permanece válido.
+
+**Dívida de configuração:** `wrangler.jsonc` versionado do PROD ainda não declara `limits.cpu_ms: 60000`; no próximo deploy existe risco de divergência entre Dashboard e config versionado. Antes de qualquer promoção/deploy produtivo, alinhar essa definição no versionamento sob revisão específica e verificar o limite da nova versão. **Não fazer deploy agora**.
+
+**Próximo trabalho:** planejar H1C de medição CPU com Worker e D1 isolados, exclusivamente dados fictícios e autorização própria de criação/deploy/custos; H2 e H3 ainda NO-GO. Referência: https://developers.cloudflare.com/workers/platform/limits/ .
 # LICITA-ROD-20261123-144 — H1B: inventário somente leitura do Worker/CPU publicados
 
 - **Data:** 23/11/2026
