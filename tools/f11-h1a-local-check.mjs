@@ -10,6 +10,9 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
 const prod=JSON.parse(readFileSync(resolve(root,"wrangler.jsonc"),"utf8"));
 const hml=JSON.parse(readFileSync(resolve(root,"wrangler.hml.jsonc"),"utf8"));
 assert.equal(prod.name,"lunaris-licita");
+assert.equal(prod.keep_vars,true);
+for(const key of Object.keys(prod.vars||{}))
+ assert.ok(!/(?:F11|SINGLE_OPERATOR)/.test(key),"F11_FEATURE_FLAG_IN_PROD: "+key);
 assert.equal(prod.d1_databases?.[0]?.database_name,"lunaris-licita-prod");
 assert.equal(prod.workers_dev,false);
 assert.equal(hml.name,"lunaris-licita-hml");
