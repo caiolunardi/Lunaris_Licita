@@ -15,6 +15,7 @@ import {createDriveStorageHandler} from "./f8-drive-storage.mjs";
 import {createF9Handler} from "./f9-tools.mjs";
 import {requestEnvironment} from "./f8-drive-hml-env.mjs";
 import {runScheduledCompanyEmails} from "./f9-email-scheduler.mjs";
+import {f11ProdReleaseGate} from "./f11-prod-release-gate.mjs";
 import {createF11ImportHandler} from "./f11-legacy-import.mjs";
 import {createF11BatchHandler} from "./f11-batched-import.mjs";
 import {createF11AttachmentHandler} from "./f11-document-reconciliation.mjs";
@@ -29,6 +30,10 @@ export default {
   await runScheduledCompanyEmails(env,{now:controller.scheduledTime});
  },
  async fetch(request,env){
+  // R148: first production code release may NOT activate F11, even if
+  // keep_vars preserves unexpected historic Cloudflare variables.
+  const f11Locked=f11ProdReleaseGate(request);
+  if(f11Locked)return f11Locked;
   const runtimeEnv=requestEnvironment(request,env);
   return (await f11Attachments(request,runtimeEnv)) ?? (await batchImporter(request,runtimeEnv)) ?? (await importer(request,runtimeEnv)) ?? (await independentIncome(request,runtimeEnv)) ?? (await financeEvidence(request,runtimeEnv)) ?? (await accountManagement(request,runtimeEnv)) ?? (await driveStorage(request,runtimeEnv)) ?? (await f9(request,runtimeEnv)) ?? (await f8(request,runtimeEnv)) ?? (await f7(request,runtimeEnv)) ?? (await f6(request,runtimeEnv)) ?? (await f5(request,runtimeEnv)) ?? (await f4(request,runtimeEnv)) ?? (await f3(request,runtimeEnv)) ?? (await f2(request,runtimeEnv)) ?? f1(request,runtimeEnv);
  }
