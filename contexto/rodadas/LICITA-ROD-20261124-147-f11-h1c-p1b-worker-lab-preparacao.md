@@ -1,7 +1,9 @@
+> **ALTERAÇÃO DE DIRETRIZ — 24/11/2026:** o gestor determinou **nenhum Worker/ambiente de laboratório novo** e pediu preparação de publicação direta no Worker PROD `lunaris-licita`. Este plano P1B de criar Worker LAB foi **SUPERADO/ABANDONADO, SEM EXECUÇÃO REMOTA**. O D1 vazio criado em R146 será preservado e não vinculado, nem excluído sem autorização. O planejamento operacional vigente é [R148 — Deploy escuro direto em PROD](LICITA-ROD-20261124-148-f11-producao-direta-dark-deploy.md). A autorização anterior para apenas um D1 não foi estendida à criação/implantação de Worker LAB.
+
 - **ID:** `LICITA-ROD-20261124-147`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `PLANEJADA`
+- **Estado da rodada:** `SUPERADA_SEM_EXECUCAO`
 
 # R147 — H1C-P1B: preparação do Worker de laboratório sem acesso público
 
