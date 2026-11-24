@@ -33,6 +33,26 @@ function syntheticBook(){
   values[timeIndex]=(661+i)/1440;
   notices.rows.push({line:i+3,values});
  }
+ // O fixture-base contém 1 anexo sintético. A proporção inicial de avisos
+ // históricos adiciona 3 SQL por linha: gera 1462 SQL = 92 NEXT, não 93.
+ // Seis referências documentais adicionais exercitam o cadastro de anexos:
+ // cada referência produz 2 SQL (legado_anexos_pendentes + migracao_itens).
+ // Total: 1474 SQL = 93 NEXT, preservando exatamente 486 linhas de origem.
+ const docs=[
+  ["Licitacoes","ArquivoEditalURL","edital"],
+  ["Empenhos","ArquivoURL","empenho"],
+  ["Compras","ArquivoPedidoURL","pedido"],
+  ["Envios","ArquivoDespachoURL","despacho"],
+  ["NotasFiscais","ArquivoPDFURL","nota-fiscal"],
+  ["Recebimentos","ComprovanteURL","comprovante"]
+ ];
+ for(const [tab,field,slug] of docs){
+  const sheet=book[tab];
+  assert.equal(sheet.rows.length,1,"fixture deve ter apenas uma linha nesta aba");
+  const col=sheet.headers.indexOf(field);
+  assert.ok(col>=0,"campo documental aprovado em "+tab+"."+field);
+  sheet.rows[0].values[col]="drive://f11-h1-fixture/"+slug+".pdf";
+ }
  return book;
 }
 function splitSQL(sql){
@@ -81,7 +101,9 @@ test("H1A: 486 registros fictícios, 93 NEXT reais em D1 Miniflare e FINISH fech
   assert.equal(plan.summary.records,TARGET_ROWS);
   assert.equal(plan.summary.blocked,false,JSON.stringify(plan.summary.issues.slice(0,3)));
   assert.equal(plan.summary.financial.paymentsReview,0);
+  assert.equal(plan.summary.attachmentsPending,7,"1 anexo-base + 6 links fictícios");
   const total=checkBatchPlan(plan);
+  assert.equal(total,1474,"93 NEXT devem refletir SQL real do plano, não comandos artificiais");
   assert.equal(Math.ceil(total/F11_BATCH_SIZE),TARGET_NEXT,
    "Distribuição sintética deve representar 93 NEXT; revisar fixture, não reduzir gate");
   // BEGIN: empresa inativa antes do primeiro NEXT.
@@ -131,6 +153,8 @@ test("H1A: 486 registros fictícios, 93 NEXT reais em D1 Miniflare e FINISH fech
    "WHERE empresa_id=?").bind(COMPANY).first()).n,TARGET_ROWS);
   assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM notificacoes_envios "+
    "WHERE empresa_id=?").bind(COMPANY).first()).n,TARGET_ROWS-20);
+  assert.equal((await db.prepare("SELECT COUNT(*) AS n FROM legado_anexos_pendentes "+
+   "WHERE empresa_id=? AND lote_id=?").bind(COMPANY,plan.lotId).first()).n,7);
   assert.equal(await verifyImport(db,COMPANY,plan),true);
   const finish=await db.prepare("UPDATE f11_migracao_jobs SET estado='CONFERENCIA' "+
    "WHERE id=? AND empresa_id=? AND cursor=total_statements AND estado='EM_ANDAMENTO'")
@@ -145,7 +169,8 @@ test("H1A: 486 registros fictícios, 93 NEXT reais em D1 Miniflare e FINISH fech
    testMode:"MINIFLARE_LOCAL_ONLY",source:"SYNTHETIC_21_TABS",
    sourceRecords:TARGET_ROWS,sqlStatements:total,nextCalls:successfulNext,
    statementsPerNext:F11_BATCH_SIZE,checkpointFinal:cursor,
-   persistedLegacyRows:TARGET_ROWS,finalState:"CONFERENCIA",
+   persistedLegacyRows:TARGET_ROWS,pendingSyntheticAttachments:7,
+   finalState:"CONFERENCIA",
    companyRemainsInactive:true,foreignKeyViolations:0,
    localWallMsP50:percentile(batchMs,50),
    localWallMsP95:percentile(batchMs,95),
