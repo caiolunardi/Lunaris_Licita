@@ -77,6 +77,16 @@ test("H1A: 486 registros fictícios, 93 NEXT reais em D1 Miniflare e FINISH fech
  {timeout:240000},async()=>{
  let mf;
  try{
+  // Pré-validação pura: detectar volume/cenário inválido antes de aplicar M001–M018 locais.
+  const plan=await buildLegacyImportPlan(syntheticBook(),{companyId:COMPANY});
+  assert.equal(plan.summary.records,TARGET_ROWS);
+  assert.equal(plan.summary.blocked,false,JSON.stringify(plan.summary.issues.slice(0,3)));
+  assert.equal(plan.summary.financial.paymentsReview,0);
+  assert.equal(plan.summary.attachmentsPending,7,"1 anexo-base + 6 links fictícios");
+  const total=checkBatchPlan(plan);
+  assert.equal(total,1474,"93 NEXT devem refletir SQL real do plano, não comandos artificiais");
+  assert.equal(Math.ceil(total/F11_BATCH_SIZE),TARGET_NEXT,
+   "Distribuição sintética deve representar 93 NEXT; revisar fixture, não reduzir gate");
   mf=new Miniflare({
    scriptPath:"web/ui/worker/test-local-entry.mjs",modules:true,
    modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],
@@ -97,15 +107,6 @@ test("H1A: 486 registros fictícios, 93 NEXT reais em D1 Miniflare e FINISH fech
   }
   await db.prepare("INSERT INTO empresas(id,nome) VALUES(?,?)")
    .bind(COMPANY,"H1 - tenant puramente fictício").run();
-  const plan=await buildLegacyImportPlan(syntheticBook(),{companyId:COMPANY});
-  assert.equal(plan.summary.records,TARGET_ROWS);
-  assert.equal(plan.summary.blocked,false,JSON.stringify(plan.summary.issues.slice(0,3)));
-  assert.equal(plan.summary.financial.paymentsReview,0);
-  assert.equal(plan.summary.attachmentsPending,7,"1 anexo-base + 6 links fictícios");
-  const total=checkBatchPlan(plan);
-  assert.equal(total,1474,"93 NEXT devem refletir SQL real do plano, não comandos artificiais");
-  assert.equal(Math.ceil(total/F11_BATCH_SIZE),TARGET_NEXT,
-   "Distribuição sintética deve representar 93 NEXT; revisar fixture, não reduzir gate");
   // BEGIN: empresa inativa antes do primeiro NEXT.
   const begun=await db.batch([
    db.prepare("INSERT INTO f11_migracao_jobs(id,empresa_id,fingerprint,estado,"+
