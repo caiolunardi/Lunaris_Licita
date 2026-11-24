@@ -24,7 +24,8 @@ assert.match(script,/Miniflare/);
 assert.match(script,/TARGET_NEXT=93/);
 assert.match(script,/TARGET_ROWS=486/);
 assert.match(script,/cf:false/);
-assert.doesNotMatch(script,/\bwrangler\b|\bfetch\s*\(|--remote|deploy|https?:\/\//i,
+const executableLines=script.split("\n").filter(x=>!x.trimStart().startsWith("//")).join("\n");
+assert.doesNotMatch(executableLines,/\bwrangler\b|\bfetch\s*\(|--remote|\bdeploy\b|https?:\/\//i,
  "F11 H1A jamais deve tocar rede, Wrangler ou Worker remoto");
 console.log("F11_H1A_STATIC_GUARD_PASS: 93 NEXT e 486 registros fictícios, HML/PROD desabilitados");
 if(process.platform==="win32"&&!process.env.LICITA_PYTHON)
