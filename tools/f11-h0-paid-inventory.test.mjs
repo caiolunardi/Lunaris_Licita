@@ -31,8 +31,9 @@ test("H0: user-reported Paid plan does not prove 60s deployment CPU",()=>{
  assert.equal(a.constraints.userReportedPlan,"Workers Paid USD5 monthly");
  assert.equal(a.constraints.paidAccountConfirmedRemotely,false);
  assert.equal(a.constraints.configuredCpu60SecondsConfirmedRemotely,false);
- assert.equal(a.production.cpuLimitInRepoMs,null);
- assert.equal(a.production.cpu60sDeclaredInRepo,false);
+ assert.equal(a.production.cpuLimitInRepoMs,60000);
+ assert.equal(a.production.cpu60sDeclaredInRepo,true);
+ assert.equal(a.constraints.localRepoShows60s,true);
 });
 test("H0: even a 60s setting in repo does not certify live runtime",()=>{
  const config=replaceConfig(baseline(),"productionConfig",
