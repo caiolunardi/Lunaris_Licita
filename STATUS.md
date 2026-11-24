@@ -1,3 +1,7 @@
+## R144 H1B — verificação READ ONLY do Worker/CPU preparada (23/11/2026)
+
+R143 H1A aprovada no Windows: 486 registros fictícios, 1474 SQL/93 NEXT; FKs=0; sem Cloudflare CPU real. R144 candidata no PR #71 draft: parser sanitizado + 8 testes + `tools/f11-h1b-cpu-deploy-readonly.ps1` para ler implantação e limites por versão, sem escrita remota. Aguardando log Windows; CPU 60 s efetiva NÃO comprovada. Não aplicar M016–M018, deploy, flags, BEGIN nem migração real. [Rodada R144](contexto/rodadas/LICITA-ROD-20261123-144-f11-h1b-workers-paid-cpu-deploy-readonly.md).
+
 ## R143 H1A — APROVADA (23/11/2026)
 
 Log Windows HEAD `15c09ea`: `F11_H1A_LOCAL_GATE_PASS`, 1/1 Node PASS. 486 registros 100% fictícios em 21 abas, 1474 SQL/93 NEXT, checkpoint 1474, FINISH CONFERENCIA/empresa inativa, FK=0; wall-ms locais p50=6.84 p95=11.18 p99=18.35, CPU Cloudflare **não medido**. R143 fechada localmente. Próxima R144 H1B será inventário read-only de versões ativas e limite de CPU; sem Cloudflare writes/deploy/PROD/HML. [R143](contexto/rodadas/LICITA-ROD-20261123-143-f11-h1a-93next-miniflare-local.md).
