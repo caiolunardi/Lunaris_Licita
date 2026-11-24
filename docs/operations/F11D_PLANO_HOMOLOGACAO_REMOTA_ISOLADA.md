@@ -1,3 +1,7 @@
+## 23/11/2026 — R145 H1C-P0 PASS / R146 P1A somente plano (aguarda autorização)
+
+R145 P0 aprovado no Windows: 11/11 testes de isolamento PASS, nenhum Worker/D1 criado, nenhum endpoint aberto. R146 propõe como **primeira operação remota futura** apenas criar **1 D1 novo e vazio** para LAB H1C, com nome aleatório prefixado, journal local anti-duplicação, verificação de ausência prévia e isolamento PROD/HML/R142; `--update-config=false` e sem import/DDL nem deploy. Esse passo **ainda não foi autorizado**. A criação de Worker P1B (mantendo 503 e sem rota) e endpoint teste com Access P1C exigem aprovação e proteção separadas. O LAB versionado continua `workers_dev=false`, `preview_urls=false`, D1 UUID placeholder; os 93 NEXT reais e CPU logs permanecem P2. [R146](../../contexto/rodadas/LICITA-ROD-20261123-146-f11-h1c-p1-d1-lab-isolado-plano.md).
+
 ## Atualização vigente 23/11/2026 — Workers Paid e preparação H1C (R145)
 
 Gestor confirmou upgrade recente para **Workers Paid US$5/mês base** e salvou **CPU 60000ms** no Dashboard PROD. R145 adicionou `limits.cpu_ms:60000` ao `wrangler.jsonc` versionado na branch **sem deploy**, preservando binding D1 PROD/rotas/vars. Corrigidos testes e guardas H0/H1A/H1B. R143 H1A PASS 93 NEXT em Miniflare; R144 H1B 8/8 parser, 1 versão ativa/100% e Dashboard 60000ms, sem telemetria CPU real. CPU máxima por request **não é** tempo total da migração.
