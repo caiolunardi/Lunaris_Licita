@@ -1,0 +1,54 @@
+- **ID:** `LICITA-ROD-20261124-149`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `CANDIDATA_LOCAL_NAO_EXECUTADA`
+
+# R149 — Pré-publicação escura no Worker de produção (F11 ainda bloqueada)
+
+**Data:** 24/11/2026  
+**Destino pretendido:** Worker existente `lunaris-licita`, domínio `licita.lunaris.dev.br`  
+**PR:** [#71 — draft](https://github.com/caiolunardi/Lunaris_Licita/pull/71), branch `feat/f11d-reconciliacao-anexos-20261120`  
+**Situação:** apenas código de gate de pré-deploy preparado; **nenhum deploy, backup, migrations ou alteração de PROD executados nesta rodada**.
+
+## Evidência operacional R148 recebida do gestor
+
+PowerShell Windows após `git pull --ff-only` até HEAD `e7bebc7` executou `tools/f11-r148-prod-dark-release-readonly.ps1` e recebeu:
+
+- `F11_R148_LOCAL_GATES_PASS`: **17/17** testes sintéticos de bloqueio F11 + parser.
+- `F11_R148_PROD_DB_IDENTITY_PASS`: D1 PROD e HML separados e identidade PROD coincidente com `wrangler.jsonc`.
+- `F11_R148_PROD_F11_SCHEMA_READ`: **0 de 4** tabelas F11 M016/M017 no PROD — **não executar BEGIN** ou PREVIEW até migrations controladas.
+- `F11_R148_PROD_OPERATOR_OCCUPANCY`: **1 empresa**, **1 ativa**, **0 ocupadas**, **0 registros operacionais** nas 23 tabelas verificadas para operadora. Isso é **candidata** à migração, não autorização automática, nem prova de que tabelas fora da seleção estejam vazias.
+- `F11_R148_MIGRATION_DESTINATION_CANDIDATE`: pré-condição de ocupação satisfeita para subset verificado; confirmar novamente imediatamente antes de BEGIN real.
+- `F11_R148_PRODUCTION_DARK_DEPLOY_ASSESSMENT_READY`, `F11_R148_NO_REMOTE_WRITE`: 2 SELECT remotos, D1 list e nenhuma gravação/deploy.
+
+**R148 P0 aprovado no escopo de leitura.** Schema F11 ausente é esperado antes das migrations e não impede *deploy de código escuro* que mantém endpoints F11 sempre HTTP 503.
+
+## R149 — gate composto sem publicação
+
+Novo `tools/f11-r149-prod-dark-predeploy.ps1`:
+1. Verifica branch específica limpa e SHA válido, `wrangler.jsonc` PROD com nome/D1 UUID exatos, CPU 60000, `keep_vars=true`, `workers_dev=false`, `preview_urls=false`, sem flags F11 no Git; confere `F11_PRODUCTION_ROUTES_LOCKED=true` e chamada da trava antes de handlers no entrypoint.
+2. Reexecuta localmente 17 testes R148: `node --test web/tests/f11-prod-release-gate.test.mjs tools/f11-r148-prod-readonly-parser.test.mjs`.
+3. Executa `node tools/f11d-http-local-check.mjs` (**gates HTTP/D1 locais do F11D com dados fictícios; pode ser demorado**).
+4. Executa `npm.cmd --prefix web/ui run check`: TypeScript, testes Vitest e build/budget do frontend.
+5. Executa `wrangler deploy --dry-run --config=wrangler.jsonc --outdir=<pasta-privada>`, **compilação local sem upload**, e exige que o bundle contenha `f11_production_release_locked`. Documentação oficial: https://developers.cloudflare.com/workers/wrangler/commands/workers/ .
+6. Consulta `wrangler deployments status --name lunaris-licita --json` **somente leitura**, sanitiza com parser validado da R144 e registra UUIDs da(s) versão(ões) ativa(s) e porcentagens **somente** no journal privado `%LOCALAPPDATA%\LunarisLicita\R149\predeploy-*.json`, útil para reversão. Não cola versão/contas/segredos no chat.
+7. Grava stdout dos testes e do Wrangler **somente em log privado LOCALAPPDATA**, com marcadores de fase seguros. Não cria ou limpa bancos, não exporta SQL, não executa cron, não faz deploy nem altera flags.
+
+**Comando de execução no Windows, após sincronizar a branch:**
+
+```powershell
+cd D:\Projetos\Lunaris_Licita
+git pull --ff-only
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-r149-prod-dark-predeploy.ps1
+```
+
+Critérios esperados: `F11_R149_STATIC_PROD_LOCK_PASS`, `F11_R149_F11_UNIT_TESTS_PASS`, `F11_R149_F11D_INTEGRATION_PASS`, `F11_R149_UI_BUILD_AND_TESTS_PASS`, `F11_R149_WRANGLER_DRYRUN_PASS`, `F11_R149_BUNDLED_F11_LOCK_PASS`, `F11_R149_ACTIVE_PROD_VERSION_SAVED_PRIVATE`, `F11_R149_PROD_BACKUP_PENDING`, `F11_R149_NO_REMOTE_WRITE`. **Não dizer PASS sem log Windows.** Em `F11_R149_HALTED` parar; não improvisar `wrangler deploy`.
+
+## Bloqueios para a primeira publicação PROD
+
+- **D1 PROD backup:** antes de qualquer implantação produtiva, exportar e validar backup remoto `lunaris-licita-prod` para pasta privada com SHA256, consistência e plano de recuperação. `wrangler d1 export --remote` pode afetar disponibilidade temporariamente; executar em janela adequada, por autorização específica. Não usar backup anterior da HML (R141/R142) como backup de PROD. Fontes: https://developers.cloudflare.com/d1/wrangler-commands/ ; https://developers.cloudflare.com/d1/reference/time-travel/ .
+- **Deploy/rollback:** após gates PASS + backup, preparar comando de deploy explícito para **Worker PROD existente** e comparação de versão/health F1–F9, com URL/identidade exatas e retomada sob evidência. `wrangler deploy` muda 100% do tráfego; se regressão, usar rollback à versão anterior somente após confirmar identidade e preservar D1. Fonte: https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/ .
+- **F11 escura:** bloqueio compilado em `web/ui/worker/f11-prod-release-gate.mjs` responde sempre 503 nas rotas F11, **independente de `keep_vars`**. Nenhuma migration M016–M018, BEGIN, NEXT, uploads, flags, Google Drive real ou empresa inativa no primeiro deploy.
+- **Importação futura:** etapa posterior exige backup atualizado, migrations aditivas revistas, autenticação Google Access, 486 linhas/93 NEXT reais + 17 PDFs reconciliados, e confirmação de RELEASE. A empresa atual é candidata vazia, mas o sistema **não foi migrado**.
+
+**D1 preservados:** `lunaris-licita-hml`, R142 com cópia de backup HML e D1 H1C vazio criado R146; nenhum Worker LAB novo será criado, nenhum banco será apagado sem autorização.
