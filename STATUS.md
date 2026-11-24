@@ -1,3 +1,7 @@
+## R146 — H1C-P0 aprovada; criação D1 de laboratório aguardando aprovação (23/11/2026)
+
+R145 foi encerrada após `node tools/f11-h1c-offline-check.mjs` em Windows: 11/11 PASS, nenhuma ação Cloudflare. R146 é apenas plano de criar um D1 **novo, vazio, isolado**, exclusivo de dados sintéticos para H1C; **não autorizado** e nenhum script de criação executado. P1B Worker e P1C endpoint Access são autorizações independentes. `wrangler.jsonc` CPU 60000 ms versionado; H1A 93 NEXT local já PASS, `cpuTimeMs` remoto ainda pendente. [R146](contexto/rodadas/LICITA-ROD-20261123-146-f11-h1c-p1-d1-lab-isolado-plano.md).
+
 ## R145 — Workers Paid 60s versionado, H1C-P0 preparada (23/11/2026)
 
 Gestor migrou para Cloudflare Workers Paid US$5 base e salvou 60000ms no Worker PROD. `wrangler.jsonc` do PR #71 agora contém `limits.cpu_ms=60000`, sem deploy. Testes de isolamento H0/H1A/H1B ajustados. R143 H1A 93 NEXT local PASS; R144 H1B Dashboard 60s evidenciado, `cpuTimeMs` de H1C ainda não medido. H1C-P0 inclui config LAB bloqueado com D1 placeholder, sem rota/publicação, runtime 503, 11 testes de guardas e comando `node tools/f11-h1c-offline-check.mjs` (ainda não executado no Windows). Sem autorização para criar Worker/D1 remotos, mexer em HML/PROD, migrate, flags, BEGIN ou importar dados reais. [R145](contexto/rodadas/LICITA-ROD-20261123-145-f11-h1c-laboratorio-isolamento-preflight.md).
@@ -1011,7 +1015,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261123-145`
+- **Última rodada reconhecida:** `LICITA-ROD-20261123-146`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
