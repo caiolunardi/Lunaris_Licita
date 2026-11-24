@@ -1,3 +1,7 @@
+## R149 — integração HTTP PASS, causa na suíte F11D aninhada ainda não identificada (24/11/2026)
+
+Scanner do log Windows v1 retornou HTTP `F11D_HTTP_WORKERD_LOCAL_PASS` e `F11D_LOCAL_PREFLIGHT_PASS`, mas sem `F11D_LOCAL_SCOPED_GATES_PASS`. As categorias `D1_SQL_ERROR`, `TYPECHECK_ERROR`, `CONTEXT_REGRESSION` do v1 são apenas correspondências amplas; scanner v2 atualizado para indicar **último subprocesso** e erro específico sem ecoar dados, cinco casos sintéticos simulados V8 PASS, aguardando `node tools/f11-r149-failure-diagnose.mjs` no Windows. Sem deploy, migrations, alterações D1 ou importação. [R149](contexto/rodadas/LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md).
+
 ## R149 — HALTED F11D_LOCAL_GATES em Windows (24/11/2026)
 
 Conferidos `F11_R149_STATIC_PROD_LOCK_PASS` e `F11_R149_F11_UNIT_TESTS_PASS`, mas integrador F11D retornou falha ou exceção (sem detalhe de causa no resumo). UI/build, Wrangler dry-run e leitura versão atual não executados. Dados e Worker PROD não alterados. Scanner de último log privado `tools/f11-r149-failure-diagnose.mjs` preparado, sem reexecutar testes nem usar Cloudflare. Próximo comando após pull `node tools/f11-r149-failure-diagnose.mjs`. R149 pendente, backup D1 PROD e deploy real bloqueados. [R149](contexto/rodadas/LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md).
