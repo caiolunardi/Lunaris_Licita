@@ -1,3 +1,7 @@
+## R143 H1A — 92 != 93 no primeiro Windows, reteste pendente (23/11/2026)
+
+Em 725c74a, gate 486 registros sintéticos PASS preflight, mas 1462 instruções correspondiam a 92 NEXT; asserção abortou antes de BEGIN/NEXT, sem Cloudflare remoto. Corrigido mix da fixture adicionando 6 referências documentais fictícias: 1474 SQL / 93 NEXT com 486 linhas, contagem antecipada. Após pull rodar só `node tools/f11-h1a-local-check.mjs`; R143 permanece **CANDIDATA/NÃO HOMOLOGADA** até novo log Windows. R142 encerrada, HML/PROD não autorizadas. [R143](contexto/rodadas/LICITA-ROD-20261123-143-f11-h1a-93next-miniflare-local.md).
+
 ## R143 — H1A local 93 NEXT preparada, não executada (23/11/2026)
 
 R142 restaurou D1 temporário Cloudflare e comparou integralmente com backup R141; reteste Windows 9/9 PASS. R143 prossegue para H1A **sem alterações remotas**: novo teste Miniflare D1 com 486 registros sintéticos e exigência de 93 NEXT com checkpoint/FINISH/trava tenant, via `node tools/f11-h1a-local-check.mjs`. Executar gate no Windows após pull; **ainda sem log de teste**. CPU Workers Paid 60 s, Worker remoto isolado, JWT/Drive reais e M016–M018/BEGIN PROD continuam NO-GO. [Rodada 143](contexto/rodadas/LICITA-ROD-20261123-143-f11-h1a-93next-miniflare-local.md).
