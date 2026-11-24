@@ -1,3 +1,7 @@
+## RETOMADA R146 — H1C-P0 11/11 Windows PASS; autorização D1 novo pendente (23/11/2026)
+
+**Resultado real:** Windows fez pull até `6eabafb` e executou `node tools/f11-h1c-offline-check.mjs`: 11/11 PASS, `F11_H1C_LOCAL_GATE_PASS`, `F11_H1C_REMOTE_STILL_NO_GO`. H1C-P0 offline encerrada; o LAB permanece com D1 placeholder `00000000-0000-4000-8000-000000000000`, Worker 503 e nenhuma rota pública. R146 formaliza escopo operacional **ainda NÃO autorizado**: criar exatamente **1 D1 novo vazio e isolado** para a H1C, **sem importar SQL, criar/deployar Worker, alterar LAB/PROD/HML/R142 ou apagar nada**; journal anti-duplicação e conferência de identidade a preparar antes de execução. **Não executar comandos remotos** sem consentimento expresso do gestor. CPU 60000 ms no Git e Dashboard, sem `cpuTimeMs` remoto. [R146](contexto/rodadas/LICITA-ROD-20261123-146-f11-h1c-p1-d1-lab-isolado-plano.md).
+
 ## RETOMADA R145 — Cloudflare Paid versionado, H1C-P0 laboratório bloqueado (23/11/2026)
 
 **Autorização do gestor:** projeto migrou para Workers Paid (base US$5/mês); configurou 60.000 ms no Dashboard e pediu atualização no repositório. `wrangler.jsonc` agora declara **`limits.cpu_ms=60000`** (somente branch PR #71, **sem deploy**). Corrigidos guardas H0/H1A/H1B que ainda esperavam CPU ausente. R143 93/93 NEXT local PASS; R144 60s Dashboard configurado, **ainda sem `cpuTimeMs` remoto**.
