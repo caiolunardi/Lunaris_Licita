@@ -1,7 +1,22 @@
 - **ID:** `LICITA-ROD-20261124-149`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `CANDIDATA_LOCAL_NAO_EXECUTADA`
+- **Estado da rodada:** `BLOQUEADA_F11D_LOCAL_GATES`
+
+## Retorno Windows — R149 interrompida em F11D (24/11/2026)
+
+**Log recebido:** operador Windows PowerShell 5.1 sincronizou o commit `acce779` e executou `tools/f11-r149-prod-dark-predeploy.ps1`. Foram confirmados:
+- `F11_R149_STATIC_PROD_LOCK_PASS`: Worker, D1, CPU 60000 e F11 hard-lock 503;
+- `F11_R149_F11_UNIT_TESTS_PASS`: testes locais de trava e parser R148;
+- `F11_R149_HALTED: gate inconclusivo; nao fazer deploy` e `F11_R149_PHASE F11D_LOCAL_GATES`.
+
+A saída disponibilizada **não permite distinguir** se a falha foi no teste HTTP Workerd/Miniflare, em um gate filho F11D, na configuração local ou no wrapper PowerShell. O script R149 já preserva stdout/stderr detalhados em `%LOCALAPPDATA%\LunarisLicita\R149\predeploy-*.log` e não os publica. Nenhum marcador posterior de UI build, Wrangler dry-run ou versão de Worker foi emitido; não declarar essas fases como aprovadas. **R149 permanece BLOQUEADA**, sem deploy, migrations ou escrita D1 realizada pelo executor.
+
+Criado `tools/f11-r149-failure-diagnose.mjs` para **somente ler o último log privado R149** e emitir uma linha sanitizada `F11_R149_DIAG`, incluindo estágio atingido, marcadores F11D, títulos de testes apenas quando não têm padrões sensíveis, categorias de falha e contagens TAP. Não envia nem imprime o log bruto, não reexecuta testes, não chama Cloudflare e não grava dados.
+
+**Próximo comando único após pull:** `node tools/f11-r149-failure-diagnose.mjs`; enviar somente as linhas `F11_R149_DIAG*`. Com essa evidência corrigir o defeito pontual, sem repetir R148 nem acionar deploy. Se o scanner for insuficiente, solicitar trecho local seguro ou upload do log privado para inspeção controlada.
+
+---
 
 # R149 — Pré-publicação escura no Worker de produção (F11 ainda bloqueada)
 
