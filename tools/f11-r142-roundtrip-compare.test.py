@@ -33,6 +33,11 @@ def make(reverse=False, tamper=False, extra_index=False):
     return "\n".join(out)
 
 
+def write_sql(path: Path, sql: str) -> None:
+    """Use identical UTF-8 bytes on Windows and POSIX (no text-mode CRLF)."""
+    path.write_bytes(sql.encode("utf-8"))
+
+
 class TestRoundtrip(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -40,7 +45,7 @@ class TestRoundtrip(unittest.TestCase):
         self.a = Path(self.tmp.name) / "original.sql"
         self.b = Path(self.tmp.name) / "restored.sql"
         source = make()
-        self.a.write_text(source, encoding="utf-8")
+        write_sql(self.a, source)
         patches = [
             patch.object(comp, "SOURCE_BYTES", len(source.encode())),
             patch.object(comp, "SOURCE_SHA256", hashlib.sha256(source.encode()).hexdigest()),
@@ -52,25 +57,31 @@ class TestRoundtrip(unittest.TestCase):
             patched.start()
             self.addCleanup(patched.stop)
 
+    def test_fixture_hash_is_stable_on_windows(self):
+        expected = make().encode("utf-8")
+        self.assertEqual(self.a.read_bytes(), expected)
+        self.assertEqual(hashlib.sha256(self.a.read_bytes()).hexdigest(), comp.SOURCE_SHA256)
+        self.assertEqual(len(self.a.read_bytes()), comp.SOURCE_BYTES)
+
     def test_same_values_different_row_order(self):
-        self.b.write_text(make(reverse=True), encoding="utf-8")
+        write_sql(self.b, make(reverse=True))
         result = comp.compare(self.a, self.b)
         self.assertTrue(result["allTableRowsEqual"])
         self.assertEqual(result["rows"], 10)
 
     def test_tampered_value_fails(self):
-        self.b.write_text(make(tamper=True), encoding="utf-8")
+        write_sql(self.b, make(tamper=True))
         with self.assertRaisesRegex(comp.CompareError, "TABLE_CONTENT_DIFFER"):
             comp.compare(self.a, self.b)
 
     def test_extra_index_fails(self):
-        self.b.write_text(make(extra_index=True), encoding="utf-8")
+        write_sql(self.b, make(extra_index=True))
         with self.assertRaisesRegex(comp.CompareError, "STRUCTURE_COUNT_MISMATCH"):
             comp.compare(self.a, self.b)
 
     def test_changed_source_hash_fails(self):
-        self.a.write_text(make() + "\n-- modified", encoding="utf-8")
-        self.b.write_text(make(), encoding="utf-8")
+        write_sql(self.a, make() + "\n-- modified")
+        write_sql(self.b, make())
         with self.assertRaisesRegex(comp.CompareError, "R141_SOURCE_HASH_MISMATCH"):
             comp.compare(self.a, self.b)
 
@@ -79,7 +90,7 @@ class TestRoundtrip(unittest.TestCase):
             comp.compare(self.a, self.a)
 
     def test_invalid_sql_fails_without_echoing_data(self):
-        self.b.write_text("this is invalid sql;")
+        write_sql(self.b, "this is invalid sql;")
         with self.assertRaisesRegex(comp.CompareError, "DUMP_REPLAY_FAILED"):
             comp.compare(self.a, self.b)
 
