@@ -1,7 +1,7 @@
 - **ID:** `LICITA-ROD-20261124-148`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `PREPARADA_PARA_PREFLIGHT_READONLY`
+- **Estado da rodada:** `ENCERRADA_P0_READONLY`
 
 # R148 — F11: publicar diretamente no Worker existente de produção
 
@@ -51,3 +51,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-r148-prod-da
 - `wrangler.f11-h1c.lab.jsonc` e `web/src/h1c/index.mjs` permanecem históricos e inertes; nenhum Worker LAB será provisionado.
 
 **Veredito desta rodada:** `DIRECT_PROD_DARK_RELEASE_CANDIDATE_NEEDS_WINDOWS_READONLY_PREFLIGHT_AND_PROD_BACKUP`. A preferência por produção direta foi acolhida. Não interpretar esta preferência como autorização para executar migrations, ativar email/flags, importar registros reais ou excluir bancos.
+
+## Fechamento R148-P0 — log Windows aprovado em 24/11/2026
+
+Gestor sincronizou a branch até `e7bebc7` e executou `tools/f11-r148-prod-dark-release-readonly.ps1`. Saídas `F11_R148_LOCAL_GATES_PASS` (17 testes), `PROD_DB_IDENTITY_PASS` (HML distinto), `PROD_F11_SCHEMA_READ` (0/4), `PROD_OPERATOR_OCCUPANCY` (1 empresa da operadora, 1 ativa, 0 ocupadas, 0 registros operacionais nas tabelas consultadas), `MIGRATION_DESTINATION_CANDIDATE`, `PRODUCTION_DARK_DEPLOY_ASSESSMENT_READY` e `NO_REMOTE_WRITE`.
+
+**Veredito R148-P0:** `READ_ONLY_PROD_AUDIT_PASS`, com F11 schema ainda AUSENTE. A empresa é candidata ao destino, não garantia de elegibilidade futura nem confirmação de que todo o PROD esteja vazio. Nenhum Worker, banco, migration, flag, e-mail ou D1 H1C foi modificado por este gate.
+
+**Próximo checkpoint:** [R149 — build, regressões e Wrangler dry-run](LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md), exclusivamente sem deploy; depois backup D1 PROD verificável e aprovação de publicação do Worker PROD com F11 permanentemente em HTTP 503 na primeira release.
