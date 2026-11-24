@@ -1,3 +1,7 @@
+## RETOMADA — R143 H1A CONCLUÍDA, R144 H1B SEGUINTE (23/11/2026)
+
+**Log Windows real:** H1A `node tools/f11-h1a-local-check.mjs` PASS no HEAD `15c09ea`: 486 registros **fictícios**, 1474 SQL, 93/93 NEXT, checkpoint 1474, 7 anexos pendentes, FINISH `CONFERENCIA` com empresa inativa, FK=0, wall-ms p50=6.84/p95=11.18/p99=18.35. Resultado **somente Miniflare local**, `cloudflareCpuMs=null`, `cloudflareCpu60sVerified=false`; **não mede CPU de Cloudflare**. R143 encerrada, não repetir teste nem R142. Próximo passo R144 H1B: verificação **read-only** do deployment/versões/limite efetivo CPU no Worker, sem deploy ou alteração D1/PROD/HML. [R143](contexto/rodadas/LICITA-ROD-20261123-143-f11-h1a-93next-miniflare-local.md).
+
 ## R143 H1A — 92 NEXT no primeiro Windows, fixture corrigida; reteste pendente (23/11/2026)
 
 **Log real:** `node tools/f11-h1a-local-check.mjs` em `725c74a` passou preflight mas falhou antes de BEGIN/NEXT (92 lotes previstos contra 93). Não houve execução remota. A fixture de 486 linhas privilegiava avisos históricos e gerava 1462 SQL; corrigida no PR #71 com **6 referências documentais fictícias adicionais** (7 no total, 1474 SQL = 93 NEXT), sem dados reais ou Drive. Gate de contagem agora roda antes de Miniflare/migrations, e valida anexo e FINISH. **Único próximo comando após pull:** `node tools/f11-h1a-local-check.mjs`. R143 ainda sem PASS Windows, H1B/CPU e H1C remotas NÃO autorizadas. [Rodada R143](contexto/rodadas/LICITA-ROD-20261123-143-f11-h1a-93next-miniflare-local.md).
