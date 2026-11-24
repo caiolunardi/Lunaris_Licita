@@ -57,8 +57,15 @@ try{
  $outdir=Join-Path $root ('dryrun-'+$token)
  function Run-Logged([string]$tag,[scriptblock]$block){
   Add-Content -LiteralPath $log -Value ('### '+$tag)
-  & $block 2>&1 | Out-File -FilePath $log -Append -Encoding UTF8
-  if($LASTEXITCODE -ne 0){throw ('LOCAL_GATE_FAILED_'+$tag)}
+  # Windows PowerShell 5.1 can turn stderr from successful tools into
+  # NativeCommandError under ErrorActionPreference=Stop; exit code is authoritative.
+  $prior=$ErrorActionPreference
+  try {
+   $ErrorActionPreference='Continue'
+   & $block 2>&1 | Out-File -FilePath $log -Append -Encoding UTF8
+   $nativeExit=$LASTEXITCODE
+  } finally {$ErrorActionPreference=$prior}
+  if($nativeExit -ne 0){throw ('LOCAL_GATE_FAILED_'+$tag)}
   Write-Host ('F11_R149_'+$tag+'_PASS')
  }
  Write-Host 'F11_R149_STATIC_PROD_LOCK_PASS: worker, D1, CPU 60000 e F11=503'
