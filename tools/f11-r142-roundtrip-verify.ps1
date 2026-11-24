@@ -11,6 +11,11 @@ try {
     Write-Host 'F11_R142_ROUNDTRIP_NOT_EXECUTED: habilite com -ConfirmTemporaryExportAndCompare'
     exit 2
   }
+  # Falhe antes de qualquer Cloudflare: verificador sintético deve estar aprovado.
+  $test=Join-Path $repo 'tools\f11-r142-roundtrip-compare.test.py'
+  $testLog=(& py -3 $test 2>&1 | Out-String)
+  if($LASTEXITCODE -ne 0){throw 'R142_LOCAL_COMPARATOR_TESTS_FAILED'}
+  Write-Host 'F11_R142_ROUNDTRIP_LOCAL_TESTS_PASS'
   $cli=Join-Path $repo 'node_modules\.bin\wrangler.cmd'
   $comparer=Join-Path $repo 'tools\f11-r142-roundtrip-compare.py'
   $guard=Join-Path $repo 'tools\f11-r142-target-guard.mjs'
