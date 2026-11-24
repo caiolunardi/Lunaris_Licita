@@ -1,3 +1,7 @@
+## R148 — PROPOSTA PROD DIRETA / deploy escuro F11 trancada (24/11/2026)
+
+Gestor solicitou **nenhum novo Worker LAB**, mas preparar o existente `lunaris-licita` para produção direta. R147 Worker LAB arquivada sem deploy; D1 H1C (R146) vazio preservado. F11 rotas bloqueadas em código e entrypoint (503), não liberadas por flags Cloudflare; F1–F9 fora da trava. Preparados 17 testes unitários e `tools/f11-r148-prod-dark-release-readonly.ps1` com preflight somente leitura para D1 PROD/ocupação tenant. **Ainda sem execução Windows, deploy, SQL de escrita ou alteração PROD**. Antes do deploy: inventário/schema, testes F11D/UI, bundle/dry-run, backup PROD verificável e estratégia de rollback. [R148](contexto/rodadas/LICITA-ROD-20261124-148-f11-producao-direta-dark-deploy.md).
+
 ## R146-P1A — CONCLUÍDA CLOUD; R147 P1B somente planejamento (24/11/2026)
 
 Gestor enviou log do PowerShell: 25/25 testes, preflight isolamento PROD/HML/R142, criação única D1 `lunaris-licita-f11-h1c-20261124-84cbed7b`, leitura confirmando **0 tabelas**, journal local, nenhum deploy/migration. P1A encerrada; não repetir comando nem apagar D1. R147 planeja Worker LAB retornando 503, sem rota, Access, serviço publicado ou dados reais; **nenhum deploy/criação Worker autorizado**. H1C ainda não mediu CPU real; 60.000 ms em PROD no Dashboard e Git. [R147](contexto/rodadas/LICITA-ROD-20261124-147-f11-h1c-p1b-worker-lab-preparacao.md).
@@ -1023,7 +1027,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261124-147`
+- **Última rodada reconhecida:** `LICITA-ROD-20261124-148`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
