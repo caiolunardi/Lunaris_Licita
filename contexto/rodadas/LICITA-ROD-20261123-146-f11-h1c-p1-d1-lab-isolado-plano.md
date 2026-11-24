@@ -1,7 +1,7 @@
 - **ID:** `LICITA-ROD-20261123-146`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `EM_EXECUCAO`
+- **Estado da rodada:** `ENCERRADA`
 
 ## Autorização recebida e executor preparado — 24/11/2026
 
@@ -25,6 +25,25 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1c-p1a-crea
 **Saída de sucesso esperada:** `F11_R146_LOCAL_TESTS_PASS` (25), `F11_R146_PRECREATE_PASS`, `F11_R146_D1_CREATED_ISOLATED <nome>`, `F11_R146_NEW_D1_EMPTY_PASS`, `F11_R146_SINGLE_D1_CREATION_COMPLETE`, `F11_R146_NO_WORKER_DEPLOY_NO_MIGRATION`. Em qualquer `F11_R146_HALTED` ou `F11_R146_PREVIOUS_ATTEMPT_EXISTS`, não reexecutar, não editar/deletar journal nem D1; enviar apenas os marcadores sanitizados. Nunca publicar UUID de bancos existentes, credenciais ou SQL privado.
 
 **P1B/P1C permanecem não autorizadas**. O D1 novo vazio ficará sem vínculo no `wrangler.f11-h1c.lab.jsonc` (UUID dummy), sem Worker, Access, rota, deploy, triggers ou migrations nesta rodada.
+
+---
+
+## Fechamento R146-P1A — evidência PowerShell 24/11/2026
+
+**Estado:** `P1A_CLOUD_D1_CREATED_ISOLATED_EMPTY_PASS`.
+
+O operador sincronizou a branch até `d3ece81` (fast-forward) e executou **uma única vez** `tools/f11-h1c-p1a-create-empty-d1.ps1 -ExecuteAuthorizedEmptyLabD1Creation` no Windows PowerShell 5.1. O próprio executor informou, nesta ordem:
+
+- `F11_R146_LOCAL_TESTS_PASS`: 25 testes sintéticos antes da operação remota;
+- `F11_R146_PRECREATE_PASS`: inventário mostrou PROD, HML e R142 distintos e nenhum H1C preexistente;
+- `F11_R146_D1_CREATED_ISOLATED lunaris-licita-f11-h1c-20261124-84cbed7b`;
+- `F11_R146_NEW_D1_EMPTY_PASS`: **zero tabelas de aplicação**, consulta remota **somente leitura**;
+- `F11_R146_SINGLE_D1_CREATION_COMPLETE`: journal privado gravado e preservado;
+- `F11_R146_NO_WORKER_DEPLOY_NO_MIGRATION`: nenhum Worker/deploy/migration no script, configs sem alteração pelo executor.
+
+O único D1 novo autorizado **já existe**: `lunaris-licita-f11-h1c-20261124-84cbed7b`. O resultado da verificação read-only indica zero tabelas da aplicação; não confundir com prova de migração/carga real. A identidade UUID real fica no journal privado `%LOCALAPPDATA%\\LunarisLicita\\H1C\\d1-create-state.json`; **não publicar journal ou UUID no repositório**. Os arquivos versionados `wrangler.f11-h1c.lab.jsonc`, PROD e HML permaneceram sem alteração pela execução. O laboratório ainda **não tem Worker publicado, vínculo D1 LAB, Access nem endpoint**.
+
+**Bloqueio irreversível de repetição:** NÃO executar novamente `f11-h1c-p1a-create-empty-d1.ps1`, NÃO limpar o journal, NÃO criar segundo banco, NÃO excluir o novo D1 nem o R142. Próximo escopo separado **H1C-P1B**: preparar arquitetura/guardas de um Worker LAB desativado e sem rota, com bind a **este** D1 somente após autorização de vinculação e deploy. P1C Access/endpoint e P2 93 NEXT remotos continuam NO-GO. Nenhuma autorização implícita da P1A para essas operações.
 
 ---
 
@@ -74,7 +93,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1c-p1a-crea
 | Ação | Autorização |
 |---|---|
 | Documentar R146 e escrever código de testes offline | Permitida nesta rodada |
-| Criar **um** D1 vazio H1C exclusivo de laboratório | **AUTORIZADA EM 24/11; AINDA NÃO EXECUTADA** |
+| Criar **um** D1 vazio H1C exclusivo de laboratório | **CONCLUÍDA EM 24/11/2026**, isolada e vazia |
 | Alterar bindings LAB com UUID novo | Aguardar P1A e aprovação específica |
 | Criar/publicar Worker LAB, configurar Access, abrir URL | **Não autorizada** |
 | Migrar M016–M018, importar 486 registros reais, transferir 17 PDFs | **Não autorizada** |
