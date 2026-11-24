@@ -1,7 +1,22 @@
+## Fechamento — evidência Windows recebida em 23/11/2026
+
+**R145 H1C-P0 ENCERRADA no escopo estritamente offline.** Operador executou `git pull --ff-only` até HEAD `6eabafb` e `node tools/f11-h1c-offline-check.mjs` em Windows PowerShell 5.1. Saídas reais:
+
+- `F11_H1C_OFFLINE_PREFLIGHT_PASS: lab config disabled, D1 placeholder`
+- `node --test`: **11 testes, 11 PASS, 0 FAIL, 0 SKIP**, em 95,2817 ms
+- `F11_H1C_LOCAL_GATE_PASS: 11 safety checks, no Cloudflare action`
+- `F11_H1C_REMOTE_STILL_NO_GO: needs isolated real lab, explicit authorization and telemetry`
+
+Os testes negaram bindings D1 PROD/HML, rotas/preview públicas, nome/main produtivos, variáveis/segredos/R2/assets/services extras, CPU diferente de 60000 em PROD/LAB, flags F11 produtivas, Worker habilitado e JSON malformado. Nenhuma criação de D1 ou Worker foi executada, nenhuma migration/deploy/BEGIN/Drive/R2 real, sem leitura de planilhas privadas. **O parâmetro `safeToDeployNow=false` permanece intencional.**
+
+A seguir abrir R146 de autorização/provisionamento **separado**, a começar por um único D1 novo vazio exclusivo de laboratório, com identidade e journal anticriação duplicada. Worker LAB e eventual endpoint não podem ser ativados no mesmo passo sem autorização independente e proteção de acesso testada antes da exposição. Não reutilizar o D1 temporário R142 (backup HML, contém dados privados). Os 93 NEXT reais e `cpuTimeMs` são escopo futuro R147+; **a R145 não homologa carga remota**.
+
+---
+
 - **ID:** `LICITA-ROD-20261123-145`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `PREPARADA`
+- **Estado da rodada:** `ENCERRADA`
 
 # LICITA-ROD-20261123-145 — Workers Paid versionado e preparação H1C de laboratório isolado
 
