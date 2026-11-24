@@ -22,9 +22,8 @@ try{
     $h.d1_databases[0].database_id -ne '00000000-0000-4000-8000-000000000000'){
   throw 'H1B_LOCAL_CONFIG_GUARD_FAILED'
  }
- if($p.limits -and $p.limits.cpu_ms){
-  Write-Host 'F11_H1B_NOTE_REPO_CPU_LIMIT_PRESENT: atualizar interpretacao de limite local'
- }
+ if($p.limits.cpu_ms -ne 60000){throw 'H1B_REPOSITORY_CPU_60000_MISSING'}
+ Write-Host 'F11_H1B_REPO_CPU_DECLARED_60000: nao comprova consumo CPU remoto'
  $testRaw=(& node.exe --test $tests 2>&1 | Out-String)
  if($LASTEXITCODE -ne 0){throw 'H1B_LOCAL_PARSER_TESTS_FAILED'}
  Write-Host 'F11_H1B_LOCAL_TESTS_PASS: 8 testes de sanitizacao'
