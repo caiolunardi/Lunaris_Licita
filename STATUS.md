@@ -1,3 +1,7 @@
+## R149 — Predeploy direto no Worker PROD, sem publicar (24/11/2026)
+
+**Log R148 Windows recebido:** 17/17 testes PASS, D1 PROD/HML separados, **0/4 tabelas F11** no PROD, **1 empresa operadora ativa/0 registros operacionais consultados**, sem D1 write. R148 P0 concluída. R149 prepara **somente** script de pré-deploy: F11D local HTTP/D1, UI tests/build, `wrangler deploy --dry-run`, leitura de versão Worker atual e journal local privado para eventual reversão; F11 segue hard lock HTTP 503. **Não executado no Windows, nenhum deploy ou backup PROD até agora**. Próximo comando após pull `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-r149-prod-dark-predeploy.ps1`. Backup PROD e confirmação de publicação são gates posteriores; migrations M016–M018 e importação real não autorizadas. [R149](contexto/rodadas/LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md).
+
 ## R148 — PROPOSTA PROD DIRETA / deploy escuro F11 trancada (24/11/2026)
 
 Gestor solicitou **nenhum novo Worker LAB**, mas preparar o existente `lunaris-licita` para produção direta. R147 Worker LAB arquivada sem deploy; D1 H1C (R146) vazio preservado. F11 rotas bloqueadas em código e entrypoint (503), não liberadas por flags Cloudflare; F1–F9 fora da trava. Preparados 17 testes unitários e `tools/f11-r148-prod-dark-release-readonly.ps1` com preflight somente leitura para D1 PROD/ocupação tenant. **Ainda sem execução Windows, deploy, SQL de escrita ou alteração PROD**. Antes do deploy: inventário/schema, testes F11D/UI, bundle/dry-run, backup PROD verificável e estratégia de rollback. [R148](contexto/rodadas/LICITA-ROD-20261124-148-f11-producao-direta-dark-deploy.md).
@@ -1027,7 +1031,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261124-148`
+- **Última rodada reconhecida:** `LICITA-ROD-20261124-149`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
