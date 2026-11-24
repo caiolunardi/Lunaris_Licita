@@ -1,3 +1,8 @@
+- **ID:** `LICITA-ROD-20261123-145`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `PREPARADA`
+
 # LICITA-ROD-20261123-145 — Workers Paid versionado e preparação H1C de laboratório isolado
 
 - **Data:** 23/11/2026
