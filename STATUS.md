@@ -1,3 +1,7 @@
+## R144 H1B — 8/8 PASS, versão ativa identificada; CPU pendente (23/11/2026)
+
+Script read-only Windows PASS: 1 versão do Worker `lunaris-licita` atende 100% tráfego, metadados não revelam `cpu_ms`, limite 60 s não comprovado, sem Cloudflare writes. Abrir seção CPU Limits no Dashboard somente leitura; nenhum PowerShell novo. H1C remota ainda não autorizada. [R144](contexto/rodadas/LICITA-ROD-20261123-144-f11-h1b-workers-paid-cpu-deploy-readonly.md).
+
 ## R144 H1B — verificação READ ONLY do Worker/CPU preparada (23/11/2026)
 
 R143 H1A aprovada no Windows: 486 registros fictícios, 1474 SQL/93 NEXT; FKs=0; sem Cloudflare CPU real. R144 candidata no PR #71 draft: parser sanitizado + 8 testes + `tools/f11-h1b-cpu-deploy-readonly.ps1` para ler implantação e limites por versão, sem escrita remota. Aguardando log Windows; CPU 60 s efetiva NÃO comprovada. Não aplicar M016–M018, deploy, flags, BEGIN nem migração real. [Rodada R144](contexto/rodadas/LICITA-ROD-20261123-144-f11-h1b-workers-paid-cpu-deploy-readonly.md).
