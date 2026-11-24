@@ -1,3 +1,7 @@
+## R149 — HALTED F11D_LOCAL_GATES em Windows (24/11/2026)
+
+Conferidos `F11_R149_STATIC_PROD_LOCK_PASS` e `F11_R149_F11_UNIT_TESTS_PASS`, mas integrador F11D retornou falha ou exceção (sem detalhe de causa no resumo). UI/build, Wrangler dry-run e leitura versão atual não executados. Dados e Worker PROD não alterados. Scanner de último log privado `tools/f11-r149-failure-diagnose.mjs` preparado, sem reexecutar testes nem usar Cloudflare. Próximo comando após pull `node tools/f11-r149-failure-diagnose.mjs`. R149 pendente, backup D1 PROD e deploy real bloqueados. [R149](contexto/rodadas/LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md).
+
 ## R149 — Predeploy direto no Worker PROD, sem publicar (24/11/2026)
 
 **Log R148 Windows recebido:** 17/17 testes PASS, D1 PROD/HML separados, **0/4 tabelas F11** no PROD, **1 empresa operadora ativa/0 registros operacionais consultados**, sem D1 write. R148 P0 concluída. R149 prepara **somente** script de pré-deploy: F11D local HTTP/D1, UI tests/build, `wrangler deploy --dry-run`, leitura de versão Worker atual e journal local privado para eventual reversão; F11 segue hard lock HTTP 503. **Não executado no Windows, nenhum deploy ou backup PROD até agora**. Próximo comando após pull `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-r149-prod-dark-predeploy.ps1`. Backup PROD e confirmação de publicação são gates posteriores; migrations M016–M018 e importação real não autorizadas. [R149](contexto/rodadas/LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md).
