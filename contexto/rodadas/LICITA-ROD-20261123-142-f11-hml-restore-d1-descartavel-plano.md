@@ -45,3 +45,13 @@ Referência oficial: https://developers.cloudflare.com/d1/best-practices/import-
 - **NÃO** criar D1, importar SQL para Cloudflare, executar DML/DDL, migrations, deploy, login, OAuth/Drive, ativar flags, promover PR, tocar PROD ou remover bancos nesta rodada.
 - **NÃO** marcar `restoreTested=true` com base no replay SQLite local.
 - CPU 60 s efetiva no Workers Paid, H1 93 NEXT sintéticos, JWT real, Google Drive, backup PROD e migração dos 486 registros/17 PDFs reais seguem sem homologação/autorização.
+
+## Atualização operacional — 23/11/2026: restauração estrutural comprovada, lógica pendente
+
+**D1 DESCARTÁVEL: ESTRUTURA/CONTAGENS PASS.** O operador Windows atualizou até eef715b, executou R142 uma só vez, validou 34/34 testes, SHA/tamanho R141, isolamento PROD/HML e criou o D1 temporário lunaris-licita-r142-restore-20261123-2566ac5a. Banco comprovadamente vazio antes do import. O comando de import terminou sem confirmação (journal IMPORT_ATTEMPTED). **Não repetir import, não remover journal e não excluir o D1.**
+
+Consultas manuais posteriores **somente no D1 temporário**: 49 tabelas, 255 triggers, 58 índices, 4 views; dez registros nas seis tabelas esperadas; PRAGMA quick_check=ok; PRAGMA foreign_key_check sem linhas; changed_db=false e rows_written=0. PRAGMA integrity_check remoto foi recusado com SQLITE_AUTH 7500, compatível com PRAGMA não permitido na Cloudflare. Portanto não afirmar integrity_check remoto PASS, tampouco inferir corrupção. Documentação: https://developers.cloudflare.com/d1/sql-api/sql-statements/ e https://developers.cloudflare.com/d1/observability/debug-d1/.
+
+**Próximo gate:** exportar *somente* o D1 temporário para o perfil Windows e comparar logicamente schema e todas as células com o backup R141 original. Preparados tools/f11-r142-roundtrip-compare.py, tools/f11-r142-roundtrip-compare.test.py, tools/f11-r142-roundtrip-verify.ps1 na PR #71 draft. Os oito testes sintéticos Python locais do comparador passaram no ambiente do revisor, mas não foram executados pelo operador Windows; export remoto do temporário ainda não ocorreu. O novo script exige switch -ConfirmTemporaryExportAndCompare, revalida SHA R141 e identidade target, exporta exclusivamente do banco isolado e faz replay/compare SQLite em memória, sem imprimir SQL ou dados privados. Export pode bloquear temporariamente o D1 temporário. Só com comparação integral PASS atualizar o journal local; conservar manifesto R141.
+
+M016–M018 HML/PROD, merge, deploy, flags, Drive, BEGIN e migração dos 486 registros/17 PDFs permanecem NÃO autorizados.
