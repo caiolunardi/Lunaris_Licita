@@ -1,3 +1,7 @@
+## R145 — Workers Paid 60s versionado, H1C-P0 preparada (23/11/2026)
+
+Gestor migrou para Cloudflare Workers Paid US$5 base e salvou 60000ms no Worker PROD. `wrangler.jsonc` do PR #71 agora contém `limits.cpu_ms=60000`, sem deploy. Testes de isolamento H0/H1A/H1B ajustados. R143 H1A 93 NEXT local PASS; R144 H1B Dashboard 60s evidenciado, `cpuTimeMs` de H1C ainda não medido. H1C-P0 inclui config LAB bloqueado com D1 placeholder, sem rota/publicação, runtime 503, 11 testes de guardas e comando `node tools/f11-h1c-offline-check.mjs` (ainda não executado no Windows). Sem autorização para criar Worker/D1 remotos, mexer em HML/PROD, migrate, flags, BEGIN ou importar dados reais. [R145](contexto/rodadas/LICITA-ROD-20261123-145-f11-h1c-laboratorio-isolamento-preflight.md).
+
 ## R144 H1B — CPU 60 segundos configurada no Dashboard (23/11/2026)
 
 Gestor confirmou ter salvo manualmente 60000 ms em Configurações/Geral do Worker PROD `lunaris-licita`, captura evidencia valor. CLI 8/8 PASS, 1 versão ativa, mas não expôs `cpu_ms`; prova manual fecha H1B para configuração (não para CPU medida em 93 NEXT). `wrangler.jsonc` ainda não codifica limite, deve ser alinhado antes de deploy futuro para evitar divergência. H1C Worker/D1 de laboratório, H2/H3 remotos ainda exigem autorização. [R144](contexto/rodadas/LICITA-ROD-20261123-144-f11-h1b-workers-paid-cpu-deploy-readonly.md).
