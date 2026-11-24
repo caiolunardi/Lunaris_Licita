@@ -34,3 +34,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\f11-h1b-cpu-depl
 - **H1C — NÃO AUTORIZADO:** projetar Worker de laboratório real isolado, tenant e D1 com dados exclusivamente fictícios, limite 60 s configurado e observabilidade de `cpuTimeMs`, `exceededCpu`, tentativas e taxa de erros; 93 NEXT com checkpoint e reconciliação sintética. Separar aprovação de criação/deploy/custo.
 - **H2 — NÃO AUTORIZADO:** JWT Access real + Drive apenas com conta de teste, PDF real de teste, nenhuma conta histórica.
 - **H3 — NÃO AUTORIZADO:** revisão #67–#71, backup PROD, migrations M016–M018 e cutover sujeito a nova aprovação. Preservar R141/R142/HML/PROD e não repetir import.
+
+## Evidência Windows — inspeção read-only realizada em 23/11/2026
+
+**Execução recebida:** `git pull --ff-only` informou `Already up to date`; o operador executou `tools/f11-h1b-cpu-deploy-readonly.ps1` no Windows PowerShell 5.1. Resultado sanitizado:
+
+- `F11_H1B_LOCAL_TESTS_PASS`: oito testes sintéticos do parser aprovados.
+- `F11_H1B_ACTIVE_DEPLOYMENTS_PASS`: uma versão ativa do Worker `lunaris-licita` com **100% do tráfego**.
+- `F11_H1B_VERSION_CPU_UNEXPOSED`: a API/CLI consultada não expôs `cpu_ms` nessa versão.
+- `F11_H1B_CPU_LIMIT_NOT_CONFIRMED`: **60 segundos ainda não comprovados**.
+- `F11_H1B_NO_REMOTE_WRITE`: somente `deployments status` e `versions view`, sem alteração remota.
+
+**Estado técnico da R144:** `INVENTARIO_VERSOES_PASS_CPU_PENDENTE_DASHBOARD`. O desconhecimento do limite **não** deve ser convertido em 30 s ou 60 s confirmados. O único passo pendente é **leitura humana** no Cloudflare Dashboard, conta correta → Workers & Pages → Worker `lunaris-licita` → Settings → CPU time limit / CPU Limits. Solicitar valor exato em ms/s ou captura de tela da seção (ocultando tokens/variáveis). **Não salvar nem editar** a configuração. Em Workers Paid, o valor padrão documentado é 30 s e pode ser ajustado até 300 s, mas a versão publicada ainda carece de evidência. Fonte: https://developers.cloudflare.com/workers/platform/limits/ e https://developers.cloudflare.com/workers/platform/pricing/ .
+
+**Próximo marco:** após leitura do painel, registrar `CPU_CONFIG_READONLY_VERIFIED_{valor}` somente com evidência, comparar com alvo 60000 ms e planejar Worker de laboratório H1C separado. Não executar deploy, flags, migration M016–M018, BEGIN real, alteração HML/PROD, Access, Google Drive, exclusão D1 temporário R142 ou repetição de backup/restore. PR #71 permanece draft.
