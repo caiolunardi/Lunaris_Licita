@@ -1,3 +1,7 @@
+## R143 H1A — APROVADA (23/11/2026)
+
+Log Windows HEAD `15c09ea`: `F11_H1A_LOCAL_GATE_PASS`, 1/1 Node PASS. 486 registros 100% fictícios em 21 abas, 1474 SQL/93 NEXT, checkpoint 1474, FINISH CONFERENCIA/empresa inativa, FK=0; wall-ms locais p50=6.84 p95=11.18 p99=18.35, CPU Cloudflare **não medido**. R143 fechada localmente. Próxima R144 H1B será inventário read-only de versões ativas e limite de CPU; sem Cloudflare writes/deploy/PROD/HML. [R143](contexto/rodadas/LICITA-ROD-20261123-143-f11-h1a-93next-miniflare-local.md).
+
 ## R143 H1A — 92 != 93 no primeiro Windows, reteste pendente (23/11/2026)
 
 Em 725c74a, gate 486 registros sintéticos PASS preflight, mas 1462 instruções correspondiam a 92 NEXT; asserção abortou antes de BEGIN/NEXT, sem Cloudflare remoto. Corrigido mix da fixture adicionando 6 referências documentais fictícias: 1474 SQL / 93 NEXT com 486 linhas, contagem antecipada. Após pull rodar só `node tools/f11-h1a-local-check.mjs`; R143 permanece **CANDIDATA/NÃO HOMOLOGADA** até novo log Windows. R142 encerrada, HML/PROD não autorizadas. [R143](contexto/rodadas/LICITA-ROD-20261123-143-f11-h1a-93next-miniflare-local.md).
