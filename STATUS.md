@@ -1,3 +1,7 @@
+## R146-P1A — CONCLUÍDA CLOUD; R147 P1B somente planejamento (24/11/2026)
+
+Gestor enviou log do PowerShell: 25/25 testes, preflight isolamento PROD/HML/R142, criação única D1 `lunaris-licita-f11-h1c-20261124-84cbed7b`, leitura confirmando **0 tabelas**, journal local, nenhum deploy/migration. P1A encerrada; não repetir comando nem apagar D1. R147 planeja Worker LAB retornando 503, sem rota, Access, serviço publicado ou dados reais; **nenhum deploy/criação Worker autorizado**. H1C ainda não mediu CPU real; 60.000 ms em PROD no Dashboard e Git. [R147](contexto/rodadas/LICITA-ROD-20261124-147-f11-h1c-p1b-worker-lab-preparacao.md).
+
 ## R146-P1A — D1 H1C criação única AUTORIZADA (24/11/2026), ainda sem execução
 
 Após R145 offline 11/11 Windows PASS, gestor autorizou criar um D1 novo, vazio e exclusivo LAB H1C. Preparados `tools/f11-h1c-p1a-create-empty-d1.ps1`, guard de UUID PROD/HML/R142 e 14 testes (V8 14/14 simulated PASS); executor exigirá 25 testes Node locais, journal antes da criação e verificará zero tabelas sem alterar configurações. **D1 ainda NÃO criado**. PR #71 draft, nenhum deploy/migration, Worker LAB permanece 503 sem rota e UUID placeholder. Próxima ação Windows autorizada: `git pull --ff-only` e script one-shot com `-ExecuteAuthorizedEmptyLabD1Creation`. Em erro não repetir. [R146](contexto/rodadas/LICITA-ROD-20261123-146-f11-h1c-p1-d1-lab-isolado-plano.md).
@@ -1019,7 +1023,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261123-146`
+- **Última rodada reconhecida:** `LICITA-ROD-20261124-147`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
