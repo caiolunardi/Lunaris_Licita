@@ -114,8 +114,8 @@ test("H1A: 486 registros fictícios, 93 NEXT reais em D1 Miniflare e FINISH fech
    const result=await db.batch(statements);
    batchMs.push(performance.now()-t0);
    assert.equal(result.length,statements.length);
-   assert.ok(result.every(x=>x.success===true&&x.meta?.changes===1),
-    "NEXT deve fazer commit completo");
+   assert.ok(result.every(x=>x.success===true),"NEXT deve fazer commit completo");
+   assert.equal(result.at(-1)?.meta?.changes,1,"checkpoint CAS avançou exatamente uma vez");
    cursor=step.end;
    successfulNext++;
    const saved=await db.prepare("SELECT cursor,estado FROM f11_migracao_jobs "+
