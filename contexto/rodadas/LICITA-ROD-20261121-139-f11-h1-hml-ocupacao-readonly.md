@@ -1,3 +1,8 @@
+- **ID:** `LICITA-ROD-20261121-139`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+
 # LICITA-ROD-20261121-139 — H1 pré-check ocupação HML, somente leitura
 
 - **Data:** 21/11/2026
