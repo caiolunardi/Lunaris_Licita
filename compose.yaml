@@ -2,6 +2,7 @@
 # Uso:  docker compose run --rm migrador validar
 #       docker compose run --rm migrador consultar
 #       docker compose run --rm migrador preparar-promocao
+#       docker compose run --rm migrador verificar-backup --backup ... (prova local do backup)
 # `docker compose up` NAO executa nada: os servicos ficam em profiles explicitos.
 # Nunca use `down -v`: o volume lunaris-licita-f11e-dados guarda o banco real local.
 name: lunaris-licita-f11e
@@ -36,6 +37,14 @@ x-f11e-base: &f11e-base
       source: ${F11E_ANEXOS_DIR:-${LOCALAPPDATA}/Lunaris/Licita/F11E/anexos-entrada}
       target: /privado/anexos
       read_only: true
+    # Export privado do D1 PROD + backup-metadados.json para `verificar-backup`
+    # (opcional, somente leitura; o laudo BK1-BK9 fica no volume).
+    - type: bind
+      source: ${F11E_BACKUP_DIR:-${LOCALAPPDATA}/Lunaris/Licita/F11E/backup-entrada}
+      target: /privado/backup
+      read_only: true
+      bind:
+        create_host_path: true
     # Relatorios HTML/JSON e pacote privado exportados para o navegador local.
     - type: bind
       source: ${F11E_SAIDA_DIR:-${LOCALAPPDATA}/Lunaris/Licita/F11E/saida}

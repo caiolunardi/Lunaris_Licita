@@ -9,12 +9,15 @@ export function createApi({dispatch,origin,company,auth}){
  if(typeof dispatch!=="function")throw Error("F11E_DISPATCH_OBRIGATORIO");
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(company||""))throw Error("F11E_EMPRESA_ID_INVALIDO");
  const base=origin+"/api/v1/companies/"+company;
- async function call(path,{method="GET",body,fault}={}){
+ async function call(path,{method="GET",body,raw,extra={},fault,clockOffsetMs}={}){
   const headers={...auth()};
   if(method==="POST"){headers.origin=origin;headers["content-type"]="application/json";}
+  Object.assign(headers,extra);
+  // Cabecalhos de teste: so tem efeito no entrypoint Miniflare local F11E.
   if(fault)headers["x-f11e-local-fault"]=fault;
+  if(clockOffsetMs)headers["x-f11e-local-clock-offset-ms"]=String(clockOffsetMs);
   const res=await dispatch(base+path,{method,headers,
-   ...(body!==undefined?{body:JSON.stringify(body)}:{})});
+   ...(raw!==undefined?{body:raw}:body!==undefined?{body:JSON.stringify(body)}:{})});
   const text=await res.text();
   let data;try{data=JSON.parse(text);}catch{data={error:"non_json_response",bytes:text.length};}
   return {status:res.status,data};
@@ -27,9 +30,16 @@ export function createApi({dispatch,origin,company,auth}){
   next:(book,fingerprint,expectedCursor,fault)=>call(b+"next",{method:"POST",
    body:{book,fingerprint,expectedCursor},fault}),
   finish:(book,fingerprint)=>call(b+"finish",{method:"POST",body:{book,fingerprint}}),
-  release:(fingerprint,confirm)=>call(b+"release",{method:"POST",body:{fingerprint,confirm}}),
+  release:(fingerprint,confirm,fault)=>call(b+"release",{method:"POST",body:{fingerprint,confirm},fault}),
   attachments:()=>call("/legacy-attachments/list"),
-  attachmentProgress:()=>call("/legacy-attachments/progress")
+  attachmentProgress:()=>call("/legacy-attachments/progress"),
+  // F11D oficial: PDF bruto, SHA-256 e tamanho declarados e remedidos pelo Worker.
+  upload:({ref,intent,name,bytes,sha256,fault})=>call("/legacy-attachments/upload",{method:"POST",
+   raw:bytes,fault,extra:{"content-type":"application/pdf","x-f11-reference-id":ref,
+    "x-doc-intent":intent,"x-doc-name":name,"x-content-sha256":sha256,
+    "x-doc-size":String(bytes.byteLength)}}),
+  recover:(intentId,{clockOffsetMs}={})=>call("/legacy-attachments/recover",{method:"POST",
+   body:{intentId},clockOffsetMs})
  };
 }
 export const beginConfirmation=n=>"IMPORTAR "+n+" REGISTROS";

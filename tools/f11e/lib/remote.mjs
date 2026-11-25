@@ -1,23 +1,36 @@
-// F11E — execucao REMOTA da promocao (NAO executada na rodada F11E/R150).
-// So e carregada depois de validatePromotion() aprovar TODAS as travas.
-// Usa as APIs autenticadas existentes do Worker; respeita a trava F11 (503).
+// F11E — cliente da promocao REMOTA (NUNCA executado nas rodadas F11E locais).
+// So e carregado depois de validatePromotion() aprovar TODAS as travas, incluindo a
+// prova de backup restauravel (backup_check.py). Executa a sequencia COMPLETA pelos
+// mecanismos oficiais F11B/F11D (runFullSequence): dados, anexos com replay/recover,
+// conferencia documental e RELEASE — este ultimo somente com confirmacao propria.
+// Journal append-only: cada etapa fica registrada para retomada/auditoria.
+// dispatch/auth sao injetaveis para o MESMO codigo ser testado contra Miniflare local.
 import {appendFileSync} from "node:fs";
-import {createApi,previewAndBegin,runNext,finish} from "./protocol.mjs";
-const ORIGIN="https://licita.lunaris.dev.br";
-export async function remotePromotion({pkg,book,company,cookie,journal,log}){
+import {createApi} from "./protocol.mjs";
+import {runFullSequence,SETTLEMENT_MS} from "./sequence.mjs";
+export const PROD_ORIGIN="https://licita.lunaris.dev.br";
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+export async function remotePromotion({pkg,book,documentos,company,cookie,journal,releaseConfirm=null,
+ log=()=>{},dispatch=(url,init)=>fetch(url,{...init,redirect:"manual"}),
+ auth=()=>({cookie:"CF_Authorization="+cookie}),origin=PROD_ORIGIN,waitSettlement}){
  const note=(k,d={})=>{appendFileSync(journal,JSON.stringify({t:new Date().toISOString(),k,...d})+"\n");log(k,d);};
- const dispatch=(url,init)=>fetch(url,{...init,redirect:"manual"});
- const api=createApi({dispatch,origin:ORIGIN,company,auth:()=>({cookie:"CF_Authorization="+cookie})});
- const p=await api.progress();
- if(p.status===503&&p.data.error==="f11_production_release_locked"){
-  note("ABORTADO_TRAVA_F11",{status:p.status});throw Error("F11E_TRAVA_F11_ATIVA_NO_WORKER");
- }
- if(p.status>=300&&p.status<400){note("ABORTADO_SESSAO_ACCESS",{status:p.status});throw Error("F11E_SESSAO_ACCESS_INVALIDA");}
- if(p.status!==200){note("ABORTADO_PROGRESS",{status:p.status,error:p.data.error});throw Error("F11E_PROGRESS_REMOTO "+p.status);}
- note("PROGRESS",{job:p.data.job?{estado:p.data.job.estado,cursor:p.data.job.cursor}:null});
- const b=await previewAndBegin(api,{book,fingerprint:pkg.importacao.fingerprint,log:note});
- const run=await runNext(api,{book,fingerprint:pkg.importacao.fingerprint,job:b.job,log:note});
- const f=await finish(api,{book,fingerprint:pkg.importacao.fingerprint});
- note("FINISH",{reconciled:!!f.reconciled,alreadyChecked:!!f.alreadyChecked,next:run.nextOk,retomadas:run.retries});
- note("PROXIMO_PASSO",{acao:"Conferir pos-importacao.sql; anexos via painel F11D; RELEASE somente com 0 pendencias"});
+ const api=createApi({dispatch,origin,company,auth});
+ // Recover F11D so e aceito apos a janela de assentamento (5 min) do servidor.
+ const wait=waitSettlement||(async(retry,intentId)=>{
+  let r;
+  for(let i=0;i<4;i++){
+   note("AGUARDANDO_ASSENTAMENTO",{intentId,ms:i?60000:SETTLEMENT_MS+30000});
+   await sleep(i?60000:SETTLEMENT_MS+30000);
+   r=await retry();
+   if(!(r.status===409&&r.data.error==="f11_recovery_settlement_pending"))return r;
+  }
+  return r;
+ });
+ note("INICIO",{pacote:pkg.pacoteFingerprint,fingerprint:pkg.importacao.fingerprint,
+  documentosDisponiveis:documentos.size,releaseConfirmado:!!releaseConfirm});
+ let res;
+ try{res=await runFullSequence(api,{pkg,book,documentos,releaseConfirm,waitSettlement:wait,log:note});}
+ catch(e){note("ERRO",{erro:String(e?.message||e).slice(0,200)});throw e;}
+ note("RESULTADO",{estado:res.estado,motivo:res.motivo});
+ return res;
 }

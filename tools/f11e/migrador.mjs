@@ -19,7 +19,10 @@ import {checkBatchPlan,F11_BATCH_SIZE} from "../../web/src/r7/legacy-import-chun
 import {resilienceScenario,persistentImport,persistentReplay} from "./lib/scenarios.mjs";
 import {findSqlite,migrationFiles,COMPANY_RE} from "./lib/local-d1.mjs";
 import {buildPackage,validatePromotion,rehearsal,readWrangler,occupancySQL,postImportSQL,
- confirmationText,sha256,PROD_D1_NAME} from "./lib/promotion.mjs";
+ confirmationText,sha256,PROD_D1_NAME,EMPTY_TABLES,backupCountTables,backupCountsSQL,
+ backupMetadataTemplate} from "./lib/promotion.mjs";
+import {refKey} from "./lib/sequence.mjs";
+import {releaseConfirmation} from "./lib/protocol.mjs";
 import {renderHtml} from "./lib/report.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 
@@ -30,6 +33,7 @@ const SAIDA=process.env.F11E_SAIDA||"/saida";
 const TMP=process.env.F11E_TMP||"/work/tmp";
 const COMPANY=process.env.F11E_EMPRESA_ID||"f11e-local-operadora";
 const PERSIST=join(DADOS,"d1-real","atual");
+const BACKUP_IN=process.env.F11E_BACKUP||"/privado/backup";
 const argv=process.argv.slice(2);
 const cmd=argv[0]||"ajuda";
 const flags={};
@@ -80,25 +84,16 @@ function summarize(out){
   .map(m=>m[1]))];
  return {tests:num("tests"),pass:num("pass"),fail:num("fail"),markers:[...new Set(markers)].slice(0,12),failed};
 }
-// Falhas reproduzidas no commit-base e76832d (clone limpo, sem nenhum arquivo F11E):
-// testes desatualizados em relacao a M018/F11D. Nao sao corrigidas aqui; so sao
-// classificadas como PREEXISTENTES quando o conjunto de falhas e EXATAMENTE este.
-const FALHAS_PREEXISTENTES={
- unit:["Release F8/F9: F11 e Gabi fora do roteador ativo",
-  "E5 D1 HML primeiro estágio é plano puro e banco explicitamente pinado",
-  "E5 D1 HML plano não aceita banco ou UUID de outra conta",
-  "E5 D1 HML bloqueia sequência de migration adulterada ou arquivo inicial errado"],
- "legacy-d1":["M016 preserves M015 and 21-tab staged relational import commits atomically",
-  "second application of same fingerprint fails without creating duplicate entries",
-  "cross-tenant batch insert fails against composite staging FK",
-  "470 synthetic rows: a single D1 batch does not silently truncate"]};
+// R151: as 8 falhas antes classificadas como preexistentes foram corrigidas na causa
+// (expectativas obsoletas apos M018/F11 travada). Nenhuma falha e mais reclassificada:
+// qualquer teste reprovado torna a suite FAIL.
 function stageSuites(){
  const unit=readdirSync("web/tests").filter(f=>f.endsWith(".test.mjs")).sort().map(f=>"web/tests/"+f);
  const list=[
-  {id:"unit",nome:"Testes unitários web/tests (todas, inclui F11/F11B/F11D)",args:["--test",...unit]},
+  {id:"unit",nome:"Testes unitários web/tests (todas, inclui F11/F11B/F11D)",args:["--test",...unit],legado:true},
   {id:"h1a",nome:"F11 H1A — 486 registros sintéticos, 93 NEXT em Miniflare",args:["tools/f11-h1a-local-check.mjs"],expect:/F11_H1A_LOCAL_GATE_PASS/},
   {id:"f11d",nome:"F11D HTTP Workerd + gates locais (unit, D1 M018, typecheck, build, Context diferencial)",args:["tools/f11d-http-local-check.mjs"],expect:/F11D_HTTP_AND_LOCAL_SCOPED_GATES_PASS/},
-  {id:"legacy-d1",nome:"F11 importação D1 integral (sintético)",args:["--test","web/integration/f11-legacy-import-d1.test.mjs"]},
+  {id:"legacy-d1",nome:"F11 importação D1 integral (sintético)",args:["--test","web/integration/f11-legacy-import-d1.test.mjs"],legado:true},
   {id:"batches-d1",nome:"F11B lotes D1 (BEGIN/NEXT/FINISH/RELEASE, sintético)",args:["--test","web/integration/f11-batches-d1.test.mjs"]},
   {id:"f11e",nome:"F11E migrador (sintético: falhas, retomada, auditor, travas de promoção)",args:["--test","tools/f11e/f11e.test.mjs"]},
   {id:"context-delta",nome:"Context: verificador diferencial (sem regressões vs base do PR)",args:["tools/f11-context-delta-check.mjs"],expect:/F11_CONTEXT_DELTA_PASS/},
@@ -117,15 +112,12 @@ function stageSuites(){
   const sum=summarize(out);
   let ok=r.status===0&&(!s.expect||s.expect.test(out));
   let status=ok?"PASS":(s.informativo?"INFORMATIVO":"FAIL");
-  const known=FALHAS_PREEXISTENTES[s.id];
-  if(status==="FAIL"&&known&&r.status===1&&sum.failed.length===known.length&&
-   known.every(n=>sum.failed.includes(n)))status="FAIL_PREEXISTENTE";
   let resumo=sum.tests?`${sum.pass}/${sum.tests} testes PASS, ${sum.fail} falhas`:"";
   if(s.id==="context-full"){const m=/"errors":(\d+)/.exec(out);resumo=`exit ${r.status}; ${m?m[1]:"?"} erros históricos (não é gate)`;}
   if(sum.markers.length)resumo+=(resumo?" · ":"")+sum.markers.join(", ");
   if(r.error)resumo+=" · erro: "+String(r.error.message).slice(0,80);
   results.push({id:s.id,nome:s.nome,status,exitCode:r.status,ms:Date.now()-t0,resumo,
-   falhas:sum.failed.slice(0,20),
+   falhas:sum.failed.slice(0,20),legado:!!s.legado,
    log:join(LOGDIR,"suite-"+s.id+".log"),informativo:!!s.informativo});
   log("suites",s.id+" -> "+status,{exit:r.status,resumo});
  }
@@ -184,32 +176,86 @@ async function stageFonte(){
   xlsx:xlsxSha256?join(dest,"Boletos.xlsx"):null}};
 }
 // -------------------------------------------------------------------- anexos
-function stageAnexos(){
- const out={entrada:ANEXOS_IN,mapa:false,pdfsNaEntrada:0,copiados:[],rejeitados:[],nota:""};
+function stageAnexos(gerado=null){
+ const out={entrada:ANEXOS_IN,mapa:false,origemMapa:null,pdfsNaEntrada:0,copiados:[],rejeitados:[],nota:""};
  if(!existsSync(ANEXOS_IN)){out.nota="Diretório de PDFs não montado.";return out;}
  const files=readdirSync(ANEXOS_IN);
  out.pdfsNaEntrada=files.filter(f=>/\.pdf$/i.test(f)).length;
  const mapPath=join(ANEXOS_IN,"mapa.json");
- if(!existsSync(mapPath)){
-  out.nota=out.pdfsNaEntrada?`${out.pdfsNaEntrada} PDF(s) sem mapa.json (aba/idOrigem/campo/arquivo); nada foi associado.`:
+ let entries=null;
+ // mapa.json fornecido pelo responsavel tem precedencia; senao, o mapa gerado
+ // automaticamente pelo inventario (somente PDFs reais com associacao unica).
+ if(existsSync(mapPath)){entries=JSON.parse(readFileSync(mapPath,"utf8"));out.origemMapa="mapa.json (responsável)";}
+ else if(gerado&&existsSync(gerado)){
+  const g=JSON.parse(readFileSync(gerado,"utf8"));
+  if(g.length){entries=g;out.origemMapa="mapa.gerado.json (automático)";}
+ }
+ if(!entries){
+  out.nota=out.pdfsNaEntrada?`${out.pdfsNaEntrada} PDF(s) na entrada sem associação única (ver inventário); nada foi associado.`:
    "Nenhum PDF real foi fornecido em F11E_ANEXOS_DIR; os documentos seguem pendentes.";
   return out;
  }
  out.mapa=true;
  const dest=join(DADOS,"anexos");mkdirSync(dest,{recursive:true});
- for(const m of JSON.parse(readFileSync(mapPath,"utf8"))){
-  const src=join(ANEXOS_IN,basename(String(m.arquivo||"")));
-  if(!existsSync(src)){out.rejeitados.push({aba:m.aba,campo:m.campo,motivo:"arquivo_ausente"});continue;}
+ for(const m of entries){
+  const nome=basename(String(m.arquivo||""));
+  const src=join(ANEXOS_IN,nome);
+  if(!nome||!existsSync(src)){out.rejeitados.push({aba:m.aba,campo:m.campo,motivo:"arquivo_ausente"});continue;}
   const b=readFileSync(src);
-  if(b.subarray(0,5).toString("latin1")!=="%PDF-"||b.length>8*1024*1024){
-   out.rejeitados.push({aba:m.aba,campo:m.campo,motivo:"nao_pdf_ou_maior_que_8MB"});continue;}
+  if(b.subarray(0,5).toString("latin1")!=="%PDF-"||b.length<5||b.length>8*1024*1024){
+   out.rejeitados.push({aba:m.aba,campo:m.campo,motivo:"nao_pdf_ou_tamanho_invalido"});continue;}
   const digest=sha256(b),to=join(dest,digest+".pdf");
+  if(m.sha256&&m.sha256!==digest){out.rejeitados.push({aba:m.aba,campo:m.campo,motivo:"sha256_diferente_do_mapa"});continue;}
   if(!existsSync(to))writeFileSync(to,b);
-  out.copiados.push({aba:m.aba,idOrigem:m.idOrigem,campo:m.campo,sha256:digest,bytes:b.length,caminho:to});
+  out.copiados.push({aba:m.aba,idOrigem:m.idOrigem,campo:m.campo,sha256:digest,bytes:b.length,nome,caminho:to});
  }
  writeJson(join(dest,"verificados.json"),out.copiados);
- out.nota=`${out.copiados.length} PDF(s) copiados para o volume privado e validados por SHA-256.`;
+ out.nota=`${out.copiados.length} PDF(s) copiados para o volume privado e validados por SHA-256 (${out.origemMapa}).`;
  return out;
+}
+// ----------------------------------------------------------- inventario documental
+// Fontes locais AUTORIZADAS verificadas (somente leitura). Google Drive/contas: nunca.
+function stageDocumentos(fonte,sqlite){
+ const fontes=[
+  {nome:"Pacote F11 corrigido (fonte montada)",caminho:"F11E_FONTE_DIR -> /privado/fonte",dir:FONTE},
+  {nome:"Entrada de PDFs F11E",caminho:"F11E_ANEXOS_DIR -> /privado/anexos",dir:ANEXOS_IN}
+ ].map(f=>{
+  const files=[];const walk=(d,depth)=>{if(!existsSync(d)||depth>3)return;
+   for(const e of readdirSync(d,{withFileTypes:true})){const p=join(d,e.name);
+    if(e.isDirectory())walk(p,depth+1);else files.push(p);}};
+  walk(f.dir,0);
+  const pdfs=files.filter(x=>{try{return readFileSync(x).subarray(0,5).toString("latin1")==="%PDF-";}catch{return false;}});
+  const xlsxEmbutidos=files.filter(x=>/\.xlsx$/i.test(x)).map(x=>({arquivo:basename(x),
+   objetosEmbutidos:spawnSync("python3",["-c","import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);print(sum(1 for n in z.namelist() if 'embeddings' in n or n.lower().endswith('.pdf')))",x],{encoding:"utf8"}).stdout.trim()}));
+  return {nome:f.nome,caminho:f.caminho,montado:existsSync(f.dir),arquivos:files.length,pdfs:pdfs.length,xlsxEmbutidos};
+ });
+ const outDir=join(DADOS,"documentos",runId);
+ const r=spawnSync(process.env.LICITA_PYTHON||"python3",["tools/f11e/documentos.py","--db",sqlite,
+  "--empresa",COMPANY,"--anexos",existsSync(ANEXOS_IN)?ANEXOS_IN:"","--saida",outDir,
+  "--rows-sha",fonte.rowsSha256,"--fontes",JSON.stringify(fontes)],{encoding:"utf8",maxBuffer:16*1024*1024});
+ if(r.status!==0)throw Error("F11E_INVENTARIO_FALHOU "+String(r.stderr||"").split("\n").filter(Boolean).slice(-2).join(" | ").slice(0,300));
+ const {resumo}=JSON.parse(r.stdout.trim().split("\n").pop());
+ let exportado=null;
+ if(existsSync(SAIDA)){exportado=join(SAIDA,"documentos");mkdirSync(exportado,{recursive:true});
+  for(const f of ["inventario-documental.json","inventario-documental.csv","mapa.gerado.json"])
+   copyFileSync(join(outDir,f),join(exportado,f));}
+ log("documentos","inventario privado gerado",{referencias:resumo.referencias,estados:resumo.porEstadoRecuperacao,
+  mapaGerado:resumo.mapaGerado});
+ return {resumo,volume:outDir,exportado,mapa:join(outDir,"mapa.gerado.json"),
+  dependencia:dependenciaDocumental(resumo)};
+}
+function dependenciaDocumental(resumo){
+ const faltam=resumo.referencias-(resumo.porEstadoRecuperacao.ARQUIVO_LOCAL_VALIDADO||0)-
+  (resumo.porEstadoRecuperacao.VERIFICADO_NO_BANCO||0);
+ if(!faltam)return null;
+ const drive=resumo.porTipoLocalizador.GOOGLE_DRIVE_ARQUIVO||0;
+ return {faltam,localizadoresGoogleDrive:drive,
+  contaNecessaria:"a conta Google proprietária (ou com acesso de leitura) dos arquivos referenciados e das pastas "+
+   "PastaBoletosID/PastaDocumentosID da planilha 'Boletos' — não identificável localmente sem acessar o Drive",
+  escopoMinimo:"Google Drive somente leitura dos "+drive+" arquivos listados no inventário privado "+
+   "(download manual pelo responsável, ou OAuth https://www.googleapis.com/auth/drive.readonly mediante autorização expressa)",
+  comoEntregar:"salvar cada PDF em F11E_ANEXOS_DIR com o ID do Drive no nome do arquivo (regra R1) ou com o nome "+
+   "canônico do inventário (regra R2); o mapa.json é gerado automaticamente na próxima execução de validar"};
 }
 // ----------------------------------------------------------------- auditoria
 function runAuditor(fonte,sqlite,anexos){
@@ -263,13 +309,16 @@ async function stageImportacaoReal(fonte){
 }
 // ---------------------------------------------------------------- relatorio
 function decide(r){
+ // Quatro pareceres independentes (R151): aprovacao de DADOS, aprovacao DOCUMENTAL,
+ // TESTES legados e PRONTIDAO para producao. Nenhum herda o resultado do outro.
  const motivos=[];
- const failing=(r.suites||[]).filter(s=>s.status==="FAIL");
- const pre=(r.suites||[]).filter(s=>s.status==="FAIL_PREEXISTENTE");
- const infra=failing.length?"FAIL":(pre.length?"FAIL_PREEXISTENTE":"PASS");
- if(failing.length)motivos.push("Suítes reprovadas: "+failing.map(s=>s.id).join(", "));
- if(pre.length)motivos.push("Suítes com falhas preexistentes (reproduzidas em e76832d sem F11E; testes desatualizados após M018): "+
-  pre.map(s=>s.id+" ("+s.falhas.length+")").join(", "));
+ const suites=r.suites||[];
+ // INFORMATIVO (context-full, erros historicos) nao e gate; qualquer FAIL e.
+ const failing=suites.filter(s=>/^FAIL/.test(s.status));
+ const infra=!suites.length?"NAO_EXECUTADO":(failing.length?"FAIL":"PASS");
+ if(failing.length)motivos.push("Suítes reprovadas: "+failing.map(s=>s.id+(s.falhas?.length?" ("+s.falhas.length+")":"")).join(", "));
+ const leg=suites.filter(s=>s.legado);
+ const testesLegados=!leg.length?"NAO_EXECUTADO":(leg.every(s=>s.status==="PASS")?"PASS":"FAIL");
  const fonte=r.fonte?.status||"BLOQUEADA_POR_FONTE";
  if(fonte!=="ENCONTRADA")motivos.push("Fonte real: "+(r.fonte?.motivo||fonte));
  let dados="NAO_EXECUTADO";
@@ -279,18 +328,34 @@ function decide(r){
   if(r.auditoria.resumo.falhasCriticas)motivos.push(r.auditoria.resumo.falhasCriticas+" verificação(ões) crítica(s) da auditoria reprovada(s)");
   if(resil.length)motivos.push("Testes de retomada/reexecução reprovados: "+resil.map(t=>t.id).join(", "));
  }else if(r.erro)motivos.push("Erro: "+r.erro);
- const documentos=r.auditoria?r.auditoria.resumo.documentos:"NAO_EXECUTADO";
- if(r.auditoria&&documentos!=="APROVADO")motivos.push(`${r.auditoria.resumo.anexosPendentes}/${r.auditoria.resumo.anexosTotal} PDF(s) sem arquivo real recuperado e validado por SHA-256`);
+ let documentos="NAO_EXECUTADO";
+ if(r.auditoria){
+  documentos=r.auditoria.resumo.documentos==="APROVADO"?"APROVADO":"BLOQUEADO_POR_FONTE";
+  if(documentos!=="APROVADO")motivos.push(`${r.auditoria.resumo.anexosPendentes}/${r.auditoria.resumo.anexosTotal} PDF(s) sem arquivo real recuperado e validado por SHA-256 (links não são prova de arquivo)`);
+ }
  const nsup=(r.auditoria?.anexos||[]).filter(a=>!a.suportadoF11D).length;
  if(nsup)motivos.push(nsup+" referência(s) documental(is) em campo não suportado pelo canal F11D (RELEASE impossível sem ajuste)");
  const alerts=(r.auditoria?.checks||[]).filter(c=>c.status==="ALERTA");
  for(const c of alerts)motivos.push("Alerta "+c.id+": "+c.titulo);
- const geral=infra==="PASS"&&fonte==="ENCONTRADA"&&dados==="APROVADO"&&documentos==="APROVADO"?"APROVADO":"BLOQUEADO";
  const migracaoReal=fonte!=="ENCONTRADA"?"BLOQUEADA_POR_FONTE":(dados==="APROVADO"?
   (documentos==="APROVADO"?"APROVADA_LOCAL":"DADOS_APROVADOS_DOCUMENTOS_BLOQUEADA_POR_FONTE"):"BLOQUEADA");
- motivos.push("Promoção Cloudflare não executada nesta rodada (trava F11 503 no Worker, migrations M016–M018 e backup PROD pendentes)");
- return {geral,infraestrutura:infra,fonte,dados,documentos,migracaoReal,
-  promocao:geral==="APROVADO"?"PRONTA_PARA_AUTORIZACAO":"NAO_PRONTA",motivos};
+ const ensaio=r.ensaio?(r.ensaio.every(e=>e.status==="PASS")?"PASS":"FAIL"):"NAO_EXECUTADO";
+ const fin=r.fonte?.financeiroPlano||{};
+ const bloqueiosProducao=[];
+ if(infra!=="PASS")bloqueiosProducao.push("suítes de teste não estão todas PASS");
+ if(dados!=="APROVADO")bloqueiosProducao.push("dados não aprovados localmente");
+ if(documentos!=="APROVADO")bloqueiosProducao.push("PDFs reais ausentes: RELEASE recusaria com attachments_not_reconciled");
+ if(Number(fin.paymentsReview)>0)bloqueiosProducao.push(fin.paymentsReview+" pagamento(s) em revisão financeira: RELEASE recusaria com financial_review_pending");
+ if(ensaio==="FAIL")bloqueiosProducao.push("ensaio local do protocolo reprovado");
+ bloqueiosProducao.push("backup D1 PROD com laudo verificar-backup APROVADO (restauração BK1–BK9) inexistente");
+ bloqueiosProducao.push("migrations M016–M018 não aplicadas no D1 PROD (exige autorização)");
+ bloqueiosProducao.push("trava F11 503 no Worker produtivo + flags F11 (deploy exige autorização)");
+ bloqueiosProducao.push("ID da empresa operadora em PROD e sessão Access da operadora não fornecidos");
+ const prontidaoProducao="NAO_PRONTA";
+ const geral=infra==="PASS"&&fonte==="ENCONTRADA"&&dados==="APROVADO"&&documentos==="APROVADO"?"APROVADO":"BLOQUEADO";
+ return {geral,infraestrutura:infra,fonte,dados,documentos,testesLegados,ensaioLocal:ensaio,migracaoReal,
+  prontidaoProducao,bloqueiosProducao,
+  promocao:prontidaoProducao==="PRONTA"?"PRONTA_PARA_AUTORIZACAO":"NAO_PRONTA",motivos};
 }
 function publish(report){
  const dir=join(DADOS,"relatorios",report.id);mkdirSync(dir,{recursive:true});
@@ -328,12 +393,13 @@ async function validar(){
   fonte=await stageFonte();
   const {book,plan,paths,...pub}=fonte;report.fonte=pub;
   if(fonte.status==="ENCONTRADA"){
-   report.anexosEntrada=stageAnexos();
    log("resiliencia","cenario em D1 descartavel com os dados reais");
    report.resiliencia=await resilienceScenario({book,plan,company:COMPANY,tmpRoot:TMP,
     log:(k,d)=>log("resiliencia",k,d)});
    log("resiliencia","resultado",{testes:report.resiliencia.map(t=>t.id+":"+t.status).join(",")});
    report.importacaoReal=await stageImportacaoReal(fonte);
+   report.documentos=stageDocumentos(fonte,report.importacaoReal.sqlite);
+   report.anexosEntrada=stageAnexos(report.documentos.mapa);
    report.auditoria=runAuditor(fonte,report.importacaoReal.sqlite,report.anexosEntrada);
    log("auditoria","concluida",report.auditoria.resumo);
   }
@@ -348,12 +414,16 @@ function printSummary(r){
  const s=r.resultado;
  console.log("\n================ F11E RESULTADO ================");
  console.log("Resultado geral:   "+s.geral);
- console.log("Infraestrutura:    "+s.infraestrutura+"  ("+(r.suites||[]).map(x=>x.id+"="+x.status).join(" ")+")");
+ console.log("Testes (todas):    "+s.infraestrutura+"  ("+(r.suites||[]).map(x=>x.id+"="+x.status).join(" ")+")");
+ console.log("Testes legados:    "+(s.testesLegados||"-")+"  (unit + legacy-d1)");
  console.log("Fonte real:        "+s.fonte+(r.fonte?.registros?"  ("+r.fonte.registros+" registros, rows.json "+String(r.fonte.rowsSha256).slice(0,16)+"…)":""));
- console.log("Dados:             "+s.dados);
- console.log("Documentos:        "+s.documentos);
+ console.log("Aprovação dados:   "+s.dados);
+ console.log("Aprovação docum.:  "+s.documentos+(r.documentos?.resumo?"  (inventário: "+
+  Object.entries(r.documentos.resumo.porEstadoRecuperacao).map(([k,v])=>k+"="+v).join(", ")+")":""));
  console.log("Migração real:     "+s.migracaoReal);
- console.log("Promoção:          "+s.promocao);
+ console.log("Prontidão produção:"+" "+(s.prontidaoProducao||s.promocao));
+ for(const m of s.bloqueiosProducao||[])console.log("  · "+m);
+ console.log("Motivos locais:");
  for(const m of s.motivos)console.log("  - "+m);
  console.log("Relatório HTML:    F11E_SAIDA_DIR/relatorio-ultimo.html  (volume: "+join(DADOS,"relatorios",r.id,"relatorio.html")+")");
  console.log("================================================");
@@ -369,14 +439,55 @@ async function consultar(){
  const fonte=await stageFonte();
  if(fonte.status!=="ENCONTRADA"||!existsSync(PERSIST)){console.log("Reauditoria impossível: fonte ou banco local ausente.");process.exitCode=2;return;}
  const sqlite=findSqlite(PERSIST).path;
- const anexos=stageAnexos();
+ const documentos=stageDocumentos(fonte,sqlite);
+ const anexos=stageAnexos(documentos.mapa);
  const {book,plan,paths,...pub}=fonte;
  const report={...last,id:runId,modo:"consultar --reauditar",geradoEm:new Date().toISOString(),codigo:code(),
-  fonte:pub,anexosEntrada:anexos,auditoria:runAuditor(fonte,sqlite,anexos),logs:LOGDIR,
+  fonte:pub,documentos,anexosEntrada:anexos,auditoria:runAuditor(fonte,sqlite,anexos),logs:LOGDIR,
   baseadoEm:last.id};
  report.resultado=decide(report);
  report.pacoteFingerprint=packageFingerprintFor(report,fonte);
  publish(report);printSummary(report);
+}
+// PDFs REAIS ja copiados e verificados no volume (/dados/anexos/verificados.json).
+// Cada arquivo e relido e seu SHA-256 reconferido antes de entrar na sequencia.
+function loadDocumentos(){
+ const list=[],map=new Map();
+ const vf=join(DADOS,"anexos","verificados.json");
+ if(!existsSync(vf))return {list,map};
+ for(const d of JSON.parse(readFileSync(vf,"utf8"))){
+  const p=join(DADOS,"anexos",d.sha256+".pdf");
+  if(!existsSync(p))continue;
+  const bytes=readFileSync(p);
+  if(sha256(bytes)!==d.sha256)throw Error("F11E_PDF_DO_VOLUME_ALTERADO "+d.sha256.slice(0,12));
+  list.push({aba:d.aba,idOrigem:d.idOrigem,campo:d.campo,sha256:d.sha256,bytes:bytes.length});
+  map.set(refKey(d.aba,d.idOrigem,d.campo),{name:d.nome||(d.sha256+".pdf"),bytes,sha256:d.sha256});
+ }
+ return {list,map};
+}
+function runBackupCheck({backup,sha,metadados,empresa,d1Id,saida}){
+ const r=spawnSync(process.env.LICITA_PYTHON||"python3",["tools/f11e/backup_check.py","--backup",backup,
+  "--sha256",String(sha||""),"--metadados",metadados,"--migrations","migrations","--empresa",empresa,
+  "--d1-id",d1Id,"--d1-nome",PROD_D1_NAME,"--tabelas-vazias",EMPTY_TABLES.join(","),"--saida",saida],
+  {encoding:"utf8",maxBuffer:16*1024*1024});
+ if(!existsSync(saida))throw Error("F11E_BACKUP_CHECK_FALHOU "+String(r.stderr||"").slice(-300));
+ return JSON.parse(readFileSync(saida,"utf8"));
+}
+async function verificarBackup(){
+ const need=["backup","backup-sha256","backup-metadados","empresa"].filter(k=>!flags[k]||flags[k]===true);
+ if(need.length){console.log(`Uso: verificar-backup --backup /privado/backup/<arquivo.sql> --backup-sha256 <sha256>
+   --backup-metadados /privado/backup/backup-metadados.json --empresa <ID_EMPRESA_PROD> [--d1-id <uuid>]
+ Restaura o export em SQLite descartável LOCAL (sem rede) e exige BK1–BK9. SHA-256 sozinho não é prova.`);
+  process.exitCode=2;return;}
+ const w=readWrangler(".");
+ const dir=join(DADOS,"backups","laudos");mkdirSync(dir,{recursive:true});
+ const saida=join(dir,runId+".json");
+ const laudo=runBackupCheck({backup:flags.backup,sha:flags["backup-sha256"],metadados:flags["backup-metadados"],
+  empresa:flags.empresa,d1Id:flags["d1-id"]&&flags["d1-id"]!==true?flags["d1-id"]:w.d1Id,saida});
+ for(const c of laudo.checks)console.log(c.id+" "+c.status.padEnd(5)+" "+c.nome);
+ console.log("Laudo: "+saida+"\nBackup: "+(laudo.aprovado?"APROVADO (restaurável e íntegro)":"REPROVADO"));
+ log("backup","verificacao local",{aprovado:laudo.aprovado,falhas:laudo.checks.filter(c=>c.status!=="PASS").map(c=>c.id)});
+ process.exitCode=laudo.aprovado?0:4;
 }
 async function prepararPromocao(){
  const ptr=join(DADOS,"relatorios","ultimo.json");
@@ -386,16 +497,20 @@ async function prepararPromocao(){
  if(fonte.status!=="ENCONTRADA")throw Error("F11E_FONTE_INDISPONIVEL");
  if(report.fonte?.planFingerprint!==fonte.planFingerprint)throw Error("F11E_RELATORIO_DE_OUTRO_SNAPSHOT: rode validar");
  const wrangler=readWrangler(".");
- const pkg=buildPackage({report,plan:fonte.plan,provenance:fonte,wrangler,
+ const docs=loadDocumentos();
+ const pkg=buildPackage({report,plan:fonte.plan,provenance:{...fonte,documentos:docs.list},wrangler,
   migrations:migrationFiles("migrations"),code:code()});
  const dir=join(DADOS,"pacotes",pkg.pacoteFingerprint);mkdirSync(dir,{recursive:true});
  copyFileSync(fonte.paths.rows,join(dir,"book.json"));
  writeJson(join(dir,"pacote.json"),pkg);
  writeFileSync(join(dir,"ocupacao.sql"),occupancySQL());
  writeFileSync(join(dir,"pos-importacao.sql"),postImportSQL(pkg));
+ const tabelasBackup=backupCountTables("migrations",15);
+ writeFileSync(join(dir,"contagens-backup.sql"),backupCountsSQL(tabelasBackup));
+ writeJson(join(dir,"backup-metadados.modelo.json"),backupMetadataTemplate(pkg,tabelasBackup));
  writeFileSync(join(dir,"PROMOCAO.md"),promotionReadme(pkg));
  log("promocao","ensaio local do mecanismo de promocao");
- const ensaio=await rehearsal({pkg,book:fonte.book,tmpRoot:TMP,log:(k,d)=>log("ensaio",k,d)});
+ const ensaio=await rehearsal({pkg,book:fonte.book,documentos:docs.map,tmpRoot:TMP,log:(k,d)=>log("ensaio",k,d)});
  writeJson(join(dir,"ensaio-local.json"),{executadoEm:new Date().toISOString(),runId,resultado:ensaio});
  const sums=readdirSync(dir).filter(f=>f!=="SHA256SUMS").sort().map(f=>fileSha(join(dir,f))+"  "+f).join("\n")+"\n";
  writeFileSync(join(dir,"SHA256SUMS"),sums);
@@ -427,7 +542,7 @@ function promotionReadme(pkg){
 ## Pré-condições (todas obrigatórias)
 1. Auditoria APROVADO (inclui os ${pkg.importacao.anexos} PDFs reais validados por SHA-256).
 2. Identidade do D1: \`${pkg.identidadeD1.verificar}\`.
-3. Backup: ${pkg.backup.passos.join("; ")}.
+3. Backup: ${pkg.backup.passos.join("; ")}. ${pkg.backup.prova}.
 4. Migrations pendentes M016–M018 (SHA-256 em pacote.json) aplicadas com autorização: \`${pkg.migrations.verificar}\`.
 5. Ocupação: executar \`ocupacao.sql\` (somente leitura) com \`:empresa\` = ID da empresa operadora.
 6. Deploy autorizado que destrave a trava F11 (${pkg.travaF11.arquivo}) e flags F11 temporárias.
@@ -439,8 +554,9 @@ Alternativa por linha de comando (serviço com rede, perfil separado):
 \`\`\`
 docker compose --profile promocao-real run --rm promotor --alvo cloudflare --pacote ${pkg.pacoteFingerprint} \\
   --fingerprint ${pkg.importacao.fingerprint} --d1-id ${pkg.destino.d1Id} --empresa <ID_EMPRESA_PROD> \\
-  --backup /dados/backups/<arquivo.sql> --backup-sha256 <sha256> \\
-  --confirmar "${confirmationText(pkg)}"
+  --backup /privado/backup/<arquivo.sql> --backup-sha256 <sha256> \\
+  --backup-metadados /privado/backup/backup-metadados.json \\
+  --confirmar "${confirmationText(pkg)}" [--liberar "LIBERAR ${pkg.importacao.registros} REGISTROS"]
 \`\`\`
 com \`F11E_PROMOCAO_AUTORIZADA=${pkg.pacoteFingerprint}\` e a sessão Access da operadora em \`F11E_ACCESS_COOKIE\`.
 
@@ -456,8 +572,10 @@ async function promover(){
  if(flags.ajuda||!flags.alvo){
   console.log(`Uso: promover --alvo local-teste|cloudflare [--pacote <fingerprint>] ...
   local-teste  ensaia o protocolo PREVIEW/BEGIN/NEXT/FINISH/RELEASE em D1 local descartável.
-  cloudflare   EXIGE: --fingerprint --pacote --d1-id --empresa --backup --backup-sha256 --confirmar
-               F11E_PROMOCAO_AUTORIZADA e F11E_ACCESS_COOKIE; somente no serviço 'promotor'.`);
+  cloudflare   EXIGE: --fingerprint --pacote --d1-id --empresa --backup --backup-sha256 --backup-metadados
+               --confirmar; laudo verificar-backup APROVADO (gerado na hora, BK1–BK9);
+               F11E_PROMOCAO_AUTORIZADA e F11E_ACCESS_COOKIE; somente no serviço 'promotor'.
+               RELEASE só com --liberar "LIBERAR <n> REGISTROS" (sem ela para em AGUARDANDO_CONFIRMACAO_RELEASE).`);
   return;
  }
  const base=join(DADOS,"pacotes");
@@ -469,18 +587,33 @@ async function promover(){
  let net=false;try{await lookup("licita.lunaris.dev.br");net=true;}catch{}
  const opts={alvo:flags.alvo,fingerprint:flags.fingerprint,pacote:flags.pacote,d1Id:flags["d1-id"],
   confirmar:flags.confirmar,backup:flags.backup,backupSha256:flags["backup-sha256"],empresa:flags.empresa};
+ if(opts.alvo==="cloudflare"&&opts.backup&&existsSync(String(opts.backup))&&flags["backup-metadados"]&&
+  /^[A-Za-z0-9_-]{1,128}$/.test(String(opts.empresa||""))&&typeof opts.d1Id==="string"){
+  const dir=join(DADOS,"backups","laudos");mkdirSync(dir,{recursive:true});
+  opts.backupLaudo=runBackupCheck({backup:opts.backup,sha:opts.backupSha256,metadados:flags["backup-metadados"],
+   empresa:opts.empresa,d1Id:opts.d1Id,saida:join(dir,runId+".json")});
+ }
  const errors=validatePromotion({pkg,bookBytes,opts,wrangler:readWrangler("."),env:process.env,networkAvailable:net});
  if(errors.length){log("promover","RECUSADO",{erros:errors});process.exitCode=3;return;}
  const book=JSON.parse(bookBytes.toString("utf8"));
+ const docs=loadDocumentos();
+ const pkgDocs=(pkg.documentos||[]).map(d=>refKey(d.aba,d.idOrigem,d.campo)+":"+d.sha256).sort().join("|");
+ const volDocs=docs.list.map(d=>refKey(d.aba,d.idOrigem,d.campo)+":"+d.sha256).sort().join("|");
+ if(pkgDocs!==volDocs){log("promover","RECUSADO",{erros:["documentos_do_volume_diferentes_do_pacote"]});process.exitCode=3;return;}
  if(opts.alvo==="local-teste"){
-  const steps=await rehearsal({pkg,book,tmpRoot:TMP,log:(k,d)=>log("ensaio",k,d)});
+  const steps=await rehearsal({pkg,book,documentos:docs.map,tmpRoot:TMP,log:(k,d)=>log("ensaio",k,d)});
   for(const s of steps)console.log(s.id+" "+s.status+" "+s.nome);
   process.exitCode=steps.every(s=>s.status==="PASS")?0:1;return;
  }
  const {remotePromotion}=await import("./lib/remote.mjs");
  const journal=join(DADOS,"promocoes");mkdirSync(journal,{recursive:true});
- await remotePromotion({pkg,book,company:opts.empresa,cookie:process.env.F11E_ACCESS_COOKIE,
-  journal:join(journal,runId+".jsonl"),log:(k,d)=>log("promover",k,d)});
+ const liberar=flags.liberar&&flags.liberar!==true?flags.liberar:null;
+ if(liberar&&liberar!==releaseConfirmation(pkg.importacao.registros)){
+  log("promover","RECUSADO",{erros:["confirmacao_release_invalida"]});process.exitCode=3;return;}
+ const res=await remotePromotion({pkg,book,documentos:docs.map,company:opts.empresa,cookie:process.env.F11E_ACCESS_COOKIE,
+  journal:join(journal,pkg.pacoteFingerprint+".jsonl"),releaseConfirm:liberar,log:(k,d)=>log("promover",k,d)});
+ console.log("Promoção: "+res.estado);
+ process.exitCode=res.estado==="LIBERADO"?0:5;
 }
 function ajuda(){
  console.log(`Lunaris Licita — migrador F11E (Docker)
@@ -489,10 +622,11 @@ function ajuda(){
   docker compose run --rm migrador consultar --reauditar   reexecuta só a auditoria no banco local
   docker compose run --rm migrador preparar-promocao  gera pacote verificável + ensaio local (sem executar)
   docker compose run --rm migrador promover --alvo local-teste   ensaio do protocolo de promoção
+  docker compose run --rm migrador verificar-backup ... prova local (restauração BK1–BK9) de um export do D1 PROD
   docker compose run --rm migrador testes             somente suítes sintéticas
 Opções de validar: --substituir-banco (arquiva o banco local anterior) --pular-suites --suites id1,id2`);
 }
-const commands={validar,consultar,"preparar-promocao":prepararPromocao,promover,ajuda,
+const commands={validar,consultar,"preparar-promocao":prepararPromocao,promover,ajuda,"verificar-backup":verificarBackup,
  testes:async()=>{const s=stageSuites();for(const x of s)console.log(x.id.padEnd(14)+x.status.padEnd(12)+x.resumo);
   process.exitCode=s.some(x=>x.status==="FAIL")?1:0;}};
 const fn=commands[cmd];

@@ -37,14 +37,21 @@ th,td{border-bottom:1px solid #eceff3;padding:5px 8px;text-align:left;vertical-a
 <div>Execução <code>${esc(r.id)}</code> · ${esc(r.geradoEm)} · modo ${esc(r.modo)} · commit <code>${esc(r.codigo?.commit)}</code>${r.codigo?.workingTreeDirty?" (árvore com alterações locais)":""}</div></header>
 <main>
 <section><h2>Resultado</h2>
+<p class="muted">Quatro pareceres independentes: nenhum deles herda o resultado do outro.</p>
 <div class="grid">
-<div class="card"><div class="muted">Resultado geral</div><div class="big">${badge(res.geral)}</div></div>
-<div class="card"><div class="muted">Infraestrutura e testes sintéticos</div>${badge(res.infraestrutura)}</div>
-<div class="card"><div class="muted">Fonte real</div>${badge(res.fonte)}</div>
-<div class="card"><div class="muted">Dados (importação + auditoria)</div>${badge(res.dados)}</div>
-<div class="card"><div class="muted">Documentos (PDFs)</div>${badge(res.documentos)}</div>
-<div class="card"><div class="muted">Promoção Cloudflare</div>${badge(res.promocao)}</div>
+<div class="card"><div class="muted">1. Aprovação de DADOS (importação local + auditoria independente)</div><div class="big">${badge(res.dados)}</div></div>
+<div class="card"><div class="muted">2. Aprovação DOCUMENTAL (PDFs reais verificados)</div><div class="big">${badge(res.documentos)}</div></div>
+<div class="card"><div class="muted">3. TESTES legados (unit + legacy-d1)</div><div class="big">${badge(res.testesLegados||"NAO_EXECUTADO")}</div>
+ <div class="muted">Todas as suítes: ${badge(res.infraestrutura)}</div></div>
+<div class="card"><div class="muted">4. PRONTIDÃO para produção</div><div class="big">${badge(res.prontidaoProducao||res.promocao)}</div></div>
 </div>
+<div class="grid" style="margin-top:10px">
+<div class="card"><div class="muted">Resultado local consolidado</div>${badge(res.geral)}</div>
+<div class="card"><div class="muted">Fonte real</div>${badge(res.fonte)}</div>
+<div class="card"><div class="muted">Migração real (local)</div>${badge(res.migracaoReal)}</div>
+<div class="card"><div class="muted">Ensaio local do protocolo completo</div>${badge(res.ensaioLocal||"NAO_EXECUTADO")}</div>
+</div>
+${(res.bloqueiosProducao||[]).length?`<p><b>O que falta para produção:</b></p><ul>${res.bloqueiosProducao.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}
 ${res.motivos?.length?`<p><b>Motivos do bloqueio / pendências:</b></p><ul>${res.motivos.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}
 <p class="muted">Fingerprint do pacote de migração: <code>${esc(r.pacoteFingerprint||"—")}</code><br>
 Fingerprint da importação F11 (PREVIEW): <code>${esc(r.fonte?.planFingerprint||"—")}</code></p>
@@ -89,6 +96,17 @@ ${table(["Aba","Linha","Campo","Localizador","Suportado F11D","Situação","Arqu
  (a.anexos||[]).map(x=>[esc(x.aba),esc(x.linha),esc(x.campo),esc(x.tipoLocalizador)+" · <code>"+esc(x.localizadorSha256_12)+"</code>",
   badge(x.suportadoF11D?"PASS":"PENDENTE"),badge(x.situacao),x.arquivoLocal?`<code>${esc(x.arquivoLocal.sha256.slice(0,16))}</code> ${esc(x.arquivoLocal.bytes)} B`:"—"]))}
 <p class="muted">Uma URL histórica não equivale a arquivo recuperado. ${esc(r.anexosEntrada?.nota||"")}</p>
+${r.documentos?.resumo?`<h3>Inventário documental privado (resumo, sem IDs)</h3>
+${table(["Item","Valor"],[
+ ["Referências",esc(r.documentos.resumo.referencias)],
+ ["Por estado de recuperação",j(r.documentos.resumo.porEstadoRecuperacao)],
+ ["Por tipo de localizador",j(r.documentos.resumo.porTipoLocalizador)],
+ ["Por aba.campo",j(r.documentos.resumo.porAbaCampo)],
+ ["Arquivos / PDFs na entrada",esc(r.documentos.resumo.arquivosNaEntrada+" / "+r.documentos.resumo.pdfsNaEntrada)],
+ ["Entradas no mapa gerado",esc(r.documentos.resumo.mapaGerado)],
+ ["Fontes locais verificadas",j((r.documentos.resumo.fontesVerificadas||[]).map(f=>f.nome+": "+f.arquivos+" arquivo(s), "+f.pdfs+" PDF(s)"))]])}
+${r.documentos.dependencia?`<p><b>Para recuperar os ${esc(r.documentos.dependencia.faltam)} PDF(s):</b> conta: ${esc(r.documentos.dependencia.contaNecessaria)}; escopo: ${esc(r.documentos.dependencia.escopoMinimo)}; entrega: ${esc(r.documentos.dependencia.comoEntregar)}.</p>`:""}
+<p class="muted">Inventário completo (com localizadores) somente no volume e em F11E_SAIDA_DIR/documentos — privado, fora do Git.</p>`:""}
 </section>
 <section><h2>Testes</h2>
 <h3>Suítes existentes e novas (dentro do contêiner)</h3>

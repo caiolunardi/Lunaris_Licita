@@ -76,6 +76,8 @@ export async function openLocal({persist,company,identity,approvedFingerprint=nu
   modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],
   compatibilityDate:"2026-08-06",cf:false,
   d1Databases:{DB:DB_ID},d1Persist:persist,
+  // Adaptador Drive LOCAL (bytes conferidos) persistido junto ao D1 local.
+  kvNamespaces:{F11E_DRIVE:"f11e-drive-local"},kvPersist:persist,
   bindings:bindings({company,identity,approvedFingerprint:fp})});
  const mf=new Miniflare(options(approvedFingerprint));
  await mf.ready;
