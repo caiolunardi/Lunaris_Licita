@@ -1,3 +1,8 @@
+- **ID:** `LICITA-ROD-20261123-142`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `ENCERRADA`
+
 # R142 — FECHAMENTO FORMAL (23/11/2026)
 
 **Estado final: `RESTORE_D1_DESCARTAVEL_LOGICALLY_VERIFIED_R142_CLOSED`.** O operador executou `git pull --ff-only` até `2d41c2b` e `py -3 .\tools\f11-r142-roundtrip-compare.test.py`: **9 testes executados, 9 PASS, 0 FAIL/ERROR**, em 0,050 s, no Windows PowerShell 5.1. A correção de `LF/CRLF` em fixture sintética está confirmada; a falha anterior não representa divergência no backup real.
