@@ -1,3 +1,19 @@
+## Correção das 31 regressões estruturais de Context — 24/11/2026
+
+**Evidência recebida (scanner v2 Windows):** `lastNestedStep=CONTEXT_DIFFERENTIAL`, `CONTEXT_REGRESSION`, `PROCESS_EXIT_FAILURE`, e `F11_CONTEXT_SNAPSHOT` com `baselineErrors=245`, `currentErrors=275`, `newErrors=31`. HTTP Workerd e módulos anteriores da F11D passaram; `F11D_LOCAL_SCOPED_GATES_PASS` não foi emitido.
+
+O revisor inspecionou **o verificador canônico `tools/verify-context.mjs`, o verificador diferencial `tools/f11-context-delta-check.mjs`, a configuração `context.config.json` e os documentos afetados**. Identificou as 31 violações por suas regras existentes, sem modificar os validadores nem a base imutável `adbd583302395581d41ac14154883bd80920d82f`:
+
+- **24 erros:** seis rodadas R137–R142 estavam indexadas, porém sem os quatro metadados formais (`ID`, `Sistema`, `Protocolo`, `Estado da rodada`): 6×4. Foi acrescentado o cabeçalho canônico a cada rodada; estados R137–R141 `RELATORIO_RECEBIDO` e R142 `ENCERRADA`, mantendo os detalhes e evidências históricas no corpo.
+- **3 erros:** `Estado da rodada` usava valores não admitidos: R147 `SUPERADA_SEM_EXECUCAO` → `SUBSTITUIDA`; R148 `ENCERRADA_P0_READONLY` → `ENCERRADA`; R149 `BLOQUEADA_F11D_LOCAL_GATES` → `BLOQUEADA`. Os valores técnicos detalhados foram preservados no campo separado `Detalhe operacional do estado`.
+- **4 erros novos:** o validador `badTemplate` interpreta rótulos `[RNNN]` de links como placeholders nas fontes `START_HERE.md`, `STATUS.md`, `contexto/CONTINUIDADE.md` e `contexto/RODADAS.md`. Todos os links curtos desse formato foram renomeados para `[rodada RNNN]` (mantidos seus destinos); a mesma normalização foi aplicada em AGENTS/PENDENCIAS, embora essas duas fontes já possuíssem débitos históricos de placeholders antes do commit-base.
+
+**Condição de aceitação:** a soma é 24+3+4 = **31 correções correspondentes** às categorias detectadas. Isso é uma inferência verificável pelo código e pelos documentos, **não um PASS do executor**. O teste diferencial real Windows (`node tools/f11-context-delta-check.mjs`) ainda deve confirmar `newErrors=0` e `F11_CONTEXT_DELTA_PASS`. Os **245 erros históricos do baseline não foram apagados nem dispensados**, e não se deve declarar `CANONICAL_FULL_PASS` se houver dívida legada.
+
+**Próxima única ação:** `git pull --ff-only`; `node tools/f11-context-delta-check.mjs`. Não repetir a suíte F11D longa, R148, Wrangler dry-run ou deploy até receber a evidência. O pré-deploy produtivo R149 ainda está bloqueado; DB PROD, HML, D1 H1C, D1 R142, flags, migrations M016–M018 e Worker permanecem sem alterações neste reparo de contexto.
+
+---
+
 ## Diagnóstico v1 recebido e scanner v2 publicado — 24/11/2026
 
 **Log real Windows:** após `git pull --ff-only` até `4334b9f`, operador executou `node tools/f11-r149-failure-diagnose.mjs`, produzindo `status=PRIVATE_LOG_SCANNED`, `phase=F11D_INTEGRATION`, `stage=F11D_NESTED_LOCAL_SUITE`, marcadores `F11D_HTTP_LOCAL_PREFLIGHT_PASS`, `F11D_HTTP_WORKERD_LOCAL_PASS`, `F11D_COMMIT_REGRESSION_RECHECK`, `F11D_LOCAL_PREFLIGHT_PASS`. `failedNames=[]`, `tapCounts={}`. O scanner v1 relatou categorias `D1_SQL_ERROR`, `TYPECHECK_ERROR`, `CONTEXT_REGRESSION`, `EXIT_NONZERO`, mas **elas não são diagnósticos causais**: o detector de D1 encontrava `D1_BATCH` em textos de teste, e o TypeScript detectava o comando `tsc --noEmit` mesmo quando bem-sucedido. Não corrigir migrations ou Context sem evidência específica.
