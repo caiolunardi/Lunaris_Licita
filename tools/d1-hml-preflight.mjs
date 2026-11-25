@@ -23,6 +23,18 @@ export const MIGRATIONS=Object.freeze([
  "0012_ddl_v1r_r7_etapa3_iam.sql",
  "0013_ddl_v1r_r7_etapa4_backup_ledger.sql"
 ]);
+// Migrations posteriores ao estagio E5, revisadas e integradas nas rodadas F8 (0014),
+// financeiro (0015), F11 (0016), F11B (0017) e F11D (0018). Sao aceitas somente como
+// prefixo exato desta sequencia e com o conteudo fixado (SHA-256 com finais LF), de modo
+// que qualquer arquivo desconhecido, ausente, fora de ordem ou alterado continua exigindo
+// revisao manual. O manifesto do estagio HML continua cobrindo somente as 13 da E5.
+export const LATER_REVIEWED_MIGRATIONS=Object.freeze([
+ Object.freeze({name:"0014_f8_drive_por_empresa.sql",sha256:"45e4d6f6209f91dda66e941e5520788b57478a1c1243e802729ee39c954d983d"}),
+ Object.freeze({name:"0015_financeiro_receitas_recorrentes_e_evidencias.sql",sha256:"b55355c9d209dc3eab867631b9311db7ec03e37a40437f5b88430921daf06c37"}),
+ Object.freeze({name:"0016_f11_legado_staging.sql",sha256:"45f62a151d39272179a317624c4a409ab62e3c75c1b762fc1413740fff1ca896"}),
+ Object.freeze({name:"0017_f11_lotes_retomaveis.sql",sha256:"08d265500b3cf01aa79b92d47a0844f064b2b25b1152dc90ec01ce600e6cb0f1"}),
+ Object.freeze({name:"0018_f11d_intencoes_pendentes.sql",sha256:"ee65ddd5dced76be8ee7cb7751cee9797e253dd99e08a6c4b92112f4eb6c6c59"})
+]);
 export const INVENTORY_SQL=
  "SELECT type,name FROM sqlite_master "+
  "WHERE type IN ('table','index','trigger','view') "+
@@ -34,8 +46,16 @@ export function buildMigrationManifest({list,read}={}){
  if(typeof list!=="function"||typeof read!=="function")
   throw Error("offline_readers_required");
  const names=list().filter(n=>/^[0-9]{4}_[a-z0-9_]+\.sql$/.test(n)).sort();
- if(JSON.stringify(names)!==JSON.stringify([...MIGRATIONS].sort()))
+ const base=[...MIGRATIONS].sort(),later=names.slice(base.length);
+ if(JSON.stringify(names.slice(0,base.length))!==JSON.stringify(base)||
+    later.length>LATER_REVIEWED_MIGRATIONS.length||
+    later.some((n,i)=>n!==LATER_REVIEWED_MIGRATIONS[i].name))
   throw Error("migration_list_changed_manual_review_required");
+ for(const [i,name] of later.entries()){
+  const sql=read(name);
+  if(typeof sql!=="string"||sha(sql.replace(/\r\n/g,"\n"))!==LATER_REVIEWED_MIGRATIONS[i].sha256)
+   throw Error("migration_list_changed_manual_review_required");
+ }
  const files=MIGRATIONS.map(name=>{
   const sql=read(name);
   if(typeof sql!=="string"||sql.length<40||!/\bCREATE\s+(?:TABLE|TRIGGER|INDEX|VIEW)\b/i.test(sql)||

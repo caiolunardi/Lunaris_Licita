@@ -22,6 +22,23 @@ test("D1 HML arquivo ausente ou migration extra exige revisao",()=>{
  assert.throws(()=>buildMigrationManifest({list:()=>[...MIGRATIONS,"0014_unknown.sql"],
  read:()=>sql}),/migration_list_changed/);
 });
+test("D1 HML aceita somente as migrations posteriores revisadas, em ordem e sem alteracao",async()=>{
+ const {LATER_REVIEWED_MIGRATIONS:later}=await import("../../tools/d1-hml-preflight.mjs");
+ const {readFileSync:rf}=await import("node:fs");
+ const real=name=>rf(new URL("../../migrations/"+name,import.meta.url),"utf8");
+ const read=name=>MIGRATIONS.includes(name)?sql+" -- "+name+" \n":real(name);
+ const all=[...MIGRATIONS,...later.map(m=>m.name)];
+ const m=buildMigrationManifest({list:()=>all,read});
+ assert.equal(m.migrationCount,13,"manifesto HML continua restrito ao estagio E5");
+ assert.ok(buildMigrationManifest({list:()=>all.slice(0,15),read}));
+ assert.throws(()=>buildMigrationManifest({list:()=>[...MIGRATIONS,later[1].name],read}),
+  /migration_list_changed/,"pular uma revisada exige revisao");
+ assert.throws(()=>buildMigrationManifest({list:()=>[...all,"0019_desconhecida.sql"],read}),
+  /migration_list_changed/,"migration nova nao revisada exige revisao");
+ assert.throws(()=>buildMigrationManifest({list:()=>all,
+  read:name=>name===later[4].name?real(name)+"\n-- alterada":read(name)}),
+  /migration_list_changed/,"conteudo alterado de migration revisada exige revisao");
+});
 test("D1 HML mudanca de conteudo altera impressao digital",()=>{
  const a=mock(),b=buildMigrationManifest({list:()=>[...MIGRATIONS],
  read:name=>sql+" -- "+name+" \n"+(name==="0013_ddl_v1r_r7_etapa4_backup_ledger.sql"?"-- changed":"")});

@@ -1,4 +1,4 @@
-// F11 - SQLite/D1 Miniflare LOCAL: M001-M016, FKs, transacao e isolamento.
+// F11 - SQLite/D1 Miniflare LOCAL: M001-M018, FKs, transacao e isolamento.
 // Nenhum acesso a Cloudflare remoto, OAuth, email, Google Drive ou dados reais.
 import test,{before,after} from "node:test";
 import assert from "node:assert/strict";
@@ -30,9 +30,11 @@ before(async()=>{
   compatibilityDate:"2026-08-06",d1Databases:{DB:dbID}});
  db=await mf.getD1Database("DB");
  const names=readdirSync("migrations").filter(name=>/^00\d\d_.*\.sql$/.test(name)).sort();
- assert.equal(names.length,17,"M001 a M017 esperadas");
+ assert.equal(names.length,18,"M001 a M018 esperadas");
  assert.ok(names.some(n=>n==="0015_financeiro_receitas_recorrentes_e_evidencias.sql"));
  assert.ok(names.some(n=>n==="0016_f11_legado_staging.sql"));
+ assert.ok(names.some(n=>n==="0017_f11_lotes_retomaveis.sql"));
+ assert.ok(names.some(n=>n==="0018_f11d_intencoes_pendentes.sql"));
  for(const name of names){
   let k=0;
   for(const sql of splitSQL(readFileSync("migrations/"+name,"utf8"))){
