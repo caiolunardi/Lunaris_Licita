@@ -418,6 +418,7 @@ function printSummary(r){
  console.log("Testes legados:    "+(s.testesLegados||"-")+"  (unit + legacy-d1)");
  console.log("Fonte real:        "+s.fonte+(r.fonte?.registros?"  ("+r.fonte.registros+" registros, rows.json "+String(r.fonte.rowsSha256).slice(0,16)+"…)":""));
  console.log("Aprovação dados:   "+s.dados);
+ console.log("Ensaio promoção:   "+(s.ensaioLocal||"NAO_EXECUTADO")+"  (D1 descartável, anexos reais, até RELEASE)");
  console.log("Aprovação docum.:  "+s.documentos+(r.documentos?.resumo?"  (inventário: "+
   Object.entries(r.documentos.resumo.porEstadoRecuperacao).map(([k,v])=>k+"="+v).join(", ")+")":""));
  console.log("Migração real:     "+s.migracaoReal);
@@ -510,7 +511,15 @@ async function prepararPromocao(){
  writeJson(join(dir,"backup-metadados.modelo.json"),backupMetadataTemplate(pkg,tabelasBackup));
  writeFileSync(join(dir,"PROMOCAO.md"),promotionReadme(pkg));
  log("promocao","ensaio local do mecanismo de promocao");
+ // O ensaio usa D1 DESCARTAVEL: o banco persistente (empresa em CONFERENCIA) deve ficar byte a byte igual.
+ const persistSql=existsSync(PERSIST)?findSqlite(PERSIST).path:null;
+ const antes=persistSql?digestOf(persistSql):null;
  const ensaio=await rehearsal({pkg,book:fonte.book,documentos:docs.map,tmpRoot:TMP,log:(k,d)=>log("ensaio",k,d)});
+ if(persistSql){
+  const depois=digestOf(persistSql);
+  ensaio.push({id:"E8",nome:"Banco persistente de migracao inalterado pelo ensaio (digest SHA-256 do banco inteiro)",
+   status:antes.digest===depois.digest?"PASS":"FAIL",detalhe:{linhas:depois.linhas,tabelas:depois.tabelas}});
+ }
  writeJson(join(dir,"ensaio-local.json"),{executadoEm:new Date().toISOString(),runId,resultado:ensaio});
  const sums=readdirSync(dir).filter(f=>f!=="SHA256SUMS").sort().map(f=>fileSha(join(dir,f))+"  "+f).join("\n")+"\n";
  writeFileSync(join(dir,"SHA256SUMS"),sums);

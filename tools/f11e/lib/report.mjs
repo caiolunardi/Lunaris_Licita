@@ -37,19 +37,20 @@ th,td{border-bottom:1px solid #eceff3;padding:5px 8px;text-align:left;vertical-a
 <div>Execução <code>${esc(r.id)}</code> · ${esc(r.geradoEm)} · modo ${esc(r.modo)} · commit <code>${esc(r.codigo?.commit)}</code>${r.codigo?.workingTreeDirty?" (árvore com alterações locais)":""}</div></header>
 <main>
 <section><h2>Resultado</h2>
-<p class="muted">Quatro pareceres independentes: nenhum deles herda o resultado do outro.</p>
+<p class="muted">Cinco pareceres independentes: nenhum deles herda o resultado do outro.</p>
 <div class="grid">
-<div class="card"><div class="muted">1. Aprovação de DADOS (importação local + auditoria independente)</div><div class="big">${badge(res.dados)}</div></div>
-<div class="card"><div class="muted">2. Aprovação DOCUMENTAL (PDFs reais verificados)</div><div class="big">${badge(res.documentos)}</div></div>
-<div class="card"><div class="muted">3. TESTES legados (unit + legacy-d1)</div><div class="big">${badge(res.testesLegados||"NAO_EXECUTADO")}</div>
- <div class="muted">Todas as suítes: ${badge(res.infraestrutura)}</div></div>
-<div class="card"><div class="muted">4. PRONTIDÃO para produção</div><div class="big">${badge(res.prontidaoProducao||res.promocao)}</div></div>
+<div class="card"><div class="muted">1. DADOS estruturados (importação local + auditoria independente)</div><div class="big">${badge(res.dados)}</div></div>
+<div class="card"><div class="muted">2. DOCUMENTOS (PDFs reais, estrutura e SHA-256)</div><div class="big">${badge(res.documentos)}</div>
+ ${r.documentos?.resumo?`<div class="muted">${esc((r.documentos.resumo.porEstadoRecuperacao.ARQUIVO_LOCAL_VALIDADO||0)+"/"+r.documentos.resumo.referencias)} validados · mapa ${esc(r.documentos.resumo.mapaGerado)}</div>`:""}</div>
+<div class="card"><div class="muted">3. TESTES (todas as suítes)</div><div class="big">${badge(res.infraestrutura)}</div>
+ <div class="muted">Legados (unit + legacy-d1): ${badge(res.testesLegados||"NAO_EXECUTADO")}</div></div>
+<div class="card"><div class="muted">4. ENSAIO local de promoção (D1 descartável, até RELEASE)</div><div class="big">${badge(res.ensaioLocal||"NAO_EXECUTADO")}</div></div>
+<div class="card"><div class="muted">5. PRONTIDÃO para produção</div><div class="big">${badge(res.prontidaoProducao||res.promocao)}</div></div>
 </div>
 <div class="grid" style="margin-top:10px">
 <div class="card"><div class="muted">Resultado local consolidado</div>${badge(res.geral)}</div>
 <div class="card"><div class="muted">Fonte real</div>${badge(res.fonte)}</div>
 <div class="card"><div class="muted">Migração real (local)</div>${badge(res.migracaoReal)}</div>
-<div class="card"><div class="muted">Ensaio local do protocolo completo</div>${badge(res.ensaioLocal||"NAO_EXECUTADO")}</div>
 </div>
 ${(res.bloqueiosProducao||[]).length?`<p><b>O que falta para produção:</b></p><ul>${res.bloqueiosProducao.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}
 ${res.motivos?.length?`<p><b>Motivos do bloqueio / pendências:</b></p><ul>${res.motivos.map(m=>`<li>${esc(m)}</li>`).join("")}</ul>`:""}

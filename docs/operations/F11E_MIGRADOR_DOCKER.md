@@ -75,6 +75,21 @@ Outros modos:
    aprovação de dados, aprovação documental, testes legados (unit + legacy-d1) e prontidão para produção
    (com a lista do que falta).
 
+## Recuperação documental (R152)
+
+- Fonte autorizada: somente os arquivos do inventário privado, lidos em modo somente leitura pelo
+  Google Drive para desktop já autenticado na máquina do gestor, pelo caminho por ID
+  `G:\.shortcut-targets-by-id\<ID>` (sem varrer o restante do Drive). Download direto por ID só serve
+  para arquivos públicos; arquivos privados redirecionam para login e não são contornados.
+- Cada arquivo é salvo como `<ID do Drive>.pdf` em `F11E\anexos-entrada`; a cópia é conferida por SHA-256
+  contra a origem e o registro privado da recuperação fica em `F11E\saida\documentos` (fora do Git).
+- O inventário valida por arquivo: associação única pelo ID no nome (R1), `%PDF-` real, estrutura
+  (cabeçalho, `startxref` válido, `%%EOF`, ao menos uma página, sem `/Encrypt`), limite F11D de 8 MiB,
+  SHA-256 e ausência de duplicidade (o mesmo arquivo não comprova duas referências). Só então entra no
+  `mapa.gerado.json`. O Worker F11D remede o SHA-256 no ensaio.
+- `preparar-promocao` ensaia a sequência completa com os PDFs reais num D1 descartável até `LIBERADO`
+  (E7) e confirma que o banco persistente ficou byte a byte igual (E8, empresa em `CONFERENCIA`).
+
 ## Promoção real (não executada)
 
 Sequência implementada em `tools/f11e/lib/sequence.mjs` (a mesma no ensaio local e no cliente

@@ -388,6 +388,17 @@ test("modelo de metadados e contagens do backup cobrem as tabelas de M001-M015",
 });
 
 // ---------------------------------------- inventario documental + mapa automatico
+// PDF minimo SINTETICO estruturalmente valido (xref com offsets corretos), so para testes.
+function minimalPdf(label){
+ const objs=["<< /Type /Catalog /Pages 2 0 R >>","<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+  "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 10 10] /Info ("+label+") >>"];
+ let body="%PDF-1.4\n";const offs=[];
+ objs.forEach((o,i)=>{offs.push(body.length);body+=(i+1)+" 0 obj\n"+o+"\nendobj\n";});
+ const x=body.length;
+ body+="xref\n0 "+(objs.length+1)+"\n0000000000 65535 f \n"+offs.map(o=>String(o).padStart(10,"0")+" 00000 n \n").join("")+
+  "trailer\n<< /Size "+(objs.length+1)+" /Root 1 0 R >>\nstartxref\n"+x+"\n%%EOF\n";
+ return Buffer.from(body,"latin1");
+}
 test("inventario documental: so PDFs reais com associacao unica entram no mapa gerado",()=>{
  const dir=mkdtempSync(join(tmpdir(),"f11e-inv-"));
  try{
@@ -400,19 +411,26 @@ test("inventario documental: so PDFs reais com associacao unica entram no mapa g
    "('a3','Boletos','b3','ComprovantePagamentoURL','https://drive.google.com/file/d/IDDRIVEcccc03/view'),"+
    "('a4','Licitacoes','l4','ArquivoPropostaURL','https://drive.google.com/open?id=IDDRIVEdddd04'),"+
    "('a5','Boletos','b5','Arquivo','https://drive.google.com/file/d/IDDRIVEeeee05/view'),"+
-   "('a6','Boletos','b6','Arquivo','https://exemplo.invalid/boleto.pdf')]",
+   "('a6','Boletos','b6','Arquivo','https://exemplo.invalid/boleto.pdf'),"+
+   "('a7','Boletos','b7','Arquivo','https://drive.google.com/file/d/IDDRIVEgggg07/view'),"+
+   "('a8','Boletos','b8','Arquivo','https://drive.google.com/file/d/IDDRIVEhhhh08/view')]",
    "for i,(rid,aba,io,campo,loc) in enumerate(refs):",
    "  c.execute('INSERT INTO legado_anexos_pendentes VALUES(?,?,?,?,?,?,?,?,?)',(rid,'emp','lote',aba,io,campo,loc,'PENDENTE',None))",
    "  c.execute('INSERT INTO legado_linhas VALUES(?,?,?,?,?,?)',('emp','lote',aba,io,i+2,'{}'))",
    "c.execute('INSERT INTO legado_linhas VALUES(?,?,?,?,?,?)',('emp','lote','Configuracoes','cfg1',2,json.dumps({'headers':['Chave','Valor'],'values':['PastaBoletosID','PASTA1'],'sourceRowSha256':None})))",
    "c.commit()"].join("\n"),db]);
   execFileSync("mkdir",["-p",anexos]);
-  const pdf=s=>Buffer.from("%PDF-1.4\n"+s+"\n%%EOF\n");
+  const pdf=s=>minimalPdf(s);
   writeFileSync(join(anexos,"boleto IDDRIVEaaaa01.pdf"),pdf("a"));          // R1
   writeFileSync(join(anexos,"Boletos__b2__Arquivo.pdf"),pdf("b"));          // R2
   writeFileSync(join(anexos,"IDDRIVEcccc03.pdf"),Buffer.from("nao e pdf")); // invalido
   writeFileSync(join(anexos,"IDDRIVEdddd04 v1.pdf"),pdf("d1"));             // ambiguo
   writeFileSync(join(anexos,"IDDRIVEdddd04 v2.pdf"),pdf("d2"));
+  // b5: comeca com %PDF- mas truncado (sem xref/%%EOF) -> estrutura invalida.
+  writeFileSync(join(anexos,"IDDRIVEeeee05.pdf"),pdf("e").subarray(0,60));
+  // b7/b8: o MESMO arquivo copiado para duas referencias -> duplicidade, fora do mapa.
+  writeFileSync(join(anexos,"IDDRIVEgggg07.pdf"),pdf("g"));writeFileSync(join(anexos,"IDDRIVEhhhh08.pdf"),pdf("g"));
+  writeFileSync(join(anexos,"sobra-sem-referencia.pdf"),pdf("z"));
   const r=spawnSync(PY,["tools/f11e/documentos.py","--db",db,"--empresa","emp","--anexos",anexos,"--saida",saida],
    {encoding:"utf8"});
   assert.equal(r.status,0,r.stderr);
@@ -422,7 +440,11 @@ test("inventario documental: so PDFs reais com associacao unica entram no mapa g
   assert.equal(by.a2.estadoRecuperacao,"ARQUIVO_LOCAL_VALIDADO");
   assert.equal(by.a3.estadoRecuperacao,"ARQUIVO_INVALIDO_NAO_PDF_OU_TAMANHO");
   assert.equal(by.a4.estadoRecuperacao,"AMBIGUO_MULTIPLOS_ARQUIVOS");assert.equal(by.a4.idArquivoDrive,"IDDRIVEdddd04");
-  assert.equal(by.a5.estadoRecuperacao,"NAO_RECUPERADO_SOMENTE_LINK");
+  assert.equal(by.a5.estadoRecuperacao,"ARQUIVO_INVALIDO_ESTRUTURA_PDF");
+  assert.equal(by.a7.estadoRecuperacao,"DUPLICIDADE_MESMO_ARQUIVO_EM_REFERENCIAS");
+  assert.equal(by.a8.estadoRecuperacao,"DUPLICIDADE_MESMO_ARQUIVO_EM_REFERENCIAS");
+  assert.equal(by.a1.estruturaPdf.ok,true);assert.equal(by.a1.estruturaPdf.paginas,1);
+  assert.equal(inv.resumo.arquivosSemReferencia,1);
   assert.equal(by.a6.tipoLocalizador,"URL_EXTERNA");assert.equal(by.a6.estadoRecuperacao,"NAO_RECUPERADO_SOMENTE_LINK");
   assert.equal(by.a1.linhaPlanilha,2);
   assert.equal(inv.resumo.configuracoesDrivePresentes.PastaBoletosID,true);
