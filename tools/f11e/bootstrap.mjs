@@ -21,8 +21,17 @@ let sha,branch,dirty;
 try{
  sha=git(["rev-parse","HEAD"]);
  branch=git(["rev-parse","--abbrev-ref","HEAD"]);
- dirty=git(["status","--porcelain","--untracked-files=all"]).split("\n")
-  .filter(Boolean).filter(l=>!/__pycache__\//.test(l));
+ // -z: entradas separadas por NUL e sem trim (o trim removia o espaco inicial
+ // do status da 1a linha, corrompendo o caminho do primeiro arquivo alterado).
+ const z=execFileSync("git",["-c","core.autocrlf=true","status","--porcelain","-z","--untracked-files=all"],
+  {cwd:REPO,encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:64*1024*1024,
+   env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}}).split("\0");
+ dirty=[];
+ for(let i=0;i<z.length;i++){
+  const e=z[i];if(!e)continue;
+  if(/^[RC]/.test(e)){i++;dirty.push(e.slice(0,3)+"(renomeado) -> "+z[i]);continue;}
+  if(!/__pycache__\//.test(e))dirty.push(e);
+ }
 }catch(e){fail("git_indisponivel "+String(e.message||e).slice(0,160));}
 
 rmSync(SRC,{recursive:true,force:true});
@@ -35,7 +44,7 @@ const overlaid=[];
 if(mode==="worktree"){
  // Desenvolvimento apenas: aplica alteracoes locais nao commitadas (LF).
  for(const line of dirty){
-  const status=line.slice(0,2),file=line.slice(3).replace(/^"|"$/g,"");
+  const status=line.slice(0,2),file=line.slice(3);
   if(file.includes(" -> "))continue;
   const from=join(REPO,file),to=join(SRC,file);
   if(status.includes("D")){rmSync(to,{force:true});overlaid.push(file);continue;}
