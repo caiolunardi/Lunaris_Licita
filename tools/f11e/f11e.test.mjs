@@ -350,6 +350,16 @@ test("ensaio de promocao com todos os PDFs chega a LIBERADO; sem PDFs para em BL
   for(const id of ["E1","E2","E3","E4","E5","E6","E6b","E7"])assert.equal(st3[id],"PASS",id+" "+JSON.stringify(prod));
   assert.equal(prod.find(x=>x.id==="E2").detalhe.applySemReconciliar,"falha_ja_existe");
   assert.match(preReleaseSQL(pkgP),/estado='VERIFICADO'; -- 3/);
+  // Estado REAL de PROD (R155): ledger completo M001-M018, sem pendentes.
+  const pkgC={...pkgP,migrations:{pendentesEmProducao:[],ledgerProducao:{registradas:files.length}}};
+  const comp=await rehearsal({pkg:pkgC,book,tmpRoot:tmp,company:prodCo});
+  const st4=Object.fromEntries(comp.map(x=>[x.id,x.status]));
+  for(const id of ["E1","E2","E3","E4","E5","E6"])assert.equal(st4[id],"PASS",id+" "+JSON.stringify(comp));
+  assert.equal(comp.find(x=>x.id==="E2").detalhe.prefixoExato,true);
+  // Ledger declarado incompleto com pendentes vazias nao passa.
+  const pkgX={...pkgC,migrations:{pendentesEmProducao:[],ledgerProducao:{registradas:files.length-1}}};
+  const bad=await rehearsal({pkg:pkgX,book,tmpRoot:tmp,company:prodCo});
+  assert.equal(bad.find(x=>x.id==="E1").status,"FAIL");
  }finally{rmSync(tmp,{recursive:true,force:true});}
 });
 

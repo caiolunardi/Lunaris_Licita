@@ -255,10 +255,16 @@ export async function rehearsal({pkg,book,documentos=new Map(),tmpRoot="/tmp",
    if(!r.n)missing.push(t);
   }
   const ledgerEsperado=pkg.migrations.ledgerProducao?.registradas??ledger;
-  ok("E1","Ensaio parte do estado de PROD: sem tabelas F11 e ledger d1_migrations igual ao de PROD",
-   missing.length>=2&&ledger===ledgerEsperado,
-   {migrationsBase:base.applied.length,tabelasF11Ausentes:missing.length,ledger,ledgerEsperado,foraDoLedger:fora.length});
   const files=migrationFiles("migrations");
+  // R155: PROD com ledger COMPLETO (M001-M018, sem pendentes). O ensaio parte do mesmo estado:
+  // todas as tabelas F11 presentes, ledger = repositorio, nada fora do ledger. Mais estrito, nao mais fraco.
+  const ledgerCompleto=pend.length===0&&!fora.length;
+  ok("E1",ledgerCompleto?"Ensaio parte do estado de PROD: ledger d1_migrations completo, igual ao de PROD e ao repositorio":
+   "Ensaio parte do estado de PROD: sem tabelas F11 e ledger d1_migrations igual ao de PROD",
+   ledgerCompleto?(missing.length===0&&ledger===ledgerEsperado&&ledger===files.length&&
+    pkg.migrations.ledgerProducao?.registradas===files.length):(missing.length>=2&&ledger===ledgerEsperado),
+   {migrationsBase:base.applied.length,tabelasF11Ausentes:missing.length,ledger,ledgerEsperado,foraDoLedger:fora.length,
+    ledgerCompleto});
   const shaOk=pend.length>0&&pend.every(n=>files.find(f=>f.name===n)?.sha256===
    pkg.migrations.pendentesEmProducao.find(m=>m.name===n)?.sha256);
   // Sem reconciliar o ledger, `migrations apply` tentaria recriar a migration fora do ledger e falharia.
@@ -271,9 +277,13 @@ export async function rehearsal({pkg,book,documentos=new Map(),tmpRoot="/tmp",
   }
   const applied=await applyMigrations(local.db,"migrations",{filter:n=>pend.includes(n)});
   const total=(await local.db.prepare("SELECT COUNT(*) AS n FROM d1_migrations").first()).n;
-  ok("E2","Migrations pendentes conferidas por SHA-256 e aplicadas apos reconciliar o ledger (local)",
-   shaOk&&applied.applied.length===pend.length&&total===files.length&&(fora.length?ingenua==="falha_ja_existe":true),
-   {aplicadas:applied.applied,ledgerFinal:total,repositorio:files.length,
+  const names=(await local.db.prepare("SELECT name FROM d1_migrations ORDER BY id").all()).results.map(r=>r.name);
+  const prefixoExato=names.length===files.length&&names.every((n,i)=>n===files[i].name);
+  ok("E2",ledgerCompleto?"Nenhuma migration pendente: nada aplicado, ledger final = repositorio (prefixo exato)":
+   "Migrations pendentes conferidas por SHA-256 e aplicadas apos reconciliar o ledger (local)",
+   ledgerCompleto?(applied.applied.length===0&&total===files.length&&prefixoExato):
+   (shaOk&&applied.applied.length===pend.length&&total===files.length&&(fora.length?ingenua==="falha_ja_existe":true)),
+   {aplicadas:applied.applied,ledgerFinal:total,repositorio:files.length,prefixoExato,
     reconciliadas:fora,applySemReconciliar:ingenua});
   const occ=await local.db.prepare(occupancySQL().split("\n").slice(1).join("\n")
    .replaceAll(":empresa","?1")).bind(company).first();
