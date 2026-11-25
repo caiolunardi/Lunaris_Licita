@@ -161,3 +161,19 @@ empresa de produção, sessão Access da operadora, documentos do volume iguais 
 Estado R153: backup PROD aprovado (BK1–BK9, 56/56 tabelas), empresa de produção identificada, pacote
 preparado; continua bloqueada por: ledger M015 a reconciliar, M016–M018 não aplicadas em PROD, trava de
 código F11 (503) e flags no Worker, sessão Access da operadora e autorização expressa.
+
+## R154 — preparação produtiva (`tools/f11e/prod-r154.mjs`)
+
+Fases com gates, executadas na máquina do gestor com a sessão Wrangler autenticada; toda evidência vai
+para `--saida` no diretório privado. `ledger` (B1–B10) registra somente M015 com o `reconciliar-ledger.sql`
+do pacote (conferido byte a byte; SHA-256 sobre conteúdo com quebras LF). `migrar` (C1–C13) exige
+exatamente as pendentes do pacote, executa `wrangler d1 migrations apply --remote` e compara esquema,
+dados preexistentes, integridade e ocupação da empresa. `verificar` (F1–F6) é somente leitura. Comandos
+de escrita nunca são repetidos às cegas: falha interrompe e relê o estado.
+
+Trava de código (R154): `F11_PRODUCTION_WRITES_LOCKED=true` em `web/ui/worker/f11-prod-release-gate.mjs`
+libera apenas `legacy-import/{preview,status}`, `legacy-import-batch/{preview,progress}` e
+`legacy-attachments/{list,progress}`; todo o resto F11 responde 503 `f11_production_write_locked`. Só um
+deploy autorizado na R155 pode removê-la. Flags F11 vão como secrets (`deploy --secrets-file` com arquivo
+temporário privado), nunca no Git.
+
