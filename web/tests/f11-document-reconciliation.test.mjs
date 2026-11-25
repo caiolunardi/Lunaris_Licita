@@ -356,3 +356,22 @@ test("batch changes anomalous with incomplete D1 readback remains 409",async()=>
  assert.equal((await res.json()).error,"f11_db_uncertain_check_progress");
  assert.equal(checked,1);assert.equal(db.state.batchCount,1);
 });
+
+test("R155: F11D Drive scope flag enables only F11D, never the general F8 document flow",async()=>{
+ const {driveFileRuntime}=await import("../ui/worker/f8-drive-service.mjs");
+ const {f11DriveRuntimeAllowed}=await import("../ui/worker/f11-document-reconciliation.mjs");
+ const base={...makeEnv(makeDB().database),LICITA_PROD_F8_DRIVE_ENABLED:undefined};
+ const scoped={...base,LICITA_PROD_F11_DRIVE_SCOPE:"f11d_drive_only"};
+ const req=request("list");
+ assert.equal(driveFileRuntime(req,scoped),null,"F8 geral continua desligado");
+ assert.equal(f11DriveRuntimeAllowed(req,scoped),true);
+ assert.equal(f11DriveRuntimeAllowed(req,base),false);
+ for(const extra of [{LICITA_PROD_F11_DRIVE_SCOPE:"x"},{LICITA_PROD_F8_ENABLED:"f8_r2_write_live"},
+  {F8_RUNTIME_ENABLED:"1"},{R2:{get(){},put(){}}},{LICITA_DRIVE_CONNECT_ENABLED:undefined},{DRIVE_TOKEN_ENCRYPTION_KEY:undefined}])
+  assert.equal(f11DriveRuntimeAllowed(req,{...scoped,...extra}),false,JSON.stringify(Object.keys(extra)));
+ const db=makeDB();
+ const ok=await handler(request("list"),{...scoped,DB:db.database});
+ assert.equal(ok.status,200);assert.equal(db.state.writes,0);
+ const off=await handler(request("list"),{...base,DB:makeDB().database});
+ assert.equal(off.status,503);assert.equal((await off.json()).error,"f11_attachment_disabled");
+});

@@ -10,7 +10,7 @@ import {buildLegacyImportPlan} from "../../web/src/r7/legacy-import-plan.mjs";
 import {completeBook} from "../../web/tests/fixtures/f11-book.mjs";
 import {resilienceScenario,persistentImport,persistentReplay} from "./lib/scenarios.mjs";
 import {findSqlite,migrationFiles} from "./lib/local-d1.mjs";
-import {EMPTY_TABLES,validatePromotion,confirmationText,sha256,buildPackage,
+import {EMPTY_TABLES,validatePromotion,comparePreview,confirmationText,sha256,buildPackage,
  readWrangler,rehearsal,prodMigrationState,ledgerReconciliationSQL,preReleaseSQL} from "./lib/promotion.mjs";
 import {rowsSQL,rowExpr,fingerprintRows,isAppTable} from "./lib/fingerprint.mjs";
 import {assertReadOnly} from "./prod-readonly.mjs";
@@ -30,7 +30,7 @@ test("entrypoint local F11E nunca e referenciado pelo Worker/wrangler de produca
  assert.match(entry,/F11E_LOCAL_ONLY!==LOCAL_MARKER/);
  assert.doesNotMatch(entry.split("\n").filter(l=>!l.trim().startsWith("//")).join("\n"),/\bfetch\s*\(\s*["'`]http/);
  assert.match(readFileSync("web/ui/worker/f11-prod-release-gate.mjs","utf8"),
-  /F11_PRODUCTION_WRITES_LOCKED=true/,"trava de ESCRITA F11 de producao deve permanecer ligada (R154)");
+  /const F11_PRODUCTION_RELEASE_LOCKED=true;/,"trava de RELEASE F11 de producao deve permanecer ligada (R155)");
 });
 test("lista de ocupacao do pacote = destinationEmpty() do Worker",()=>{
  const src=readFileSync("web/ui/worker/f11-batched-import.mjs","utf8");
@@ -283,13 +283,27 @@ test("remotePromotion (cliente PROD) exercitado contra Miniflare local por dispa
   const journal=join(tmp,"journal.jsonl");
   const common={pkg,book,documentos:all,company:COMPANY,cookie:"nao-usado",journal,origin:ORIGIN,
    dispatch:(u,i)=>local.dispatch(u,i),auth:()=>({"cf-access-jwt-assertion":identity.token()})};
+  // R155: PREVIEW divergente do pacote bloqueia o BEGIN (nenhum job criado).
+  await assert.rejects(remotePromotion({...common,approve:async()=>{throw Error("F11E_PREVIEW_DIVERGE_DO_PACOTE teste");}}),
+   /F11E_PREVIEW_DIVERGE_DO_PACOTE/);
+  assert.equal((await local.db.prepare("SELECT COUNT(*) AS n FROM f11_migracao_jobs").first()).n,0);
+  // R155: gate entre dados e documentos: para em DADOS_CONFERIDOS, sem anexos enviados.
+  const previews=[];
+  const d=await remotePromotion({...common,stopAfterData:true,approve:async(fp,data)=>{previews.push(data);
+   assert.deepEqual(comparePreview({importacao:{fingerprint:plan.fingerprint,registros:plan.summary.records,
+    anexos:plan.summary.attachmentsPending,financeiro:plan.summary.financial},
+    origem:{abas:plan.summary.tabs,campos:plan.summary.fields,porAba:plan.summary.sourceCounts}},data),[]);}});
+  assert.equal(d.estado,"DADOS_CONFERIDOS",ids(d));assert.equal(previews.length,1);
+  assert.ok(d.etapas.some(e=>e.id==="S2b"&&e.status==="PASS"));
+  assert.equal((await local.db.prepare("SELECT COUNT(*) AS n FROM legado_anexos_pendentes WHERE estado='VERIFICADO'").first()).n,0);
   const a=await remotePromotion({...common});
   assert.equal(a.estado,"AGUARDANDO_CONFIRMACAO_RELEASE",ids(a));
   const b=await remotePromotion({...common,releaseConfirm:releaseConfirmation(pkg.importacao.registros)});
   assert.equal(b.estado,"LIBERADO",ids(b));
   const lines=readFileSync(journal,"utf8").trim().split("\n").map(l=>JSON.parse(l));
-  assert.equal(lines.filter(l=>l.k==="INICIO").length,2);
-  assert.deepEqual(lines.filter(l=>l.k==="RESULTADO").map(l=>l.estado),["AGUARDANDO_CONFIRMACAO_RELEASE","LIBERADO"]);
+  assert.equal(lines.filter(l=>l.k==="INICIO").length,4);
+  assert.deepEqual(lines.filter(l=>l.k==="RESULTADO").map(l=>l.estado),["DADOS_CONFERIDOS","AGUARDANDO_CONFIRMACAO_RELEASE","LIBERADO"]);
+  assert.ok(lines.some(l=>l.k==="NEXT"&&Number.isInteger(l.ms)&&l.para>l.de),"checkpoints NEXT registrados no journal");
   assert.doesNotMatch(readFileSync(journal,"utf8"),/%PDF|cf-access-jwt|nao-usado/);
   // Worker com trava de producao: o cliente aborta no primeiro PROGRESS.
   const locked=await remotePromotion({...common,journal:join(tmp,"j2.jsonl"),
@@ -457,6 +471,14 @@ test("verificar-backup v2: BK1-BK9 com cobertura integral e consistencia pre x b
   const m16=syntheticProdBackup(dir,{migracoes:16});
   const r16=backupCheck(dir,{backup:m16.db,sha:fileSha(m16.db),meta:metaV2(m16,w),d1Id:w.d1Id});
   assert.equal(r16.st.BK5,"FAIL");
+  // R155: estado pos-R154 M001-M018 (ledger completo, sem pendentes) aprovado; M017 reprova;
+  // M018 com migration "fora do ledger" declarada continua reprovando.
+  const m18=syntheticProdBackup(dir,{migracoes:18});
+  const r18=backupCheck(dir,{backup:m18.db,sha:fileSha(m18.db),meta:metaV2(m18,w),d1Id:w.d1Id});
+  assert.equal(r18.laudo.aprovado,true,JSON.stringify(r18.laudo.checks.filter(c=>c.status!=="PASS")));
+  assert.equal(r18.laudo.estadoMigrations,"M001-M018");assert.equal(r18.laudo.ledgerCompleto,true);
+  const m17s=syntheticProdBackup(dir,{migracoes:17});
+  assert.equal(backupCheck(dir,{backup:m17s.db,sha:fileSha(m17s.db),meta:metaV2(m17s,w),d1Id:w.d1Id}).st.BK5,"FAIL");
   // BK6: esquema remoto divergente
   const e1=clone();e1.esquemaRemoto=e1.esquemaRemoto.slice(1);bad(e1,"BK6");
   const e2=clone();e2.esquemaRemoto[0]={...e2.esquemaRemoto[0],sqlSha256:"0".repeat(64)};bad(e2,"BK6");
@@ -594,4 +616,21 @@ test("inventario documental: so PDFs reais com associacao unica entram no mapa g
   // A saida padrao (stdout) e so o resumo agregado: nenhum localizador/ID.
   assert.doesNotMatch(r.stdout,/IDDRIVE|drive\.google|exemplo\.invalid/);
  }finally{rmSync(dir,{recursive:true,force:true});}
+});
+
+test("R155: comparePreview recusa qualquer divergencia do PREVIEW remoto",async()=>{
+ const plan=await buildLegacyImportPlan(completeBook(),{companyId:"empresa-r155"});
+ const pkg={importacao:{fingerprint:plan.fingerprint,registros:plan.summary.records,
+  anexos:plan.summary.attachmentsPending,financeiro:plan.summary.financial},
+  origem:{abas:plan.summary.tabs,campos:plan.summary.fields,porAba:plan.summary.sourceCounts}};
+ const data={fingerprint:plan.fingerprint,summary:plan.summary};
+ assert.deepEqual(comparePreview(pkg,data),[]);
+ const bad=(f,k)=>{const d=JSON.parse(JSON.stringify(data));f(d);assert.ok(comparePreview(pkg,d).includes(k),k);};
+ bad(d=>{d.fingerprint="0".repeat(64);},"fingerprint");
+ bad(d=>{d.summary.records++;},"registros");
+ bad(d=>{d.summary.attachmentsPending++;},"anexos");
+ bad(d=>{d.summary.financial={...d.summary.financial,extra:1};},"financeiro");
+ bad(d=>{d.summary.blocked=true;},"bloqueado");
+ bad(d=>{d.summary.sendEmail=true;},"envio_de_email");
+ assert.ok(comparePreview(pkg,null).length>0);
 });

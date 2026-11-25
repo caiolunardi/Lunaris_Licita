@@ -11,7 +11,8 @@ verificador independente exige, em conjunto:
   BK3 restauracao COMPLETA num SQLite descartavel local (diretorio temporario);
   BK4 PRAGMA integrity_check = ok e PRAGMA foreign_key_check vazio;
   BK5 historico d1_migrations = prefixo exato das migrations do repositorio, num
-      estado admitido (pre-F11: M001-M014 observado na R153 ou M001-M015) e IGUAL ao
+      estado admitido (pre-F11: M001-M014 observado na R153 ou M001-M015; pos-R154:
+      M001-M018 somente se igual a TODAS as migrations do repositorio, sem pendentes) e IGUAL ao
       historico lido no D1 remoto antes e depois do export;
   BK6 esquema restaurado identico ao gerado pelas migrations registradas E ao esquema
       remoto (sqlite_master) inventariado antes e depois do export;
@@ -176,13 +177,18 @@ def run(a):
         # quando declaradas explicitamente, contiguas ao prefixo do ledger e ausentes do ledger.
         fora = [x for x in a.migrations_fora_do_ledger.split(",") if x]
         fora_ok = applied is not None and fora == repo[len(applied):len(applied) + len(fora)] and not set(fora) & set(applied)
+        # R155: estado M001-M018 (ledger reconciliado na R154) so e admitido COMPLETO: igual a todas
+        # as migrations do repositorio, sem pendentes e sem migration fora do ledger.
+        completo = applied is not None and applied == repo
+        estado_ok = applied is not None and len(applied) in allowed and (len(applied) < 18 or (completo and not fora))
         out["migrationsForaDoLedger"] = fora
+        out["ledgerCompleto"] = completo
         remote_m = meta.get("migrations")
         remote_ok = isinstance(remote_m, list) and applied == remote_m and meta.get("migrationsPre") == remote_m
         out["estadoMigrations"] = ("M001-M%03d" % len(applied)) if applied else None
         out["migrationsAplicadas"] = list(applied or [])
         rep.check("BK5", "Historico d1_migrations = prefixo exato do repositorio, em estado admitido e igual ao remoto (pre e pos)",
-                  prefix_ok and fora_ok and len(applied) in allowed and remote_ok, aplicadas=len(applied or []),
+                  prefix_ok and fora_ok and estado_ok and remote_ok, aplicadas=len(applied or []), ledgerCompleto=completo,
                   foraDoLedgerDeclaradas=fora, foraDoLedgerContiguas=fora_ok,
                   admitidos=["M001-M%03d" % k for k in allowed], prefixoExato=prefix_ok,
                   igualAoRemoto=remote_ok)
@@ -290,7 +296,7 @@ def main():
     p.add_argument("--empresa", required=True)
     p.add_argument("--d1-id", required=True)
     p.add_argument("--d1-nome", default="lunaris-licita-prod")
-    p.add_argument("--estados-migrations", default="14,15")
+    p.add_argument("--estados-migrations", default="14,15,18")
     p.add_argument("--migrations-fora-do-ledger", default="")
     p.add_argument("--max-idade-horas", type=float, default=24.0)
     p.add_argument("--tabelas-vazias", default="")

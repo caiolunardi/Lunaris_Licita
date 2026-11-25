@@ -6,7 +6,7 @@ import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {DomainError,identifier,hashIntent,requireBatch} from "../../src/r7/domain.mjs";
 import {batchRuntimeAllowed} from "./f11-batched-import.mjs";
 import {countUnverifiedLegacyAttachments} from "../../src/r7/legacy-import-release.mjs";
-import {driveFileRuntime,sha256} from "./f8-drive-service.mjs";
+import {driveFileRuntime,driveConnectionMode,sha256} from "./f8-drive-service.mjs";
 import {driveUpload} from "./f8-drive-service.mjs";
 import {findF11DriveCopy} from "./f11-drive-recovery.mjs";
 import {finalizeF11DriveAttachment} from "./f11-document-commit.mjs";
@@ -28,6 +28,17 @@ const OWNERS=Object.freeze({
   role:"PROPOSTA",kind:"PROPOSTA"}
 });
 export function f11AttachmentSpec(tab,field){return OWNERS[tab+":"+field]||null;}
+// R155: F11D pode usar a conexao Drive ja autorizada da empresa (drive.file) SEM ativar o fluxo
+// documental F8 geral (LICITA_PROD_F8_DRIVE_ENABLED), por flag exclusiva lida somente aqui.
+// Continua exigindo a conexao PROD (F1/F7 prod, client/secret/chave de selagem), sem R2/F8 legado.
+export const F11D_DRIVE_SCOPE="f11d_drive_only";
+export function f11DriveRuntimeAllowed(request,env){
+ if(driveFileRuntime(request,env)==="prod_drive")return true;
+ return env?.LICITA_PROD_F11_DRIVE_SCOPE===F11D_DRIVE_SCOPE&&
+  env.LICITA_PROD_F8_DRIVE_ENABLED===undefined&&env.LICITA_PROD_F8_ENABLED===undefined&&
+  env.F8_RUNTIME_ENABLED===undefined&&env.R2===undefined&&
+  driveConnectionMode(request,env)==="prod";
+}
 function header(request){
  const h=request.headers;
  const ref=identifier(h.get("x-f11-reference-id"));
@@ -150,7 +161,7 @@ export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload,
   try{
    if(!batchRuntimeAllowed(request,env,company)||
     env.LICITA_PROD_F11_ATTACHMENT_RECONCILE_ENABLED!=="f11_documents_once"||
-    driveFileRuntime(request,env)!=="prod_drive")
+    !f11DriveRuntimeAllowed(request,env))
     throw new DomainError("f11_attachment_disabled",503);
    if(url.origin!==PROD||env.APP_ORIGIN!==PROD||
     (method==="POST"&&request.headers.get("origin")!==PROD))

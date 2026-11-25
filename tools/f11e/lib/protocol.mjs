@@ -59,7 +59,7 @@ export async function previewAndBegin(api,{book,fingerprint,approve,log=()=>{}})
  if(pv.data.fingerprint!==fingerprint)throw Error("F11E_PREVIEW_FINGERPRINT_DIVERGENTE");
  if(pv.data.summary?.blocked)throw Error("F11E_PREVIEW_BLOQUEADO");
  log("PREVIEW",{records:pv.data.summary.records,fingerprint:pv.data.fingerprint});
- if(approve)await approve(pv.data.fingerprint);
+ if(approve)await approve(pv.data.fingerprint,pv.data);
  const bg=await api.begin(book,fingerprint,beginConfirmation(pv.data.summary.records));
  if(!(bg.status===201&&bg.data.started)&&!(bg.status===200&&bg.data.resumed))
   throw Error("F11E_BEGIN_FALHOU "+bg.status+" "+(bg.data.error||""));
@@ -77,9 +77,11 @@ export async function runNext(api,{book,fingerprint,job,stopAfterNext=null,fault
   if(++guard>max)throw Error("F11E_LIMITE_DE_TENTATIVAS");
   if(stopAfterNext!==null&&nextOk>=stopAfterNext)return {job,nextOk,retries,events,stopped:true};
   const fault=faults.get(job.cursor);if(fault)faults.delete(job.cursor);
+  const t0=Date.now();
   const r=await api.next(book,fingerprint,job.cursor,fault);
   if(r.status===200&&r.data.job){
    const before=job.cursor;job=r.data.job;
+   log("NEXT",{n:nextOk+1,de:before,para:job.cursor,total:job.totalStatements,ms:Date.now()-t0,status:r.status});
    if(r.data.complete)break;
    if(job.cursor<=before)throw Error("F11E_CHECKPOINT_NAO_AVANCOU");
    nextOk++;continue;

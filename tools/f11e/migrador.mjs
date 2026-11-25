@@ -18,7 +18,7 @@ import {buildLegacyImportPlan} from "../../web/src/r7/legacy-import-plan.mjs";
 import {checkBatchPlan,F11_BATCH_SIZE} from "../../web/src/r7/legacy-import-chunks.mjs";
 import {resilienceScenario,persistentImport,persistentReplay} from "./lib/scenarios.mjs";
 import {findSqlite,migrationFiles,COMPANY_RE} from "./lib/local-d1.mjs";
-import {buildPackage,validatePromotion,rehearsal,readWrangler,occupancySQL,postImportSQL,preReleaseSQL,ledgerReconciliationSQL,
+import {buildPackage,validatePromotion,comparePreview,rehearsal,readWrangler,occupancySQL,postImportSQL,preReleaseSQL,ledgerReconciliationSQL,
  confirmationText,sha256,PROD_D1_NAME,EMPTY_TABLES} from "./lib/promotion.mjs";
 import {refKey} from "./lib/sequence.mjs";
 import {releaseConfirmation} from "./lib/protocol.mjs";
@@ -684,13 +684,21 @@ async function promover(){
  }
  const {remotePromotion}=await import("./lib/remote.mjs");
  const journal=join(DADOS,"promocoes");mkdirSync(journal,{recursive:true});
- const liberar=flags.liberar&&flags.liberar!==true?flags.liberar:null;
- if(liberar&&liberar!==releaseConfirmation(pkg.importacao.registros)){
-  log("promover","RECUSADO",{erros:["confirmacao_release_invalida"]});process.exitCode=3;return;}
+ // R155: RELEASE produtivo PROIBIDO; o Worker tambem o recusa em codigo (F11_PRODUCTION_RELEASE_LOCKED).
+ if(flags.liberar){log("promover","RECUSADO",{erros:["release_produtivo_proibido_r155"]});process.exitCode=3;return;}
+ const jpath=join(journal,pkg.pacoteFingerprint+".jsonl");
+ // PREVIEW do servidor comparado ao pacote ANTES do BEGIN; divergencia => nao inicia.
+ const approve=async(fp,data)=>{
+  const div=comparePreview(pkg,data);
+  appendFileSync(jpath,JSON.stringify({t:new Date().toISOString(),k:"PREVIEW_COMPARADO",divergencias:div,
+   registros:data?.summary?.records,anexos:data?.summary?.attachmentsPending,abas:data?.summary?.tabs,
+   campos:data?.summary?.fields,financeiro:data?.summary?.financial,fingerprint:fp})+"\n");
+  if(div.length)throw Error("F11E_PREVIEW_DIVERGE_DO_PACOTE "+div.join(","));
+ };
  const res=await remotePromotion({pkg,book,documentos:docs.map,company:opts.empresa,cookie:process.env.F11E_ACCESS_COOKIE,
-  journal:join(journal,pkg.pacoteFingerprint+".jsonl"),releaseConfirm:liberar,log:(k,d)=>log("promover",k,d)});
+  journal:jpath,releaseConfirm:null,approve,stopAfterData:!!flags["parar-apos-dados"],log:(k,d)=>log("promover",k,d)});
  console.log("Promoção: "+res.estado);
- process.exitCode=res.estado==="LIBERADO"?0:5;
+ process.exitCode=["DADOS_CONFERIDOS","AGUARDANDO_CONFIRMACAO_RELEASE"].includes(res.estado)?0:5;
 }
 function ajuda(){
  console.log(`Lunaris Licita — migrador F11E (Docker)

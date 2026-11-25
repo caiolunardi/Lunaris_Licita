@@ -16,7 +16,7 @@ export function intentFor(pkgFingerprint,refId,digest){
 const UNCERTAIN=/_check_progress$|^f11_attachment_unavailable$/;
 
 export async function runFullSequence(api,{pkg,book,documentos=new Map(),releaseConfirm=null,
- waitSettlement,faults={},approve,log=()=>{}}){
+ waitSettlement,faults={},approve,stopAfterData=false,log=()=>{}}){
  const fp=pkg.importacao.fingerprint,n=pkg.importacao.registros;
  const etapas=[];
  const etapa=(id,nome,ok,detalhe={})=>{etapas.push({id,nome,status:ok?"PASS":"FAIL",detalhe});log(id,{ok,...detalhe});return ok;};
@@ -34,7 +34,13 @@ export async function runFullSequence(api,{pkg,book,documentos=new Map(),release
  let job=p.data.job;
  if(!job||job.estado==="EM_ANDAMENTO"){
   const b=await previewAndBegin(api,{book,fingerprint:fp,approve,log});
-  etapa("S2","PREVIEW/BEGIN ou retomada do mesmo fingerprint",true,{retomada:b.resumed,cursor:b.job.cursor});
+  etapa("S2","PREVIEW/BEGIN ou retomada do mesmo fingerprint",true,{retomada:b.resumed,cursor:b.job.cursor,
+   estado:b.job.estado,total:b.job.totalStatements,registros:b.job.totalRecords});
+  // R155: statements/registros do job criado pelo servidor = pacote, ANTES de qualquer NEXT.
+  if(!etapa("S2b","Job do servidor = pacote (statements e registros) antes do NEXT",
+   b.job.totalStatements===pkg.importacao.statements&&b.job.totalRecords===n&&b.job.fingerprint===fp,
+   {total:b.job.totalStatements,registros:b.job.totalRecords,esperado:{statements:pkg.importacao.statements,registros:n}}))
+   return parar("ABORTADO_JOB_DIVERGENTE","job do servidor diverge do pacote");
   const run=await runNext(api,{book,fingerprint:fp,job:b.job,faults:faults.next||new Map(),log});
   etapa("S3","NEXT ate o fim pelo checkpoint",run.job.cursor===run.job.totalStatements,
    {chamadas:run.nextOk,retomadas:run.retries,cursor:run.job.cursor,total:run.job.totalStatements});
@@ -58,6 +64,8 @@ export async function runFullSequence(api,{pkg,book,documentos=new Map(),release
   {estado:q.estado,cursor:q.cursor,total:q.totalStatements,registros:q.totalRecords,
    esperado:{statements:pkg.importacao.statements,registros:n}}))
   return parar("ABORTADO_CONFERENCIA_DADOS","contagens divergentes do pacote");
+ // R155: gate entre dados (Fase E) e documentos (Fase F).
+ if(stopAfterData)return parar("DADOS_CONFERIDOS","parada solicitada apos a conferencia dos dados (antes dos anexos)");
 
  // S6 — anexos F11D.
  const recoverPending=async(intentId)=>{

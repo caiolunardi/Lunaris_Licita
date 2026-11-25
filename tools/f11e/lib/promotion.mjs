@@ -136,8 +136,8 @@ export function buildPackage({report,plan,provenance,wrangler,migrations,code,pr
    validade:"backup vale por 24 h a partir do fim do export (BK7); vencido => novo export e novo laudo",
    recuperacao:"Antes do RELEASE a empresa fica inativa: interromper, conferir PROGRESS; "+
     "em ultimo caso restaurar o backup verificado com autorizacao expressa (nunca apagar a fonte)."},
-  travaF11:{arquivo:"web/ui/worker/f11-prod-release-gate.mjs",estado:"R154: F11_PRODUCTION_WRITES_LOCKED=true (leitura liberada, escritas travadas em codigo)",
-   requisito:"Promocao so funciona apos deploy autorizado (R155) que remova a trava de ESCRITA F11 e flags "+
+  travaF11:{arquivo:"web/ui/worker/f11-prod-release-gate.mjs",estado:"R155: allowlist rota+metodo (PROGRESS, PREVIEW, BEGIN, NEXT, FINISH, anexos F11D); F11_PRODUCTION_RELEASE_LOCKED=true",
+   requisito:"Importacao exige o deploy R155 (allowlist) e flags "+
     "LICITA_PROD_F11_* temporarias, incluindo LICITA_PROD_F11_IMPORT_APPROVED_FINGERPRINT="+
     plan.fingerprint},
   execucao:[
@@ -174,6 +174,19 @@ export function buildPackage({report,plan,provenance,wrangler,migrations,code,pr
   auditoria:body.auditoria,codigo:body.codigo,documentos:body.documentos,
   migrations:migrations.map(m=>[m.name,m.sha256])}));
  return {...body,pacoteFingerprint:fingerprint};
+}
+// R155: PREVIEW remoto (servidor) x pacote. Qualquer divergencia bloqueia o BEGIN.
+export function comparePreview(pkg,data){
+ const s=data?.summary||{},i=pkg.importacao,o=pkg.origem,div=[];
+ const eq=(k,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))div.push(k);};
+ eq("fingerprint",data?.fingerprint,i.fingerprint);
+ eq("registros",s.records,i.registros);eq("abas",s.tabs,o.abas);eq("campos",s.fields,o.campos);
+ eq("anexos",s.attachmentsPending,i.anexos);eq("financeiro",s.financial,i.financeiro);
+ eq("porAba",s.sourceCounts,o.porAba);
+ if(s.blocked!==false)div.push("bloqueado");
+ if(s.sendEmail!==false)div.push("envio_de_email");
+ if(Array.isArray(s.issues)&&s.issues.length)div.push("issues");
+ return div;
 }
 // Validacao PURA das condicoes de promocao (testada sem rede).
 export function preReleaseSQL(pkg){
