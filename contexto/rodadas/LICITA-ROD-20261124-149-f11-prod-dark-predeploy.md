@@ -11,7 +11,8 @@
 - **ID:** `LICITA-ROD-20261124-149`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `BLOQUEADA_F11D_LOCAL_GATES`
+- **Estado da rodada:** `BLOQUEADA`
+- **Detalhe operacional do estado:** `BLOQUEADA_F11D_LOCAL_GATES`
 
 ## Retorno Windows — R149 interrompida em F11D (24/11/2026)
 
