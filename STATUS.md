@@ -1,3 +1,7 @@
+## R149 — Context regressions corrigidas em Git; reteste diferencial pendente (24/11/2026)
+
+Log Windows v2 isolou falha em `CONTEXT_DIFFERENTIAL`: `baselineErrors=245`, `currentErrors=275`, `newErrors=31`. Correções documentais em R137–R142 (metadados), R147–R149 (3 estados padronizados com detalhes preservados) e quatro arquivos raiz com rótulos de links reservados; 31 ocorrências relacionadas, sem alterar `verify-context.mjs` nem commit-base. **Somente análise estrutural e commits Git, sem execução Windows de contexto após correção.** Rodar `node tools/f11-context-delta-check.mjs` após pull, validar `newErrors=0`/ `F11_CONTEXT_DELTA_PASS` antes de retomar R149 predeploy. Nenhum deploy/migration/BEGIN/remoto alterado. [registro da rodada R149](contexto/rodadas/LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md).
+
 ## R149 — integração HTTP PASS, causa na suíte F11D aninhada ainda não identificada (24/11/2026)
 
 Scanner do log Windows v1 retornou HTTP `F11D_HTTP_WORKERD_LOCAL_PASS` e `F11D_LOCAL_PREFLIGHT_PASS`, mas sem `F11D_LOCAL_SCOPED_GATES_PASS`. As categorias `D1_SQL_ERROR`, `TYPECHECK_ERROR`, `CONTEXT_REGRESSION` do v1 são apenas correspondências amplas; scanner v2 atualizado para indicar **último subprocesso** e erro específico sem ecoar dados, cinco casos sintéticos simulados V8 PASS, aguardando `node tools/f11-r149-failure-diagnose.mjs` no Windows. Sem deploy, migrations, alterações D1 ou importação. [rodada R149](contexto/rodadas/LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md).
