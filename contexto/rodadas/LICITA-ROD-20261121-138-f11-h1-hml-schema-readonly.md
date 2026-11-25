@@ -1,3 +1,8 @@
+- **ID:** `LICITA-ROD-20261121-138`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+
 # LICITA-ROD-20261121-138 — H1 pré-check HML: leitura estrutural controlada
 
 - **Rodada:** `LICITA-ROD-20261121-138`
