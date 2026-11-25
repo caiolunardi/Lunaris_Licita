@@ -30,7 +30,7 @@ test("entrypoint local F11E nunca e referenciado pelo Worker/wrangler de produca
  assert.match(entry,/F11E_LOCAL_ONLY!==LOCAL_MARKER/);
  assert.doesNotMatch(entry.split("\n").filter(l=>!l.trim().startsWith("//")).join("\n"),/\bfetch\s*\(\s*["'`]http/);
  assert.match(readFileSync("web/ui/worker/f11-prod-release-gate.mjs","utf8"),
-  /F11_PRODUCTION_ROUTES_LOCKED=true/,"trava F11 de producao deve permanecer ligada");
+  /F11_PRODUCTION_WRITES_LOCKED=true/,"trava de ESCRITA F11 de producao deve permanecer ligada (R154)");
 });
 test("lista de ocupacao do pacote = destinationEmpty() do Worker",()=>{
  const src=readFileSync("web/ui/worker/f11-batched-import.mjs","utf8");

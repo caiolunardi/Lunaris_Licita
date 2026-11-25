@@ -136,8 +136,8 @@ export function buildPackage({report,plan,provenance,wrangler,migrations,code,pr
    validade:"backup vale por 24 h a partir do fim do export (BK7); vencido => novo export e novo laudo",
    recuperacao:"Antes do RELEASE a empresa fica inativa: interromper, conferir PROGRESS; "+
     "em ultimo caso restaurar o backup verificado com autorizacao expressa (nunca apagar a fonte)."},
-  travaF11:{arquivo:"web/ui/worker/f11-prod-release-gate.mjs",estado:"F11_PRODUCTION_ROUTES_LOCKED=true",
-   requisito:"Promocao so funciona apos deploy autorizado que destrave as rotas F11 e flags "+
+  travaF11:{arquivo:"web/ui/worker/f11-prod-release-gate.mjs",estado:"R154: F11_PRODUCTION_WRITES_LOCKED=true (leitura liberada, escritas travadas em codigo)",
+   requisito:"Promocao so funciona apos deploy autorizado (R155) que remova a trava de ESCRITA F11 e flags "+
     "LICITA_PROD_F11_* temporarias, incluindo LICITA_PROD_F11_IMPORT_APPROVED_FINGERPRINT="+
     plan.fingerprint},
   execucao:[
