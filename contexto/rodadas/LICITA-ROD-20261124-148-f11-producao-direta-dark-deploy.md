@@ -1,7 +1,8 @@
 - **ID:** `LICITA-ROD-20261124-148`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `ENCERRADA_P0_READONLY`
+- **Estado da rodada:** `ENCERRADA`
+- **Detalhe operacional do estado:** `ENCERRADA_P0_READONLY`
 
 # R148 — F11: publicar diretamente no Worker existente de produção
 
