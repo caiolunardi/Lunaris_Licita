@@ -1,3 +1,8 @@
+- **ID:** `LICITA-ROD-20261121-140`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+
 # LICITA-ROD-20261121-140 — HML: contagem integral e integridade, exclusivamente leitura
 
 - **Data:** 21/11/2026
