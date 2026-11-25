@@ -1,3 +1,8 @@
+- **ID:** `LICITA-ROD-20261121-141`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+
 # LICITA-ROD-20261121-141 — Backup HML exportado, SHA confirmado, replay local PASS
 
 - **Data:** 21/11/2026
