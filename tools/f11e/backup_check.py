@@ -11,18 +11,61 @@ verificador independente exige, em conjunto:
   BK3 restauracao COMPLETA num SQLite descartavel local (diretorio temporario);
   BK4 PRAGMA integrity_check = ok e PRAGMA foreign_key_check vazio;
   BK5 historico d1_migrations = prefixo exato das migrations do repositorio, num
-      estado admitido (padrao: M001-M015, o estado PROD pre-F11 observado na R148);
-  BK6 esquema restaurado identico ao gerado pelas migrations registradas;
-  BK7 identidade: metadados do export com nome e UUID do D1 PROD do wrangler.jsonc,
-      data do export dentro da janela e comando de export coerente;
-  BK8 conteudo: contagens por tabela iguais as contagens lidas (somente leitura)
-      no momento do export e registradas nos metadados;
-  BK9 empresa de destino presente, ATIVA e vazia nas tabelas exigidas pelo BEGIN.
+      estado admitido (pre-F11: M001-M014 observado na R153 ou M001-M015) e IGUAL ao
+      historico lido no D1 remoto antes e depois do export;
+  BK6 esquema restaurado identico ao gerado pelas migrations registradas E ao esquema
+      remoto (sqlite_master) inventariado antes e depois do export;
+  BK7 identidade e temporalidade: formato f11e-backup-d1-2, nome e UUID do D1 PROD do
+      wrangler.jsonc, comando `wrangler d1 export <nome> --remote`, versao do Wrangler,
+      codigo de saida 0, inicio<=fim, idade <= janela, tamanho do arquivo = metadados;
+  BK8 cobertura INTEGRAL: o conjunto de tabelas de aplicacao restauradas e EXATAMENTE o
+      inventario remoto pre e pos-export (exclusoes so _cf_* e sqlite_*, justificadas);
+      para TODAS as tabelas, contagem e impressao digital de conteudo (lib/fingerprint)
+      iguais as lidas no remoto antes E depois do export (pre != pos => alteracao
+      concorrente => reprovado; sem impressao digital => sem evidencia => reprovado);
+  BK9 empresa de destino (identificada no remoto) presente, ATIVA e vazia nas tabelas
+      exigidas pelo BEGIN, igual a declarada nos metadados.
 
 Nunca contata a Cloudflare, nunca escreve no arquivo de backup e apaga somente o
 diretorio temporario que ele mesmo criou.
 """
 import argparse, datetime, hashlib, json, os, re, shutil, sqlite3, sys, tempfile
+
+META_FORMAT = "f11e-backup-d1-2"
+EXCLUDED_PREFIXES = ("_cf_", "sqlite_")  # internas do provedor/SQLite (ver lib/fingerprint.mjs)
+
+
+def is_app_table(name):
+    return not name.lower().startswith(EXCLUDED_PREFIXES)
+
+
+def table_fingerprint(con, table):
+    """Mesma definicao de tools/f11e/lib/fingerprint.mjs (D1 remoto)."""
+    if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", table):
+        raise ValueError("identificador invalido")
+    cols = [r[1] for r in sorted(con.execute('PRAGMA table_info("%s")' % table).fetchall(), key=lambda r: r[0])]
+    expr = "||char(31)||".join('quote("%s")' % c for c in cols)
+    rows = sorted((r[0].encode("utf-8") for r in con.execute('SELECT %s AS r FROM "%s"' % (expr, table))))
+    h = hashlib.sha256()
+    for b in rows:
+        h.update(str(len(b)).encode() + b":")
+        h.update(b)
+    return {"linhas": len(rows), "fingerprint": h.hexdigest()}
+
+
+def inventory(con):
+    names = sorted(r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'") if is_app_table(r[0]))
+    return {t: table_fingerprint(con, t) for t in names}
+
+
+def schema_hashes(con):
+    out = []
+    for t, n, s in con.execute("SELECT type,name,COALESCE(sql,'') FROM sqlite_master ORDER BY type,name"):
+        if not is_app_table(n) or n.startswith("sqlite_autoindex"):
+            continue
+        out.append({"type": t, "name": n,
+                    "sqlSha256": hashlib.sha256(re.sub(r"\s+", " ", s).strip().encode()).hexdigest()})
+    return out
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from auditor import _strip_sql_comments  # noqa: E402
@@ -74,7 +117,7 @@ def restore(path, kind, dst):
 
 def run(a):
     rep = Report()
-    out = {"formato": "f11e-verificacao-backup-1", "aprovado": False, "checks": rep.checks,
+    out = {"formato": "f11e-verificacao-backup-2", "aprovado": False, "checks": rep.checks,
            "arquivoSha256": None, "d1Id": a.d1_id, "d1Nome": a.d1_nome, "empresa": a.empresa,
            "estadoMigrations": None, "restauradoEm": "SQLite descartavel local (removido ao final)"}
     meta = {}
@@ -86,8 +129,10 @@ def run(a):
         return out
     present = os.path.isfile(a.backup) and os.path.getsize(a.backup) > 0
     digest = sha_file(a.backup) if present else None
-    if not rep.check("BK1", "Arquivo presente, nao vazio e SHA-256 conferido (declarado e metadados)",
-                     present and digest == a.sha256 and digest == meta.get("arquivoSha256"),
+    if not rep.check("BK1", "Arquivo presente, nao vazio e SHA-256 conferido (declarado, metadados e segunda copia privada)",
+                     present and digest == a.sha256 and digest == meta.get("arquivoSha256") and
+                     meta.get("copiaShaConfere") is True,
+                     segundaCopiaConfere=meta.get("copiaShaConfere") is True,
                      bytes=os.path.getsize(a.backup) if present else 0,
                      shaDeclaradoConfere=digest == a.sha256,
                      shaMetadadosConfere=digest == meta.get("arquivoSha256")):
@@ -127,47 +172,93 @@ def run(a):
             applied = None
         allowed = [int(x) for x in a.estados_migrations.split(",")]
         prefix_ok = applied is not None and applied == repo[:len(applied)]
+        # Migrations aplicadas FORA do ledger (ex.: `d1 execute --file`, R114/M015): so admitidas
+        # quando declaradas explicitamente, contiguas ao prefixo do ledger e ausentes do ledger.
+        fora = [x for x in a.migrations_fora_do_ledger.split(",") if x]
+        fora_ok = applied is not None and fora == repo[len(applied):len(applied) + len(fora)] and not set(fora) & set(applied)
+        out["migrationsForaDoLedger"] = fora
+        remote_m = meta.get("migrations")
+        remote_ok = isinstance(remote_m, list) and applied == remote_m and meta.get("migrationsPre") == remote_m
         out["estadoMigrations"] = ("M001-M%03d" % len(applied)) if applied else None
-        rep.check("BK5", "Historico d1_migrations = prefixo exato do repositorio, em estado admitido",
-                  prefix_ok and len(applied) in allowed, aplicadas=len(applied or []),
-                  admitidos=["M001-M%03d" % k for k in allowed], prefixoExato=prefix_ok)
+        out["migrationsAplicadas"] = list(applied or [])
+        rep.check("BK5", "Historico d1_migrations = prefixo exato do repositorio, em estado admitido e igual ao remoto (pre e pos)",
+                  prefix_ok and fora_ok and len(applied) in allowed and remote_ok, aplicadas=len(applied or []),
+                  foraDoLedgerDeclaradas=fora, foraDoLedgerContiguas=fora_ok,
+                  admitidos=["M001-M%03d" % k for k in allowed], prefixoExato=prefix_ok,
+                  igualAoRemoto=remote_ok)
         ref = sqlite3.connect(":memory:")
-        for name in (applied or []):
+        for name in (applied or []) + (fora if fora_ok else []):
             with open(os.path.join(a.migrations, name), "r", encoding="utf-8") as f:
                 ref.executescript(f.read())
         A = {(t, n): norm(s) for t, n, s in ref.execute(SCHEMA_Q)}
         B = {(t, n): norm(s) for t, n, s in con.execute(SCHEMA_Q)}
         diff = sorted(set(A) ^ set(B)) + sorted(k for k in A if k in B and A[k] != B[k])
-        rep.check("BK6", "Esquema restaurado identico ao das migrations registradas",
-                  bool(applied) and not diff, objetos=len(B), esperado=len(A),
-                  divergentes=["%s:%s" % k for k in diff[:10]])
-        when = meta.get("exportadoEm")
-        try:
-            age_h = (datetime.datetime.now(datetime.timezone.utc) -
-                     datetime.datetime.fromisoformat(str(when).replace("Z", "+00:00"))).total_seconds() / 3600
-        except Exception:  # noqa: BLE001
-            age_h = None
+        mine = schema_hashes(con)
+        key = lambda xs: sorted((x["type"], x["name"], x["sqlSha256"]) for x in (xs or []))
+        remote_schema_ok = (bool(meta.get("esquemaRemoto")) and key(mine) == key(meta.get("esquemaRemoto")) and
+                            key(meta.get("esquemaRemoto")) == key(meta.get("esquemaRemotoPre")))
+        rdiff = sorted({(x["type"], x["name"]) for x in mine} ^ {(x["type"], x["name"]) for x in (meta.get("esquemaRemoto") or [])})
+        rep.check("BK6", "Esquema restaurado identico ao das migrations registradas (+ declaradas fora do ledger) e ao esquema remoto (pre e pos)",
+                  bool(applied) and not diff and remote_schema_ok, objetos=len(B), esperado=len(A),
+                  referencia="M001-M%03d" % (len(applied or []) + (len(fora) if fora_ok else 0)),
+                  divergentes=["%s:%s" % k for k in diff[:10]], igualAoRemoto=remote_schema_ok,
+                  divergentesRemoto=["%s:%s" % k for k in rdiff[:10]])
+        def ts(v):
+            try:
+                return datetime.datetime.fromisoformat(str(v).replace("Z", "+00:00"))
+            except Exception:  # noqa: BLE001
+                return None
+        t0, t1 = ts(meta.get("exportadoEm")), ts(meta.get("exportFim"))
+        now = datetime.datetime.now(datetime.timezone.utc)
+        age_h = (now - t1).total_seconds() / 3600 if t1 else None
         cmd = str(meta.get("comando", ""))
-        ident_ok = (meta.get("formato") == "f11e-backup-d1-1" and meta.get("d1Nome") == a.d1_nome and
-                    meta.get("d1Id") == a.d1_id and age_h is not None and -0.1 <= age_h <= a.max_idade_horas and
-                    re.match(r"^(npx(\.cmd)? )?wrangler d1 export " + re.escape(a.d1_nome) + r" --remote\b", cmd) is not None)
-        rep.check("BK7", "Identidade do export: nome/UUID do D1 PROD, janela de tempo e comando",
-                  ident_ok, d1NomeConfere=meta.get("d1Nome") == a.d1_nome, d1IdConfere=meta.get("d1Id") == a.d1_id,
-                  idadeHoras=None if age_h is None else round(age_h, 2), maxHoras=a.max_idade_horas,
-                  comandoConfere=bool(re.match(r"^(npx(\.cmd)? )?wrangler d1 export " + re.escape(a.d1_nome) + r" --remote\b", cmd)))
-        counts = meta.get("contagens") or {}
-        bad = []
+        cmd_ok = re.match(r"^(npx(\.cmd)? )?wrangler d1 export " + re.escape(a.d1_nome) + r" --remote\b", cmd) is not None
+        ident = {
+            "formato": meta.get("formato") == META_FORMAT,
+            "d1Nome": meta.get("d1Nome") == a.d1_nome,
+            "d1Id": meta.get("d1Id") == a.d1_id,
+            "comando": cmd_ok,
+            "wranglerVersao": bool(re.match(r"^\d+\.\d+\.\d+", str(meta.get("wranglerVersao", "")))),
+            "codigoSaida0": meta.get("codigoSaida") == 0,
+            "inicioAntesDoFim": bool(t0 and t1 and t0 <= t1),
+            "janela": age_h is not None and -0.1 <= age_h <= a.max_idade_horas,
+            "tamanho": meta.get("bytes") == os.path.getsize(a.backup),
+            "origemConsultasReais": "SOMENTE LEITURA" in str(meta.get("origem", "")),
+        }
+        out["exportFim"] = meta.get("exportFim")
+        out["validoAte"] = (t1 + datetime.timedelta(hours=a.max_idade_horas)).isoformat() if t1 else None
+        rep.check("BK7", "Identidade e temporalidade do export (formato v2, D1, comando, Wrangler, saida 0, janela, tamanho)",
+                  all(ident.values()), idadeHoras=None if age_h is None else round(age_h, 2),
+                  maxHoras=a.max_idade_horas, **ident)
+        inv = meta.get("inventario") or {}
+        pre = (inv.get("pre") or {}).get("tabelas") or {}
+        pos = (inv.get("pos") or {}).get("tabelas") or {}
+        mine_inv = inventory(con)
+        R, P, Q = set(mine_inv), set(pre), set(pos)
+        bad_names = [t for t in (P | Q) if not re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", t) or not is_app_table(t)]
+        ausentes = sorted((P | Q) - R)
+        extras = sorted(R - (P | Q))
+        conc = sorted(t for t in (P | Q) if pre.get(t) != pos.get(t))
+        sem_fp = sorted(t for t in (P | Q) if not (isinstance(pre.get(t), dict) and pre[t].get("fingerprint")
+                                                    and isinstance(pos.get(t), dict) and pos[t].get("fingerprint")))
+        cont = sorted(t for t in R & P if mine_inv[t]["linhas"] != pre[t].get("linhas"))
+        conteudo = sorted(t for t in R & P if mine_inv[t]["fingerprint"] != pre[t].get("fingerprint"))
+        legacy_counts = meta.get("contagens") or {}
+        cont_meta = sorted(t for t in R if legacy_counts.get(t) != mine_inv[t]["linhas"])
+        exclusoes_ok = [e.get("padrao") for e in (meta.get("tabelasExcluidas") or [])] == ["_cf_*", "sqlite_*"] and all(
+            e.get("motivo") for e in meta.get("tabelasExcluidas") or [])
+        cover_ok = (bool(R) and "empresas" in R and R == P == Q and not bad_names and not conc and not sem_fp
+                    and not cont and not conteudo and not cont_meta and exclusoes_ok)
+        out["cobertura"] = {"restauradas": len(R), "inventarioRemoto": len(P | Q), "conferidas": len(R & P & Q) if cover_ok else
+                            len([t for t in R & P & Q if t not in cont and t not in conteudo and t not in conc])}
+        rep.check("BK8", "Cobertura integral: tabelas = inventario remoto pre/pos, contagens e conteudo identicos, sem alteracao concorrente",
+                  cover_ok, tabelasRestauradas=len(R), inventarioPre=len(P), inventarioPos=len(Q),
+                  ausentesNoBackup=ausentes[:10], extrasNoBackup=extras[:10], alteradasDuranteExport=conc[:10],
+                  semImpressaoDigital=sem_fp[:10], contagemDivergente=cont[:10], conteudoDivergente=conteudo[:10],
+                  contagensMetadadosDivergentes=cont_meta[:10], nomesInvalidos=bad_names[:10],
+                  exclusoesJustificadas=exclusoes_ok,
+                  linhasTotais=sum(v["linhas"] for v in mine_inv.values()))
         tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        for t, n in sorted(counts.items()):
-            if not IDENT.match(t) or t not in tables:
-                bad.append(t)
-                continue
-            got = con.execute("SELECT COUNT(*) FROM %s" % t).fetchone()[0]
-            if got != n:
-                bad.append(t)
-        rep.check("BK8", "Contagens restauradas = contagens lidas no momento do export",
-                  len(counts) >= 3 and not bad and "empresas" in counts, tabelas=len(counts),
-                  divergentes=bad[:10])
         company = con.execute("SELECT ativo FROM empresas WHERE id=?", (a.empresa,)).fetchone()
         busy = []
         for t in [x for x in a.tabelas_vazias.split(",") if x]:
@@ -178,10 +269,11 @@ def run(a):
                 continue  # tabelas F11 ainda inexistentes em PROD pre-M016
             if con.execute("SELECT COUNT(*) FROM %s WHERE empresa_id=?" % t, (a.empresa,)).fetchone()[0]:
                 busy.append(t)
-        rep.check("BK9", "Empresa de destino presente, ATIVA e vazia no backup",
-                  company is not None and company[0] == 1 and not busy,
+        same_company = meta.get("empresa") == a.empresa
+        rep.check("BK9", "Empresa de destino (identificada no remoto) presente, ATIVA e vazia no backup",
+                  company is not None and company[0] == 1 and not busy and same_company,
                   empresaPresente=company is not None, ativa=None if company is None else company[0],
-                  tabelasOcupadas=busy[:10])
+                  tabelasOcupadas=busy[:10], igualAosMetadados=same_company)
         con.close()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -198,7 +290,8 @@ def main():
     p.add_argument("--empresa", required=True)
     p.add_argument("--d1-id", required=True)
     p.add_argument("--d1-nome", default="lunaris-licita-prod")
-    p.add_argument("--estados-migrations", default="15")
+    p.add_argument("--estados-migrations", default="14,15")
+    p.add_argument("--migrations-fora-do-ledger", default="")
     p.add_argument("--max-idade-horas", type=float, default=24.0)
     p.add_argument("--tabelas-vazias", default="")
     p.add_argument("--saida", required=True)

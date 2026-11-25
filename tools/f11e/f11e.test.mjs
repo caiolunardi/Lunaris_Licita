@@ -11,7 +11,9 @@ import {completeBook} from "../../web/tests/fixtures/f11-book.mjs";
 import {resilienceScenario,persistentImport,persistentReplay} from "./lib/scenarios.mjs";
 import {findSqlite,migrationFiles} from "./lib/local-d1.mjs";
 import {EMPTY_TABLES,validatePromotion,confirmationText,sha256,buildPackage,
- readWrangler,rehearsal,backupCountTables,backupCountsSQL,backupMetadataTemplate} from "./lib/promotion.mjs";
+ readWrangler,rehearsal,prodMigrationState,ledgerReconciliationSQL,preReleaseSQL} from "./lib/promotion.mjs";
+import {rowsSQL,rowExpr,fingerprintRows,isAppTable} from "./lib/fingerprint.mjs";
+import {assertReadOnly} from "./prod-readonly.mjs";
 import {ORIGIN,openLocal,applyMigrations,seedOperator,createIdentity,companyState} from "./lib/local-d1.mjs";
 import {createApi,releaseConfirmation} from "./lib/protocol.mjs";
 import {runFullSequence,SETTLEMENT_MS,refKey,intentFor} from "./lib/sequence.mjs";
@@ -62,7 +64,7 @@ test("promocao real recusada sem cada trava (confirmacao, D1, fingerprint, backu
   // SHA-256 correto SEM laudo de restauracao nao basta.
   assert.deepEqual(validatePromotion({pkg,bookBytes:book,opts:good,wrangler,env,networkAvailable:true}),
    ["backup_sem_prova_de_restauracao"]);
-  const laudo={formato:"f11e-verificacao-backup-1",aprovado:true,arquivoSha256:good.backupSha256,
+  const laudo={formato:"f11e-verificacao-backup-2",aprovado:true,arquivoSha256:good.backupSha256,
    d1Id:wrangler.d1Id,empresa:"empresa_prod",
    checks:Array.from({length:9},(_,i)=>({id:"BK"+(i+1),status:"PASS"}))};
   good.backupLaudo=laudo;
@@ -78,6 +80,20 @@ test("promocao real recusada sem cada trava (confirmacao, D1, fingerprint, backu
    bookBytes:book,opts:good,wrangler,env,networkAvailable:true}),["auditoria_nao_aprovada"]);
   assert.deepEqual(validatePromotion({pkg,bookBytes:book,opts:{...good,d1Id:"00000000-0000-4000-8000-000000000000"},
    wrangler,env,networkAvailable:true}),["identidade_d1_nao_confere","backup_sem_prova_de_restauracao"]);
+  // Pacote da empresa de PRODUCAO com M015 fora do ledger: exige mesma empresa, laudo com a mesma
+  // declaracao e reconciliacao do ledger autorizada para este pacote.
+  const pp=fakePackage(book,{destino:{d1Id:wrangler.d1Id,empresaId:"empresa_prod"},
+   migrations:{reconciliacaoLedger:{migrations:["0015_x.sql"]}}});
+  const envL={...env,F11E_PROMOCAO_AUTORIZADA:pp.pacoteFingerprint};
+  const laudoL={...laudo,migrationsForaDoLedger:["0015_x.sql"]};
+  assert.deepEqual(validatePromotion({pkg:pp,bookBytes:book,opts:{...good,backupLaudo:laudoL},wrangler,env:envL,
+   networkAvailable:true}),["ledger_d1_migrations_nao_reconciliado"]);
+  assert.deepEqual(validatePromotion({pkg:pp,bookBytes:book,opts:{...good,backupLaudo:laudoL},wrangler,
+   env:{...envL,F11E_LEDGER_RECONCILIADO:pp.pacoteFingerprint},networkAvailable:true}),[]);
+  assert.ok(validatePromotion({pkg:pp,bookBytes:book,opts:{...good,backupLaudo:laudo},wrangler,
+   env:{...envL,F11E_LEDGER_RECONCILIADO:pp.pacoteFingerprint},networkAvailable:true}).includes("backup_sem_prova_de_restauracao"));
+  assert.ok(validatePromotion({pkg:pp,bookBytes:book,opts:{...good,empresa:"outra",backupLaudo:{...laudoL,empresa:"outra"}},wrangler,
+   env:{...envL,F11E_LEDGER_RECONCILIADO:pp.pacoteFingerprint},networkAvailable:true}).includes("empresa_diferente_do_pacote"));
   assert.deepEqual(validatePromotion({pkg,bookBytes:Buffer.from("{}"),opts:{alvo:"local-teste"},wrangler}),
    ["snapshot_do_pacote_alterado"]);
  }finally{rmSync(dir,{recursive:true,force:true});}
@@ -303,90 +319,213 @@ test("ensaio de promocao com todos os PDFs chega a LIBERADO; sem PDFs para em BL
    ["Licitacoes|l1|ArquivoPropostaURL",fakePdf("p")]]);
   const com=await rehearsal({pkg,book,documentos:docs,tmpRoot:tmp});
   const st2=Object.fromEntries(com.map(x=>[x.id,x.status]));
-  for(const id of ["E1","E2","E3","E4","E6","E7"])assert.equal(st2[id],"PASS",id+" "+JSON.stringify(com));
+  for(const id of ["E1","E2","E3","E4","E6","E6b","E7"])assert.equal(st2[id],"PASS",id+" "+JSON.stringify(com));
+  // Estado REAL de PROD (R153): ledger M001-M014, esquema M015 fora do ledger, empresa de producao.
+  const prodCo="empresa_prod_sintetica";
+  const planP=await buildLegacyImportPlan(book,{companyId:prodCo});
+  // Fingerprint F11 = conteudo (igual entre tenants); IDs deterministicos mudam com a empresa.
+  assert.equal(planP.fingerprint,plan.fingerprint);
+  assert.notEqual(planP.lotId,plan.lotId);
+  assert.ok(!JSON.stringify(planP.statements).includes("f11e-ensaio-producao"));
+  const names=files.map(f=>f.name);
+  const pkgP={...pkg,importacao:{...pkg.importacao,fingerprint:planP.fingerprint},
+   migrations:{pendentesEmProducao:files.slice(15),ledgerProducao:{registradas:14},
+    reconciliacaoLedger:{migrations:[names[14]]}}};
+  const prod=await rehearsal({pkg:pkgP,book,documentos:docs,tmpRoot:tmp,company:prodCo});
+  const st3=Object.fromEntries(prod.map(x=>[x.id,x.status]));
+  for(const id of ["E1","E2","E3","E4","E5","E6","E6b","E7"])assert.equal(st3[id],"PASS",id+" "+JSON.stringify(prod));
+  assert.equal(prod.find(x=>x.id==="E2").detalhe.applySemReconciliar,"falha_ja_existe");
+  assert.match(preReleaseSQL(pkgP),/estado='VERIFICADO'; -- 3/);
  }finally{rmSync(tmp,{recursive:true,force:true});}
 });
 
 // ------------------------------------------------- prova de backup (BK1-BK9)
-function syntheticProdBackup(dir,{company="empresa_prod",migracoes=15,extra=""}={}){
- const db=join(dir,"prod-like.sql");
+// Gera um "export" sintetico no formato do wrangler e o inventario que prod-readonly.mjs
+// coletaria (mesma definicao de fingerprint), para montar metadados f11e-backup-d1-2.
+function syntheticProdBackup(dir,{company="empresa_prod",migracoes=14,fora=0,extra=""}={}){
+ const db=join(dir,"prod-like-"+Math.random().toString(36).slice(2)+".sql");
  const script=join(dir,"mk.py");
  writeFileSync(script,["import sqlite3,sys,os,json",
-  "mig=sys.argv[1];out=sys.argv[2];n=int(sys.argv[3]);company=sys.argv[4];extra=sys.argv[5]",
-  "names=sorted(x for x in os.listdir(mig) if x[:4].isdigit() and x.endswith('.sql'))[:n]",
+  "sys.path.insert(0,os.path.join('tools','f11e'))",
+  "import backup_check as bc",
+  "mig=sys.argv[1];out=sys.argv[2];n=int(sys.argv[3]);company=sys.argv[4];extra=sys.argv[5];fora=int(sys.argv[6])",
+  "allnames=sorted(x for x in os.listdir(mig) if x[:4].isdigit() and x.endswith('.sql'))",
+  "names=allnames[:n];extras=allnames[n:n+fora]",
   "c=sqlite3.connect(':memory:')",
-  "for x in names: c.executescript(open(os.path.join(mig,x),encoding='utf-8').read())",
+  "for x in names+extras: c.executescript(open(os.path.join(mig,x),encoding='utf-8').read())",
   "c.execute('CREATE TABLE d1_migrations(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT UNIQUE, applied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL)')",
-  "for x in names: c.execute('INSERT INTO d1_migrations(name) VALUES(?)',(x,))",
+  "for x in names: c.execute('INSERT INTO d1_migrations(name,applied_at) VALUES(?,?)',(x,'2026-11-18 01:58:41'))",
   "if company: c.execute('INSERT INTO empresas(id,nome) VALUES(?,?)',(company,'Empresa sintetica'))",
   "c.execute(\"INSERT INTO empresas(id,nome) VALUES('outra','Outra')\")",
   "if extra: c.executescript(extra)",
   "c.commit()",
   "open(out,'w',encoding='utf-8').write('\\n'.join(c.iterdump())+'\\n')",
-  "counts={}",
-  "for (t,) in c.execute(\"SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'\").fetchall():",
-  "  counts[t]=c.execute('SELECT COUNT(*) FROM \"%s\"'%t).fetchone()[0]",
-  "print(json.dumps(counts))"].join("\n"));
- const r=spawnSync(PY,[script,"migrations",db,String(migracoes),company||"",extra],{encoding:"utf8"});
+  "print(json.dumps({'tabelas':bc.inventory(c),'esquema':bc.schema_hashes(c),'migrations':names}))"].join("\n"));
+ const r=spawnSync(PY,[script,"migrations",db,String(migracoes),company||"",extra,String(fora)],{encoding:"utf8"});
  assert.equal(r.status,0,r.stderr);
- return {db,counts:JSON.parse(r.stdout)};
+ const inv=JSON.parse(r.stdout);
+ return {db,...inv};
 }
-function backupCheck(dir,{backup,sha,meta,empresa="empresa_prod",d1Id}){
+function metaV2({db,tabelas,esquema,migrations},w,company="empresa_prod"){
+ const fim=new Date(Date.now()-3600e3);
+ return {formato:"f11e-backup-d1-2",
+  origem:"consultas remotas SOMENTE LEITURA (wrangler d1 execute --remote, SELECT) antes e depois do export",
+  d1Nome:"lunaris-licita-prod",d1Id:w.d1Id,
+  comando:"wrangler d1 export lunaris-licita-prod --remote --output prod.sql",wranglerVersao:"4.135.0",codigoSaida:0,
+  exportadoEm:new Date(fim.getTime()-3000).toISOString(),exportFim:fim.toISOString(),duracaoMs:3000,
+  bytes:readFileSync(db).length,arquivoSha256:fileSha(db),copiaShaConfere:true,
+  migrations,migrationsPre:migrations,empresa:company,
+  tabelasExcluidas:[{padrao:"_cf_*",motivo:"interna"},{padrao:"sqlite_*",motivo:"catalogo"}],
+  esquemaRemoto:esquema,esquemaRemotoPre:esquema,
+  inventario:{pre:{tabelas},pos:{tabelas:JSON.parse(JSON.stringify(tabelas))}},
+  contagens:Object.fromEntries(Object.entries(tabelas).map(([t,v])=>[t,v.linhas])),
+  consistenciaRemota:{preIgualPos:true,tabelasAlteradasDurantejanela:[]}};
+}
+function backupCheck(dir,{backup,sha,meta,empresa="empresa_prod",d1Id,fora=""}){
  const m=join(dir,"meta-"+Math.random().toString(36).slice(2)+".json");writeFileSync(m,JSON.stringify(meta));
  const out=m+".laudo.json";
  const r=spawnSync(PY,["tools/f11e/backup_check.py","--backup",backup,"--sha256",sha,"--metadados",m,
   "--migrations","migrations","--empresa",empresa,"--d1-id",d1Id,"--tabelas-vazias",EMPTY_TABLES.join(","),
-  "--saida",out],{encoding:"utf8"});
+  "--migrations-fora-do-ledger",fora,"--saida",out],{encoding:"utf8"});
  assert.ok(existsSync(out),r.stderr);
  const l=JSON.parse(readFileSync(out,"utf8"));
  return {laudo:l,st:Object.fromEntries(l.checks.map(c=>[c.id,c.status]))};
 }
-test("verificar-backup: restauracao local BK1-BK9 aprova so um export integro e coerente do D1 PROD",
- {timeout:300000},()=>{
+test("fingerprint de conteudo: definicao JS (consulta D1) = Python (backup_check) com valores dificeis",()=>{
+ const dir=mkdtempSync(join(tmpdir(),"f11e-fp-"));
+ try{
+  const cols=["id","txt","num","bin","nulo"];
+  const sql=rowsSQL("t",cols);
+  const script=join(dir,"fp.py");
+  writeFileSync(script,["import sqlite3,sys,os,json","sys.path.insert(0,os.path.join('tools','f11e'))",
+   "import backup_check as bc","c=sqlite3.connect(':memory:')",
+   "c.execute('CREATE TABLE t(id INTEGER PRIMARY KEY, txt TEXT, num REAL, bin BLOB, nulo TEXT)')",
+   "rows=[(1,\"O'Brien \\u00e7\\u00e3o \\U0001F600\",1.5,b'\\x00\\xff',None),(2,'',-0.0,b'',None),(3,'a\\x1fb',1e300,None,'x'),(4,'Z',3,b'z',''),(5,'\\u00e9',0.1,None,None)]",
+   "c.executemany('INSERT INTO t VALUES(?,?,?,?,?)',rows)",
+   "raw=[r[0] for r in c.execute(sys.argv[1])]",
+   "print(json.dumps({'py':bc.table_fingerprint(c,'t'),'raw':raw}))"].join("\n"));
+  const r=spawnSync(PY,[script,sql],{encoding:"utf8"});
+  assert.equal(r.status,0,r.stderr);
+  const {py,raw}=JSON.parse(r.stdout);
+  assert.deepEqual(fingerprintRows(raw),py);
+  assert.equal(py.linhas,5);
+  // Mudanca de valor sem mudar contagem altera a impressao digital.
+  assert.notEqual(fingerprintRows(raw.map((x,i)=>i===0?x.replace("O'","0'"):x)).fingerprint,py.fingerprint);
+  assert.ok(isAppTable("empresas")&&isAppTable("d1_migrations")&&!isAppTable("_cf_KV")&&!isAppTable("sqlite_sequence"));
+  assert.throws(()=>rowsSQL("t;DROP",cols));assert.throws(()=>rowExpr([]));
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("prod-readonly: assertReadOnly so aceita um SELECT/WITH sem escrita",()=>{
+ for(const ok of ["SELECT 1","WITH x AS (SELECT 1) SELECT * FROM x;","SELECT 'DROP TABLE x; INSERT' AS s",
+  "SELECT name FROM sqlite_master WHERE type='table'","SELECT * FROM pragma_table_info('empresas')"])
+  assert.doesNotThrow(()=>assertReadOnly(ok),ok);
+ for(const bad of ["INSERT INTO t VALUES(1)","CREATE TEMP TABLE x(a)","SELECT 1; DELETE FROM t","PRAGMA table_info(t)",
+  "DROP TABLE t","UPDATE t SET a=1","BEGIN","WITH x AS (SELECT 1) DELETE FROM t","SELECT 1;SELECT 2",
+  "REPLACE INTO t VALUES(1)","ATTACH 'x' AS y","SELECT * FROM t WHERE a=1 -- ok\n;VACUUM","  savepoint s",
+  "SELECT 1 UNION SELECT 2; CREATE TABLE z(a)","ALTER TABLE t ADD c","SELECT \"x\"; DROP TABLE t"])
+  assert.throws(()=>assertReadOnly(bad),bad);
+});
+test("verificar-backup v2: BK1-BK9 com cobertura integral e consistencia pre x backup x pos",
+ {timeout:600000},()=>{
  const w=readWrangler(".");
  const dir=mkdtempSync(join(tmpdir(),"f11e-bk-"));
  try{
-  const {db,counts}=syntheticProdBackup(dir);
-  const sha=fileSha(db);
-  const meta={formato:"f11e-backup-d1-1",d1Nome:"lunaris-licita-prod",d1Id:w.d1Id,
-   exportadoEm:new Date(Date.now()-3600e3).toISOString(),
-   comando:"wrangler d1 export lunaris-licita-prod --remote --output prod.sql",arquivoSha256:sha,
-   contagens:{empresas:counts.empresas,usuarios:counts.usuarios,d1_migrations:counts.d1_migrations}};
+  const base=syntheticProdBackup(dir);
+  const {db}=base,sha=fileSha(db),meta=metaV2(base,w);
   const ok=backupCheck(dir,{backup:db,sha,meta,d1Id:w.d1Id});
   assert.equal(ok.laudo.aprovado,true,JSON.stringify(ok.laudo.checks.filter(c=>c.status!=="PASS")));
-  assert.equal(ok.laudo.checks.length,9);assert.equal(ok.laudo.estadoMigrations,"M001-M015");
-  // Negativos: cada um precisa reprovar o laudo.
-  assert.equal(backupCheck(dir,{backup:db,sha:"0".repeat(64),meta,d1Id:w.d1Id}).st.BK1,"FAIL");
+  assert.equal(ok.laudo.checks.length,9);assert.equal(ok.laudo.estadoMigrations,"M001-M014");
+  const n=Object.keys(base.tabelas).length;
+  assert.ok(n>=40,"todas as tabelas de aplicacao: "+n);
+  assert.deepEqual(ok.laudo.cobertura,{restauradas:n,inventarioRemoto:n,conferidas:n});
+  const bad=(m,id,extra={})=>{const r=backupCheck(dir,{backup:db,sha,meta:m,d1Id:w.d1Id,...extra});
+   assert.equal(r.st[id],"FAIL",id+" "+JSON.stringify(r.laudo.checks.find(c=>c.id===id)));
+   assert.equal(r.laudo.aprovado,false);return r;};
+  const clone=()=>JSON.parse(JSON.stringify(meta));
+  // BK1/BK2/BK3: arquivo
+  bad(meta,"BK1",{sha:"0".repeat(64)});
+  bad({...meta,copiaShaConfere:false},"BK1");
   const trunc=join(dir,"truncado.sql");writeFileSync(trunc,readFileSync(db,"utf8").slice(0,4000));
-  const t=backupCheck(dir,{backup:trunc,sha:fileSha(trunc),meta:{...meta,arquivoSha256:fileSha(trunc)},d1Id:w.d1Id});
-  assert.equal(t.laudo.aprovado,false);
+  assert.equal(backupCheck(dir,{backup:trunc,sha:fileSha(trunc),meta:{...meta,arquivoSha256:fileSha(trunc)},d1Id:w.d1Id}).laudo.aprovado,false);
   const bin=join(dir,"nao-sql.sql");writeFileSync(bin,Buffer.from([0xff,0xfe,0,1,2,3]));
-  const nb=backupCheck(dir,{backup:bin,sha:fileSha(bin),meta:{...meta,arquivoSha256:fileSha(bin)},d1Id:w.d1Id});
-  assert.equal(nb.st.BK2,"FAIL");assert.equal(nb.laudo.aprovado,false);
+  assert.equal(backupCheck(dir,{backup:bin,sha:fileSha(bin),meta:{...meta,arquivoSha256:fileSha(bin)},d1Id:w.d1Id}).st.BK2,"FAIL");
   const att=join(dir,"attach.sql");writeFileSync(att,readFileSync(db,"utf8")+"ATTACH DATABASE 'x' AS y;\n");
   assert.equal(backupCheck(dir,{backup:att,sha:fileSha(att),meta:{...meta,arquivoSha256:fileSha(att)},d1Id:w.d1Id}).st.BK2,"FAIL");
-  const d16=join(dir,"m16");execFileSync("mkdir",["-p",d16]);
-  const m16=syntheticProdBackup(d16,{migracoes:16});
-  const s16=fileSha(m16.db);
-  assert.equal(backupCheck(dir,{backup:m16.db,sha:s16,meta:{...meta,arquivoSha256:s16},d1Id:w.d1Id}).st.BK5,"FAIL");
-  const other="00000000-0000-4000-8000-000000000000";
-  assert.equal(backupCheck(dir,{backup:db,sha,meta:{...meta,d1Id:other},d1Id:w.d1Id}).st.BK7,"FAIL");
-  assert.equal(backupCheck(dir,{backup:db,sha,meta:{...meta,exportadoEm:"2026-01-01T00:00:00Z"},d1Id:w.d1Id}).st.BK7,"FAIL");
-  assert.equal(backupCheck(dir,{backup:db,sha,meta:{...meta,comando:"wrangler d1 export lunaris-licita-hml --remote"},d1Id:w.d1Id}).st.BK7,"FAIL");
-  assert.equal(backupCheck(dir,{backup:db,sha,meta:{...meta,contagens:{...meta.contagens,empresas:99}},d1Id:w.d1Id}).st.BK8,"FAIL");
-  assert.equal(backupCheck(dir,{backup:db,sha,meta,empresa:"empresa_inexistente",d1Id:w.d1Id}).st.BK9,"FAIL");
+  // BK5: historico remoto diferente do restaurado / estado nao admitido
+  bad({...meta,migrations:meta.migrations.slice(0,-1)},"BK5");
+  bad({...meta,migrationsPre:meta.migrations.slice(0,-1)},"BK5");
+  const m16=syntheticProdBackup(dir,{migracoes:16});
+  const r16=backupCheck(dir,{backup:m16.db,sha:fileSha(m16.db),meta:metaV2(m16,w),d1Id:w.d1Id});
+  assert.equal(r16.st.BK5,"FAIL");
+  // BK6: esquema remoto divergente
+  const e1=clone();e1.esquemaRemoto=e1.esquemaRemoto.slice(1);bad(e1,"BK6");
+  const e2=clone();e2.esquemaRemoto[0]={...e2.esquemaRemoto[0],sqlSha256:"0".repeat(64)};bad(e2,"BK6");
+  const e3=clone();e3.esquemaRemotoPre=e3.esquemaRemotoPre.slice(1);bad(e3,"BK6");
+  // BK7: identidade, comando, Wrangler, codigo de saida, janela, tamanho, formato v1
+  bad({...meta,d1Id:"00000000-0000-4000-8000-000000000000"},"BK7");
+  bad({...meta,exportFim:"2026-01-01T00:00:00Z",exportadoEm:"2026-01-01T00:00:00Z"},"BK7");
+  bad({...meta,comando:"wrangler d1 export lunaris-licita-hml --remote"},"BK7");
+  bad({...meta,codigoSaida:1},"BK7");
+  bad({...meta,wranglerVersao:""},"BK7");
+  bad({...meta,bytes:meta.bytes-1},"BK7");
+  bad({...meta,exportadoEm:new Date(Date.parse(meta.exportFim)+60000).toISOString()},"BK7");
+  bad({...meta,origem:"preenchido manualmente"},"BK7");
+  // v1 com 3 contagens (cobertura parcial aceita antes da R153) agora reprova.
+  const v1={formato:"f11e-backup-d1-1",d1Nome:meta.d1Nome,d1Id:meta.d1Id,exportadoEm:meta.exportFim,comando:meta.comando,
+   arquivoSha256:sha,contagens:{empresas:2,usuarios:base.tabelas.usuarios.linhas,d1_migrations:14}};
+  assert.equal(backupCheck(dir,{backup:db,sha,meta:v1,d1Id:w.d1Id}).laudo.aprovado,false);
+  const rv1=backupCheck(dir,{backup:db,sha,meta:{...v1,copiaShaConfere:true},d1Id:w.d1Id});
+  assert.equal(rv1.laudo.aprovado,false);assert.equal(rv1.st.BK7,"FAIL");assert.equal(rv1.st.BK8,"FAIL");
+  // BK8: tabela ausente no inventario, tabela extra, contagem, conteudo, pre != pos, sem fingerprint, exclusoes
+  const t0=Object.keys(meta.inventario.pre.tabelas).find(t=>t!=="empresas");
+  const b1=clone();delete b1.inventario.pre.tabelas[t0];delete b1.inventario.pos.tabelas[t0];
+  assert.ok(bad(b1,"BK8").laudo.checks.find(c=>c.id==="BK8").detalhe.extrasNoBackup.includes(t0));
+  const b2=clone();for(const k of ["pre","pos"])b2.inventario[k].tabelas.tabela_fantasma={linhas:0,fingerprint:"e".repeat(64)};
+  assert.ok(bad(b2,"BK8").laudo.checks.find(c=>c.id==="BK8").detalhe.ausentesNoBackup.includes("tabela_fantasma"));
+  const b3=clone();for(const k of ["pre","pos"])b3.inventario[k].tabelas.empresas.linhas=99;b3.contagens.empresas=99;bad(b3,"BK8");
+  const b4=clone();for(const k of ["pre","pos"])b4.inventario[k].tabelas.empresas.fingerprint="f".repeat(64);
+  assert.deepEqual(bad(b4,"BK8").laudo.checks.find(c=>c.id==="BK8").detalhe.conteudoDivergente,["empresas"]);
+  const b5=clone();b5.inventario.pos.tabelas.empresas={linhas:3,fingerprint:"1".repeat(64)};
+  assert.deepEqual(bad(b5,"BK8").laudo.checks.find(c=>c.id==="BK8").detalhe.alteradasDuranteExport,["empresas"]);
+  const b6=clone();for(const k of ["pre","pos"])delete b6.inventario[k].tabelas.empresas.fingerprint;bad(b6,"BK8");
+  const b7=clone();b7.contagens.empresas=7;bad(b7,"BK8");
+  const b8=clone();b8.tabelasExcluidas=[{padrao:"_cf_*",motivo:"x"},{padrao:"sqlite_*",motivo:"y"},{padrao:"usuarios",motivo:"z"}];bad(b8,"BK8");
+  const b9=clone();for(const k of ["pre","pos"])b9.inventario[k].tabelas._cf_KV={linhas:0,fingerprint:"e".repeat(64)};bad(b9,"BK8");
+  // Mudanca de CONTEUDO com mesma contagem no arquivo (export adulterado) e detectada.
+  const sameCount=syntheticProdBackup(dir,{extra:"UPDATE empresas SET nome='Adulterada' WHERE id='outra';"});
+  const rSame=backupCheck(dir,{backup:sameCount.db,sha:fileSha(sameCount.db),
+   meta:{...metaV2(sameCount,w),inventario:meta.inventario,contagens:meta.contagens},d1Id:w.d1Id});
+  assert.equal(rSame.st.BK8,"FAIL");
+  assert.deepEqual(rSame.laudo.checks.find(c=>c.id==="BK8").detalhe.conteudoDivergente,["empresas"]);
+  // BK9: empresa ausente / diferente da identificada nos metadados
+  bad(meta,"BK9",{empresa:"empresa_inexistente"});
+  bad({...meta,empresa:"outra"},"BK9");
+  // Migration aplicada FORA do ledger (caso R114/M015): reprova sem declaracao; aprova so declarada e contigua.
+  const drift=syntheticProdBackup(dir,{migracoes:14,fora:1});
+  const md=metaV2(drift,w),m15=readdirSync("migrations").filter(n=>/^\d{4}_.*\.sql$/.test(n)).sort()[14];
+  const sem=backupCheck(dir,{backup:drift.db,sha:fileSha(drift.db),meta:md,d1Id:w.d1Id});
+  assert.equal(sem.st.BK6,"FAIL");assert.equal(sem.laudo.aprovado,false);
+  const com=backupCheck(dir,{backup:drift.db,sha:fileSha(drift.db),meta:md,d1Id:w.d1Id,fora:m15});
+  assert.equal(com.laudo.aprovado,true,JSON.stringify(com.laudo.checks.filter(c=>c.status!=="PASS")));
+  assert.deepEqual(com.laudo.migrationsForaDoLedger,[m15]);
+  const m17=readdirSync("migrations").filter(n=>/^\d{4}_.*\.sql$/.test(n)).sort()[16];
+  assert.equal(backupCheck(dir,{backup:drift.db,sha:fileSha(drift.db),meta:md,d1Id:w.d1Id,fora:m17}).st.BK5,"FAIL");
+  // M015 fora do ledger declarada para um banco que NAO a tem: esquema diverge.
+  assert.equal(backupCheck(dir,{backup:db,sha,meta,d1Id:w.d1Id,fora:m15}).st.BK6,"FAIL");
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
-test("modelo de metadados e contagens do backup cobrem as tabelas de M001-M015",()=>{
- const t=backupCountTables("migrations",15);
- assert.ok(t.includes("empresas")&&t.length>=3);
- assert.ok(!t.includes("f11_migracao_jobs"),"tabelas F11 (M016+) nao existem em PROD");
- assert.match(backupCountsSQL(t),/SELECT 'empresas' AS tabela, COUNT\(\*\) AS n FROM empresas/);
- const w=readWrangler(".");
- const m=backupMetadataTemplate({destino:{d1Nome:w.d1Name,d1Id:w.d1Id}},t);
- assert.equal(m.formato,"f11e-backup-d1-1");assert.equal(Object.keys(m.contagens).length,t.length);
+test("estado de migrations de PROD: pendentes, fora do ledger e SQL de reconciliacao",()=>{
+ const files=migrationFiles("migrations");const names=files.map(f=>f.name);
+ const st=prodMigrationState(files,names.slice(0,14),[names[14]]);
+ assert.equal(st.prefixo,true);
+ assert.deepEqual(st.pendentes.map(m=>m.name),names.slice(15));
+ assert.deepEqual(st.ingenuas.map(m=>m.name),names.slice(14));
+ assert.equal(prodMigrationState(files,names.slice(0,14),[names[15]]).prefixo,false);
+ const sql=ledgerReconciliationSQL([names[14]]);
+ assert.match(sql,/EXIGE AUTORIZACAO/);
+ assert.equal((sql.match(/INSERT INTO d1_migrations/g)||[]).length,1);
+ assert.doesNotMatch(sql,/CREATE|DROP|DELETE|UPDATE/);
 });
-
 // ---------------------------------------- inventario documental + mapa automatico
 // PDF minimo SINTETICO estruturalmente valido (xref com offsets corretos), so para testes.
 function minimalPdf(label){

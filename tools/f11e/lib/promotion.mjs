@@ -65,8 +65,27 @@ export function postImportSQL(pkg){
   "SELECT COUNT(*) FROM f11_migracao_passos WHERE empresa_id=:empresa; -- "+pkg.importacao.nextEstimados,
   "SELECT ativo FROM empresas WHERE id=:empresa; -- 0 ate RELEASE",""].join("\n");
 }
-export function buildPackage({report,plan,provenance,wrangler,migrations,code}){
+// Estado real do D1 PROD (lido em SOMENTE LEITURA e provado pelo laudo do backup):
+// ledger d1_migrations, migrations cujo esquema existe FORA do ledger, empresa
+// operadora identificada, versao ativa do Worker e janela de validade do backup.
+export function prodMigrationState(migrations,ledger=[],foraDoLedger=[]){
+ const names=migrations.map(m=>m.name),known=new Set([...ledger,...foraDoLedger]);
+ const prefixo=ledger.every((n,i)=>names[i]===n)&&
+  foraDoLedger.every((n,i)=>names[ledger.length+i]===n);
+ return {prefixo,ledger:[...ledger],foraDoLedger:[...foraDoLedger],
+  pendentes:migrations.filter(m=>!known.has(m.name)),
+  ingenuas:migrations.filter(m=>!ledger.includes(m.name))};
+}
+export function ledgerReconciliationSQL(names){
+ return "-- F11E: ESCRITA REMOTA (registro de ledger). EXIGE AUTORIZACAO ESPECIFICA DO GESTOR.\n"+
+  "-- Registra em d1_migrations migration(s) cujo esquema JA existe em PROD (aplicada(s) fora do ledger),\n"+
+  "-- para que `wrangler d1 migrations apply` nao tente recria-las. Nao altera esquema nem dados.\n"+
+  names.map(n=>"INSERT INTO d1_migrations(name) SELECT '"+n.replace(/'/g,"")+"' WHERE NOT EXISTS "+
+   "(SELECT 1 FROM d1_migrations WHERE name='"+n.replace(/'/g,"")+"');").join("\n")+"\n";
+}
+export function buildPackage({report,plan,provenance,wrangler,migrations,code,producao=null}){
  const records=plan.summary.records,statements=plan.statements.length;
+ const st=producao?prodMigrationState(migrations,producao.ledger,producao.foraDoLedger):null;
  const body={
   formato:"f11e-pacote-promocao-1",
   origem:{titulo:provenance.manifest?.source_title||null,tipo:provenance.manifest?.source_type||null,
@@ -86,10 +105,18 @@ export function buildPackage({report,plan,provenance,wrangler,migrations,code}){
   codigo:code,
   destino:{worker:wrangler.worker,d1Nome:wrangler.d1Name,d1Id:wrangler.d1Id,
    appOrigin:wrangler.appOrigin,operadora:"lunaris.licitacoes@gmail.com",
-   empresaId:process.env.F11E_EMPRESA_ID_PRODUCAO||null},
+   empresaId:producao?.empresaId||process.env.F11E_EMPRESA_ID_PRODUCAO||null,
+   workerVersaoAtiva:producao?.workerVersaoAtiva||null},
   migrations:{repositorio:migrations,
-   pendentesEmProducao:F11_MIGRATIONS.map(n=>migrations.find(m=>m.name===n)||{name:n,ausente:true}),
-   evidencia:"R148 (somente leitura): 0/4 tabelas F11 no D1 PROD; reconfirmar antes de aplicar.",
+   pendentesEmProducao:st?st.pendentes:F11_MIGRATIONS.map(n=>migrations.find(m=>m.name===n)||{name:n,ausente:true}),
+   ledgerProducao:st?{registradas:st.ledger.length,ultima:st.ledger[st.ledger.length-1]||null,prefixoExato:st.prefixo}:null,
+   reconciliacaoLedger:st&&st.foraDoLedger.length?{migrations:st.foraDoLedger,arquivo:"reconciliar-ledger.sql",
+    motivo:"esquema presente em PROD (BK6 identico a M001-M"+String(st.ledger.length+st.foraDoLedger.length).padStart(3,"0")+
+     ") sem registro em d1_migrations; `migrations apply` tentaria recriar e falharia",
+    exigeAutorizacao:true,grava:true}:null,
+   evidencia:st?"R153 (somente leitura + laudo do backup): ledger M001-M"+String(st.ledger.length).padStart(3,"0")+
+    (st.foraDoLedger.length?", fora do ledger "+st.foraDoLedger.join(","):"")+"; pendentes "+st.pendentes.map(m=>m.name.slice(0,4)).join(","):
+    "R148 (somente leitura): 0/4 tabelas F11 no D1 PROD; reconfirmar antes de aplicar.",
    verificar:"wrangler d1 migrations list "+PROD_D1_NAME+" --remote   # LEITURA",
    aplicar:"wrangler d1 migrations apply "+PROD_D1_NAME+" --remote   # EXIGE AUTORIZACAO + BACKUP"},
   identidadeD1:{esperado:{nome:wrangler.d1Name,id:wrangler.d1Id},
@@ -98,14 +125,15 @@ export function buildPackage({report,plan,provenance,wrangler,migrations,code}){
   ocupacao:{arquivo:"ocupacao.sql",criterio:"todas as contagens 0 e empresa_ativa=1",
    reforcoNoServidor:"BEGIN recusa destination_must_be_empty e company_already_inactive"},
   backup:{obrigatorio:true,
-   passos:["wrangler d1 export "+PROD_D1_NAME+" --remote --output <arquivo-privado.sql>",
-    "No mesmo momento, executar contagens-backup.sql (SOMENTE LEITURA) e registrar em backup-metadados.json",
-    "Preencher backup-metadados.json (modelo no pacote): d1Nome, d1Id, exportadoEm, comando, arquivoSha256, contagens",
-    "docker compose run --rm migrador verificar-backup ... : restaura em SQLite descartavel local e exige BK1-BK9",
-    "Guardar segunda copia privada; registrar versao ativa do Worker (wrangler deployments status) para rollback"],
+   passos:["node tools/f11e/prod-readonly.mjs preflight --saida <dir-privado>   # SOMENTE LEITURA: identidade, isolamento, operadora, ocupacao, inventario pre",
+    "node tools/f11e/prod-readonly.mjs export --saida <dir-privado> --copia <dir-privado-2>   # wrangler d1 export "+PROD_D1_NAME+" --remote (unico)",
+    "node tools/f11e/prod-readonly.mjs pos --saida <dir-privado>   # inventario pos-export + backup-metadados.json (f11e-backup-d1-2)",
+    "docker compose run --rm migrador verificar-backup ... : restaura em SQLite descartavel local e exige BK1-BK9 (cobertura integral)"],
    prova:"SHA-256 sozinho NAO e aceito: backup_check.py exige restauracao, integrity_check, foreign_key_check, "+
-    "d1_migrations M001-M015, esquema identico, identidade do D1, contagens do export e empresa ativa e vazia",
-   modeloMetadados:"backup-metadados.modelo.json",contagens:"contagens-backup.sql",
+    "d1_migrations igual ao remoto, esquema igual as migrations e ao remoto, identidade/janela do export, "+
+    "contagem e impressao digital de conteudo de TODAS as tabelas de aplicacao iguais antes e depois do export, "+
+    "e empresa ativa e vazia",
+   validade:"backup vale por 24 h a partir do fim do export (BK7); vencido => novo export e novo laudo",
    recuperacao:"Antes do RELEASE a empresa fica inativa: interromper, conferir PROGRESS; "+
     "em ultimo caso restaurar o backup verificado com autorizacao expressa (nunca apagar a fonte)."},
   travaF11:{arquivo:"web/ui/worker/f11-prod-release-gate.mjs",estado:"F11_PRODUCTION_ROUTES_LOCKED=true",
@@ -124,6 +152,12 @@ export function buildPackage({report,plan,provenance,wrangler,migrations,code}){
   documentos:(provenance.documentos||[]).map(d=>({aba:d.aba,idOrigem:d.idOrigem,campo:d.campo,
    sha256:d.sha256,bytes:d.bytes})),
   posImportacao:{arquivo:"pos-importacao.sql"},
+  preRelease:{arquivo:"pre-release.sql",criterio:"documentos VERIFICADOS = anexos, 0 pendentes, job CONFERENCIA, "+
+   "financeiro do pacote e empresa inativa; qualquer divergencia => NAO liberar"},
+  rollback:producao?{workerVersaoAtiva:producao.workerVersaoAtiva,workerImplantadoEm:producao.workerImplantadoEm||null,
+   comandoWorker:"wrangler rollback "+(producao.workerVersaoAtiva||"<versao>")+"   # EXIGE AUTORIZACAO",
+   dados:"Antes do RELEASE: empresa inativa, interromper; restaurar o backup verificado somente com autorizacao expressa",
+   backupValidoAte:producao.backupValidoAte||null}:null,
   interrupcao:{condicoes:["PREVIEW com fingerprint diferente do pacote","identidade do D1 divergente",
    "empresa nao vazia ou ja inativa antes do BEGIN","qualquer 4xx/5xx que nao seja *_check_progress/checkpoint_changed",
    "verifyImport falhou no FINISH","contagens pos-importacao diferentes do esperado",
@@ -142,6 +176,17 @@ export function buildPackage({report,plan,provenance,wrangler,migrations,code}){
  return {...body,pacoteFingerprint:fingerprint};
 }
 // Validacao PURA das condicoes de promocao (testada sem rede).
+export function preReleaseSQL(pkg){
+ const f=pkg.importacao.financeiro;
+ return ["-- F11E: SOMENTE LEITURA apos ANEXOS F11D e ANTES do RELEASE. Valores esperados nos comentarios.",
+  "SELECT COUNT(*) FROM legado_anexos_pendentes WHERE empresa_id=:empresa AND estado='VERIFICADO'; -- "+pkg.importacao.anexos,
+  "SELECT COUNT(*) FROM legado_anexos_pendentes WHERE empresa_id=:empresa AND estado<>'VERIFICADO'; -- 0",
+  "SELECT estado FROM f11_migracao_jobs WHERE empresa_id=:empresa; -- CONFERENCIA",
+  "SELECT COUNT(*),SUM(valor_nominal_cent) FROM titulos_pagar WHERE empresa_id=:empresa; -- "+f.titles+", "+f.totalNominalCent,
+  "SELECT COUNT(*),SUM(valor_pago_cent) FROM titulo_baixas WHERE empresa_id=:empresa AND origem_dado='LEGADO'; -- "+
+   f.paymentsRecognized+", "+f.totalRecognizedPaidCent,
+  "SELECT ativo FROM empresas WHERE id=:empresa; -- 0",""].join("\n");
+}
 export function validatePromotion({pkg,bookBytes,opts={},wrangler,env={},networkAvailable=false}){
  const errors=[];
  if(!pkg||pkg.formato!=="f11e-pacote-promocao-1")return ["pacote_invalido"];
@@ -158,10 +203,14 @@ export function validatePromotion({pkg,bookBytes,opts={},wrangler,env={},network
  else if(sha256(readFileSync(opts.backup))!==opts.backupSha256)errors.push("backup_sha256_nao_confere");
  // SHA-256 nao basta: exige o laudo do backup_check.py (restauracao + BK1-BK9) do MESMO arquivo/alvo.
  const bk=opts.backupLaudo;
- if(!bk||bk.formato!=="f11e-verificacao-backup-1"||bk.aprovado!==true||
+ if(!bk||bk.formato!=="f11e-verificacao-backup-2"||bk.aprovado!==true||
   (bk.checks||[]).length!==9||bk.checks.some(c=>c.status!=="PASS")||
-  bk.arquivoSha256!==opts.backupSha256||bk.d1Id!==opts.d1Id||bk.empresa!==opts.empresa)
+  bk.arquivoSha256!==opts.backupSha256||bk.d1Id!==opts.d1Id||bk.empresa!==opts.empresa||
+  JSON.stringify(bk.migrationsForaDoLedger||[])!==JSON.stringify(pkg.migrations?.reconciliacaoLedger?.migrations||[]))
   errors.push("backup_sem_prova_de_restauracao");
+ if(pkg.destino?.empresaId&&opts.empresa!==pkg.destino.empresaId)errors.push("empresa_diferente_do_pacote");
+ if(pkg.migrations?.reconciliacaoLedger&&env.F11E_LEDGER_RECONCILIADO!==pkg.pacoteFingerprint)
+  errors.push("ledger_d1_migrations_nao_reconciliado");
  if(env.F11E_PROMOCAO_AUTORIZADA!==pkg.pacoteFingerprint)errors.push("autorizacao_expressa_ausente");
  if(!/^[A-Za-z0-9_-]{1,128}$/.test(opts.empresa||""))errors.push("empresa_producao_ausente");
  if(!env.F11E_ACCESS_COOKIE)errors.push("sessao_access_da_operadora_ausente");
@@ -180,21 +229,39 @@ export async function rehearsal({pkg,book,documentos=new Map(),tmpRoot="/tmp",
  try{
   const identity=createIdentity();
   local=await openLocal({persist:dir,company,identity});
-  const base=await applyMigrations(local.db,"migrations",{filter:n=>!F11_MIGRATIONS.includes(n)});
+  const pend=(pkg.migrations.pendentesEmProducao||[]).map(m=>m.name);
+  const fora=pkg.migrations.reconciliacaoLedger?.migrations||[];
+  const base=await applyMigrations(local.db,"migrations",{filter:n=>!pend.includes(n)});
+  // Reproduz o ledger REAL de PROD: esquema presente, registro ausente (aplicada fora do ledger).
+  for(const n of fora)await local.db.prepare("DELETE FROM d1_migrations WHERE name=?").bind(n).run();
+  const ledger=(await local.db.prepare("SELECT COUNT(*) AS n FROM d1_migrations").first()).n;
   await seedOperator(local.db,company,{label:"Ensaio local de producao"});
   const missing=[];
   for(const t of ["f11_migracao_jobs","f11_migracao_passos","legado_linhas"]){
    const r=await local.db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name=?").bind(t).first();
    if(!r.n)missing.push(t);
   }
-  ok("E1","Ensaio parte de um D1 sem as tabelas F11 (como PROD na R148)",missing.length>=2,
-   {migrationsBase:base.applied.length,tabelasF11Ausentes:missing.length});
+  const ledgerEsperado=pkg.migrations.ledgerProducao?.registradas??ledger;
+  ok("E1","Ensaio parte do estado de PROD: sem tabelas F11 e ledger d1_migrations igual ao de PROD",
+   missing.length>=2&&ledger===ledgerEsperado,
+   {migrationsBase:base.applied.length,tabelasF11Ausentes:missing.length,ledger,ledgerEsperado,foraDoLedger:fora.length});
   const files=migrationFiles("migrations");
-  const shaOk=F11_MIGRATIONS.every(n=>files.find(f=>f.name===n)?.sha256===
+  const shaOk=pend.length>0&&pend.every(n=>files.find(f=>f.name===n)?.sha256===
    pkg.migrations.pendentesEmProducao.find(m=>m.name===n)?.sha256);
-  const applied=await applyMigrations(local.db,"migrations",{filter:n=>F11_MIGRATIONS.includes(n)});
-  ok("E2","Migrations pendentes M016-M018 conferidas por SHA-256 e aplicadas (local)",
-   shaOk&&applied.applied.length===3,{aplicadas:applied.applied});
+  // Sem reconciliar o ledger, `migrations apply` tentaria recriar a migration fora do ledger e falharia.
+  let ingenua="nao_aplicavel";
+  if(fora.length){
+   try{await applyMigrations(local.db,"migrations",{filter:n=>n===fora[0]});ingenua="aplicou";}
+   catch(e){ingenua=/already exists/i.test(String(e?.message))?"falha_ja_existe":"falha_outra";}
+   for(const n of fora)await local.db.prepare("INSERT INTO d1_migrations(name) SELECT ?1 WHERE NOT EXISTS "+
+    "(SELECT 1 FROM d1_migrations WHERE name=?1)").bind(n).run();
+  }
+  const applied=await applyMigrations(local.db,"migrations",{filter:n=>pend.includes(n)});
+  const total=(await local.db.prepare("SELECT COUNT(*) AS n FROM d1_migrations").first()).n;
+  ok("E2","Migrations pendentes conferidas por SHA-256 e aplicadas apos reconciliar o ledger (local)",
+   shaOk&&applied.applied.length===pend.length&&total===files.length&&(fora.length?ingenua==="falha_ja_existe":true),
+   {aplicadas:applied.applied,ledgerFinal:total,repositorio:files.length,
+    reconciliadas:fora,applySemReconciliar:ingenua});
   const occ=await local.db.prepare(occupancySQL().split("\n").slice(1).join("\n")
    .replaceAll(":empresa","?1")).bind(company).first();
   const busy=Object.entries(occ).filter(([k,v])=>k!=="empresa_ativa"&&Number(v)!==0).length;
@@ -231,6 +298,16 @@ export async function rehearsal({pkg,book,documentos=new Map(),tmpRoot="/tmp",
    ok("E6","Todos os PDFs conferidos: sequencia aguarda confirmacao propria antes do RELEASE",
     sequencia.estado==="AGUARDANDO_CONFIRMACAO_RELEASE"&&(await companyState(local.db,company)).ativo===0,
     {estado:sequencia.estado});
+   const pre=preReleaseSQL(pkg).split("\n").filter(l=>l.startsWith("SELECT"));
+   let preOk=0;const preDiv=[];
+   for(const line of pre){
+    const [sql,comment]=line.split("; --");
+    const r=await local.db.prepare(sql.replaceAll(":empresa","?1")).bind(company).raw();
+    const got=(r[0]||[]).map(String).join(", "),want=comment.trim();
+    if(got===want)preOk++;else preDiv.push({sql:sql.slice(0,50),got,want});
+   }
+   ok("E6b","Conferencia pre-RELEASE (pre-release.sql): documentos, job, financeiro e empresa inativa",
+    preOk===pre.length,{conferidas:preOk,total:pre.length,divergencias:preDiv.slice(0,3)});
    const fim=await runFullSequence(api,{pkg,book,documentos,waitSettlement,
     releaseConfirm:releaseConfirmation(pkg.importacao.registros),log});
    const st=await companyState(local.db,company);
@@ -243,30 +320,4 @@ export async function rehearsal({pkg,book,documentos=new Map(),tmpRoot="/tmp",
   detalhe:{erro:String(e?.message||e).slice(0,200)}});}
  finally{try{await local?.dispose();}catch{} rmSync(dir,{recursive:true,force:true});}
  return steps;
-}
-// ------------------------------------------------------------ prova do backup
-// Tabelas criadas pelas migrations ja aplicadas em PROD (M001-M015): sao as que o
-// `wrangler d1 export` precisa conter e cujas contagens BK8 compara.
-export function backupCountTables(migrationsDir="migrations",upTo=15){
- const names=new Set();
- for(const f of readdirSync(migrationsDir).filter(n=>/^\d{4}_.*\.sql$/.test(n)).sort()){
-  if(Number(f.slice(0,4))>upTo)continue;
-  const sql=readFileSync(join(migrationsDir,f),"utf8");
-  for(const m of sql.matchAll(/CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?["`]?([A-Za-z_][A-Za-z0-9_]*)/gi))
-   if(!/^(_cf_|sqlite_|d1_)/.test(m[1]))names.add(m[1]);
- }
- return [...names].sort();
-}
-export function backupCountsSQL(tables){
- return "-- F11E: SOMENTE LEITURA. Executar no D1 PROD no MESMO momento do export e copiar\n"+
-  "-- os valores para backup-metadados.json -> contagens {tabela: n}.\n"+
-  tables.map(t=>"SELECT '"+t+"' AS tabela, COUNT(*) AS n FROM "+t).join("\nUNION ALL\n")+";\n";
-}
-export function backupMetadataTemplate(pkg,tables){
- return {formato:"f11e-backup-d1-1",d1Nome:pkg.destino.d1Nome,d1Id:pkg.destino.d1Id,
-  exportadoEm:"<ISO-8601 UTC do export, ex. 2026-11-25T13:00:00Z>",
-  comando:"wrangler d1 export "+pkg.destino.d1Nome+" --remote --output <arquivo-privado.sql>",
-  arquivoSha256:"<sha256 do arquivo exportado>",
-  contagens:Object.fromEntries(tables.map(t=>[t,"<n de contagens-backup.sql>"])),
-  observacao:"Preencher SOMENTE com valores lidos do D1 PROD. Arquivo privado: nao versionar."};
 }

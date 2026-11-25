@@ -16,7 +16,7 @@ Outros modos:
 | Comando | O que faz |
 | --- | --- |
 | `docker compose run --rm migrador consultar` | Mostra o último resultado sem reimportar. `--reauditar` reexecuta só o auditor no banco local. |
-| `docker compose run --rm migrador preparar-promocao` | Gera o pacote verificável (manifesto, fingerprint, SQL de ocupação e pós-importação, plano M016–M018) e ensaia o mecanismo num D1 local descartável. Não executa nada remoto. |
+| `docker compose run --rm migrador preparar-promocao` | Gera o pacote verificável (manifesto, fingerprint, SQL de ocupação e pós-importação, plano de migrations conforme o ledger real de PROD; com `--backup-metadados`, empresa e estado de PRODUÇÃO + laudo BK1–BK9) e ensaia o mecanismo num D1 local descartável. Não executa nada remoto. |
 | `docker compose run --rm migrador promover --alvo local-teste` | Ensaia a sequência COMPLETA (PREVIEW/BEGIN/NEXT/FINISH, anexos F11D, conferência documental, RELEASE, pós-RELEASE) contra D1 local que parte sem as tabelas F11 (como PROD). |
 | `docker compose run --rm migrador verificar-backup --backup /privado/backup/<arquivo.sql> --backup-sha256 <sha> --backup-metadados /privado/backup/backup-metadados.json --empresa <ID>` | Prova local (sem rede) de que o export do D1 PROD é íntegro e restaurável: BK1–BK9. Laudo em `/dados/backups/laudos`. |
 | `docker compose run --rm migrador testes [--suites a,b]` | Só as suítes (unit, h1a, f11d, legacy-d1, batches-d1, f11e, context-delta, context-full). |
@@ -107,18 +107,57 @@ Sequência implementada em `tools/f11e/lib/sequence.mjs` (a mesma no ensaio loca
 
 O journal append-only fica em `/dados/promocoes/<pacote>.jsonl` (sem bytes de PDF nem credenciais).
 
-**Backup:** SHA-256 sozinho não é aceito. `promover --alvo cloudflare` executa `backup_check.py` na hora e
-exige o laudo `f11e-verificacao-backup-1` aprovado para o mesmo arquivo, D1 e empresa: BK1 SHA-256
-(declarado e metadados), BK2 formato sem comandos perigosos, BK3 restauração completa em SQLite
-descartável, BK4 `integrity_check`/`foreign_key_check`, BK5 `d1_migrations` = prefixo exato M001–M015,
-BK6 esquema idêntico ao das migrations, BK7 identidade (nome/UUID do D1 PROD, idade ≤ 24 h, comando
-`wrangler d1 export lunaris-licita-prod --remote`), BK8 contagens iguais às lidas no export
-(`contagens-backup.sql`, `backup-metadados.modelo.json` no pacote), BK9 empresa de destino ativa e vazia.
+**Backup (R153, formato `f11e-backup-d1-2`):** SHA-256 sozinho não é aceito. A coleta é feita NA MÁQUINA
+DO GESTOR (Wrangler já autenticado; o contêiner não tem rede) por `tools/f11e/prod-readonly.mjs`:
+
+| Fase | Comando | O que faz |
+| --- | --- | --- |
+| preflight | `node tools/f11e/prod-readonly.mjs preflight --saida <dir-privado>` | `whoami`, `d1 list/info`, identidade = `wrangler.jsonc`, isolamento (UUIDs distintos), operadora (vínculo ADMIN ativo), ocupação, `d1_migrations` por SELECT, esquema e inventário pré (contagem + impressão digital por tabela), versão ativa do Worker |
+| export | `... export --saida <dir> --copia <dir-2>` | um único `wrangler d1 export lunaris-licita-prod --remote --output ...`; segunda cópia com SHA-256 conferido |
+| pos | `... pos --saida <dir>` | inventário pós-export e `backup-metadados.json` com metadados vindos só das consultas reais |
+
+Toda consulta remota passa por `assertReadOnly` (um único SELECT/WITH, sem palavras de escrita, DDL, PRAGMA
+ou transação). Não usa `d1 migrations list` (executa `CREATE TABLE IF NOT EXISTS`) nem `execute --file`
+(API de importação). Limites do D1 contornados por leitura: `pragma_table_info('<tabela>')` por tabela
+(junção com `sqlite_master` toca `_cf_KV` → `SQLITE_AUTH`) e no máximo 5 termos por SELECT composto.
+
+Impressão digital de conteúdo (`tools/f11e/lib/fingerprint.mjs`, idêntica em `backup_check.py`): linha =
+`quote(c1)||char(31)||...` na ordem de `pragma_table_info`; SHA-256 das linhas em UTF-8 ordenadas por bytes,
+com prefixo de tamanho. Detecta alteração de valor sem mudança de contagem.
+
+`backup_check.py` (laudo `f11e-verificacao-backup-2`) exige:
+
+| Check | Critério |
+| --- | --- |
+| BK1 | SHA-256 do arquivo = declarado = metadados; segunda cópia privada conferida |
+| BK2 | dump SQL/SQLite sem `ATTACH`, `VACUUM INTO`, `load_extension`, `writable_schema` |
+| BK3 | restauração completa em SQLite descartável local |
+| BK4 | `integrity_check` = ok e `foreign_key_check` vazio |
+| BK5 | `d1_migrations` restaurado = prefixo exato do repositório, estado admitido (M014/M015) e igual ao remoto pré e pós |
+| BK6 | esquema restaurado = migrations do ledger (+ declaradas fora do ledger) e = esquema remoto pré e pós |
+| BK7 | formato v2, nome/UUID do D1 PROD, comando de export, versão do Wrangler, saída 0, início ≤ fim, ≤ 24 h desde o fim, tamanho |
+| BK8 | tabelas de aplicação restauradas = inventário remoto pré = pós (exclusões só `_cf_*` e `sqlite_*`, justificadas); contagem e impressão digital de TODAS iguais; pré ≠ pós ou impressão ausente → reprova |
+| BK9 | empresa identificada no remoto presente, ATIVA, vazia nas tabelas do BEGIN e igual aos metadados |
+
+`--migrations-fora-do-ledger <arquivo>` só é admitido com evidência: migration contígua ao ledger, ausente
+dele e com esquema idêntico. Caso real (R153): M015 foi aplicada em PROD na R114 por `d1 execute --file`;
+o esquema de PROD é M001–M015, mas `d1_migrations` registra M001–M014. Sem a declaração, BK6 reprova;
+com ela, o pacote passa a exigir `reconciliar-ledger.sql` (registro de ledger, escrita remota com
+autorização específica) antes de `migrations apply`, que, caso contrário, tentaria recriar M015 e falharia.
+
+`preparar-promocao --backup ... --backup-sha256 ... --backup-metadados ... [--migrations-fora-do-ledger ...]`
+gera o pacote da empresa de PRODUÇÃO: plano recalculado com o ID real (o fingerprint F11 é de conteúdo e
+coincide entre tenants; o lote e os IDs determinísticos mudam e são conferidos), laudo embutido,
+`reconciliacao-plano.json`, `pre-release.sql`, `reconciliar-ledger.sql`, rollback (versão ativa do Worker)
+e validade do backup. Ensaio E1–E9 com a empresa de produção em D1 descartável (E1 parte do ledger real,
+E2 prova que `apply` sem reconciliar falha, E6b confere `pre-release.sql` antes do RELEASE).
 
 Exige ainda, simultaneamente: auditoria `APROVADO` (inclui documentos), `--fingerprint` igual ao do plano,
 `--pacote` igual ao fingerprint do pacote, `--d1-id` igual ao `database_id` de `wrangler.jsonc`,
 `--confirmar "PROMOVER <n> REGISTROS EM lunaris-licita-prod FINGERPRINT <fp12>"`, `--backup`,
 `--backup-sha256`, `--backup-metadados`, `F11E_PROMOCAO_AUTORIZADA` igual ao fingerprint do pacote, ID da
 empresa de produção, sessão Access da operadora, documentos do volume iguais aos do pacote e o serviço
-`promotor`. Hoje continua bloqueada por: trava de código F11 (503) no Worker, M016–M018 não aplicadas em
-PROD, backup PROD com laudo ausente e PDFs reais ausentes.
+`promotor`; com M015 fora do ledger, também `F11E_LEDGER_RECONCILIADO` igual ao fingerprint do pacote.
+Estado R153: backup PROD aprovado (BK1–BK9, 56/56 tabelas), empresa de produção identificada, pacote
+preparado; continua bloqueada por: ledger M015 a reconciliar, M016–M018 não aplicadas em PROD, trava de
+código F11 (503) e flags no Worker, sessão Access da operadora e autorização expressa.

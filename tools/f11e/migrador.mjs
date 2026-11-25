@@ -18,9 +18,8 @@ import {buildLegacyImportPlan} from "../../web/src/r7/legacy-import-plan.mjs";
 import {checkBatchPlan,F11_BATCH_SIZE} from "../../web/src/r7/legacy-import-chunks.mjs";
 import {resilienceScenario,persistentImport,persistentReplay} from "./lib/scenarios.mjs";
 import {findSqlite,migrationFiles,COMPANY_RE} from "./lib/local-d1.mjs";
-import {buildPackage,validatePromotion,rehearsal,readWrangler,occupancySQL,postImportSQL,
- confirmationText,sha256,PROD_D1_NAME,EMPTY_TABLES,backupCountTables,backupCountsSQL,
- backupMetadataTemplate} from "./lib/promotion.mjs";
+import {buildPackage,validatePromotion,rehearsal,readWrangler,occupancySQL,postImportSQL,preReleaseSQL,ledgerReconciliationSQL,
+ confirmationText,sha256,PROD_D1_NAME,EMPTY_TABLES} from "./lib/promotion.mjs";
 import {refKey} from "./lib/sequence.mjs";
 import {releaseConfirmation} from "./lib/protocol.mjs";
 import {renderHtml} from "./lib/report.mjs";
@@ -347,10 +346,15 @@ function decide(r){
  if(documentos!=="APROVADO")bloqueiosProducao.push("PDFs reais ausentes: RELEASE recusaria com attachments_not_reconciled");
  if(Number(fin.paymentsReview)>0)bloqueiosProducao.push(fin.paymentsReview+" pagamento(s) em revisão financeira: RELEASE recusaria com financial_review_pending");
  if(ensaio==="FAIL")bloqueiosProducao.push("ensaio local do protocolo reprovado");
- bloqueiosProducao.push("backup D1 PROD com laudo verificar-backup APROVADO (restauração BK1–BK9) inexistente");
- bloqueiosProducao.push("migrations M016–M018 não aplicadas no D1 PROD (exige autorização)");
+ const pr=r.producao||null;
+ if(!pr?.laudoAprovado)bloqueiosProducao.push("backup D1 PROD com laudo verificar-backup APROVADO (restauração BK1–BK9) inexistente");
+ if(pr?.foraDoLedger?.length)bloqueiosProducao.push("ledger d1_migrations de PROD sem "+pr.foraDoLedger.join(",")+
+  " (esquema já aplicado fora do ledger): reconciliar-ledger.sql exige autorização de escrita remota");
+ bloqueiosProducao.push("migrations "+(pr?.pendentes?.length?pr.pendentes.map(n=>"M"+n.slice(1,4)).join(", "):"M016–M018")+
+  " não aplicadas no D1 PROD (exige autorização)");
  bloqueiosProducao.push("trava F11 503 no Worker produtivo + flags F11 (deploy exige autorização)");
- bloqueiosProducao.push("ID da empresa operadora em PROD e sessão Access da operadora não fornecidos");
+ if(!pr?.empresaIdentificada)bloqueiosProducao.push("ID da empresa operadora em PROD não identificado");
+ bloqueiosProducao.push("sessão Access da operadora (F11E_ACCESS_COOKIE) e autorização expressa do pacote não fornecidas");
  const prontidaoProducao="NAO_PRONTA";
  const geral=infra==="PASS"&&fonte==="ENCONTRADA"&&dados==="APROVADO"&&documentos==="APROVADO"?"APROVADO":"BLOQUEADO";
  return {geral,infraestrutura:infra,fonte,dados,documentos,testesLegados,ensaioLocal:ensaio,migracaoReal,
@@ -466,10 +470,11 @@ function loadDocumentos(){
  }
  return {list,map};
 }
-function runBackupCheck({backup,sha,metadados,empresa,d1Id,saida}){
+function runBackupCheck({backup,sha,metadados,empresa,d1Id,saida,foraDoLedger=[]}){
  const r=spawnSync(process.env.LICITA_PYTHON||"python3",["tools/f11e/backup_check.py","--backup",backup,
   "--sha256",String(sha||""),"--metadados",metadados,"--migrations","migrations","--empresa",empresa,
-  "--d1-id",d1Id,"--d1-nome",PROD_D1_NAME,"--tabelas-vazias",EMPTY_TABLES.join(","),"--saida",saida],
+  "--d1-id",d1Id,"--d1-nome",PROD_D1_NAME,"--tabelas-vazias",EMPTY_TABLES.join(","),
+  "--migrations-fora-do-ledger",foraDoLedger.join(","),"--saida",saida],
   {encoding:"utf8",maxBuffer:16*1024*1024});
  if(!existsSync(saida))throw Error("F11E_BACKUP_CHECK_FALHOU "+String(r.stderr||"").slice(-300));
  return JSON.parse(readFileSync(saida,"utf8"));
@@ -478,14 +483,18 @@ async function verificarBackup(){
  const need=["backup","backup-sha256","backup-metadados","empresa"].filter(k=>!flags[k]||flags[k]===true);
  if(need.length){console.log(`Uso: verificar-backup --backup /privado/backup/<arquivo.sql> --backup-sha256 <sha256>
    --backup-metadados /privado/backup/backup-metadados.json --empresa <ID_EMPRESA_PROD> [--d1-id <uuid>]
+   [--migrations-fora-do-ledger 0015_x.sql]  (somente com evidencia: esquema aplicado sem registro em d1_migrations)
  Restaura o export em SQLite descartável LOCAL (sem rede) e exige BK1–BK9. SHA-256 sozinho não é prova.`);
   process.exitCode=2;return;}
  const w=readWrangler(".");
  const dir=join(DADOS,"backups","laudos");mkdirSync(dir,{recursive:true});
  const saida=join(dir,runId+".json");
  const laudo=runBackupCheck({backup:flags.backup,sha:flags["backup-sha256"],metadados:flags["backup-metadados"],
-  empresa:flags.empresa,d1Id:flags["d1-id"]&&flags["d1-id"]!==true?flags["d1-id"]:w.d1Id,saida});
- for(const c of laudo.checks)console.log(c.id+" "+c.status.padEnd(5)+" "+c.nome);
+  empresa:flags.empresa,d1Id:flags["d1-id"]&&flags["d1-id"]!==true?flags["d1-id"]:w.d1Id,saida,
+  foraDoLedger:flags["migrations-fora-do-ledger"]&&flags["migrations-fora-do-ledger"]!==true?
+   String(flags["migrations-fora-do-ledger"]).split(",").filter(Boolean):[]});
+ for(const c of laudo.checks)console.log(c.id+" "+c.status.padEnd(5)+" "+c.titulo);
+ if(laudo.cobertura)console.log("Cobertura BK8: "+laudo.cobertura.conferidas+"/"+laudo.cobertura.inventarioRemoto+" tabelas");
  console.log("Laudo: "+saida+"\nBackup: "+(laudo.aprovado?"APROVADO (restaurável e íntegro)":"REPROVADO"));
  log("backup","verificacao local",{aprovado:laudo.aprovado,falhas:laudo.checks.filter(c=>c.status!=="PASS").map(c=>c.id)});
  process.exitCode=laudo.aprovado?0:4;
@@ -499,22 +508,68 @@ async function prepararPromocao(){
  if(report.fonte?.planFingerprint!==fonte.planFingerprint)throw Error("F11E_RELATORIO_DE_OUTRO_SNAPSHOT: rode validar");
  const wrangler=readWrangler(".");
  const docs=loadDocumentos();
- const pkg=buildPackage({report,plan:fonte.plan,provenance:{...fonte,documentos:docs.list},wrangler,
-  migrations:migrationFiles("migrations"),code:code()});
+ // Producao: empresa e estado do D1 vindos dos metadados do export REAL + laudo BK1-BK9 gerado agora.
+ let producao=null,plan=fonte.plan,laudo=null,reconc=null;
+ const val=k=>flags[k]&&flags[k]!==true?String(flags[k]):null;
+ if(val("backup-metadados")){
+  const meta=JSON.parse(readFileSync(val("backup-metadados"),"utf8"));
+  if(meta.d1Id!==wrangler.d1Id||meta.d1Nome!==wrangler.d1Name)throw Error("F11E_IDENTIDADE_D1_DIVERGE_DO_WRANGLER_JSONC");
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(meta.empresa||"")))throw Error("F11E_EMPRESA_PRODUCAO_NAO_IDENTIFICADA");
+  const foraDoLedger=(val("migrations-fora-do-ledger")||"").split(",").filter(Boolean);
+  const ldir=join(DADOS,"backups","laudos");mkdirSync(ldir,{recursive:true});
+  laudo=runBackupCheck({backup:val("backup"),sha:val("backup-sha256"),metadados:val("backup-metadados"),
+   empresa:meta.empresa,d1Id:wrangler.d1Id,saida:join(ldir,runId+".json"),foraDoLedger});
+  plan=await buildLegacyImportPlan(fonte.book,{companyId:meta.empresa});
+  const a=fonte.plan.summary,b=plan.summary;
+  const campos=["records","attachmentsPending","sendEmail"];
+  // O fingerprint F11 e de CONTEUDO (abas, ids de origem e hashes de linha): igual entre tenants.
+  // IDs deterministicos (lote, linhas, baixas, anexos) dependem da empresa e sao recalculados aqui.
+  const stLocal=JSON.stringify(fonte.plan.statements),stProd=JSON.stringify(plan.statements);
+  reconc={fingerprintLocal:fonte.plan.fingerprint,fingerprintProducao:plan.fingerprint,
+   fingerprintRecalculadoIgual:fonte.plan.fingerprint===plan.fingerprint,
+   lotIdDiferente:fonte.plan.lotId!==plan.lotId,
+   statementsSha256Local:sha256(stLocal),statementsSha256Producao:sha256(stProd),
+   semIdDaEmpresaLocal:!stProd.includes(COMPANY),comIdDaEmpresaProducao:stProd.includes(meta.empresa),
+   statements:[fonte.plan.statements.length,plan.statements.length],
+   resumoIgual:campos.every(k=>JSON.stringify(a[k])===JSON.stringify(b[k]))&&
+    JSON.stringify(a.financial)===JSON.stringify(b.financial)&&JSON.stringify(a.sourceCounts)===JSON.stringify(b.sourceCounts)&&
+    fonte.plan.statements.length===plan.statements.length,
+   financeiro:b.financial};
+  if(!reconc.resumoIgual||!reconc.fingerprintRecalculadoIgual||!reconc.lotIdDiferente||!reconc.semIdDaEmpresaLocal||
+   !reconc.comIdDaEmpresaProducao||reconc.statementsSha256Local===reconc.statementsSha256Producao)
+   throw Error("F11E_RECONCILIACAO_PLANO_PRODUCAO_FALHOU");
+  producao={empresaId:meta.empresa,ledger:meta.migrations||[],foraDoLedger,workerVersaoAtiva:(()=>{const w=meta.workerVersaoAtiva;
+    const v=(w?.versoes||[]).filter(x=>Number(x.percentual)===100);
+    return typeof w==="string"?w:(v.length===1?String(v[0].id):null);})(),
+   workerImplantadoEm:meta.workerVersaoAtiva?.criadoEm||null,
+   backupValidoAte:laudo.validoAte||null};
+ }
+ const pkg=buildPackage({report,plan,provenance:{...fonte,documentos:docs.list},wrangler,
+  migrations:migrationFiles("migrations"),code:code(),producao});
  const dir=join(DADOS,"pacotes",pkg.pacoteFingerprint);mkdirSync(dir,{recursive:true});
  copyFileSync(fonte.paths.rows,join(dir,"book.json"));
  writeJson(join(dir,"pacote.json"),pkg);
  writeFileSync(join(dir,"ocupacao.sql"),occupancySQL());
  writeFileSync(join(dir,"pos-importacao.sql"),postImportSQL(pkg));
- const tabelasBackup=backupCountTables("migrations",15);
- writeFileSync(join(dir,"contagens-backup.sql"),backupCountsSQL(tabelasBackup));
- writeJson(join(dir,"backup-metadados.modelo.json"),backupMetadataTemplate(pkg,tabelasBackup));
+ writeFileSync(join(dir,"pre-release.sql"),preReleaseSQL(pkg));
+ if(pkg.migrations.reconciliacaoLedger)writeFileSync(join(dir,"reconciliar-ledger.sql"),
+  ledgerReconciliationSQL(pkg.migrations.reconciliacaoLedger.migrations));
+ if(laudo)writeJson(join(dir,"laudo-backup.json"),laudo);
+ if(reconc)writeJson(join(dir,"reconciliacao-plano.json"),reconc);
  writeFileSync(join(dir,"PROMOCAO.md"),promotionReadme(pkg));
  log("promocao","ensaio local do mecanismo de promocao");
  // O ensaio usa D1 DESCARTAVEL: o banco persistente (empresa em CONFERENCIA) deve ficar byte a byte igual.
  const persistSql=existsSync(PERSIST)?findSqlite(PERSIST).path:null;
  const antes=persistSql?digestOf(persistSql):null;
- const ensaio=await rehearsal({pkg,book:fonte.book,documentos:docs.map,tmpRoot:TMP,log:(k,d)=>log("ensaio",k,d)});
+ const ensaio=await rehearsal({pkg,book:fonte.book,documentos:docs.map,tmpRoot:TMP,
+  ...(producao?{company:producao.empresaId}:{}),log:(k,d)=>log("ensaio",k,d)});
+ if(producao){
+  const fpOk=ensaio.find(e=>e.id==="E4")?.status==="PASS";
+  ensaio.push({id:"E9",nome:"Plano da empresa de PRODUCAO: PREVIEW do ensaio = fingerprint do pacote; laudo do backup APROVADO",
+   status:fpOk&&laudo?.aprovado===true&&pkg.importacao.fingerprint===plan.fingerprint?"PASS":"FAIL",
+   detalhe:{laudoAprovado:laudo?.aprovado===true,checks:(laudo?.checks||[]).map(c=>c.id+":"+c.status).join(","),
+    cobertura:laudo?.cobertura||null}});
+ }
  if(persistSql){
   const depois=digestOf(persistSql);
   ensaio.push({id:"E8",nome:"Banco persistente de migracao inalterado pelo ensaio (digest SHA-256 do banco inteiro)",
@@ -532,7 +587,15 @@ async function prepararPromocao(){
  console.log("\nPacote: "+dir+"\nExportado (privado): "+exported+"\nEnsaio local: "+(ok?"PASS":"FAIL")+
   "\nAuditoria: "+pkg.auditoria.resultado+"\nPromoção remota: NÃO executada. Frase exigida: "+confirmationText(pkg));
  const rep={...report,id:runId,modo:"preparar-promocao",geradoEm:new Date().toISOString(),baseadoEm:report.id,
-  ensaio,pacote:{fingerprint:pkg.pacoteFingerprint,volume:dir,exportado:exported}};
+  ensaio,pacote:{fingerprint:pkg.pacoteFingerprint,volume:dir,exportado:exported},
+  producao:producao?{empresaIdentificada:true,laudoAprovado:laudo?.aprovado===true,
+   laudoChecks:(laudo?.checks||[]).map(c=>({id:c.id,status:c.status,titulo:c.titulo})),cobertura:laudo?.cobertura||null,
+   foraDoLedger:producao.foraDoLedger,pendentes:pkg.migrations.pendentesEmProducao.map(m=>m.name),
+   workerVersaoAtiva:producao.workerVersaoAtiva,backupValidoAte:producao.backupValidoAte,
+   fingerprintProducao12:plan.fingerprint.slice(0,12),fingerprintLocal12:fonte.plan.fingerprint.slice(0,12),
+   reconciliacao:reconc?{resumoIgual:reconc.resumoIgual,fingerprintRecalculadoIgual:reconc.fingerprintRecalculadoIgual,
+    lotIdDiferente:reconc.lotIdDiferente,semIdDaEmpresaLocal:reconc.semIdDaEmpresaLocal,statements:reconc.statements,
+    financeiro:reconc.financeiro}:null}:null};
  rep.resultado=decide(rep);rep.pacoteFingerprint=pkg.pacoteFingerprint;
  publish(rep);
  process.exitCode=ok?0:1;
@@ -552,7 +615,7 @@ function promotionReadme(pkg){
 1. Auditoria APROVADO (inclui os ${pkg.importacao.anexos} PDFs reais validados por SHA-256).
 2. Identidade do D1: \`${pkg.identidadeD1.verificar}\`.
 3. Backup: ${pkg.backup.passos.join("; ")}. ${pkg.backup.prova}.
-4. Migrations pendentes M016–M018 (SHA-256 em pacote.json) aplicadas com autorização: \`${pkg.migrations.verificar}\`.
+4. Ledger/migrations: ${pkg.migrations.evidencia}. ${pkg.migrations.reconciliacaoLedger?"ANTES de `migrations apply`, executar `reconciliar-ledger.sql` (escrita de ledger, autorização específica): "+pkg.migrations.reconciliacaoLedger.motivo+". ":""}Pendentes (SHA-256 em pacote.json): ${pkg.migrations.pendentesEmProducao.map(m=>m.name).join(", ")}; aplicar com autorização: \`${pkg.migrations.aplicar}\`.
 5. Ocupação: executar \`ocupacao.sql\` (somente leitura) com \`:empresa\` = ID da empresa operadora.
 6. Deploy autorizado que destrave a trava F11 (${pkg.travaF11.arquivo}) e flags F11 temporárias.
 
@@ -569,8 +632,11 @@ docker compose --profile promocao-real run --rm promotor --alvo cloudflare --pac
 \`\`\`
 com \`F11E_PROMOCAO_AUTORIZADA=${pkg.pacoteFingerprint}\` e a sessão Access da operadora em \`F11E_ACCESS_COOKIE\`.
 
-## Pós-importação
-Executar \`pos-importacao.sql\` (somente leitura) e comparar com os valores comentados.
+## Pós-importação e pré-RELEASE
+Executar \`pos-importacao.sql\` após FINISH e \`pre-release.sql\` após os anexos F11D (somente leitura); comparar com os valores comentados. Divergência => não liberar.
+
+## Rollback
+${pkg.rollback?"Worker: versão ativa no momento do backup `"+pkg.rollback.workerVersaoAtiva+"` (`"+pkg.rollback.comandoWorker+"`). Dados: "+pkg.rollback.dados+". Backup válido até "+pkg.rollback.backupValidoAte+" (UTC).":"Registrar a versão ativa do Worker antes de qualquer deploy."}
 
 ## Interrupção e recuperação
 ${pkg.interrupcao.condicoes.map(c=>"- Parar se: "+c).join("\n")}
@@ -600,7 +666,8 @@ async function promover(){
   /^[A-Za-z0-9_-]{1,128}$/.test(String(opts.empresa||""))&&typeof opts.d1Id==="string"){
   const dir=join(DADOS,"backups","laudos");mkdirSync(dir,{recursive:true});
   opts.backupLaudo=runBackupCheck({backup:opts.backup,sha:opts.backupSha256,metadados:flags["backup-metadados"],
-   empresa:opts.empresa,d1Id:opts.d1Id,saida:join(dir,runId+".json")});
+   empresa:opts.empresa,d1Id:opts.d1Id,saida:join(dir,runId+".json"),
+   foraDoLedger:pkg.migrations?.reconciliacaoLedger?.migrations||[]});
  }
  const errors=validatePromotion({pkg,bookBytes,opts,wrangler:readWrangler("."),env:process.env,networkAvailable:net});
  if(errors.length){log("promover","RECUSADO",{erros:errors});process.exitCode=3;return;}
@@ -610,7 +677,8 @@ async function promover(){
  const volDocs=docs.list.map(d=>refKey(d.aba,d.idOrigem,d.campo)+":"+d.sha256).sort().join("|");
  if(pkgDocs!==volDocs){log("promover","RECUSADO",{erros:["documentos_do_volume_diferentes_do_pacote"]});process.exitCode=3;return;}
  if(opts.alvo==="local-teste"){
-  const steps=await rehearsal({pkg,book,documentos:docs.map,tmpRoot:TMP,log:(k,d)=>log("ensaio",k,d)});
+  const steps=await rehearsal({pkg,book,documentos:docs.map,tmpRoot:TMP,
+   ...(pkg.destino?.empresaId?{company:pkg.destino.empresaId}:{}),log:(k,d)=>log("ensaio",k,d)});
   for(const s of steps)console.log(s.id+" "+s.status+" "+s.nome);
   process.exitCode=steps.every(s=>s.status==="PASS")?0:1;return;
  }
