@@ -1,0 +1,8 @@
+# F11E: contexto de build em lista de permissao. Nada de dados privados,
+# .git, node_modules, .wrangler, snapshots ou relatorios entra na imagem.
+*
+!docker/migrador/package.json
+!docker/migrador/package-lock.json
+!web/ui/package.json
+!web/ui/package-lock.json
+!tools/f11e/bootstrap.mjs

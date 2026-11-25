@@ -7,3 +7,9 @@ node_modules/
 *.sqlite
 *.sqlite3
 *.db
+
+# F11E: artefatos privados/locais (nunca versionar dados reais, relatorios ou bancos)
+/saida/
+**/__pycache__/
+.f11e-codigo.json
+*.f11e-privado.*

@@ -1,0 +1,10 @@
+{
+  "name": "lunaris-licita-f11e-migrador-deps",
+  "private": true,
+  "description": "Dependencias fixadas do conteiner F11E. wrangler = package.json raiz; miniflare 4.20260730.0 = versao top-level usada pelos testes Miniflare existentes (API de opcoes sem 'workers'), presente no node_modules do Windows mas ausente do package.json raiz.",
+  "type": "module",
+  "devDependencies": {
+    "miniflare": "4.20260730.0",
+    "wrangler": "4.135.0"
+  }
+}

@@ -1,0 +1,62 @@
+# F11E — pipeline local de migracao/auditoria do legado (Lunaris Licita).
+# Uso:  docker compose run --rm migrador validar
+#       docker compose run --rm migrador consultar
+#       docker compose run --rm migrador preparar-promocao
+# `docker compose up` NAO executa nada: os servicos ficam em profiles explicitos.
+# Nunca use `down -v`: o volume lunaris-licita-f11e-dados guarda o banco real local.
+name: lunaris-licita-f11e
+
+x-f11e-base: &f11e-base
+  build:
+    context: .
+    dockerfile: docker/migrador/Dockerfile
+  image: lunaris-licita-f11e-migrador:1
+  pull_policy: build
+  init: true
+  environment:
+    F11E_CODIGO: ${F11E_CODIGO:-head}
+    F11E_EMPRESA_ID: ${F11E_EMPRESA_ID:-}
+  volumes:
+    # Codigo-fonte: somente leitura; o conteiner clona o commit HEAD.
+    - type: bind
+      source: .
+      target: /repo
+      read_only: true
+    # Banco local real, logs, checkpoints, copias verificadas de anexos e pacotes.
+    - type: volume
+      source: dados
+      target: /dados
+    # Snapshot privado (rows.json + manifest + XLSX), fora do Git, somente leitura.
+    - type: bind
+      source: ${F11E_FONTE_DIR:-${LOCALAPPDATA}/Lunaris/Licita/F11-corrigido}
+      target: /privado/fonte
+      read_only: true
+    # PDFs originais recuperados pelo gestor (opcional), somente leitura.
+    - type: bind
+      source: ${F11E_ANEXOS_DIR:-${LOCALAPPDATA}/Lunaris/Licita/F11E/anexos-entrada}
+      target: /privado/anexos
+      read_only: true
+    # Relatorios HTML/JSON e pacote privado exportados para o navegador local.
+    - type: bind
+      source: ${F11E_SAIDA_DIR:-${LOCALAPPDATA}/Lunaris/Licita/F11E/saida}
+      target: /saida
+
+services:
+  migrador:
+    <<: *f11e-base
+    profiles: ["migracao"]
+    # Sem rede: nenhum dado privado pode sair do conteiner.
+    network_mode: none
+    command: ["ajuda"]
+
+  # Promocao REAL (nao usada nesta rodada). Unico servico com rede, perfil
+  # separado, exige confirmacao, identidade do D1, fingerprint e backup.
+  promotor:
+    <<: *f11e-base
+    profiles: ["promocao-real"]
+    entrypoint: ["node", "/opt/f11e/bootstrap.mjs", "promover"]
+    command: ["--ajuda"]
+
+volumes:
+  dados:
+    name: lunaris-licita-f11e-dados
