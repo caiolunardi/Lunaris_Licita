@@ -3,7 +3,8 @@
 - **ID:** `LICITA-ROD-20261124-147`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `SUPERADA_SEM_EXECUCAO`
+- **Estado da rodada:** `SUBSTITUIDA`
+- **Detalhe operacional do estado:** `SUPERADA_SEM_EXECUCAO`
 
 # R147 — H1C-P1B: preparação do Worker de laboratório sem acesso público
 
