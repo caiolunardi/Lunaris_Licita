@@ -1,3 +1,8 @@
+- **ID:** `LICITA-ROD-20261121-137`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+
 # LICITA-ROD-20261121-137 — H0: inventário isolado Workers Paid (sem deploy)
 
 - **Rodada:** `LICITA-ROD-20261121-137`
