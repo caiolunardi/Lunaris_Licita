@@ -18,7 +18,7 @@ test("Release F8/F9: F11 e Gabi fora do roteador ativo",async()=>{
  for(const later of ["requestEnvironment(","f11Attachments(","batchImporter(","importer("])
   assert.ok(fetchBody.indexOf(later)>ret,later+" nao pode preceder a trava F11");
  // R155: allowlist explicita rota+metodo para a migracao; RELEASE segue travado em codigo.
- assert.match(read("../ui/worker/f11-prod-release-gate.mjs"),/const F11_PRODUCTION_RELEASE_LOCKED=true;/);
+ assert.match(read("../ui/worker/f11-prod-release-gate.mjs"),/const F11_GATE_MODE="(?:R156_VERIFICACAO|R156_RELEASE|ENCERRADO)";/);
  // O painel F11 (F11B) e exibido nas Configuracoes, mas so fala com rotas legacy-* que a
  // trava responde com 503 antes de qualquer handler.
  assert.match(settings,/<LegacyMigrationPanel\b/);
@@ -26,7 +26,7 @@ test("Release F8/F9: F11 e Gabi fora do roteador ativo",async()=>{
  const routes=[...panel.matchAll(/"\/(legacy-[a-z-]+)"/g)].map(m=>m[1]);
  assert.ok(routes.length>0,"rotas do painel F11 nao encontradas");
  const {f11ProdReleaseGate}=await import("../ui/worker/f11-prod-release-gate.mjs");
- for(const route of new Set(routes))for(const sub of ["release","apply","commit","abort"]){
+ for(const route of new Set(routes))for(const sub of ["apply","commit","abort","begin","next","upload"]){
   const res=f11ProdReleaseGate(new Request("https://licita.lunaris.dev.br/api/v1/companies/empresa-x/"+route+"/"+sub,{method:"POST"}));
   assert.equal(res?.status,503,route+"/"+sub+" deve ficar travada");
  }

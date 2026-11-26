@@ -7,12 +7,14 @@ import {DomainError,identifier,hashIntent,requireBatch} from "../../src/r7/domai
 import {batchRuntimeAllowed} from "./f11-batched-import.mjs";
 import {countUnverifiedLegacyAttachments} from "../../src/r7/legacy-import-release.mjs";
 import {driveFileRuntime,driveConnectionMode,sha256} from "./f8-drive-service.mjs";
-import {driveUpload} from "./f8-drive-service.mjs";
+import {driveUpload,driveDownload} from "./f8-drive-service.mjs";
 import {findF11DriveCopy} from "./f11-drive-recovery.mjs";
 import {finalizeF11DriveAttachment} from "./f11-document-commit.mjs";
 
 const PROD="https://licita.lunaris.dev.br";
-const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/legacy-attachments\/(list|upload|progress|recover)$/;
+// R156: content/<ref> = leitura (somente GET) dos bytes do PDF migrado direto do armazenamento de destino
+// (Drive da empresa, conexao oficial do Worker), para verificacao INDEPENDENTE pre-RELEASE.
+const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/legacy-attachments\/(list|upload|progress|recover|content\/([A-Za-z0-9_-]{1,128}))$/;
 const H={"cache-control":"private, no-store, max-age=0",
  "content-type":"application/json; charset=utf-8","vary":"cf-access-jwt-assertion",
  "x-content-type-options":"nosniff","x-frame-options":"DENY",
@@ -149,12 +151,23 @@ async function attached(db,company,job,ref,intent){
   "AND a.estado='VERIFICADO' AND v.estado_integridade='VERIFICADO' "+
   "AND v.operacao_id=?").bind(company,job.id,ref,intent).first();
 }
+async function verifiedContent(db,company,job,ref){
+ return db.prepare("SELECT a.id,v.id AS versao_id,v.sha256,v.tamanho_bytes,l.drive_file_id "+
+  "FROM legado_anexos_pendentes a "+
+  "JOIN documento_versoes v ON v.id=a.documento_versao_id AND v.empresa_id=a.empresa_id "+
+  "JOIN documento_localizacoes l ON l.versao_id=v.id AND l.empresa_id=v.empresa_id "+
+  "WHERE a.empresa_id=? AND a.lote_id=? AND a.id=? AND a.estado='VERIFICADO' "+
+  "AND v.estado_integridade='VERIFICADO' AND l.provedor='DRIVE' AND l.status='VERIFICADO' "+
+  "AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes "+
+  "ORDER BY l.id LIMIT 1").bind(company,job.id,ref).first();
+}
 export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload,
- findUploadedDriveFile=findF11DriveCopy}={}){
+ findUploadedDriveFile=findF11DriveCopy,downloadFromDrive=driveDownload}={}){
  return async function(request,env){
   let url;try{url=new URL(request.url);}catch{return null;}
   const match=ROUTE.exec(url.pathname);if(!match)return null;
-  const [,company,action]=match;
+  const [,company,route,contentRef]=match;
+  const action=contentRef?"content":route;
   const method=["upload","recover"].includes(action)?"POST":"GET";
   if(request.method!==method||url.search||url.hash)
    return respond({error:"method_not_allowed"},405);
@@ -178,6 +191,19 @@ export function createF11AttachmentHandler({fetchKeys,uploadToDrive=driveUpload,
      verificado:r.estado==="VERIFICADO"}))});
    }
    if(action==="progress")return respond(await progress(env.DB,company,job));
+   if(action==="content"){
+    // Somente leitura: nenhuma escrita em D1/Drive. Os bytes vem do Drive (conexao oficial da empresa);
+    // driveDownload limita o stream ao tamanho registrado e recusa SHA/tamanho divergentes (409).
+    const row=await verifiedContent(env.DB,company,job,identifier(contentRef));
+    if(!row||!row.drive_file_id)throw new DomainError("f11_attachment_not_verified",404);
+    let bytes;
+    try{bytes=await downloadFromDrive(env.DB,env,company,row.drive_file_id,row.tamanho_bytes,row.sha256);}
+    catch(e){if(e instanceof DomainError&&e.code==="drive_integrity_conflict")throw e;
+     throw new DomainError("f11_attachment_content_unavailable",503);}
+    return new Response(bytes,{status:200,headers:{...H,"content-type":"application/octet-stream",
+     "content-length":String(bytes.byteLength),"content-disposition":"attachment; filename=\"f11-documento.pdf\"",
+     "x-f11-reference-id":row.id}});
+   }
    const db=env.DB;
    if(action==="recover"){
     const contentType=request.headers.get("content-type")||"";

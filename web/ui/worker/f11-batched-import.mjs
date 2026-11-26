@@ -199,8 +199,11 @@ export function createF11BatchHandler({fetchKeys}={}){
     if(!validFingerprint(data.fingerprint)||data.fingerprint!==job.fingerprint||
      data.confirm!=="LIBERAR "+job.total_registros+" REGISTROS")
      return answer({error:"release_confirmation_mismatch"},409);
+    // R156: o RELEASE tambem exige que o fingerprint aprovado (flag temporaria) seja o do job.
     if(job.estado!=="CONFERENCIA"||admin.ativo!==0||
-     env.LICITA_PROD_F11_RELEASE_ENABLED!=="f11_release_once")
+     env.LICITA_PROD_F11_RELEASE_ENABLED!=="f11_release_once"||
+     !validFingerprint(env.LICITA_PROD_F11_IMPORT_APPROVED_FINGERPRINT)||
+     env.LICITA_PROD_F11_IMPORT_APPROVED_FINGERPRINT!==job.fingerprint)
      return answer({error:"release_not_authorized"},503);
     const summary=JSON.parse(job.resumo_json);
     if(summary.financial?.paymentsReview>0)
@@ -212,7 +215,8 @@ export function createF11BatchHandler({fetchKeys}={}){
      return answer({error:"reconciliation_failed_company_stays_locked"},409);
     try{
      const result=await db.batch([
-      db.prepare("UPDATE f11_migracao_jobs SET estado='LIBERADO' "+
+      db.prepare("UPDATE f11_migracao_jobs SET estado='LIBERADO',"+
+       "atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
        "WHERE id=? AND empresa_id=? AND estado='CONFERENCIA'").bind(job.id,company),
       db.prepare("UPDATE lotes_migracao SET estado='APROVADO',conferencia='VALIDADO' "+
        "WHERE id=? AND empresa_id=? AND estado='CONFERENCIA'").bind(job.id,company),

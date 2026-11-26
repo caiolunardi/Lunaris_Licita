@@ -25,7 +25,9 @@ verificador independente exige, em conjunto:
       iguais as lidas no remoto antes E depois do export (pre != pos => alteracao
       concorrente => reprovado; sem impressao digital => sem evidencia => reprovado);
   BK9 empresa de destino (identificada no remoto) presente, ATIVA e vazia nas tabelas
-      exigidas pelo BEGIN, igual a declarada nos metadados.
+      exigidas pelo BEGIN, igual a declarada nos metadados. Modo explicito --modo-bk9 pre-release
+      (R156): empresa INATIVA, job unico em CONFERENCIA com cursor completo, lote em CONFERENCIA,
+      todos os anexos VERIFICADOS e nenhum job LIBERADO; exige ledger completo.
 
 Nunca contata a Cloudflare, nunca escreve no arquivo de backup e apaga somente o
 diretorio temporario que ele mesmo criou.
@@ -183,6 +185,7 @@ def run(a):
         estado_ok = applied is not None and len(applied) in allowed and (len(applied) < 18 or (completo and not fora))
         out["migrationsForaDoLedger"] = fora
         out["ledgerCompleto"] = completo
+        out["modoBk9"] = a.modo_bk9
         remote_m = meta.get("migrations")
         remote_ok = isinstance(remote_m, list) and applied == remote_m and meta.get("migrationsPre") == remote_m
         out["estadoMigrations"] = ("M001-M%03d" % len(applied)) if applied else None
@@ -276,10 +279,41 @@ def run(a):
             if con.execute("SELECT COUNT(*) FROM %s WHERE empresa_id=?" % t, (a.empresa,)).fetchone()[0]:
                 busy.append(t)
         same_company = meta.get("empresa") == a.empresa
-        rep.check("BK9", "Empresa de destino (identificada no remoto) presente, ATIVA e vazia no backup",
-                  company is not None and company[0] == 1 and not busy and same_company,
-                  empresaPresente=company is not None, ativa=None if company is None else company[0],
-                  tabelasOcupadas=busy[:10], igualAosMetadados=same_company)
+        if a.modo_bk9 == "pre-release":
+            # R156: estado IMEDIATAMENTE anterior ao RELEASE (dados ja migrados). Modo explicito, so com
+            # ledger completo; o modo padrao (pre-importacao: empresa ATIVA e vazia) nao muda.
+            def q1(sql, *args):
+                try:
+                    return con.execute(sql, args).fetchone()
+                except sqlite3.Error:
+                    return None
+            jobs = q1("SELECT COUNT(*) FROM f11_migracao_jobs WHERE empresa_id=?", a.empresa)
+            job = q1("SELECT id,estado,cursor,total_statements,total_registros,fingerprint FROM f11_migracao_jobs WHERE empresa_id=?", a.empresa)
+            lote = q1("SELECT estado FROM lotes_migracao WHERE id=? AND empresa_id=?", job[0] if job else None, a.empresa)
+            anexos = q1("SELECT COUNT(*),SUM(estado='VERIFICADO') FROM legado_anexos_pendentes WHERE empresa_id=?"
+                        + (" AND lote_id=?" if job else ""), *((a.empresa, job[0]) if job else (a.empresa,)))
+            liberados = q1("SELECT COUNT(*) FROM f11_migracao_jobs WHERE estado='LIBERADO' AND empresa_id=?", a.empresa)
+            exp = lambda v: (lambda x: v is None or x == v)
+            ok = (company is not None and company[0] == 0 and same_company and out.get("ledgerCompleto") is True
+                  and jobs is not None and jobs[0] == 1 and job is not None and job[1] == "CONFERENCIA"
+                  and job[2] == job[3] and job[3] > 0 and exp(a.statements_esperados)(job[3])
+                  and exp(a.registros_esperados)(job[4]) and (a.fingerprint_esperado in (None, "") or job[5] == a.fingerprint_esperado)
+                  and lote is not None and lote[0] == "CONFERENCIA"
+                  and anexos is not None and anexos[0] > 0 and anexos[0] == (anexos[1] or 0) and exp(a.anexos_esperados)(anexos[0])
+                  and liberados is not None and liberados[0] == 0)
+            rep.check("BK9", "Empresa de destino em estado PRE-RELEASE: INATIVA, job unico em CONFERENCIA com cursor completo, "
+                      "lote em CONFERENCIA, anexos todos VERIFICADOS, RELEASE nao executado",
+                      ok, modo="pre-release", empresaPresente=company is not None, ativa=None if company is None else company[0],
+                      igualAosMetadados=same_company, jobs=jobs and jobs[0], estadoJob=job and job[1],
+                      cursor=job and job[2], totalStatements=job and job[3], registros=job and job[4],
+                      fingerprintConfere=bool(job and (a.fingerprint_esperado in (None, "") or job[5] == a.fingerprint_esperado)),
+                      estadoLote=lote and lote[0], anexos=anexos and anexos[0], anexosVerificados=anexos and anexos[1],
+                      jobsLiberados=liberados and liberados[0], ledgerCompleto=out.get("ledgerCompleto"))
+        else:
+            rep.check("BK9", "Empresa de destino (identificada no remoto) presente, ATIVA e vazia no backup",
+                      company is not None and company[0] == 1 and not busy and same_company,
+                      empresaPresente=company is not None, ativa=None if company is None else company[0],
+                      tabelasOcupadas=busy[:10], igualAosMetadados=same_company)
         con.close()
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -300,6 +334,11 @@ def main():
     p.add_argument("--migrations-fora-do-ledger", default="")
     p.add_argument("--max-idade-horas", type=float, default=24.0)
     p.add_argument("--tabelas-vazias", default="")
+    p.add_argument("--modo-bk9", choices=["pre-importacao", "pre-release"], default="pre-importacao")
+    p.add_argument("--statements-esperados", type=int, default=None)
+    p.add_argument("--registros-esperados", type=int, default=None)
+    p.add_argument("--anexos-esperados", type=int, default=None)
+    p.add_argument("--fingerprint-esperado", default=None)
     p.add_argument("--saida", required=True)
     a = p.parse_args()
     out = run(a)

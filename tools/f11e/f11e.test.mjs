@@ -15,7 +15,7 @@ import {EMPTY_TABLES,validatePromotion,comparePreview,confirmationText,sha256,bu
 import {rowsSQL,rowExpr,fingerprintRows,isAppTable} from "./lib/fingerprint.mjs";
 import {assertReadOnly} from "./prod-readonly.mjs";
 import {ORIGIN,openLocal,applyMigrations,seedOperator,createIdentity,companyState} from "./lib/local-d1.mjs";
-import {createApi,releaseConfirmation} from "./lib/protocol.mjs";
+import {createApi,releaseConfirmation,previewAndBegin,runNext,finish} from "./lib/protocol.mjs";
 import {runFullSequence,SETTLEMENT_MS,refKey,intentFor} from "./lib/sequence.mjs";
 import {remotePromotion} from "./lib/remote.mjs";
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
@@ -30,7 +30,7 @@ test("entrypoint local F11E nunca e referenciado pelo Worker/wrangler de produca
  assert.match(entry,/F11E_LOCAL_ONLY!==LOCAL_MARKER/);
  assert.doesNotMatch(entry.split("\n").filter(l=>!l.trim().startsWith("//")).join("\n"),/\bfetch\s*\(\s*["'`]http/);
  assert.match(readFileSync("web/ui/worker/f11-prod-release-gate.mjs","utf8"),
-  /const F11_PRODUCTION_RELEASE_LOCKED=true;/,"trava de RELEASE F11 de producao deve permanecer ligada (R155)");
+  /const F11_GATE_MODE="(?:R156_VERIFICACAO|R156_RELEASE|ENCERRADO)";/,"trava F11 de producao deve estar num modo R156 fechado");
 });
 test("lista de ocupacao do pacote = destinationEmpty() do Worker",()=>{
  const src=readFileSync("web/ui/worker/f11-batched-import.mjs","utf8");
@@ -266,6 +266,125 @@ test("sequencia completa F11D: anexos, incerteza Drive+recover, replay, fonte au
  }finally{try{await ctx?.local.dispose();}catch{} rmSync(tmp,{recursive:true,force:true});}
 });
 
+test("R156: RELEASE recusado (cursor incompleto, docs pendentes, confirmacao/fingerprint, flag, empresa, operador) e unico",
+ {timeout:900000},async()=>{
+ const book=bookWith3Refs();
+ const plan=await buildLegacyImportPlan(book,{companyId:COMPANY});
+ const fp=plan.fingerprint,n=plan.summary.records,ok=releaseConfirmation(n);
+ const pkg={pacoteFingerprint:"d".repeat(64),importacao:{fingerprint:fp,registros:n,statements:plan.statements.length,anexos:3}};
+ const docs=new Map([["Boletos|bo1|Arquivo",fakePdf("b")],["Boletos|bo1|ComprovantePagamentoURL",fakePdf("c")],
+  ["Licitacoes|l1|ArquivoPropostaURL",fakePdf("p")]]);
+ const tmp=mkdtempSync(join(tmpdir(),"f11e-r156rel-"));
+ let ctx;
+ const reopen=async(overrides={},approved=fp)=>{
+  await ctx.local.dispose();
+  const identity=createIdentity();
+  const local=await openLocal({persist:tmp,company:COMPANY,identity,approvedFingerprint:approved,overrides});
+  ctx={local,identity,api:createApi({dispatch:local.dispatch,origin:ORIGIN,company:COMPANY,
+   auth:()=>({"cf-access-jwt-assertion":identity.token()})})};
+ };
+ const jobRow=()=>ctx.local.db.prepare("SELECT estado,cursor,total_statements,atualizado_em FROM f11_migracao_jobs WHERE empresa_id=?").bind(COMPANY).first();
+ const expectLocked=async(r,status,error,msg)=>{
+  assert.equal(r.status,status,msg+" "+JSON.stringify(r.data));
+  if(error)assert.equal(r.data.error,error,msg);
+  assert.equal((await companyState(ctx.local.db,COMPANY)).ativo,0,msg+": empresa deve seguir inativa");
+  assert.notEqual((await jobRow()).estado,"LIBERADO",msg);
+ };
+ try{
+  ctx=await freshLocal(tmp);
+  const begun=await previewAndBegin(ctx.api,{book,fingerprint:fp,approve:f=>ctx.local.approve(f)});
+  await expectLocked(await ctx.api.release(fp,ok),503,"release_not_authorized","cursor 0 (EM_ANDAMENTO)");
+  const part=await runNext(ctx.api,{book,fingerprint:fp,job:begun.job,stopAfterNext:1});
+  assert.equal(part.stopped,true);
+  await expectLocked(await ctx.api.release(fp,ok),503,"release_not_authorized","cursor incompleto");
+  const full=await runNext(ctx.api,{book,fingerprint:fp,job:part.job});
+  assert.equal(full.job.cursor,full.job.totalStatements);
+  await finish(ctx.api,{book,fingerprint:fp});
+  await expectLocked(await ctx.api.release(fp,ok),409,"attachments_not_reconciled","documentos pendentes");
+  const seq=await runFullSequence(ctx.api,{pkg,book,documentos:docs,waitSettlement:settle(ctx.api)});
+  assert.equal(seq.estado,"AGUARDANDO_CONFIRMACAO_RELEASE",ids(seq));
+  // B2 (local): bytes lidos pela rota de conteudo = PDFs originais, um a um; ref inexistente 404.
+  const items=(await ctx.api.attachments()).data.items;
+  assert.equal(items.length,3);
+  for(const it of items){
+   const c=await ctx.api.content(it.id);
+   assert.equal(c.status,200,JSON.stringify(c.error));
+   assert.equal(sha256(c.bytes),docs.get(refKey(it.aba,it.idOrigem,it.campo)).sha256);
+  }
+  assert.equal((await ctx.api.content("ref_inexistente")).status,404);
+  for(const [f,c,msg] of [[fp,releaseConfirmation(n-1),"confirmacao errada"],[fp,"liberar "+n+" registros","caixa"],
+   [fp,ok+" ","espaco"],["f".repeat(64),ok,"fingerprint divergente"],["x",ok,"fingerprint invalido"]])
+   await expectLocked(await ctx.api.release(f,c),409,"release_confirmation_mismatch",msg);
+  const extra=await ctx.local.dispatch(ORIGIN+"/api/v1/companies/"+COMPANY+"/legacy-import-batch/release",{method:"POST",
+   headers:{"cf-access-jwt-assertion":ctx.identity?.token?.()||"",origin:ORIGIN,"content-type":"application/json"},
+   body:JSON.stringify({fingerprint:fp,confirm:ok,force:true})});
+  assert.ok([400,401].includes(extra.status));
+  // Fingerprint aprovado (flag temporaria) diferente do job: recusado.
+  await reopen({},"0".repeat(64));
+  await expectLocked(await ctx.api.release(fp,ok),503,"release_not_authorized","fingerprint aprovado divergente");
+  // Flag de RELEASE ausente/incorreta: recusado.
+  await reopen({LICITA_PROD_F11_RELEASE_ENABLED:"off"});
+  await expectLocked(await ctx.api.release(fp,ok),503,"release_not_authorized","flag RELEASE");
+  await reopen();
+  // Empresa nao autorizada (outra rota de empresa) e operador diferente: recusados.
+  const other=createApi({dispatch:ctx.local.dispatch,origin:ORIGIN,company:"outra-empresa",
+   auth:()=>({"cf-access-jwt-assertion":ctx.identity.token()})});
+  const o=await other.release(fp,ok);assert.equal(o.status,503,JSON.stringify(o.data));
+  const intruder=createApi({dispatch:ctx.local.dispatch,origin:ORIGIN,company:COMPANY,
+   auth:()=>({"cf-access-jwt-assertion":ctx.identity.token({email:"intruso@example.com"})})});
+  await expectLocked(await intruder.release(fp,ok),403,null,"operador nao autorizado");
+  // Unico RELEASE valido.
+  const rel=await ctx.api.release(fp,ok);
+  assert.equal(rel.status,200,JSON.stringify(rel.data));assert.equal(rel.data.released,true);
+  assert.equal((await companyState(ctx.local.db,COMPANY)).ativo,1);
+  const j=await jobRow();assert.equal(j.estado,"LIBERADO");assert.ok(j.atualizado_em);
+  const lote=await ctx.local.db.prepare("SELECT estado,conferencia FROM lotes_migracao WHERE empresa_id=?").bind(COMPANY).first();
+  assert.deepEqual({...lote},{estado:"APROVADO",conferencia:"VALIDADO"});
+  // Idempotencia: repetir nao tem efeito.
+  const again=await ctx.api.release(fp,ok);
+  assert.equal(again.status,503);assert.equal(again.data.error,"release_not_authorized");
+  assert.equal((await ctx.local.db.prepare("SELECT COUNT(*) AS n FROM f11_migracao_jobs WHERE empresa_id=?").bind(COMPANY).first()).n,1);
+  assert.equal((await companyState(ctx.local.db,COMPANY)).ativo,1);
+ }finally{try{await ctx?.local.dispose();}catch{} rmSync(tmp,{recursive:true,force:true});}
+});
+
+test("R156: ensaio do RELEASE a partir de um export pre-RELEASE restaurado (comparacao integral antes x depois)",
+ {timeout:900000},async()=>{
+ const {releaseRehearsal}=await import("./lib/release-rehearsal.mjs");
+ const book=bookWith3Refs();
+ const plan=await buildLegacyImportPlan(book,{companyId:COMPANY});
+ const pkg={pacoteFingerprint:"c".repeat(64),destino:{empresaId:COMPANY},importacao:{fingerprint:plan.fingerprint,
+  registros:plan.summary.records,statements:plan.statements.length,anexos:3}};
+ const docs=new Map([["Boletos|bo1|Arquivo",fakePdf("b")],["Boletos|bo1|ComprovantePagamentoURL",fakePdf("c")],
+  ["Licitacoes|l1|ArquivoPropostaURL",fakePdf("p")]]);
+ const tmp=mkdtempSync(join(tmpdir(),"f11e-r156-ens-"));
+ let ctx;
+ try{
+  ctx=await freshLocal(join(tmp,"d1"));
+  const seq=await runFullSequence(ctx.api,{pkg,book,documentos:docs,approve:fp=>ctx.local.approve(fp),waitSettlement:settle(ctx.api)});
+  assert.equal(seq.estado,"AGUARDANDO_CONFIRMACAO_RELEASE",ids(seq));
+  await ctx.local.dispose();ctx=null;
+  // "export" no formato SQL (tabelas+dados, depois indices/gatilhos), sem tabelas internas _cf_*.
+  const dump=join(tmp,"pre-release.sql");
+  const r=spawnSync(PY,["-c",["import sqlite3,sys","c=sqlite3.connect(sys.argv[1])","out=[]",
+   "for l in c.iterdump():",
+   "  if '_cf_' in l or l in ('BEGIN TRANSACTION;','COMMIT;'):continue",
+   "  out.append(l)","open(sys.argv[2],'w',encoding='utf-8').write('\\n'.join(out)+'\\n')"].join("\n"),
+   findSqlite(join(tmp,"d1")).path,dump],{encoding:"utf8"});
+  assert.equal(r.status,0,r.stderr);
+  const before=fileSha(dump);
+  const res=await releaseRehearsal({backupSql:dump,pkg,tmpRoot:tmp});
+  assert.equal(res.aprovado,true,JSON.stringify(res.etapas.filter(e=>e.status!=="PASS")));
+  assert.deepEqual(res.etapas.map(e=>e.id),["R1","R2","R3","R4","R5","R6","R7","R8"]);
+  assert.equal(fileSha(dump),before,"o export nunca e alterado pelo ensaio");
+  // Um export onde o RELEASE ja foi executado nao passa no ensaio (R2/R5 reprovam).
+  const done=join(tmp,"liberado.sql");
+  writeFileSync(done,readFileSync(dump,"utf8").replace(/'CONFERENCIA'/g,"'LIBERADO'"));
+  const bad=await releaseRehearsal({backupSql:done,pkg,tmpRoot:tmp}).catch(e=>({aprovado:false,erro:String(e.message)}));
+  assert.equal(bad.aprovado,false);
+ }finally{try{await ctx?.local.dispose();}catch{} rmSync(tmp,{recursive:true,force:true});}
+});
+
 test("remotePromotion (cliente PROD) exercitado contra Miniflare local por dispatch injetado",
  {timeout:600000},async()=>{
  const book=bookWith3Refs();
@@ -405,12 +524,12 @@ function metaV2({db,tabelas,esquema,migrations},w,company="empresa_prod"){
   contagens:Object.fromEntries(Object.entries(tabelas).map(([t,v])=>[t,v.linhas])),
   consistenciaRemota:{preIgualPos:true,tabelasAlteradasDurantejanela:[]}};
 }
-function backupCheck(dir,{backup,sha,meta,empresa="empresa_prod",d1Id,fora=""}){
+function backupCheck(dir,{backup,sha,meta,empresa="empresa_prod",d1Id,fora="",extraArgs=[]}){
  const m=join(dir,"meta-"+Math.random().toString(36).slice(2)+".json");writeFileSync(m,JSON.stringify(meta));
  const out=m+".laudo.json";
  const r=spawnSync(PY,["tools/f11e/backup_check.py","--backup",backup,"--sha256",sha,"--metadados",m,
   "--migrations","migrations","--empresa",empresa,"--d1-id",d1Id,"--tabelas-vazias",EMPTY_TABLES.join(","),
-  "--migrations-fora-do-ledger",fora,"--saida",out],{encoding:"utf8"});
+  "--migrations-fora-do-ledger",fora,...extraArgs,"--saida",out],{encoding:"utf8"});
  assert.ok(existsSync(out),r.stderr);
  const l=JSON.parse(readFileSync(out,"utf8"));
  return {laudo:l,st:Object.fromEntries(l.checks.map(c=>[c.id,c.status]))};
@@ -544,6 +663,53 @@ test("verificar-backup v2: BK1-BK9 com cobertura integral e consistencia pre x b
   assert.equal(backupCheck(dir,{backup:drift.db,sha:fileSha(drift.db),meta:md,d1Id:w.d1Id,fora:m17}).st.BK5,"FAIL");
   // M015 fora do ledger declarada para um banco que NAO a tem: esquema diverge.
   assert.equal(backupCheck(dir,{backup:db,sha,meta,d1Id:w.d1Id,fora:m15}).st.BK6,"FAIL");
+ }finally{rmSync(dir,{recursive:true,force:true});}
+});
+test("R156: reconciliacao do excedente e comparador do RELEASE (python unittest, testes negativos)",()=>{
+ for(const f of ["tools/f11e/r156_reconciliacao_test.py","tools/f11e/r156_comparar_release_test.py","tools/f11e/r156_pdfs_verificar_test.py"]){
+  const r=spawnSync(PY,["-B",f],{encoding:"utf8"});
+  assert.equal(r.status,0,f+" "+r.stderr+r.stdout);
+  assert.match(r.stderr,/Ran [1-9][0-9]* tests?/);
+  assert.match(r.stderr,/\nOK\s*$/);
+ }
+ // O auditor independente NAO e alterado para ignorar o excedente.
+ assert.doesNotMatch(readFileSync("tools/f11e/auditor.py","utf8"),/F11_RECONCILIAR_DOCUMENTO|verif_|PREEXISTENTE/);
+});
+test("R156: BK9 em modo PRE-RELEASE explicito (dados migrados) sem enfraquecer o modo pre-importacao",
+ {timeout:300000},()=>{
+ const dir=mkdtempSync(join(tmpdir(),"f11e-bk9pr-"));
+ try{
+  const w=readWrangler(".");
+  const FP="a".repeat(64);
+  const estado=({ativo=0,estadoJob="CONFERENCIA",cursor=10,anexo2="VERIFICADO",lote="CONFERENCIA",outroJob=false}={})=>[
+   "UPDATE empresas SET ativo="+ativo+" WHERE id='empresa_prod';",
+   "INSERT INTO lotes_migracao(id,empresa_id,origem_snapshot,hash_origem,versao_mapeamento,estado) VALUES('lote1','empresa_prod','s','h','v','"+lote+"');",
+   "INSERT INTO f11_migracao_jobs(id,empresa_id,fingerprint,estado,cursor,total_statements,total_registros,resumo_json,versao_plano) "+
+    "VALUES('lote1','empresa_prod','"+FP+"','"+estadoJob+"',"+cursor+",10,5,'{}','f11-legacy-v2-tenant-ids');",
+   "INSERT INTO legado_anexos_pendentes(id,empresa_id,lote_id,aba,id_origem,campo,localizador_original,estado) VALUES"+
+    "('ax1','empresa_prod','lote1','Boletos','b1','Arquivo','drive://x','VERIFICADO'),"+
+    "('ax2','empresa_prod','lote1','Boletos','b2','Arquivo','drive://y','"+anexo2+"');",
+   outroJob?"INSERT INTO empresas(id,nome) VALUES('terceira','T');":""].join("\n");
+  const pr=["--modo-bk9","pre-release","--statements-esperados","10","--registros-esperados","5",
+   "--anexos-esperados","2","--fingerprint-esperado",FP];
+  const run=(opts,args=pr)=>{const b=syntheticProdBackup(dir,{migracoes:18,extra:estado(opts)});
+   return backupCheck(dir,{backup:b.db,sha:fileSha(b.db),meta:metaV2(b,w),d1Id:w.d1Id,extraArgs:args});};
+  const ok=run({});
+  assert.equal(ok.laudo.aprovado,true,JSON.stringify(ok.laudo.checks.filter(c=>c.status!=="PASS")));
+  assert.equal(ok.laudo.modoBk9,"pre-release");
+  // O mesmo banco no modo PADRAO (pre-importacao) continua reprovado: empresa inativa e ocupada.
+  assert.equal(run({},[]).st.BK9,"FAIL");
+  // Cada condicao do estado pre-RELEASE e exigida.
+  for(const [nome,o,args] of [["empresa ativa",{ativo:1}],["cursor incompleto",{cursor:9}],
+   ["job EM_ANDAMENTO",{estadoJob:"EM_ANDAMENTO"}],["job LIBERADO (RELEASE executado)",{estadoJob:"LIBERADO",ativo:1}],
+   ["anexo pendente",{anexo2:"PENDENTE"}],["lote fora de CONFERENCIA",{lote:"APROVADO"}],
+   ["registros diferentes do pacote",{},pr.map(x=>x==="5"?"6":x)],
+   ["anexos diferentes do pacote",{},pr.map(x=>x==="2"?"17":x)],
+   ["fingerprint diferente do pacote",{},pr.map(x=>x===FP?"b".repeat(64):x)]])
+   assert.equal(run(o,args).st.BK9,"FAIL",nome);
+  // Ledger incompleto (M017) nunca aprova o modo pre-release.
+  const b17=syntheticProdBackup(dir,{migracoes:17});
+  assert.equal(backupCheck(dir,{backup:b17.db,sha:fileSha(b17.db),meta:metaV2(b17,w),d1Id:w.d1Id,extraArgs:pr}).laudo.aprovado,false);
  }finally{rmSync(dir,{recursive:true,force:true});}
 });
 test("estado de migrations de PROD: pendentes, fora do ledger e SQL de reconciliacao",()=>{

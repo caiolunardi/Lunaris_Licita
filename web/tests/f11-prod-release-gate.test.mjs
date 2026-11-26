@@ -1,66 +1,77 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {f11ProdReleaseGate,f11ProdReleaseLockInfo} from "../ui/worker/f11-prod-release-gate.mjs";
+import {f11ProdReleaseGate,f11ProdReleaseLockInfo,f11GateDecision,F11_GATE_MODES} from "../ui/worker/f11-prod-release-gate.mjs";
 
 const PROD="https://licita.lunaris.dev.br";
 const path="/api/v1/companies/synthetic-company";
-const ALLOWED=[["GET","legacy-import-batch/progress"],["POST","legacy-import-batch/preview"],
- ["POST","legacy-import-batch/begin"],["POST","legacy-import-batch/next"],["POST","legacy-import-batch/finish"],
- ["GET","legacy-attachments/list"],["GET","legacy-attachments/progress"],
- ["POST","legacy-attachments/upload"],["POST","legacy-attachments/recover"]];
+const P=sub=>path+"/"+sub;
 const METHODS=["GET","POST","PUT","PATCH","DELETE","HEAD","OPTIONS"];
-const req=(sub,method="GET",host=PROD)=>new Request(host+path+"/"+sub,{method});
-test("R155: compile-time allowlist with RELEASE locked, not bypassable via Worker vars",()=>{
- const info=f11ProdReleaseLockInfo();
- assert.equal(info.locked,false);assert.equal(info.writesLocked,false);
- assert.equal(info.releaseLocked,true);assert.equal(info.bypassableByEnv,false);
- assert.deepEqual(info.allowed.sort(),ALLOWED.map(([m,r])=>m+" "+r).sort());
+const READ=[["GET","legacy-import-batch/progress"],["GET","legacy-attachments/list"],["GET","legacy-attachments/progress"]];
+const CONTENT=["legacy-attachments/content/ref_1","legacy-attachments/content/f11_abc-DEF"];
+const WRITES=[["POST","legacy-import-batch/preview"],["POST","legacy-import-batch/begin"],["POST","legacy-import-batch/next"],
+ ["POST","legacy-import-batch/finish"],["POST","legacy-attachments/upload"],["POST","legacy-attachments/recover"],
+ ["POST","legacy-import/preview"],["POST","legacy-import/apply"],["POST","legacy-import"],["GET","legacy-import/status"]];
+const RELEASES=["legacy-import-batch/release","legacy-import-batch/release/","legacy-import-batch/RELEASE",
+ "legacy-import-batch/release/x","legacy-import/release","legacy-attachments/release"];
+const FAILCLOSED=["legacy-import-batch","legacy-import-batch/","legacy-import-batch/begin/","legacy-import-batch/abort",
+ "legacy-import-batch/progress/x","legacy-import-batch/BEGIN","legacy-attachments/commit","legacy-attachments/list/",
+ "legacy-attachments/upload/x","legacy-attachments","legacy-attachments/content","legacy-attachments/content/",
+ "legacy-attachments/content/a/b","legacy-attachments/content/../list","legacy-attachments/CONTENT/x",
+ "legacy-attachments/content/"+"x".repeat(129),"legacy-attachments/content/a.b"];
+
+test("R156: modo de codigo fechado, nao contornavel por env/headers, nunca o modo de importacao R155",()=>{
  const src=readFileSync(new URL("../ui/worker/f11-prod-release-gate.mjs",import.meta.url),"utf8");
- assert.match(src,/const F11_PRODUCTION_RELEASE_LOCKED=true;/);
+ const mode=/const F11_GATE_MODE="([A-Z0-9_]+)";/.exec(src)?.[1];
+ assert.ok(["R156_VERIFICACAO","R156_RELEASE","ENCERRADO"].includes(mode),"modo ativo invalido: "+mode);
  assert.doesNotMatch(src.replace(/\/\/.*$/gm,""),/\benv\b|process\.|globalThis|headers\.get/,"lock must not read runtime env or headers");
+ const info=f11ProdReleaseLockInfo();
+ assert.equal(info.mode,mode);assert.equal(info.bypassableByEnv,false);
+ assert.equal(info.releaseLocked,mode!=="R156_RELEASE");
+ assert.equal(info.locked,mode==="ENCERRADO");
+ // Modo desconhecido = ENCERRADO (fail-closed).
+ assert.equal(f11GateDecision("QUALQUER","GET",P("legacy-import-batch/progress")),"f11_production_routes_locked");
 });
-test("RELEASE is blocked for every method, host, case and nesting, before JWT or D1",async()=>{
- for(const sub of ["legacy-import-batch/release","legacy-import-batch/release/","legacy-import-batch/RELEASE",
-  "legacy-import-batch/release/x","legacy-import/release","legacy-attachments/release"])
-  for(const method of METHODS)for(const host of [PROD,"https://other.example"]){
-   const r=f11ProdReleaseGate(req(sub,method,host));
-   assert.equal(r?.status,503,sub+" "+method);
-   assert.equal((await r.json()).error,"f11_production_release_locked");
-  }
+test("R156_VERIFICACAO: somente leitura (PROGRESS, list, progress, content); RELEASE e escritas travados",()=>{
+ const d=(m,s)=>f11GateDecision("R156_VERIFICACAO",m,P(s));
+ for(const [m,s] of READ){assert.equal(d(m,s),null,m+" "+s);for(const o of METHODS.filter(x=>x!==m))assert.equal(d(o,s),"f11_production_write_locked",o+" "+s);}
+ for(const s of CONTENT){assert.equal(d("GET",s),null,s);for(const o of METHODS.filter(x=>x!=="GET"))assert.ok(d(o,s),o+" "+s);}
+ for(const [m,s] of WRITES)for(const o of METHODS)assert.equal(d(o,s),"f11_production_write_locked",o+" "+s+" ("+m+")");
+ for(const s of RELEASES)for(const o of METHODS)assert.equal(d(o,s),"f11_production_release_locked",o+" "+s);
+ for(const s of FAILCLOSED)for(const o of ["GET","POST"])assert.ok(d(o,s),o+" "+s);
 });
-test("only the explicit route+method allowlist reaches the handlers",()=>{
- for(const [method,sub] of ALLOWED){
-  assert.equal(f11ProdReleaseGate(req(sub,method)),null,method+" "+sub);
-  for(const other of METHODS.filter(m=>m!==method))
-   assert.equal(f11ProdReleaseGate(req(sub,other))?.status,503,other+" "+sub);
+test("R156_RELEASE: acrescenta EXATAMENTE POST legacy-import-batch/release; demais escritas seguem travadas",()=>{
+ const d=(m,s)=>f11GateDecision("R156_RELEASE",m,P(s));
+ assert.equal(d("POST","legacy-import-batch/release"),null);
+ for(const o of METHODS.filter(x=>x!=="POST"))assert.equal(d(o,"legacy-import-batch/release"),"f11_production_release_locked",o);
+ for(const s of RELEASES.slice(1))for(const o of METHODS)assert.equal(d(o,s),"f11_production_release_locked",o+" "+s);
+ for(const [m,s] of READ)assert.equal(d(m,s),null,s);
+ for(const s of CONTENT)assert.equal(d("GET",s),null,s);
+ for(const [,s] of WRITES)for(const o of METHODS)assert.equal(d(o,s),"f11_production_write_locked",o+" "+s);
+ for(const s of FAILCLOSED)for(const o of ["GET","POST"])assert.ok(d(o,s),o+" "+s);
+});
+test("ENCERRADO: toda rota F11 (inclusive leitura e RELEASE) -> 503 f11_production_routes_locked",()=>{
+ for(const s of [...READ.map(x=>x[1]),...CONTENT,...WRITES.map(x=>x[1]),...RELEASES,...FAILCLOSED])
+  for(const o of METHODS)assert.equal(f11GateDecision("ENCERRADO",o,P(s)),"f11_production_routes_locked",o+" "+s);
+});
+test("R155_IMPORTACAO (historico) preserva a allowlist auditada e mantem o RELEASE travado",()=>{
+ const d=(m,s)=>f11GateDecision("R155_IMPORTACAO",m,P(s));
+ for(const [m,s] of [...READ,...WRITES.slice(0,6)])assert.equal(d(m,s),null,s);
+ for(const s of RELEASES)assert.equal(d("POST",s),"f11_production_release_locked",s);
+ for(const s of CONTENT)assert.equal(d("GET",s),"f11_production_write_locked",s);
+ assert.deepEqual(Object.keys(F11_GATE_MODES).sort(),["ENCERRADO","R155_IMPORTACAO","R156_RELEASE","R156_VERIFICACAO"]);
+});
+test("gate ativo responde 503 JSON antes de JWT/D1 e nao intercepta F1–F9",async()=>{
+ const mode=f11ProdReleaseLockInfo().mode;
+ for(const host of [PROD,"https://other.example"]){
+  const r=f11ProdReleaseGate(new Request(host+P("legacy-import-batch/begin"),{method:"POST"}));
+  assert.equal(r.status,503);
+  assert.equal((await r.json()).error,mode==="ENCERRADO"?"f11_production_routes_locked":"f11_production_write_locked");
+  assert.equal(r.headers.get("cache-control"),"private, no-store, max-age=0");
  }
-});
-test("atomic legacy-import alternative stays blocked (preview, apply, status)",async()=>{
- for(const a of ["preview","apply","status","commit",""])for(const method of METHODS){
-  const r=f11ProdReleaseGate(req("legacy-import/"+a,method));
-  assert.equal(r?.status,503,a+" "+method);
-  assert.equal((await r.json()).error,"f11_production_write_locked");
- }
- assert.equal(f11ProdReleaseGate(req("legacy-import","POST"))?.status,503);
-});
-test("unknown, trailing-slash, nested or case-changed F11 sub-paths are refused (fail-closed)",()=>{
- for(const p of ["legacy-import-batch","legacy-import-batch/","legacy-import-batch/begin/",
-  "legacy-import-batch/abort","legacy-import-batch/progress/x","legacy-import-batch/BEGIN",
-  "legacy-attachments/commit","legacy-attachments/list/","legacy-attachments/upload/x","legacy-attachments"]){
-  for(const method of ["GET","POST"])
-   assert.equal(f11ProdReleaseGate(req(p,method))?.status,503,p+" "+method);
- }
-});
-test("F1–F9 and unrelated API routes do not match lock",()=>{
- for(const path of ["/health","/api/v1/accounts","/api/v1/companies/c1/licitacoes",
-  "/api/v1/companies/c1/financial","/api/v1/companies/c1/legacy-export",
-  "/api/v1/companies/c1/legacy-imported","/"]){
-  for(const method of ["GET","POST"])
-   assert.equal(f11ProdReleaseGate(new Request(PROD+path,{method})),null);
- }
-});
-test("malformed company ids never match a valid company route",()=>{
+ for(const p of ["/health","/api/v1/accounts","/api/v1/companies/c1/licitacoes","/api/v1/companies/c1/financial",
+  "/api/v1/companies/c1/legacy-export","/api/v1/companies/c1/legacy-imported","/"])
+  for(const method of ["GET","POST"])assert.equal(f11ProdReleaseGate(new Request(PROD+p,{method})),null,p);
+ // ids de empresa malformados nao casam rota de empresa valida
  assert.equal(f11ProdReleaseGate(new Request(PROD+"/api/v1/companies/!bad/legacy-import-batch/release",{method:"POST"})),null);
- assert.equal(f11ProdReleaseGate(new Request(PROD+"/api/v1/companies/c1/legacy-import-batch/release",{method:"POST"})).status,503);
 });

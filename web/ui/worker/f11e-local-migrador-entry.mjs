@@ -8,6 +8,7 @@
 import {createF11BatchHandler} from "./f11-batched-import.mjs";
 import {createF11AttachmentHandler} from "./f11-document-reconciliation.mjs";
 import {sha256} from "./f8-drive-service.mjs";
+import {DomainError} from "../../src/r7/domain.mjs";
 
 const LOCAL_MARKER="miniflare_local_f11e";
 const MAX_CLOCK_OFFSET=60*60*1000;
@@ -34,6 +35,14 @@ function localDrive(kv,fault){
    if(!stored||await sha256(new Uint8Array(stored))!==plan.sha256)
     throw Error("F11E_LOCAL_DRIVE_COPIA_DIVERGENTE");
    return meta.id;
+  },
+  // R156: leitura local (contrato de driveDownload: tamanho e SHA-256 conferidos).
+  async download(_db,_env,company,fileId,size,digest){
+   const stored=await kv.get("file:"+fileId,"arrayBuffer");
+   const bytes=stored?new Uint8Array(stored):null;
+   if(!bytes||bytes.byteLength!==size||await sha256(bytes)!==digest)
+    throw new DomainError("drive_integrity_conflict",409);
+   return bytes;
   }
  };
 }
@@ -65,7 +74,7 @@ export default {
   const drive=localDrive(env.F11E_DRIVE,["drive-before","drive-after"].includes(fault)?fault:null);
   const batch=createF11BatchHandler({fetchKeys:keys});
   const docs=createF11AttachmentHandler({fetchKeys:keys,uploadToDrive:drive.upload,
-   findUploadedDriveFile:drive.find});
+   findUploadedDriveFile:drive.find,downloadFromDrive:drive.download});
   const run=async()=>(await batch(request,scoped))??(await docs(request,scoped))??
    new Response(JSON.stringify({error:"not_found"}),{status:404});
   // Relogio deslocado SOMENTE local: permite exercitar a janela de assentamento

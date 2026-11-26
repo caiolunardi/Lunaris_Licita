@@ -375,3 +375,54 @@ test("R155: F11D Drive scope flag enables only F11D, never the general F8 docume
  const off=await handler(request("list"),{...base,DB:makeDB().database});
  assert.equal(off.status,503);assert.equal((await off.json()).error,"f11_attachment_disabled");
 });
+// R156: leitura independente dos bytes do PDF migrado direto do Drive (somente GET, sem escrita).
+function contentDB(options={},row={id:"attachment-f11",versao_id:"ver-1",sha256:"0".repeat(64),
+ tamanho_bytes:PDF.byteLength,drive_file_id:"drive-file-1"}){
+ const base=makeDB(options),seen=[];
+ const database={...base.database,prepare(sql){
+  if(sql.includes("v.id AS versao_id"))return {bind(...args){seen.push(args);return {async first(){return row;}};}};
+  return base.database.prepare(sql);
+ }};
+ return {...base,database,seen};
+}
+test("R156: content/<ref> devolve os bytes lidos do Drive pela conexao oficial, sem escrita",async()=>{
+ const digest=await sha256(PDF);
+ const calls=[];
+ const h=createF11AttachmentHandler({fetchKeys,
+  uploadToDrive:async()=>{throw Error("upload proibido");},
+  downloadFromDrive:async(db,env,company,fileId,size,sha)=>{calls.push({company,fileId,size,sha});return PDF;}});
+ const db=contentDB({}, {id:"attachment-f11",versao_id:"ver-1",sha256:digest,tamanho_bytes:PDF.byteLength,drive_file_id:"drive-file-1"});
+ const r=await h(request("content/attachment-f11"),makeEnv(db.database));
+ assert.equal(r.status,200);
+ assert.deepEqual(new Uint8Array(await r.arrayBuffer()),PDF);
+ assert.equal(r.headers.get("cache-control"),"private, no-store, max-age=0");
+ assert.equal(r.headers.get("content-type"),"application/octet-stream");
+ assert.equal(r.headers.get("x-f11-reference-id"),"attachment-f11");
+ assert.deepEqual(calls,[{company:COMPANY,fileId:"drive-file-1",size:PDF.byteLength,sha:digest}]);
+ assert.deepEqual(db.seen[0],[COMPANY,"job-001","attachment-f11"]);
+ assert.equal(db.state.writes,0);assert.equal(db.state.batchCount,0);
+});
+test("R156: content exige GET, gates F11D, empresa inativa, CONFERENCIA e anexo VERIFICADO",async()=>{
+ const h=createF11AttachmentHandler({fetchKeys,downloadFromDrive:async()=>{throw Error("nao deve ler o Drive");}});
+ const env=d=>makeEnv(d.database);
+ assert.equal((await h(request("content/attachment-f11",{method:"POST"}),env(contentDB()))).status,405);
+ assert.equal((await h(request("content/attachment-f11",{hasJWT:false}),env(contentDB()))).status,401);
+ for(const off of [{LICITA_PROD_F11_ATTACHMENT_RECONCILE_ENABLED:undefined},{LICITA_PROD_F11_BATCHED_ENABLED:undefined}])
+  assert.equal((await h(request("content/attachment-f11"),{...env(contentDB()),...off})).status,503);
+ for(const o of [{active:1},{stage:"EM_ANDAMENTO"},{stage:"LIBERADO"}])
+  assert.ok([403,409].includes((await h(request("content/attachment-f11"),env(contentDB(o)))).status),JSON.stringify(o));
+ assert.equal((await h(request("content/attachment-f11",{company:"outra-empresa"}),env(contentDB()))).status,503);
+ const missing=await h(request("content/attachment-f11"),env(contentDB({},null)));
+ assert.equal(missing.status,404);assert.equal((await missing.json()).error,"f11_attachment_not_verified");
+ for(const bad of ["content","content/","content/a/b","content/a.b"])
+  assert.equal(await h(request(bad),env(contentDB())),null,bad);
+});
+test("R156: content nunca entrega bytes divergentes do registrado (conflito de integridade 409)",async()=>{
+ const {DomainError:DE}=await import("../src/r7/domain.mjs");
+ const h=createF11AttachmentHandler({fetchKeys,downloadFromDrive:async()=>{throw new DE("drive_integrity_conflict",409);}});
+ const r=await h(request("content/attachment-f11"),makeEnv(contentDB().database));
+ assert.equal(r.status,409);assert.equal((await r.json()).error,"drive_integrity_conflict");
+ const h2=createF11AttachmentHandler({fetchKeys,downloadFromDrive:async()=>{throw Error("rede");}});
+ const r2=await h2(request("content/attachment-f11"),makeEnv(contentDB().database));
+ assert.equal(r2.status,503);assert.equal((await r2.json()).error,"f11_attachment_content_unavailable");
+});

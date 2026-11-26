@@ -33,6 +33,13 @@ export function createApi({dispatch,origin,company,auth}){
   release:(fingerprint,confirm,fault)=>call(b+"release",{method:"POST",body:{fingerprint,confirm},fault}),
   attachments:()=>call("/legacy-attachments/list"),
   attachmentProgress:()=>call("/legacy-attachments/progress"),
+  // R156: bytes do PDF migrado (somente leitura). Devolve status, bytes e codigo de erro.
+  content:async ref=>{
+   const res=await dispatch(base+"/legacy-attachments/content/"+ref,{method:"GET",headers:{...auth()}});
+   const buf=new Uint8Array(await res.arrayBuffer());
+   let error=null;if(res.status!==200){try{error=JSON.parse(new TextDecoder().decode(buf)).error;}catch{}}
+   return {status:res.status,bytes:res.status===200?buf:null,error};
+  },
   // F11D oficial: PDF bruto, SHA-256 e tamanho declarados e remedidos pelo Worker.
   upload:({ref,intent,name,bytes,sha256,fault})=>call("/legacy-attachments/upload",{method:"POST",
    raw:bytes,fault,extra:{"content-type":"application/pdf","x-f11-reference-id":ref,

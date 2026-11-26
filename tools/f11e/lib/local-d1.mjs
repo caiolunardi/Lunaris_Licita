@@ -46,7 +46,10 @@ export function createIdentity(){
  };
  return {jwks:JSON.stringify({keys:[jwk]}),token};
 }
-function bindings({company,identity,approvedFingerprint}){
+function bindings({company,identity,approvedFingerprint,overrides={}}){
+ return {...bindingsBase({company,identity,approvedFingerprint}),...overrides};
+}
+function bindingsBase({company,identity,approvedFingerprint}){
  return {
   F11E_LOCAL_ONLY:"miniflare_local_f11e",
   F11E_TEST_JWKS_PUBLIC:identity.jwks,
@@ -69,7 +72,8 @@ function bindings({company,identity,approvedFingerprint}){
   DRIVE_TOKEN_ENCRYPTION_KEY:"LOCAL-NO-NETWORK"
  };
 }
-export async function openLocal({persist,company,identity,approvedFingerprint=null}){
+// overrides: somente testes locais (ex.: flag de RELEASE ausente) — nunca usado contra PROD.
+export async function openLocal({persist,company,identity,approvedFingerprint=null,overrides={}}){
  if(!COMPANY_RE.test(company||""))throw Error("F11E_EMPRESA_ID_INVALIDO");
  if(typeof persist!=="string"||!persist.startsWith("/"))throw Error("F11E_PERSIST_OBRIGATORIO");
  const options=fp=>({scriptPath:ENTRY,modules:true,
@@ -78,7 +82,7 @@ export async function openLocal({persist,company,identity,approvedFingerprint=nu
   d1Databases:{DB:DB_ID},d1Persist:persist,
   // Adaptador Drive LOCAL (bytes conferidos) persistido junto ao D1 local.
   kvNamespaces:{F11E_DRIVE:"f11e-drive-local"},kvPersist:persist,
-  bindings:bindings({company,identity,approvedFingerprint:fp})});
+  bindings:bindings({company,identity,approvedFingerprint:fp,overrides})});
  const mf=new Miniflare(options(approvedFingerprint));
  await mf.ready;
  const local={mf,db:await mf.getD1Database("DB"),company,identity,

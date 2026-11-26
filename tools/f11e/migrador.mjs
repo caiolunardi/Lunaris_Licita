@@ -470,11 +470,15 @@ function loadDocumentos(){
  }
  return {list,map};
 }
-function runBackupCheck({backup,sha,metadados,empresa,d1Id,saida,foraDoLedger=[]}){
+function runBackupCheck({backup,sha,metadados,empresa,d1Id,saida,foraDoLedger=[],preRelease=null}){
+ // R156: preRelease={statements,registros,anexos,fingerprint} ativa o BK9 em modo pre-release (explicito).
+ const extra=preRelease?["--modo-bk9","pre-release","--statements-esperados",String(preRelease.statements),
+  "--registros-esperados",String(preRelease.registros),"--anexos-esperados",String(preRelease.anexos),
+  "--fingerprint-esperado",String(preRelease.fingerprint)]:[];
  const r=spawnSync(process.env.LICITA_PYTHON||"python3",["tools/f11e/backup_check.py","--backup",backup,
   "--sha256",String(sha||""),"--metadados",metadados,"--migrations","migrations","--empresa",empresa,
   "--d1-id",d1Id,"--d1-nome",PROD_D1_NAME,"--tabelas-vazias",EMPTY_TABLES.join(","),
-  "--migrations-fora-do-ledger",foraDoLedger.join(","),"--saida",saida],
+  "--migrations-fora-do-ledger",foraDoLedger.join(","),...extra,"--saida",saida],
   {encoding:"utf8",maxBuffer:16*1024*1024});
  if(!existsSync(saida))throw Error("F11E_BACKUP_CHECK_FALHOU "+String(r.stderr||"").slice(-300));
  return JSON.parse(readFileSync(saida,"utf8"));
@@ -492,7 +496,14 @@ async function verificarBackup(){
  const laudo=runBackupCheck({backup:flags.backup,sha:flags["backup-sha256"],metadados:flags["backup-metadados"],
   empresa:flags.empresa,d1Id:flags["d1-id"]&&flags["d1-id"]!==true?flags["d1-id"]:w.d1Id,saida,
   foraDoLedger:flags["migrations-fora-do-ledger"]&&flags["migrations-fora-do-ledger"]!==true?
-   String(flags["migrations-fora-do-ledger"]).split(",").filter(Boolean):[]});
+   String(flags["migrations-fora-do-ledger"]).split(",").filter(Boolean):[],
+  preRelease:flags["modo-bk9"]==="pre-release"?(()=>{
+   // Expectativas vindas do pacote aprovado (nunca do proprio backup).
+   const base=join(DADOS,"pacotes");const id=String(flags.pacote||"");
+   if(!/^[0-9a-f]{64}$/.test(id)||!existsSync(join(base,id,"pacote.json")))throw Error("F11E_PRE_RELEASE_EXIGE_--pacote");
+   const k=JSON.parse(readFileSync(join(base,id,"pacote.json"),"utf8"));
+   return {statements:k.importacao.statements,registros:k.importacao.registros,anexos:k.importacao.anexos,
+    fingerprint:k.importacao.fingerprint};})():null});
  for(const c of laudo.checks)console.log(c.id+" "+c.status.padEnd(5)+" "+c.titulo);
  if(laudo.cobertura)console.log("Cobertura BK8: "+laudo.cobertura.conferidas+"/"+laudo.cobertura.inventarioRemoto+" tabelas");
  console.log("Laudo: "+saida+"\nBackup: "+(laudo.aprovado?"APROVADO (restaurável e íntegro)":"REPROVADO"));
@@ -711,7 +722,30 @@ function ajuda(){
   docker compose run --rm migrador testes             somente suítes sintéticas
 Opções de validar: --substituir-banco (arquiva o banco local anterior) --pular-suites --suites id1,id2`);
 }
+// R156: ensaio LOCAL do RELEASE a partir do backup pre-RELEASE (sem rede; volume e backup intocados).
+async function ensaiarRelease(){
+ const id=String(flags.pacote||"");
+ const bk=String(flags.backup||"");
+ if(!/^[0-9a-f]{64}$/.test(id)||!bk.startsWith(BACKUP_IN+"/")||!existsSync(bk)){
+  console.log("Uso: ensaiar-release --pacote <fingerprint-do-pacote> --backup /privado/backup/<export-pre-release.sql>");
+  process.exitCode=2;return;}
+ const pkg=JSON.parse(readFileSync(join(DADOS,"pacotes",id,"pacote.json"),"utf8"));
+ const {releaseRehearsal}=await import("./lib/release-rehearsal.mjs");
+ const digestAntes=fileSha(bk);
+ const outDir=join(SAIDA,"r156-ensaio-release");mkdirSync(outDir,{recursive:true});
+ const r=await releaseRehearsal({backupSql:bk,pkg,tmpRoot:TMP,saida:join(outDir,"comparacao-"+runId+".json"),
+  log:(k,d)=>log("ensaio-release",k,d)});
+ const intacto=fileSha(bk)===digestAntes;
+ r.etapas.push({id:"R9",nome:"Arquivo do backup inalterado pelo ensaio (SHA-256)",status:intacto?"PASS":"FAIL"});
+ r.aprovado=r.aprovado&&intacto;
+ writeJson(join(outDir,"ensaio-"+runId+".json"),{executadoEm:new Date().toISOString(),runId,codigo:code(),
+  backupSha256:digestAntes,pacote:id,...r});
+ for(const e of r.etapas)console.log(e.id+" "+e.status.padEnd(5)+" "+e.nome);
+ console.log("Ensaio do RELEASE: "+(r.aprovado?"APROVADO":"REPROVADO")+"  ("+join(outDir,"ensaio-"+runId+".json")+")");
+ process.exitCode=r.aprovado?0:5;
+}
 const commands={validar,consultar,"preparar-promocao":prepararPromocao,promover,ajuda,"verificar-backup":verificarBackup,
+ "ensaiar-release":ensaiarRelease,
  testes:async()=>{const s=stageSuites();for(const x of s)console.log(x.id.padEnd(14)+x.status.padEnd(12)+x.resumo);
   process.exitCode=s.some(x=>x.status==="FAIL")?1:0;}};
 const fn=commands[cmd];

@@ -5,6 +5,12 @@
 //   node tools/f11e/prod-readonly.mjs preflight --saida <dir-privado>
 //   node tools/f11e/prod-readonly.mjs export    --saida <dir-privado> --copia <dir-privado-2>
 //   node tools/f11e/prod-readonly.mjs pos       --saida <dir-privado>
+//   node tools/f11e/prod-readonly.mjs preflight --saida <dir> --modo pre-release   (R156, explicito)
+//
+// Modo pre-release (R156): estado pos-importacao imediatamente antes do RELEASE. G4 exige o vinculo
+// ADMIN ativo da operadora com a empresa INATIVA; G5 exige job unico em CONFERENCIA com cursor completo,
+// lote em CONFERENCIA, anexos todos VERIFICADOS e nenhuma intencao F11D pendente. O modo padrao
+// (empresa ATIVA e vazia) nao muda.
 //
 // Garantias: toda consulta remota passa por assertReadOnly (somente SELECT/WITH, um unico
 // statement, sem palavras de escrita/DDL/PRAGMA/transacao); nao usa `migrations list`
@@ -105,20 +111,44 @@ async function preflight(dir){
  const op=query("SELECT u.id AS usuario,ue.empresa_id AS empresa,ue.papel AS papel,ue.ativo AS vinculo_ativo,"+
   "e.ativo AS empresa_ativa FROM usuarios u JOIN usuarios_empresas ue ON ue.usuario_id=u.id "+
   "JOIN empresas e ON e.id=ue.empresa_id WHERE u.email_normalizado="+lit(OPERATOR));
- const ativos=op.filter(r=>Number(r.vinculo_ativo)===1&&Number(r.empresa_ativa)===1);
+ const preRelease=flags.modo==="pre-release";
+ if(flags.modo&&!preRelease)throw Error("F11E_MODO_INVALIDO");
+ const ativos=op.filter(r=>Number(r.vinculo_ativo)===1&&Number(r.empresa_ativa)===(preRelease?0:1));
  const admin=ativos.filter(r=>String(r.papel).toUpperCase()==="ADMIN");
- stop("G4_empresa_operadora",admin.length===1&&ativos.length===1,{vinculos:op.length,ativos:ativos.length,admin:admin.length});
+ stop("G4_empresa_operadora",admin.length===1&&ativos.length===1&&(!preRelease||op.filter(r=>Number(r.vinculo_ativo)===1).length===1),
+  {modo:preRelease?"pre-release":"pre-importacao",vinculos:op.length,ativos:ativos.length,admin:admin.length});
  const empresa=admin.length===1?admin[0].empresa:null;
- let ocupacao={};
- if(empresa){
+ let ocupacao={},estadoPreRelease=null;
+ if(empresa&&preRelease){
+  const e=lit(empresa);
+  estadoPreRelease=query("SELECT (SELECT COUNT(*) FROM f11_migracao_jobs WHERE empresa_id="+e+") AS jobs,"+
+   "(SELECT estado FROM f11_migracao_jobs WHERE empresa_id="+e+") AS estado,"+
+   "(SELECT cursor FROM f11_migracao_jobs WHERE empresa_id="+e+") AS cursor,"+
+   "(SELECT total_statements FROM f11_migracao_jobs WHERE empresa_id="+e+") AS total,"+
+   "(SELECT total_registros FROM f11_migracao_jobs WHERE empresa_id="+e+") AS registros,"+
+   "(SELECT fingerprint FROM f11_migracao_jobs WHERE empresa_id="+e+") AS fingerprint,"+
+   "(SELECT COUNT(*) FROM f11_migracao_passos WHERE empresa_id="+e+") AS passos,"+
+   "(SELECT l.estado FROM lotes_migracao l JOIN f11_migracao_jobs j ON j.id=l.id AND j.empresa_id=l.empresa_id WHERE l.empresa_id="+e+") AS lote,"+
+   "(SELECT COUNT(*) FROM legado_anexos_pendentes WHERE empresa_id="+e+") AS anexos,"+
+   "(SELECT COUNT(*) FROM legado_anexos_pendentes WHERE empresa_id="+e+" AND estado='VERIFICADO') AS anexosVerificados,"+
+   "(SELECT COUNT(*) FROM operacoes WHERE empresa_id="+e+" AND tipo='F11_RECONCILIAR_DOCUMENTO' AND estado<>'CONCLUIDA') AS intencoesAbertas")[0]||{};
+  const x=estadoPreRelease;
+  const okPR=Number(x.jobs)===1&&x.estado==="CONFERENCIA"&&Number(x.cursor)===Number(x.total)&&Number(x.total)>0&&
+   x.lote==="CONFERENCIA"&&Number(x.anexos)>0&&Number(x.anexos)===Number(x.anexosVerificados)&&Number(x.intencoesAbertas)===0;
+  stop("G5_estado_pre_release",okPR,{jobs:x.jobs,estado:x.estado,cursor:x.cursor,total:x.total,registros:x.registros,
+   passos:x.passos,lote:x.lote,anexos:x.anexos,anexosVerificados:x.anexosVerificados,intencoesAbertas:x.intencoesAbertas,
+   fingerprint12:String(x.fingerprint||"").slice(0,12)});
+ }
+ if(empresa&&!preRelease){
   const parts=EMPTY_TABLES.filter(has).map(t=>"(SELECT COUNT(*) FROM \""+t+"\" WHERE empresa_id="+lit(empresa)+") AS "+t);
   const extra=["eventos_auditoria","operacoes"].filter(has).map(t=>"(SELECT COUNT(*) FROM \""+t+"\" WHERE empresa_id="+lit(empresa)+
    " AND origem_dado='LEGADO') AS "+t+"_legado");
   ocupacao=query("SELECT "+[...parts,...extra].join(",")+"")[0]||{};
  }
  const ocupadas=Object.entries(ocupacao).filter(([,v])=>Number(v)!==0).map(([k])=>k);
- stop("G5_ocupacao",!!empresa&&ocupadas.length===0,{tabelasVerificadas:Object.keys(ocupacao).length,ocupadas,
+ if(!preRelease)stop("G5_ocupacao",!!empresa&&ocupadas.length===0,{tabelasVerificadas:Object.keys(ocupacao).length,ocupadas,
   tabelasDoBeginAusentesEmProd:EMPTY_TABLES.filter(t=>!has(t))});
+ else if(!empresa)stop("G5_estado_pre_release",false,{});
  let worker={};
  try{worker.deployments=wrangler(["deployments","list","--name",WORKER,"--json"]);}catch(e){worker.erroDeployments=e.message.slice(0,160);}
  try{worker.versions=wrangler(["versions","list","--name",WORKER,"--json"]);}catch(e){worker.erroVersions=e.message.slice(0,160);}
@@ -129,6 +159,7 @@ async function preflight(dir){
  const r={formato:"f11e-preflight-prod-1",executadoEm:new Date().toISOString(),wranglerVersao:version,
   d1:{nome:PROD_NAME,id:cfg.d1Id,tamanho:info.database_size,tabelasInfo:info.num_tables,regiao:info.running_in_region},
   worker:{nome:WORKER,ativa:worker.ativa,erro:worker.erroDeployments||null},
+  modo:preRelease?"pre-release":"pre-importacao",estadoPreRelease,
   migrations:migr,empresa,operadora:OPERATOR,vinculos:op,ocupacao,snapshotPre:snap,gates,
   aprovado:gates.every(g=>g.ok)};
  writeJson(join(dir,"preflight.json"),r);
@@ -183,6 +214,7 @@ async function pos(dir){
   arquivoSha256:ex.arquivoSha256,copiaShaConfere:ex.copiaShaConfere,
   migrations:migr.map(m=>m.name),migrationsPre:pf.migrations.map(m=>m.name),
   empresa:pf.empresa,operadora:pf.operadora,workerVersaoAtiva:pf.worker.ativa,
+  modoBk9:pf.modo||"pre-importacao",estadoPreRelease:pf.estadoPreRelease||null,
   tabelasExcluidas:EXCLUDED,internasObservadas:snap.internasExcluidas,
   esquemaRemoto:snap.esquema,esquemaRemotoPre:pf.snapshotPre.esquema,
   inventario:{pre:{coletadoEm:pf.snapshotPre.coletadoEm,tabelas:pf.snapshotPre.inventario},
