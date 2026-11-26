@@ -17,7 +17,7 @@
 //  ENCERRADO        F11 closed (post-RELEASE): every F11 route -> 503
 //                   f11_production_routes_locked.
 // The existing F1-F9 routes must continue unmodified.
-const F11_GATE_MODE="R156_VERIFICACAO";
+const F11_GATE_MODE="R156_RELEASE";
 const F11_PATH=/^\/api\/v1\/companies\/[A-Za-z0-9_-]{1,128}\/legacy-(?:import|import-batch|attachments)(?:\/|$)/;
 const F11_SUBPATH=/^\/api\/v1\/companies\/[A-Za-z0-9_-]{1,128}\/(legacy-.*)$/;
 const CONTENT=/^legacy-attachments\/content\/[A-Za-z0-9_-]{1,128}$/;
