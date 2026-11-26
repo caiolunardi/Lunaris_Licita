@@ -177,3 +177,15 @@ libera apenas `legacy-import/{preview,status}`, `legacy-import-batch/{preview,pr
 deploy autorizado na R155 pode removê-la. Flags F11 vão como secrets (`deploy --secrets-file` com arquivo
 temporário privado), nunca no Git.
 
+## R155 — migração para produção (`tools/f11e/prod-r155.mjs`, `r155_auditoria_pos.py`)
+
+Allowlist F11 em código (`f11-prod-release-gate.mjs`): só PROGRESS/PREVIEW/BEGIN/NEXT/FINISH e
+list/progress/upload/recover F11D chegam aos handlers; qualquer sub-rota `release` responde 503
+`f11_production_release_locked` e o resto 503 `f11_production_write_locked`, sem bypass por env/JWT.
+F11D usa `LICITA_PROD_F11_DRIVE_SCOPE=f11d_drive_only` (conexão Drive de produção, sem ligar o F8 geral).
+Sequência: `prod-r155.mjs trava` (BEGIN inválido → 503, sem job) → backup + `verificar-backup` →
+`preparar-promocao` → deploy → `prod-r155.mjs smoke` → `promotor ... --parar-apos-dados` (PREVIEW
+comparado ao pacote antes do BEGIN) → `prod-r155.mjs conferir --fase pos` → `promotor ...` (F11D, para em
+`AGUARDANDO_CONFIRMACAO_RELEASE`; `--liberar` recusado) → `conferir --fase pre-release` → export
+pós-importação (somente leitura) → `r155_auditoria_pos.py` no Docker sem rede. Sessão Access só pelo
+login oficial `cloudflared access login` da operadora; o token vai em `F11E_ACCESS_COOKIE` e nunca é impresso.
