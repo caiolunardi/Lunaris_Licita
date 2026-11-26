@@ -1,3 +1,7 @@
+## R156 — F11E RELEASE executado e F11 encerrada (25/11/2026)
+
+Auditoria final independente APROVADA (excedente 18/18 reconciliado; 17/17 PDFs lidos do Drive pela rota oficial e iguais aos originais; divergência financeira 0), backup pré-RELEASE BK1–BK9 9/9, ensaio local R1–R9, RELEASE único (job `LIBERADO`, empresa ativa), 9 secrets temporários F11 removidos, versão definitiva `a6c3c1fe` com trava `ENCERRADO` e smoke autenticado 38/38. Pendentes: F8 Drive para documentos no app, chave Picker, Worker de laboratório criado por engano, homologação humana. [rodada R156](contexto/rodadas/LICITA-ROD-20261125-156-f11e-release-encerramento.md).
+
 ## R149 — Context regressions corrigidas em Git; reteste diferencial pendente (24/11/2026)
 
 Log Windows v2 isolou falha em `CONTEXT_DIFFERENTIAL`: `baselineErrors=245`, `currentErrors=275`, `newErrors=31`. Correções documentais em R137–R142 (metadados), R147–R149 (3 estados padronizados com detalhes preservados) e quatro arquivos raiz com rótulos de links reservados; 31 ocorrências relacionadas, sem alterar `verify-context.mjs` nem commit-base. **Somente análise estrutural e commits Git, sem execução Windows de contexto após correção.** Rodar `node tools/f11-context-delta-check.mjs` após pull, validar `newErrors=0`/ `F11_CONTEXT_DELTA_PASS` antes de retomar R149 predeploy. Nenhum deploy/migration/BEGIN/remoto alterado. [registro da rodada R149](contexto/rodadas/LICITA-ROD-20261124-149-f11-prod-dark-predeploy.md).

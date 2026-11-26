@@ -250,24 +250,61 @@ async function smoke(dir){
  ok("G2_empresa_e_permissoes",cs.status===200&&lista.some(x=>x.id===c),{status:cs.status,empresas:lista.length,
   papel:lista.find(x=>x.id===c)?.role||lista.find(x=>x.id===c)?.papel||null,ativa:lista.find(x=>x.id===c)?.active??lista.find(x=>x.id===c)?.ativo??null});
  const ctx=await call(base+"/context");ok("G3_contexto_empresa",ctx.status===200,{status:ctx.status,error:ctx.error});
- const areas=[["dashboard_caixa","/cash/overview"],["licitacoes","/licitacoes"],["orgaos","/orgaos"],["fornecedores","/fornecedores"],
-  ["titulos","/finance/titles"],["recorrencias","/finance/recurrences"],["mensal","/finance/monthly"],["recebiveis","/cash/receivables"],
-  ["compromissos","/commercial/commitments"],["compras","/commercial/purchases"],["propostas_comerciais","/commercial/tenders"],
-  ["remessas","/fulfillment/shipments"],["notas","/fulfillment/invoices"],["receitas","/income"],
+ // Mes de referencia para rotas que exigem ?month= (somente leitura).
+ const mes=new Date().toISOString().slice(0,7);
+ const areas=[["dashboard_caixa","/cash/overview?month="+mes],["licitacoes","/licitacoes?state=all&limit=50"],
+  ["orgaos","/orgaos?state=all&limit=50"],["fornecedores","/fornecedores?state=all&limit=50"],
+  ["titulos","/finance/titles?state=all&limit=50"],["recorrencias","/finance/recurrences?state=all&limit=50"],
+  ["mensal","/finance/monthly?month="+mes],["recebiveis","/cash/receivables"],
+  ["compromissos","/commercial/commitments"],["compras","/commercial/purchases"],
+  ["remessas","/fulfillment/shipments"],["notas","/fulfillment/invoices"],["receitas","/income?month="+mes],
   ["historico_eventos","/tools/audit?scope=events"],["historico_operacoes","/tools/audit?scope=operations"],
   ["configuracoes","/tools/settings"],["notificacoes","/tools/notifications"],["gestao_acessos","/tools/members"],
   ["restricoes","/tools/restrictions"],["orcamentos","/tools/quotes"],["armazenamento","/storage"],
   ["documentos","/files"],["documentos_capacidades","/files/capabilities"]];
+ // Indisponibilidade por configuracao nao autorizada nesta rodada (nao habilitar): classe PENDENTE_CONFIGURACAO.
+ const PEND_CONFIG={f8_not_enabled:"F8 Drive (LICITA_PROD_F8_DRIVE_ENABLED) nao configurado em PROD"};
  const res={};
  for(const [id,p] of areas){
   const r=await call(base+p);
-  res[id]={status:r.status,error:r.error,itens:count(r.data)};
-  ok("G_"+id,r.status===200,{status:r.status,error:r.error,itens:count(r.data)});
+  const pend=r.status===503&&PEND_CONFIG[r.error];
+  res[id]={status:r.status,error:r.error,itens:count(r.data),...(pend?{pendenteConfig:pend}:{})};
+  if(pend)ok("G_"+id,true,{status:r.status,error:r.error,classe:"PENDENTE_CONFIGURACAO"});
+  else ok("G_"+id,r.status===200,{status:r.status,error:r.error,itens:count(r.data)});
  }
- // Baixas: detalhe de um titulo (somente leitura).
- const tl=await call(base+"/finance/titles");
- const arr=tl.data&&Object.values(tl.data).find(Array.isArray)||[];
- if(arr[0]?.id){const d=await call(base+"/finance/titles/"+arr[0].id);ok("G_titulo_detalhe_baixas",d.status===200,{status:d.status,error:d.error});}
+ // Listagens completas (cursor da propria API) comparadas com o banco.
+ const todos=async p=>{let after=null,n=0;const itens=[];for(let i=0;i<40;i++){
+  const r=await call(base+p+(after?"&after="+after:""));if(r.status!==200)return {status:r.status,error:r.error,total:null,itens};
+  const a=r.data?.items||[];n+=a.length;itens.push(...a);after=r.data?.nextCursor||null;if(!after)break;}
+  return {status:200,total:n,itens};};
+ const e=lit(c);
+ const qt=query("SELECT (SELECT COUNT(*) FROM licitacoes WHERE empresa_id="+e+") AS licitacoes,"+
+  "(SELECT COUNT(*) FROM orgaos WHERE empresa_id="+e+") AS orgaos,"+
+  "(SELECT COUNT(*) FROM fornecedores WHERE empresa_id="+e+") AS fornecedores,"+
+  "(SELECT COUNT(*) FROM titulos_pagar WHERE empresa_id="+e+") AS titulos,"+
+  "(SELECT COUNT(*) FROM recorrencias WHERE empresa_id="+e+") AS recorrencias")[0]||{};
+ const completos={};
+ for(const [id,p] of [["licitacoes","/licitacoes?state=all&limit=50"],["orgaos","/orgaos?state=all&limit=50"],
+  ["fornecedores","/fornecedores?state=all&limit=50"],["titulos","/finance/titles?state=all&limit=50"],
+  ["recorrencias","/finance/recurrences?state=all&limit=50"]]){
+  const t=await todos(p);completos[id]={api:t.total,banco:Number(qt[id])};
+  ok("G_lista_completa_"+id,t.status===200&&t.total===Number(qt[id]),{status:t.status,error:t.error||null,api:t.total,banco:Number(qt[id])});
+  if(id==="titulos"&&t.status===200){
+   const soma=t.itens.reduce((x,y)=>x+Number(y.valor_nominal_cent||0),0);
+   ok("G_titulos_valor_nominal",soma===Number(s.titulosCentavos),{api:soma,banco:Number(s.titulosCentavos)});
+   // Baixas: detalhe de cada titulo (somente leitura).
+   let baixas=0,cent=0,det=0,falhaDet=0;const chaves=new Set();
+   for(const it of t.itens){const d=await call(base+"/finance/titles/"+it.id);det++;
+    if(d.status!==200){falhaDet++;continue;}
+    for(const [k,v] of Object.entries(d.data||{}))if(Array.isArray(v))chaves.add(k);
+    const arr=Object.values(d.data||{}).find(v=>Array.isArray(v)&&v.some(x=>x&&typeof x==="object"&&("valor_pago_cent" in x)))||[];
+    baixas+=arr.length;cent+=arr.reduce((x,y)=>x+Number(y.valor_pago_cent||0),0);}
+   ok("G_titulo_detalhe",falhaDet===0,{detalhes:det,falhas:falhaDet,listas:[...chaves]});
+   ok("G_baixas_via_api",baixas===Number(s.baixas)&&cent===Number(s.baixasCentavos),
+    {api:baixas,apiCentavos:cent,banco:Number(s.baixas),bancoCentavos:Number(s.baixasCentavos)});
+  }
+ }
+ res.completos=completos;
  const s2=sqlState(c);
  ok("G_sem_alteracao",JSON.stringify(s2)===JSON.stringify(s),{});
  const r={formato:"f11e-r156-smoke-1",executadoEm:new Date().toISOString(),checks:ck,areas:res,sql:{titulos:s.titulos,

@@ -189,3 +189,28 @@ comparado ao pacote antes do BEGIN) → `prod-r155.mjs conferir --fase pos` → 
 `AGUARDANDO_CONFIRMACAO_RELEASE`; `--liberar` recusado) → `conferir --fase pre-release` → export
 pós-importação (somente leitura) → `r155_auditoria_pos.py` no Docker sem rede. Sessão Access só pelo
 login oficial `cloudflared access login` da operadora; o token vai em `F11E_ACCESS_COOKIE` e nunca é impresso.
+
+## R156 — RELEASE e encerramento (`tools/f11e/prod-r156.mjs`, `r156_*.py`)
+
+Trava por modos em `f11-prod-release-gate.mjs` (`F11_GATE_MODE`): `R156_VERIFICACAO` (só GET progress,
+anexos list/progress e `legacy-attachments/content/<ref>`), `R156_RELEASE` (o anterior + POST
+`legacy-import-batch/release`) e `ENCERRADO` (todo F11 → 503 `f11_production_routes_locked`; modo
+desconhecido = ENCERRADO). Estado atual em PROD: `ENCERRADO`. Sequência usada: `prod-r156.mjs estado` →
+`pdfs` (leitura independente) → `r156_pdfs_verificar.py` → backup (`prod-readonly.mjs preflight --modo
+pre-release`, `export`, `pos`) → `verificar-backup --modo-bk9 pre-release --pacote <fp>` →
+`r156_reconciliacao.py` e `r155_auditoria_pos.py` (fonte = `snapshot/rows.json` + `manifest.json` +
+`fonte/Boletos.xlsx` no mesmo diretório) → `ensaiar-release` → deploy `R156_RELEASE` + secret RELEASE →
+`estado --modo release` → `release` (uma vez; journal recusa repetição) → remoção dos secrets F11 → deploy
+`ENCERRADO` → `estado --modo encerrado` → `pos-release` → `smoke`.
+
+### Procedimento obrigatório de deploy (evitar `main` desatualizada e Worker errado)
+
+1. Publicar `lunaris-licita` somente da raiz do repositório com `wrangler deploy --config wrangler.jsonc`.
+   `web/ui/wrangler.jsonc` é o Worker de laboratório `lunaris-licita-f0-laboratorio`: um deploy por engano
+   ali na R156 criou esse Worker (sem bindings/rotas); nunca executar deploy em `web/ui`.
+2. Antes de qualquer deploy: `git merge-base --is-ancestor aa99f5f HEAD` deve passar (o HEAD contém o
+   encerramento F11); a `main` atual não contém o código F11E e não pode ser publicada até o merge.
+3. `deploy --dry-run --outdir <tmp>` e conferir no bundle `F11_GATE_MODE = "ENCERRADO"` e a lista de
+   bindings (`env.DB (lunaris-licita-prod)`); depois do deploy, `versions view` deve mostrar os 17
+   bindings normais, CPU 60000 ms e nenhum secret `LICITA_PROD_F11_*`.
+4. Rollback do Worker não reverte o banco; o RELEASE não pode ser repetido.
