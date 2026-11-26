@@ -1,0 +1,36 @@
+{
+ "formato": "lunaris-prod-deploy-policy-1",
+ "repositorio": "github.com/caiolunardi/Lunaris_Licita",
+ "branchesAutorizadas": ["main", "feat/f11e-docker-migracao-20261124"],
+ "configRelativa": "wrangler.jsonc",
+ "configsProibidas": ["web/ui/wrangler.jsonc", "wrangler.hml.jsonc", "wrangler.f11-h1c.lab.jsonc"],
+ "worker": "lunaris-licita",
+ "contaCloudflare": "09ad7e248022291c478341825459526c",
+ "d1": {"binding": "DB", "nome": "lunaris-licita-prod", "uuid": "8f844480-af15-4917-9d48-1a0b40e9f7ec"},
+ "dominio": "https://licita.lunaris.dev.br",
+ "accessHost": ".cloudflareaccess.com",
+ "cpuMs": 60000,
+ "modoF11": "ENCERRADO",
+ "arquivoTravaF11": "web/ui/worker/f11-prod-release-gate.mjs",
+ "bindingsObrigatorios": {
+  "DB": "d1", "ASSETS": "assets",
+  "APP_ORIGIN": "plain_text", "LICITA_PROD_F1F2_ENABLED": "plain_text", "LICITA_PROD_F3F7_ENABLED": "plain_text",
+  "LICITA_PROD_F9_ENABLED": "plain_text", "LICITA_PROD_ACCOUNT_MANAGEMENT_ENABLED": "plain_text",
+  "LICITA_PROD_INCOME_ENABLED": "plain_text", "LICITA_PROD_SELF_SERVICE_EMAILS": "plain_text",
+  "LICITA_DRIVE_CONNECT_ENABLED": "plain_text", "GOOGLE_DRIVE_APP_ID": "plain_text", "DRIVE_PICKER_API_KEY": "plain_text",
+  "ACCESS_AUD": "secret_text", "ACCESS_TEAM_DOMAIN": "secret_text", "DRIVE_TOKEN_ENCRYPTION_KEY": "secret_text",
+  "GOOGLE_DRIVE_CLIENT_ID": "secret_text", "GOOGLE_DRIVE_CLIENT_SECRET": "secret_text"
+ },
+ "valoresPublicosEsperados": {
+  "APP_ORIGIN": "https://licita.lunaris.dev.br", "LICITA_PROD_F1F2_ENABLED": "f1_f2_live",
+  "LICITA_PROD_F3F7_ENABLED": "f3_f7_live", "LICITA_PROD_F9_ENABLED": "f9_tools_live",
+  "LICITA_PROD_ACCOUNT_MANAGEMENT_ENABLED": "accounts_v1", "LICITA_PROD_INCOME_ENABLED": "finance_income_v1",
+  "LICITA_DRIVE_CONNECT_ENABLED": "f8_drive_connect_v1"
+ },
+ "flagsDeDeploy": {"LICITA_PROD_F8_DRIVE_ENABLED": "f8_drive_live"},
+ "prefixosProibidos": ["LICITA_PROD_F11_", "LICITA_SINGLE_OPERATOR_", "F11E_", "A1_HML_", "A2_HML_", "A3_HML_"],
+ "bindingsProibidos": ["LICITA_PROD_F8_ENABLED", "LICITA_PROD_F8_BUCKET", "R2", "F8_RUNTIME_ENABLED", "F10_GEMINI_ENABLED",
+  "GEMINI_API_KEY", "LICITA_PROD_EMAIL_ENABLED", "LICITA_PROD_EMAIL_CRON_ENABLED", "ACCESS_JWKS_PIN", "LICITA_DRIVE_HML_ENABLED",
+  "DRIVE_ACCESS_TOKEN", "BACKUP_API_TOKEN", "R7_RUNTIME_ENABLED"],
+ "tiposProibidos": ["r2_bucket", "service", "queue", "durable_object_namespace", "send_email"]
+}

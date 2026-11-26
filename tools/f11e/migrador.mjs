@@ -94,6 +94,8 @@ function stageSuites(){
   {id:"f11d",nome:"F11D HTTP Workerd + gates locais (unit, D1 M018, typecheck, build, Context diferencial)",args:["tools/f11d-http-local-check.mjs"],expect:/F11D_HTTP_AND_LOCAL_SCOPED_GATES_PASS/},
   {id:"legacy-d1",nome:"F11 importação D1 integral (sintético)",args:["--test","web/integration/f11-legacy-import-d1.test.mjs"],legado:true},
   {id:"batches-d1",nome:"F11B lotes D1 (BEGIN/NEXT/FINISH/RELEASE, sintético)",args:["--test","web/integration/f11-batches-d1.test.mjs"]},
+  {id:"f8-drive",nome:"F8 Google Drive no Worker produtivo (Miniflare, Drive simulado, dados sintéticos)",args:["--test","web/integration/f8-drive-prod-miniflare.test.mjs"]},
+  {id:"guard",nome:"Proteção de deploy produtivo (testes negativos, sem publicar)",args:["--test","web/tests/prod-deploy-guard.test.mjs"]},
   {id:"f11e",nome:"F11E migrador (sintético: falhas, retomada, auditor, travas de promoção)",args:["--test","tools/f11e/f11e.test.mjs"]},
   {id:"context-delta",nome:"Context: verificador diferencial (sem regressões vs base do PR)",args:["tools/f11-context-delta-check.mjs"],expect:/F11_CONTEXT_DELTA_PASS/},
   {id:"context-full",nome:"Context: verificador canônico completo (dívida histórica conhecida)",args:["tools/verify-context.mjs",".","context.config.json"],informativo:true}
@@ -744,8 +746,28 @@ async function ensaiarRelease(){
  console.log("Ensaio do RELEASE: "+(r.aprovado?"APROVADO":"REPROVADO")+"  ("+join(outDir,"ensaio-"+runId+".json")+")");
  process.exitCode=r.aprovado?0:5;
 }
+// R157: ensaio LOCAL da F8 Drive sobre os metadados reais (copia descartavel do backup R156; sem rede).
+async function ensaiarF8(){
+ const id=String(flags.pacote||""),bk=String(flags.backup||"");
+ if(!/^[0-9a-f]{64}$/.test(id)||!bk.startsWith(BACKUP_IN+"/")||!existsSync(bk)){
+  console.log("Uso: ensaiar-f8 --pacote <fingerprint-do-pacote> --backup /privado/backup/<export-R156.sql>");process.exitCode=2;return;}
+ const pkg=JSON.parse(readFileSync(join(DADOS,"pacotes",id,"pacote.json"),"utf8"));
+ const verificados=JSON.parse(readFileSync(join(DADOS,"anexos","verificados.json"),"utf8"));
+ const {f8Rehearsal}=await import("./lib/f8-rehearsal.mjs");
+ const digestAntes=fileSha(bk),vAntes=fileSha(join(DADOS,"anexos","verificados.json"));
+ const r=await f8Rehearsal({backupSql:bk,pkg,anexosDir:join(DADOS,"anexos"),verificados,tmpRoot:TMP,log:(k,d)=>log("ensaio-f8",k,d)});
+ const intacto=fileSha(bk)===digestAntes&&fileSha(join(DADOS,"anexos","verificados.json"))===vAntes;
+ r.etapas.push({id:"E10",nome:"Backup e volume inalterados pelo ensaio (SHA-256)",status:intacto?"PASS":"FAIL"});
+ r.aprovado=r.aprovado&&intacto;
+ const outDir=join(SAIDA,"r157-ensaio-f8");mkdirSync(outDir,{recursive:true});
+ const out=join(outDir,"ensaio-"+runId+".json");
+ writeJson(out,{executadoEm:new Date().toISOString(),runId,codigo:code(),backupSha256:digestAntes,pacote:id,...r});
+ for(const e of r.etapas)console.log(e.id+" "+e.status.padEnd(5)+" "+e.nome+" "+JSON.stringify(e.detalhe||{}));
+ console.log("Ensaio F8: "+(r.aprovado?"APROVADO":"REPROVADO")+"  ("+out+")");
+ process.exitCode=r.aprovado?0:6;
+}
 const commands={validar,consultar,"preparar-promocao":prepararPromocao,promover,ajuda,"verificar-backup":verificarBackup,
- "ensaiar-release":ensaiarRelease,
+ "ensaiar-release":ensaiarRelease,"ensaiar-f8":ensaiarF8,
  testes:async()=>{const s=stageSuites();for(const x of s)console.log(x.id.padEnd(14)+x.status.padEnd(12)+x.resumo);
   process.exitCode=s.some(x=>x.status==="FAIL")?1:0;}};
 const fn=commands[cmd];

@@ -1,0 +1,187 @@
+// R157 — protecao fail-closed do deploy produtivo: 10 cenarios negativos obrigatorios + extras.
+// Todo o Wrangler/git/rede e simulado: nenhuma chamada real. Cada recusa prova que NENHUM
+// `wrangler deploy` (publicacao) foi chamado; os cenarios positivos provam o formato exato da chamada.
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,copyFileSync,rmSync} from "node:fs";
+import {join} from "node:path";
+import {tmpdir} from "node:os";
+import {runGuard,stripJsonc} from "../../tools/deploy/prod-deploy.mjs";
+
+const POLICY=JSON.parse(readFileSync("tools/deploy/prod-deploy-policy.json","utf8"));
+const HEAD="aa99f5f0123456789abcdef0123456789abcdef0";
+function fixture({gateMode="ENCERRADO",cfgPatch=null}={}){
+ const root=mkdtempSync(join(tmpdir(),"guard-repo-"));
+ mkdirSync(join(root,"tools","deploy"),{recursive:true});
+ copyFileSync("tools/deploy/prod-deploy-policy.json",join(root,"tools","deploy","prod-deploy-policy.json"));
+ const cfg=JSON.parse(stripJsonc(readFileSync("wrangler.jsonc","utf8")));
+ writeFileSync(join(root,"wrangler.jsonc"),JSON.stringify(cfgPatch?cfgPatch(cfg):cfg,null,1));
+ writeFileSync(join(root,"wrangler.hml.jsonc"),JSON.stringify({...cfg,name:"lunaris-licita-hml"}));
+ mkdirSync(join(root,"web","ui","worker"),{recursive:true});
+ writeFileSync(join(root,"web","ui","wrangler.jsonc"),JSON.stringify({name:"lunaris-licita-f0-laboratorio",workers_dev:false}));
+ writeFileSync(join(root,"web","ui","worker","f11-prod-release-gate.mjs"),'const F11_GATE_MODE="'+gateMode+'";\n');
+ mkdirSync(join(root,"node_modules","wrangler","bin"),{recursive:true});
+ writeFileSync(join(root,"node_modules","wrangler","bin","wrangler.js"),"// stub nunca executado\n");
+ return root;
+}
+function prodBindings(extra=[],drop=[]){
+ const b=[];
+ for(const [n,t] of Object.entries(POLICY.bindingsObrigatorios)){
+  if(drop.includes(n))continue;
+  const x={name:n,type:t};
+  if(t==="plain_text")x.text=POLICY.valoresPublicosEsperados[n]??"valor-publico";
+  if(t==="d1")x.id=POLICY.d1.uuid;
+  b.push(x);
+ }
+ return [...b,...extra];
+}
+function world(root,o={}){
+ const calls=[];
+ const st={deployed:false};
+ const exec=(cmd,args,opts)=>{
+  calls.push({cmd,args,opts});
+  if(cmd==="git"){
+   const g=args.slice(2).join(" ");
+   if(g==="rev-parse --show-toplevel")return (o.top??root)+"\n";
+   if(g==="remote get-url origin")return (o.remote??"https://github.com/caiolunardi/Lunaris_Licita.git")+"\n";
+   if(g==="rev-parse --abbrev-ref HEAD")return (o.branch??"main")+"\n";
+   if(g==="rev-parse HEAD")return HEAD+"\n";
+   if(g.startsWith("status --porcelain"))return o.dirty?" M x.mjs\n":"";
+   throw Error("git inesperado "+g);
+  }
+  const w=args.slice(1);
+  if(w[0]==="whoami")return JSON.stringify({accounts:[{id:o.account??POLICY.contaCloudflare,name:"conta"}]});
+  if(w[0]==="d1")return JSON.stringify({uuid:o.d1??POLICY.d1.uuid,name:POLICY.d1.nome});
+  if(w[0]==="deployments"){
+   if(o.noWorker)throw Error("A request to the Cloudflare API failed: worker does not exist [code: 10007]");
+   const v=st.deployed?"bbbbbbbb-0000-4000-8000-000000000002":"aaaaaaaa-0000-4000-8000-000000000001";
+   return JSON.stringify([{versions:[{version_id:v,percentage:100}]}]);
+  }
+  if(w[0]==="versions"){
+   const after=st.deployed;
+   const flags=after?Object.entries(POLICY.flagsDeDeploy).map(([name,text])=>({name,type:"plain_text",text})):[];
+   return JSON.stringify({resources:{bindings:prodBindings([...(o.extraBindings||[]),...flags],o.dropBindings||[]),
+    script_runtime:{limits:{cpu_ms:60000}}}});
+  }
+  if(w[0]==="deploy"){
+   if(w.includes("--dry-run")){
+    const out=w[w.indexOf("--outdir")+1];
+    writeFileSync(join(out,"index.js"),'var F11_GATE_MODE = "'+(o.bundleMode??"ENCERRADO")+'";');
+    return "Your Worker has access to the following bindings:\nenv.DB (lunaris-licita-prod)  D1 Database\n--dry-run: exiting now.";
+   }
+   st.deployed=true;
+   return "Uploaded lunaris-licita\nCurrent Version ID: bbbbbbbb-0000-4000-8000-000000000002\n";
+  }
+  throw Error("wrangler inesperado "+w.join(" "));
+ };
+ const fetchFn=async()=>({status:o.domainStatus??302,headers:{get:()=>o.location??"https://equipe.cloudflareaccess.com/cdn-cgi/access/login"}});
+ return {exec,fetchFn,calls};
+}
+const publishCalls=calls=>calls.filter(c=>c.cmd!=="git"&&c.args[1]==="deploy"&&!c.args.includes("--dry-run"));
+const anyDeploy=calls=>calls.filter(c=>c.cmd!=="git"&&c.args[1]==="deploy");
+function argv(root,over={}){
+ const a={modo:"deploy",repo:root,config:join(root,"wrangler.jsonc"),worker:"lunaris-licita",commit:HEAD.slice(0,7),
+  saida:join(root,"saida"),confirmar:"PUBLICAR lunaris-licita "+HEAD.slice(0,7),...over};
+ return Object.entries(a).filter(([,v])=>v!==null).flatMap(([k,v])=>["--"+k,v]);
+}
+async function refused(code,{fx={},w={},args={}}={}){
+ const root=fixture(fx);
+ try{
+  const {exec,fetchFn,calls}=world(root,w);
+  const r=await runGuard({argv:argv(root,args),exec,fetchFn});
+  assert.equal(r.resultado,"RECUSADO");
+  assert.equal(r.erro.codigo,code,JSON.stringify(r.erro));
+  assert.equal(publishCalls(calls).length,0,"nenhuma publicacao pode ter sido chamada");
+  return {r,calls};
+ }finally{rmSync(root,{recursive:true,force:true});}
+}
+
+test("N1 diretorio de laboratorio: config web/ui recusada e repo web/ui nao e raiz",async()=>{
+ const root=fixture();
+ try{
+  const {exec,fetchFn,calls}=world(root);
+  const r=await runGuard({argv:argv(root,{config:join(root,"web","ui","wrangler.jsonc")}),exec,fetchFn});
+  assert.equal(r.erro.codigo,"CONFIG_DE_LABORATORIO");assert.equal(anyDeploy(calls).length,0);
+  const w2=world(root);
+  const r2=await runGuard({argv:argv(root,{repo:join(root,"web","ui")}),exec:w2.exec,fetchFn:w2.fetchFn});
+  assert.equal(r2.erro.codigo,"REPO_NAO_E_RAIZ");assert.equal(anyDeploy(w2.calls).length,0);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("N2 configuracao incorreta: outro arquivo e conteudo divergente",async()=>{
+ const root=fixture();
+ try{
+  const w=world(root);
+  mkdirSync(join(root,"copia"));copyFileSync(join(root,"wrangler.jsonc"),join(root,"copia","wrangler.jsonc"));
+  const r=await runGuard({argv:argv(root,{config:join(root,"copia","wrangler.jsonc")}),exec:w.exec,fetchFn:w.fetchFn});
+  assert.equal(r.erro.codigo,"CONFIG_INCORRETA");assert.equal(anyDeploy(w.calls).length,0);
+  const w3=world(root);
+  const r3=await runGuard({argv:argv(root,{config:join(root,"wrangler.hml.jsonc")}),exec:w3.exec,fetchFn:w3.fetchFn});
+  assert.equal(r3.erro.codigo,"CONFIG_DE_LABORATORIO");assert.equal(anyDeploy(w3.calls).length,0);
+ }finally{rmSync(root,{recursive:true,force:true});}
+ const {r}=await refused("CONFIG_INVALIDA",{fx:{cfgPatch:c=>({...c,triggers:{crons:["0 * * * *"]}})}});
+ assert.ok(r.erro.detalhe.includes("chave_nao_permitida:triggers"));
+});
+test("N3 Worker divergente",async()=>{await refused("WORKER_DIVERGENTE",{args:{worker:"lunaris-licita-hml"}});});
+test("N4 conta Cloudflare incorreta",async()=>{await refused("CONTA_CLOUDFLARE_INCORRETA",{w:{account:"f".repeat(32)}});});
+test("N5 D1 divergente (remoto e config)",async()=>{
+ await refused("D1_DIVERGENTE",{w:{d1:"27baeb94-1561-4737-85b0-96c86c92e4bd"}});
+ await refused("CONFIG_INVALIDA",{fx:{cfgPatch:c=>({...c,d1_databases:[{...c.d1_databases[0],database_id:"27baeb94-1561-4737-85b0-96c86c92e4bd"}]})}});
+});
+test("N6 branch nao autorizada",async()=>{await refused("BRANCH_NAO_AUTORIZADA",{w:{branch:"feature/experimento"}});});
+test("N7 commit inesperado e arvore suja",async()=>{
+ await refused("COMMIT_INESPERADO",{args:{commit:"deadbee"}});
+ await refused("ARVORE_COM_ALTERACOES",{w:{dirty:true}});
+});
+test("N8 Worker inexistente nunca e criado",async()=>{
+ const {calls}=await refused("WORKER_INEXISTENTE",{w:{noWorker:true}});
+ assert.equal(anyDeploy(calls).length,0);
+});
+test("N9 F11 reaberta no codigo ou no bundle",async()=>{
+ await refused("F11_NAO_ENCERRADA",{fx:{gateMode:"R156_RELEASE"}});
+ await refused("BUNDLE_F11_NAO_ENCERRADA",{w:{bundleMode:"R156_VERIFICACAO"}});
+ await refused("BINDINGS_DIVERGENTES",{w:{extraBindings:[{name:"LICITA_PROD_F11_RELEASE_ENABLED",type:"secret_text"}]}});
+});
+test("N10 configuracao incompleta: parametro, binding obrigatorio e politica",async()=>{
+ await refused("PARAMETRO_OBRIGATORIO_AUSENTE",{args:{commit:null}});
+ await refused("BINDINGS_DIVERGENTES",{w:{dropBindings:["ACCESS_AUD"]}});
+ const root=fixture();
+ try{
+  writeFileSync(join(root,"tools","deploy","prod-deploy-policy.json"),JSON.stringify({...POLICY,contaCloudflare:""}));
+  const w=world(root);
+  const r=await runGuard({argv:argv(root),exec:w.exec,fetchFn:w.fetchFn});
+  assert.equal(r.erro.codigo,"POLITICA_INCOMPLETA");assert.equal(anyDeploy(w.calls).length,0);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
+test("extras: sem confirmacao, caminho relativo, dominio sem Access, Gabi/cron/R2 proibidos",async()=>{
+ await refused("CONFIRMACAO_AUSENTE_OU_INCORRETA",{args:{confirmar:null}});
+ await refused("CAMINHO_NAO_ABSOLUTO",{args:{config:"wrangler.jsonc"}});
+ await refused("DOMINIO_SEM_ACCESS",{w:{domainStatus:200}});
+ await refused("BINDINGS_DIVERGENTES",{w:{extraBindings:[{name:"F10_GEMINI_ENABLED",type:"plain_text",text:"x"}]}});
+ await refused("BINDINGS_DIVERGENTES",{w:{extraBindings:[{name:"R2",type:"r2_bucket"}]}});
+});
+test("positivo: preflight e dry-run sem publicar; deploy chama UMA publicacao explicita",async()=>{
+ const root=fixture();
+ try{
+  let w=world(root);
+  let r=await runGuard({argv:argv(root,{modo:"preflight"}),exec:w.exec,fetchFn:w.fetchFn});
+  assert.equal(r.resultado,"PREFLIGHT_APROVADO");assert.equal(anyDeploy(w.calls).length,0);
+  w=world(root);
+  r=await runGuard({argv:argv(root,{modo:"dry-run"}),exec:w.exec,fetchFn:w.fetchFn});
+  assert.equal(r.resultado,"DRY_RUN_APROVADO");assert.equal(publishCalls(w.calls).length,0);
+  w=world(root);
+  r=await runGuard({argv:argv(root),exec:w.exec,fetchFn:w.fetchFn});
+  assert.equal(r.resultado,"DEPLOY_APROVADO",JSON.stringify(r.erro));
+  const pub=publishCalls(w.calls);
+  assert.equal(pub.length,1);
+  const a=pub[0].args;
+  assert.equal(a[a.indexOf("--config")+1],join(root,"wrangler.jsonc"));
+  assert.equal(a[a.indexOf("--name")+1],"lunaris-licita");
+  assert.ok(a.includes("LICITA_PROD_F8_DRIVE_ENABLED:f8_drive_live"));
+  assert.equal(pub[0].opts.cwd,root);
+  assert.equal(pub[0].opts.env.CLOUDFLARE_ACCOUNT_ID,POLICY.contaCloudflare);
+  assert.equal(r.versaoAnterior,"aaaaaaaa-0000-4000-8000-000000000001");
+  assert.equal(r.versaoNova,"bbbbbbbb-0000-4000-8000-000000000002");
+  const saved=JSON.stringify(r);
+  assert.ok(!saved.includes("valor-publico"),"valores de variaveis nao publicas nunca vao ao relatorio");
+ }finally{rmSync(root,{recursive:true,force:true});}
+});

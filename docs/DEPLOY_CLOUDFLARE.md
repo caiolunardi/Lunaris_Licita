@@ -37,3 +37,9 @@ GitHub Actions e a compilação Wrangler --dry-run local ficaram verdes na [CI E
 
 ## Substituição autorizada — release visual F10
 Em 08/11/2026, o responsável autorizou F0–F10 na main **para revisão visual**. A configuração root original de bootstrap mudou para servir a UI React sem D1/R2 real. O procedimento atual e gates completos são [runbook visual F10](operations/RELEASE_VISUAL_F10_V1.md). **Não seguir mais** a instrução anterior de comando Build vazio: agora é obrigatório `npm run build:visual`; o Deploy permanece `npx wrangler deploy` com branch main e root /. Cloudflare Workers Builds não usa build.command de Wrangler. F1–F10 retornam 503 em APIs públicas por ausência de flags/bindings. Gemini e cobranças NÃO estão ativados. Sem prova de Cloudflare Access/deploy, registrar DEPLOY_NAO_VERIFICADO.
+
+## R157 — deploy produtivo somente pela proteção fail-closed
+
+Desde a R157 todo deploy do Worker produtivo `lunaris-licita` usa `tools/deploy/prod-deploy.mjs`
+(preflight → dry-run → deploy com confirmação). Ver `docs/operations/DEPLOY_PRODUCAO_PROTEGIDO.md`.
+A proteção não bloqueia comandos Wrangler arbitrários executados fora dela.

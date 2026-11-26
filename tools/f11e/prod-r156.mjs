@@ -36,7 +36,7 @@ function tokenInfo(){
  const pl=JSON.parse(Buffer.from(token().split(".")[1],"base64url").toString());
  return {emailOperadora:pl.email===OPERATOR,expiraEm:pl.exp?new Date(pl.exp*1000).toISOString():null};
 }
-async function call(path,{method="GET",body,auth=true,raw=false}={}){
+export async function call(path,{method="GET",body,auth=true,raw=false}={}){
  const h={};
  if(auth)h.cookie="CF_Authorization="+token();
  if(method==="POST"){h.origin=ORIGIN;h["content-type"]="application/json";}
@@ -50,7 +50,7 @@ async function call(path,{method="GET",body,auth=true,raw=false}={}){
   location:r.headers.get("location")?new URL(r.headers.get("location"),ORIGIN).host:null};
 }
 const lit=v=>{if(!IDRE.test(v))throw Error("F11E_LITERAL_INVALIDO");return "'"+v+"'";};
-function sqlState(c){
+export function sqlState(c){
  const e=lit(c);
  return query("SELECT (SELECT ativo FROM empresas WHERE id="+e+") AS ativo,"+
   "(SELECT COUNT(*) FROM f11_migracao_jobs WHERE empresa_id="+e+") AS jobs,"+
@@ -263,7 +263,8 @@ async function smoke(dir){
   ["restricoes","/tools/restrictions"],["orcamentos","/tools/quotes"],["armazenamento","/storage"],
   ["documentos","/files"],["documentos_capacidades","/files/capabilities"]];
  // Indisponibilidade por configuracao nao autorizada nesta rodada (nao habilitar): classe PENDENTE_CONFIGURACAO.
- const PEND_CONFIG={f8_not_enabled:"F8 Drive (LICITA_PROD_F8_DRIVE_ENABLED) nao configurado em PROD"};
+ // R157: com --exigir-f8 a F8 Drive deve responder 200 (ativada em PROD na R157).
+ const PEND_CONFIG=flags["exigir-f8"]?{}:{f8_not_enabled:"F8 Drive (LICITA_PROD_F8_DRIVE_ENABLED) nao configurado em PROD"};
  const res={};
  for(const [id,p] of areas){
   const r=await call(base+p);
