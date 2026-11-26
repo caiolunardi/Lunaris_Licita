@@ -1,3 +1,7 @@
+## R157 — Deploy protegido, F8 Drive operacional, laboratório excluído (25/11/2026)
+
+Proteção fail-closed de deploy (12/12 testes, 10 negativos) usada no deploy `a6c3c1fe` → `a3b035d8` (flag `LICITA_PROD_F8_DRIVE_ENABLED`); F8 em produção 15/15: 17/17 documentos listados e abertos pela rota oficial com SHA-256/tamanho iguais aos da R156, nada público, F11 encerrada, banco inalterado (inventário 60/60 idêntico). Worker `lunaris-licita-f0-laboratorio` excluído. Smoke 38/38. Pendentes: `main` bloqueada pelo deploy automático do Workers Builds; auditoria da chave Picker no Console GCP (NÃO VERIFICÁVEL); homologação humana. [rodada R157](contexto/rodadas/LICITA-ROD-20261125-157-f8-drive-deploy-protegido-consolidacao.md).
+
 ## R156 — F11E RELEASE executado e F11 encerrada (25/11/2026)
 
 Auditoria final independente APROVADA (excedente 18/18 reconciliado; 17/17 PDFs lidos do Drive pela rota oficial e iguais aos originais; divergência financeira 0), backup pré-RELEASE BK1–BK9 9/9, ensaio local R1–R9, RELEASE único (job `LIBERADO`, empresa ativa), 9 secrets temporários F11 removidos, versão definitiva `a6c3c1fe` com trava `ENCERRADO` e smoke autenticado 38/38. Pendentes: F8 Drive para documentos no app, chave Picker, Worker de laboratório criado por engano, homologação humana. [rodada R156](contexto/rodadas/LICITA-ROD-20261125-156-f11e-release-encerramento.md).

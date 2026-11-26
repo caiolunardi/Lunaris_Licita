@@ -1,0 +1,88 @@
+# R157 — Proteção de deploy, exclusão do Worker de laboratório, auditoria da chave Picker, F8 Drive operacional e consolidação
+
+- **ID:** `LICITA-ROD-20261125-157`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `ENCERRADA`
+- **Detalhe operacional do estado:** `F8_OPERACIONAL_DEPLOY_PROTEGIDO_LAB_EXCLUIDO_MAIN_BLOQUEADA_PICKER_NAO_VERIFICAVEL`
+- **Branch:** `feat/f11e-docker-migracao-20261124` (a partir de `d0a33b6`; código `a81b6b5` e o commit de contexto desta rodada)
+
+## Mandato
+
+Autorizado pelo gestor (25/11/2026): ativar o F8 Google Drive em produção com a configuração mínima exigida
+pelo código (sem ampliar escopo, sem arquivos públicos, sem remigrar os 17 PDFs); excluir somente o Worker
+`lunaris-licita-f0-laboratorio` após reconfirmar as condições; auditar as restrições da chave do Drive
+Picker só por interface oficial (sem imprimir, rotacionar ou alterar); consolidar a branch na `main` sem
+force-push e parando se o merge puder disparar deploy automático não aprovado; implementar a proteção
+fail-closed de deploy produtivo antes de qualquer novo deploy. Proibido: nova importação, reabrir F11,
+repetir RELEASE, dados históricos, migrations/ledger, criar recursos, excluir outros recursos, HML/R142/H1C,
+documentos públicos, permissões, credenciais, Gabi/cron/notificações, registros fictícios em produção.
+
+## Execução por gates (IDs reais e evidências só no diretório privado `%LOCALAPPDATA%\Lunaris\Licita\F11E\r157`)
+
+- **A — R157_PREFLIGHT_PASS:** conta, D1 `lunaris-licita-prod` (UUID conferido), versão ativa `a6c3c1fe`
+  100%, `estado --modo encerrado` 17/17, backups R155/R156 e PDFs preservados presentes, workflows do
+  GitHub somente `workflow_dispatch`. Inventário inicial somente leitura (`prod-r157.mjs inventario`):
+  60 tabelas, 1.765 linhas, 18 migrations (última 0018), empresa ativa, job `LIBERADO`, 486 registros,
+  39 títulos, 11 baixas, 17 documentos (17 localizações DRIVE verificadas), 67 operações. Nenhum export novo.
+- **B — R157_DEPLOY_GUARD_PASS:** `tools/deploy/prod-deploy.mjs` + `prod-deploy-policy.json`
+  (preflight/dry-run/deploy, G1–G12, relatório sanitizado com versão anterior e comando de rollback).
+  `web/tests/prod-deploy-guard.test.mjs` 12/12 (10 negativos obrigatórios, todos provando zero chamadas de
+  publicação). Execuções reais: recusa `CONFIG_DE_LABORATORIO`, `PREFLIGHT_APROVADO`, `DRY_RUN_APROVADO`
+  em `a81b6b5`. Documentado que não impede comandos Wrangler arbitrários
+  ([doc](../../docs/operations/DEPLOY_PRODUCAO_PROTEGIDO.md)).
+- **C — R157_LAB_WORKER_REMOVED_PASS:** condições iguais às da R156 (1 versão `303a127e`, 0 bindings,
+  1 deployment, workers.dev/preview desligados, sem rotas, nenhum service binding de produção apontando
+  para ele). Excluído às 22:49 BRT de diretório neutro vazio com `--name` explícito. Depois: laboratório
+  404, produção `a6c3c1fe` 100%, domínio 302 Access. **Incidente da R156 resolvido.**
+- **D — R157_PICKER_KEY_AUDIT (NÃO VERIFICÁVEL):** a auditoria exige o Console GCP (ou `gcloud`) com login
+  do gestor; `gcloud` não está instalado e nenhuma sessão GCP oficial estava disponível. Nada foi
+  impresso, rotacionado ou alterado. A chave é uma API key de navegador (pública por natureza, entregue à
+  UI), distinta do OAuth Client ID (público), do OAuth Client Secret e dos tokens (secrets). Leitura do F8
+  não depende do Picker.
+- **E — R157_F8_DRIVE_OPERATIONAL_PASS:**
+  - E1: modo `prod_drive` exige apenas `LICITA_PROD_F8_DRIVE_ENABLED=f8_drive_live` além das vars já
+    presentes; caminho R2 (`LICITA_PROD_F8_ENABLED`) continua desligado. A flag vai por `--var` do deploy
+    protegido (não versionada em `wrangler.jsonc`; `keep_vars`).
+  - E2: metadados F11D compatíveis (`origem_dado=NATIVO`, versões/localizações `VERIFICADO`, vínculo ativo
+    de dono único). Nenhuma correção de leitura nem de dados foi necessária.
+  - E4 (Docker, sem rede): `f8-drive` 10/10 sobre o Worker produtivo com Drive simulado (listagem, abertura
+    com SHA, upload sintético com vínculo, versão, idempotência, formato inválido, SHA divergente,
+    inexistente, outra empresa, sem vínculo, somente leitura, token inválido/expirado, Drive 503, bytes
+    adulterados 409, zero chamadas de permissão, F11 503, F1–F7 OK); `ensaiar-f8` E1–E10 sobre cópia
+    descartável do backup R156 (17/17 listados, detalhes, SHA e tamanho; nenhuma escrita; backup e volume
+    intactos); suítes unit 341/341, h1a, f11d 41/41 (typecheck, build, Context), legacy-d1, batches-d1,
+    f8-drive, guard 12/12, f11e 18/18, context-delta PASS.
+  - E5: deploy protegido `DEPLOY_APROVADO` às 23:11 BRT: `a6c3c1fe` → `a3b035d8` (100%), G12 OK.
+  - E6 (produção, somente GET/SELECT): `prod-r157.mjs f8` 15/15 — capabilities `prod_drive` com pasta;
+    listagem 17 sem duplicatas = banco; detalhe 17/17 sem links do Google; conteúdo pela rota oficial
+    17/17 com SHA-256 e tamanho iguais aos PDFs preservados na R156; respostas `private, no-store` e
+    `attachment`; inexistente 404; F11 503; banco inalterado. UI de upload disponível para ADMIN
+    (`canWrite` + `writeEnabled`), verificada sem criar documentos.
+- **F — R157_MAIN_CONSOLIDATED (BLOQUEADA ANTES DO MERGE):** `main` (`adbd583`) é ancestral da branch
+  (fast-forward possível, 0 commits atrás), sem proteção de branch. Porém o app **Cloudflare Workers
+  Builds** está conectado ao Worker `lunaris-licita` e roda em push na `main` (check run “Workers Builds:
+  lunaris-licita” em `adbd583`, 18/11, com versão gerada). Um merge publicaria automaticamente fora da
+  proteção de deploy — **parado conforme o mandato**. Pushes na branch de feature não disparam builds.
+- **G — R157_OPERATIONAL_CONSOLIDATION_PASS:** smoke autenticado com `--exigir-f8` 38/38 (documentos 17
+  pela API), `estado --modo encerrado` 17/17, inventário final idêntico ao inicial (60/60 tabelas com
+  impressão digital igual, esquema, estado, documentos e migrations iguais). Volume Docker preservado.
+
+## Resultados
+
+Proteção de deploy IMPLEMENTADA (negativos 10/10, total 12/12); Worker de laboratório EXCLUÍDO; Worker
+produtivo PRESERVADO (`a3b035d8`); chave Picker NÃO VERIFICÁVEL; F8 OPERACIONAL (17/17 no app, SHA 17/17);
+main BLOQUEADA (Workers Builds); registros PRESERVADOS; divergência financeira 0; empresa ATIVA; job
+LIBERADO; F11 ENCERRADA; banco Docker PRESERVADO; gates 5/7.
+
+## Limites e pendências
+
+- Consolidação da `main`: o gestor deve desligar o deploy automático do Workers Builds para a `main`
+  (ou autorizar expressamente que o merge dispare esse deploy). Depois: fast-forward da `main` para a
+  branch (sem force-push), sem redeploy se o artefato for equivalente.
+- Chave Picker: auditar no Console GCP (credencial, restrição de aplicativo HTTP referrer
+  `https://licita.lunaris.dev.br/*`, restrição de API somente Google Picker API, projeto, métricas).
+  Rotação só com autorização própria.
+- Homologação humana: navegação, abertura de documentos pelo app, uploads legítimos.
+- Rollback de código: `wrangler rollback a6c3c1fe-… --name lunaris-licita` (não reverte o banco; requer
+  autorização específica).

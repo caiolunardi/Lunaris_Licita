@@ -131,3 +131,20 @@ O operador comprovou restauração integral do export D1 HML no SQLite `:memory:
 ```powershell
 npx wrangler d1 execute lunaris-licita-hml --remote --command="SELECT type, name FROM sqlite_master WHERE name IN ('f8_drive_conexoes','f8_drive_oauth_pending') OR name LIKE '%migration%' ORDER BY type,name;"
 ```
+
+## R157 — F8 Drive ativado em produção (25/11/2026)
+
+- **Configuração mínima:** além das vars/secrets já presentes (Access, `LICITA_DRIVE_CONNECT_ENABLED`,
+  client OAuth, chave de selagem), apenas a var pública `LICITA_PROD_F8_DRIVE_ENABLED=f8_drive_live`,
+  aplicada pelo deploy protegido (`flagsDeDeploy` da política; não versionada em `wrangler.jsonc`,
+  preservada por `keep_vars`). O caminho R2 (`LICITA_PROD_F8_ENABLED`/bucket) continua proibido.
+- **Escopo:** inalterado (`drive.file`); nenhuma chamada de permissão/compartilhamento; respostas de conteúdo
+  `private, no-store` + `attachment`; IDs do Drive nunca expostos na API.
+- **Documentos migrados (F11D):** metadados compatíveis sem correção (17 documentos, versões e localizações
+  `VERIFICADO`, vínculos de dono único). Produção 17/17 listados e abertos com SHA-256/tamanho iguais.
+- **Testes:** `web/integration/f8-drive-prod-miniflare.test.mjs` (suíte `f8-drive`, Drive simulado,
+  dados sintéticos) e `migrador ensaiar-f8 --pacote … --backup /privado/backup/<R156>.sql` (cópia
+  descartável dos metadados reais). Conferência em produção: `node tools/f11e/prod-r157.mjs f8 …`
+  (somente GET/SELECT, bytes não gravados).
+- **Rollback de código:** `wrangler rollback <versão anterior> --name lunaris-licita` (não reverte D1;
+  exige autorização).
