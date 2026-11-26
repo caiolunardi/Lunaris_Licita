@@ -12,7 +12,7 @@ import argparse, hashlib, json, os, sqlite3, sys, tempfile, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import backup_check as bc  # noqa: E402
 
-CONTROL = {"f11_migracao_jobs", "f11_migracao_passos", "f11_intencoes_documentais", "d1_migrations"}
+CONTROL = {"f11_migracao_jobs", "f11_migracao_passos", "d1_migrations"}
 
 
 def rows(con, t):
