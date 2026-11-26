@@ -1,10 +1,10 @@
-# R157 — Proteção de deploy, exclusão do Worker de laboratório, auditoria da chave Picker, F8 Drive operacional e consolidação
+﻿# R157 — Proteção de deploy, exclusão do Worker de laboratório, auditoria da chave Picker, F8 Drive operacional e consolidação
 
 - **ID:** `LICITA-ROD-20261125-157`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **Estado da rodada:** `ENCERRADA`
-- **Detalhe operacional do estado:** `F8_OPERACIONAL_DEPLOY_PROTEGIDO_LAB_EXCLUIDO_MAIN_CONSOLIDADA_PICKER_NAO_VERIFICAVEL`
+- **Detalhe operacional do estado:** `F8_OPERACIONAL_DEPLOY_PROTEGIDO_LAB_EXCLUIDO_MAIN_CONSOLIDADA_PICKER_ADEQUADAMENTE_RESTRITA`
 - **Branch:** `feat/f11e-docker-migracao-20261124` (a partir de `d0a33b6`; código `a81b6b5` e o commit de contexto desta rodada)
 
 ## Mandato
@@ -35,11 +35,11 @@ documentos públicos, permissões, credenciais, Gabi/cron/notificações, regist
   1 deployment, workers.dev/preview desligados, sem rotas, nenhum service binding de produção apontando
   para ele). Excluído às 22:49 BRT de diretório neutro vazio com `--name` explícito. Depois: laboratório
   404, produção `a6c3c1fe` 100%, domínio 302 Access. **Incidente da R156 resolvido.**
-- **D — R157_PICKER_KEY_AUDIT (NÃO VERIFICÁVEL):** a auditoria exige o Console GCP (ou `gcloud`) com login
-  do gestor; `gcloud` não está instalado e nenhuma sessão GCP oficial estava disponível. Nada foi
-  impresso, rotacionado ou alterado. A chave é uma API key de navegador (pública por natureza, entregue à
-  UI), distinta do OAuth Client ID (público), do OAuth Client Secret e dos tokens (secrets). Leitura do F8
-  não depende do Picker.
+- **D — R157_PICKER_KEY_AUDIT_PASS (ADEQUADAMENTE RESTRITA, complemento pt13u, 26/11 ~00:10 BRT):** o gestor inspecionou pessoalmente o Google Cloud Console (projeto Lunaris Licita) e confirmou por captura de tela, sem fornecer o valor da chave: nome «Lunaris Licita — Google Picker HML»; restrição de aplicativo do tipo Sites (HTTP referrer); API autorizada somente Google Picker API; referenciadores `https://docs.google.com/*`, `https://licita-hml.lunaris.dev.br/*` e `https://licita.lunaris.dev.br/*`. Nada foi impresso, rotacionado ou alterado. Distinção: é uma API key pública de navegador (entregue à UI em `/storage/picker-session`), distinta do OAuth Client ID (público), do OAuth Client Secret e dos tokens (secrets). A leitura F8 dos 17 documentos não depende do Picker (ele só escolhe a pasta). Análise no código (`DriveStoragePanel.tsx`, `f8-drive-storage.mjs`, runbook F8):
+  - `https://licita.lunaris.dev.br/*`: **necessário** — a página produtiva carrega o script do Picker e chama `setDeveloperKey`; o Referer da origem do app precisa estar autorizado.
+  - `https://docs.google.com/*`: **necessário** — o Google Picker roda em iframe nesse host; o runbook já registra essa exigência, alinhada à documentação do Picker.
+  - `https://licita-hml.lunaris.dev.br/*`: **necessário enquanto a mesma chave for compartilhada** — a UI trata explicitamente a origem HML, e os candidatos de configuração HML preveem `DRIVE_PICKER_API_KEY`. O nome da chave («Google Picker HML») indica origem no ambiente de homologação, mas a chave também está ligada ao Worker produtivo.
+  Recomendações de endurecimento (não executadas nesta rodada): criar chaves distintas PROD e HML; na chave de produção ficar só `https://licita.lunaris.dev.br/*` e `https://docs.google.com/*`; na de HML, só a origem HML e `docs.google.com`; renomear a chave de produção para não sugerir HML. Rotação ou alteração de restrições exige autorização própria. Métricas de uso não foram inspecionadas.
 - **E — R157_F8_DRIVE_OPERATIONAL_PASS:**
   - E1: modo `prod_drive` exige apenas `LICITA_PROD_F8_DRIVE_ENABLED=f8_drive_live` além das vars já
     presentes; caminho R2 (`LICITA_PROD_F8_ENABLED`) continua desligado. A flag vai por `--var` do deploy
@@ -67,16 +67,14 @@ documentos públicos, permissões, credenciais, Gabi/cron/notificações, regist
 ## Resultados
 
 Proteção de deploy IMPLEMENTADA (negativos 10/10, total 12/12); Worker de laboratório EXCLUÍDO; Worker
-produtivo PRESERVADO (`a3b035d8`); chave Picker NÃO VERIFICÁVEL; F8 OPERACIONAL (17/17 no app, SHA 17/17);
+produtivo PRESERVADO (`a3b035d8`); chave Picker ADEQUADAMENTE RESTRITA; F8 OPERACIONAL (17/17 no app, SHA 17/17);
 main CONSOLIDADA (`9d2314a`, fast-forward, sem build nem deploy); registros PRESERVADOS; divergência financeira 0; empresa ATIVA; job
-LIBERADO; F11 ENCERRADA; banco Docker PRESERVADO; gates 6/7 (pendente: Picker NÃO VERIFICÁVEL).
+LIBERADO; F11 ENCERRADA; banco Docker PRESERVADO; gates 7/7.
 
 ## Limites e pendências
 
 - Workers Builds: manter “Disable builds” na `main`; qualquer reativação exige revisar a proteção de deploy (publicação só por `tools/deploy/prod-deploy.mjs`).
-- Chave Picker: auditar no Console GCP (credencial, restrição de aplicativo HTTP referrer
-  `https://licita.lunaris.dev.br/*`, restrição de API somente Google Picker API, projeto, métricas).
-  Rotação só com autorização própria.
-- Homologação humana: navegação, abertura de documentos pelo app, uploads legítimos.
+- Chave Picker: classificada ADEQUADAMENTE RESTRITA (evidência humana no Console GCP). Endurecimento recomendado, sem alteração agora: separar chaves PROD/HML e retirar o referenciador HML da chave de produção. Rotação ou mudança de restrições só com autorização própria.
+- Homologação humana dos fluxos de escrita (uploads legítimos): R158.
 - Rollback de código: `wrangler rollback a6c3c1fe-… --name lunaris-licita` (não reverte o banco; requer
   autorização específica).

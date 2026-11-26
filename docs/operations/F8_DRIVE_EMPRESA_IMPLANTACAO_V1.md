@@ -148,3 +148,19 @@ npx wrangler d1 execute lunaris-licita-hml --remote --command="SELECT type, name
   (somente GET/SELECT, bytes não gravados).
 - **Rollback de código:** `wrangler rollback <versão anterior> --name lunaris-licita` (não reverte D1;
   exige autorização).
+
+## R157 — Auditoria da chave Picker (26/11/2026)
+
+Classificação: **ADEQUADAMENTE RESTRITA**, com base na inspeção pessoal do gestor no Google Cloud Console
+(projeto Lunaris Licita), confirmada por captura de tela. O valor da chave não foi registrado.
+
+- Tipo: API key pública de navegador (não é OAuth Client Secret nem token).
+- Restrição de aplicativo: Sites (HTTP referrer).
+- Restrição de API: somente Google Picker API.
+- Referenciadores: `https://docs.google.com/*` (necessário: iframe do Picker), `https://licita.lunaris.dev.br/*`
+  (necessário: origem produtiva) e `https://licita-hml.lunaris.dev.br/*` (necessário enquanto a mesma chave for
+  compartilhada com a HML; a UI trata essa origem em `DriveStoragePanel.tsx`).
+- O nome da chave («Lunaris Licita — Google Picker HML») não corresponde ao uso em produção.
+
+Recomendação de endurecimento (não executada na R157): chaves distintas para PROD e HML; na de produção,
+apenas a origem produtiva e `docs.google.com`. Rotação ou alteração de restrições exige autorização.
