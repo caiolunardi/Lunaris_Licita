@@ -4,7 +4,7 @@
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **Estado da rodada:** `ENCERRADA`
-- **Detalhe operacional do estado:** `F8_OPERACIONAL_DEPLOY_PROTEGIDO_LAB_EXCLUIDO_MAIN_BLOQUEADA_PICKER_NAO_VERIFICAVEL`
+- **Detalhe operacional do estado:** `F8_OPERACIONAL_DEPLOY_PROTEGIDO_LAB_EXCLUIDO_MAIN_CONSOLIDADA_PICKER_NAO_VERIFICAVEL`
 - **Branch:** `feat/f11e-docker-migracao-20261124` (a partir de `d0a33b6`; código `a81b6b5` e o commit de contexto desta rodada)
 
 ## Mandato
@@ -59,11 +59,7 @@ documentos públicos, permissões, credenciais, Gabi/cron/notificações, regist
     17/17 com SHA-256 e tamanho iguais aos PDFs preservados na R156; respostas `private, no-store` e
     `attachment`; inexistente 404; F11 503; banco inalterado. UI de upload disponível para ADMIN
     (`canWrite` + `writeEnabled`), verificada sem criar documentos.
-- **F — R157_MAIN_CONSOLIDATED (BLOQUEADA ANTES DO MERGE):** `main` (`adbd583`) é ancestral da branch
-  (fast-forward possível, 0 commits atrás), sem proteção de branch. Porém o app **Cloudflare Workers
-  Builds** está conectado ao Worker `lunaris-licita` e roda em push na `main` (check run “Workers Builds:
-  lunaris-licita” em `adbd583`, 18/11, com versão gerada). Um merge publicaria automaticamente fora da
-  proteção de deploy — **parado conforme o mandato**. Pushes na branch de feature não disparam builds.
+- **F — R157_MAIN_CONSOLIDATED_PASS (APROVADO no complemento pt12u, 25/11 23:5x BRT):** o primeiro ciclo parou antes do merge porque o Cloudflare Workers Builds (app “Cloudflare Workers and Pages”) estava ativo para a `main`. O gestor confirmou pessoalmente no Dashboard que **“Disable builds” está ativado para a branch `main` do Worker `lunaris-licita`** e autorizou a retomada. Reconfirmação somente leitura: os 16 workflows em `.github/workflows` (idênticos em `main` e na branch) têm apenas `workflow_dispatch` (sem `push`, `pull_request`, `schedule` nem `workflow_run`) e só executam `wrangler deploy --dry-run` com token/conta removidos; 2 workflows legados registrados (`ci.yml`, `f2-visual-preview-temporary.yml`) não existem mais na árvore da `main`; a última execução de Actions foi em 09/11; a única integração de deploy visível nos check runs é o Workers Builds (último build na `main` em 18/11, `adbd583`); webhooks do repositório e a tela do Workers Builds não são legíveis pelas ferramentas autorizadas (confirmação do gestor aceita). Fast-forward `adbd583` → `9d2314a` (HEAD da branch; sem force, sem proteção de branch, 0 commits atrás). Depois do push: nenhum check run do Workers Builds e nenhuma execução de Actions no novo HEAD; versão ativa continua `a3b035d8` a 100% (último deployment = deploy protegido da R157); nenhum deploy novo. Equivalência: `main` difere do commit publicado `a81b6b5` apenas em 8 arquivos de Context/documentação (0 em `web/`, `wrangler.jsonc`, `package*.json`, `migrations/`, `tools/deploy/`); dry-run do bundle de `a81b6b5` e de `main` com a mesma config/flags produz `index.js` idêntico (SHA-256 `9b12f1a3f89c5aea…`, 602.186 bytes); o bundle contém `F11_GATE_MODE="ENCERRADO"` (único), `f11_production_routes_locked` e `f8_drive_live`; guard dry-run em `main` `DRY_RUN_APROVADO` (G1–G11) e a proteção, testes, doc e política estão presentes na `main`. A branch F11E foi preservada.
 - **G — R157_OPERATIONAL_CONSOLIDATION_PASS:** smoke autenticado com `--exigir-f8` 38/38 (documentos 17
   pela API), `estado --modo encerrado` 17/17, inventário final idêntico ao inicial (60/60 tabelas com
   impressão digital igual, esquema, estado, documentos e migrations iguais). Volume Docker preservado.
@@ -72,14 +68,12 @@ documentos públicos, permissões, credenciais, Gabi/cron/notificações, regist
 
 Proteção de deploy IMPLEMENTADA (negativos 10/10, total 12/12); Worker de laboratório EXCLUÍDO; Worker
 produtivo PRESERVADO (`a3b035d8`); chave Picker NÃO VERIFICÁVEL; F8 OPERACIONAL (17/17 no app, SHA 17/17);
-main BLOQUEADA (Workers Builds); registros PRESERVADOS; divergência financeira 0; empresa ATIVA; job
-LIBERADO; F11 ENCERRADA; banco Docker PRESERVADO; gates 5/7.
+main CONSOLIDADA (`9d2314a`, fast-forward, sem build nem deploy); registros PRESERVADOS; divergência financeira 0; empresa ATIVA; job
+LIBERADO; F11 ENCERRADA; banco Docker PRESERVADO; gates 6/7 (pendente: Picker NÃO VERIFICÁVEL).
 
 ## Limites e pendências
 
-- Consolidação da `main`: o gestor deve desligar o deploy automático do Workers Builds para a `main`
-  (ou autorizar expressamente que o merge dispare esse deploy). Depois: fast-forward da `main` para a
-  branch (sem force-push), sem redeploy se o artefato for equivalente.
+- Workers Builds: manter “Disable builds” na `main`; qualquer reativação exige revisar a proteção de deploy (publicação só por `tools/deploy/prod-deploy.mjs`).
 - Chave Picker: auditar no Console GCP (credencial, restrição de aplicativo HTTP referrer
   `https://licita.lunaris.dev.br/*`, restrição de API somente Google Picker API, projeto, métricas).
   Rotação só com autorização própria.

@@ -1,6 +1,6 @@
 ## 25/11/2026 — R157: estado atual de produção
 
-Produção `lunaris-licita` versão `a3b035d8` (commit `a81b6b5`): F1–F9 com dados migrados, F8 Drive operacional (17 documentos), F11 `ENCERRADO`. **Deploy somente por `tools/deploy/prod-deploy.mjs`** ([doc](docs/operations/DEPLOY_PRODUCAO_PROTEGIDO.md)). Não fazer push na `main` enquanto o Workers Builds estiver ligado. [rodada R157](contexto/rodadas/LICITA-ROD-20261125-157-f8-drive-deploy-protegido-consolidacao.md).
+Produção `lunaris-licita` versão `a3b035d8` (commit `a81b6b5`): F1–F9 com dados migrados, F8 Drive operacional (17 documentos), F11 `ENCERRADO`. **Deploy somente por `tools/deploy/prod-deploy.mjs`** ([doc](docs/operations/DEPLOY_PRODUCAO_PROTEGIDO.md)). `main` = `9d2314a` (consolidada; Workers Builds com “Disable builds”, não reativar sem revisar a proteção). [rodada R157](contexto/rodadas/LICITA-ROD-20261125-157-f8-drive-deploy-protegido-consolidacao.md).
 
 ## 24/11/2026 — R149 Context: 31 regressões identificadas e corrigidas no Git (aguardando Windows)
 
