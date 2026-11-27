@@ -24,7 +24,7 @@ export function fictionalFinance(companyId:string,month=monthLocal()):{
   base("energia","Energia elétrica — exemplo",32450,21,"ABERTO","Despesas fixas"),
   base("software","Licença de software — exemplo",87000,7,"PAGO","Serviços"),
   {...base("legado","Despesa histórica não conferida",29000,10,"PENDENTE_CONFERENCIA","Legado"),
-    origem_dado:"LEGADO",conferencia:"PENDENTE"}
+    origem_dado:"LEGADO",conferencia:"PENDENTE",pago_legado_status:"NAO",valor_pago_legado_cent:9000}
  ];
  if(!variant){items[0].recorrencia_id=rec.id;items[0].competencia=month;}
  const payments:Record<string,PaymentHistory[]>={};

@@ -19,3 +19,17 @@ it("F3/F7 prevê e navega sem rede em demonstração (somente fixture)",()=>{
  expect(navigation).toHaveBeenCalledWith("receivables");
  expect(request).not.toHaveBeenCalled();
 });
+it("R158: migrado em aberto aparece em 'Em aberto', mostra saldo e pode ser conferido (demonstração)",async()=>{
+ const identity:IdentityState={stage:"preview",source:"fixture",pending:false,message:null,
+  profile:null,companies:[],active:{id:"f1-demo-aurora",name:"Empresa Aurora",role:"OPERADOR",
+   permissions:{canRead:true,canWrite:true,canApprove:false}}};
+ const request=vi.fn();vi.stubGlobal("fetch",request);
+ render(<FinancePage mode="titles" identity={identity} onIdentity={vi.fn()} onNavigate={vi.fn()}/>);
+ expect(screen.getByText("Migrado · em aberto, a conferir")).toBeTruthy();
+ expect(screen.getByText(/saldo de/)).toBeTruthy();
+ const rows=screen.getAllByRole("button",{name:"Abrir ficha"});
+ fireEvent.click(rows[rows.length-1]);
+ fireEvent.click(await screen.findByRole("button",{name:"Conferir título migrado"}));
+ expect(screen.getAllByText("Conferir título migrado").length).toBeGreaterThan(0);
+ expect(request).not.toHaveBeenCalled();
+});

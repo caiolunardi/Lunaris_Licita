@@ -6,7 +6,7 @@ export type Payable={
  categoria_despesa:string|null;fornecedor_id:string|null;fornecedor_nome:string|null;
  descricao_boleto:string|null;valor_nominal_cent:number|null;vencimento:string|null;
  recorrencia_id:string|null;competencia:string|null;observacoes:string|null;
- cancelado:0|1;pago_legado_status:string|null;origem_dado:"NATIVO"|"LEGADO";
+ cancelado:0|1;pago_legado_status:string|null;valor_pago_legado_cent?:number|null;origem_dado:"NATIVO"|"LEGADO";
  conferencia:string|null;versao:number;situacao:TitleStatus;
 };
 export type PaymentHistory={
@@ -26,7 +26,18 @@ export type MonthlySummary={competencia:string;totalConhecidoCent:number;
  completo:boolean;incompletos:string[];linhas:MonthlyLine[];regraDuplicadaNoTotal:false};
 export type FinanceProps={mode:FinancePageMode;identity:IdentityState;onIdentity:()=>void;
  onNavigate:(mode:FinancePageMode|"receivables")=>void};
-export type EditingAction="pay"|"undo"|"revise"|"cancel"|"notes"|"materialize"|"revise-value"|"end-after";
+export type EditingAction="pay"|"undo"|"revise"|"cancel"|"notes"|"confirm-legacy"|"materialize"|"revise-value"|"end-after";
+// R158: título migrado declarado em aberto pelo legado, aguardando conferência individual.
+export function awaitingLegacyReview(t:Payable):boolean{
+ return t.origem_dado==="LEGADO"&&t.conferencia==="PENDENTE"&&t.cancelado===0&&
+  t.pago_legado_status==="NAO"&&t.situacao==="PENDENTE_CONFERENCIA";
+}
+// Saldo devido: pagamento parcial só existe no legado (Pago=NAO com valor pago registrado).
+export function pendingCents(t:Payable):number|null{
+ const n=t.valor_nominal_cent,p=t.valor_pago_legado_cent;
+ if(n===null)return null;
+ return t.origem_dado==="LEGADO"&&t.pago_legado_status==="NAO"&&typeof p==="number"&&p>0&&p<n?n-p:n;
+}
 export type TitleForm={tipo:"DIVERSO"|"FORNECEDOR";beneficiario:string;categoriaDespesa:string;
  fornecedorNome:string;descricao:string;valor:string;vencimento:string;observacoes:string};
 export type RecurrenceForm={beneficiario:string;categoriaDespesa:string;descricao:string;

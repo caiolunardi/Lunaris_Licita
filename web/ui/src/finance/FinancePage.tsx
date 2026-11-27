@@ -10,7 +10,7 @@ import {validSummary as validCashSummary,type Summary as CashSummary} from "../c
 import FlowMonthDashboard from "./FlowMonthDashboard";
 import FinancialEvidence from "../cash/FinancialEvidence";
 import {dueForMonth,emptyRecurrence,emptyTitle,formatMoney,monthLocal,parseMoneyBRL,
- titleName,type EditingAction,type FinanceProps,type MonthlySummary,type Payable,
+ titleName,awaitingLegacyReview,pendingCents,type EditingAction,type FinanceProps,type MonthlySummary,type Payable,
  type PaymentHistory,type Recurrence,type RecurrenceForm,type TitleForm} from "./types";
 type Detail={kind:"title";item:Payable;payments:PaymentHistory[]}|
  {kind:"recurrence";item:Recurrence;revisions:Record<string,unknown>[]};
@@ -160,7 +160,8 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  const normalized=(s:string)=>s.normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
  const displayedTitles=demo?titles.filter(t=>
    (t.recorrencia_id?t.competencia:t.vencimento?.slice(0,7))===month &&
-   (stateFilter==="all"||stateFilter==="active"&&t.situacao==="ABERTO"||
+   (stateFilter==="all"||stateFilter==="active"&&(t.situacao==="ABERTO"||awaitingLegacyReview(t))||
+    stateFilter==="legacy"&&awaitingLegacyReview(t)||
     stateFilter==="paid"&&(t.situacao==="PAGO"||t.situacao==="PAGO_LEGADO_SEM_BAIXA")||
     stateFilter==="cancelled"&&t.situacao==="CANCELADO")&&
    (!search||normalized(titleName(t)).includes(normalized(search))||
@@ -195,7 +196,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  };
  const beginAction=(kind:EditingAction,item:Payable|Recurrence,eventId?:string)=>{
   setNewKind(null);setAction({kind,item,eventId});setError(null);setFlash(null);
-  setActionValue(kind==="pay"?String(((item as Payable).valor_nominal_cent||0)/100).replace(".",","):"");
+  setActionValue(kind==="pay"?String((pendingCents(item as Payable)||0)/100).replace(".",","):"");
   setActionDate(kind==="pay"?monthLocal()+"-15":(item as Payable).vencimento||month+"-15");
   setActionMonth(month);
   setReason("");actionIntent.current=null;
@@ -259,7 +260,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  }
  async function submitAction(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!action||!write||saving)return;
-  const isTitle=["pay","undo","revise","cancel","notes"].includes(action.kind);
+  const isTitle=["pay","undo","revise","cancel","notes","confirm-legacy"].includes(action.kind);
   const id=action.item.id,versao=action.item.versao;
   const intentId=actionIntent.current||a2SyntheticIntent(crypto.randomUUID());actionIntent.current=intentId;
   let url=(isTitle?titlesURL:recURL)+"/"+encodeURIComponent(id);
@@ -277,6 +278,8 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
     ...(actionDate?{novoVencimento:actionDate}:{}),motivo:reason.trim()};
   }else if(action.kind==="cancel"){
    url+="/cancel";payload={...payload,motivo:reason.trim()};
+  }else if(action.kind==="confirm-legacy"){
+   url+="/confirm-legacy";payload={...payload,motivo:reason.trim()};
   }else if(action.kind==="notes"){
    url+="/notes";payload={...payload,observacoes:reason.trim()};
   }else if(action.kind==="materialize"){
@@ -299,6 +302,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
        vencimento:actionDate||t.vencimento,versao:t.versao+1};
      if(action.kind==="cancel")return {...t,situacao:"CANCELADO",cancelado:1,versao:t.versao+1};
      if(action.kind==="notes")return {...t,observacoes:reason.trim(),versao:t.versao+1};
+     if(action.kind==="confirm-legacy")return {...t,conferencia:"VALIDADO",situacao:"ABERTO",versao:t.versao+1};
      return t;
     }));
     if(action.kind==="pay"){
@@ -345,7 +349,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  }
  const actionTitle=action?({
   pay:"Registrar pagamento",undo:"Desfazer pagamento",revise:"Revisar valor e vencimento",
-  cancel:"Cancelar título",notes:"Atualizar observações",
+  cancel:"Cancelar título",notes:"Atualizar observações","confirm-legacy":"Conferir título migrado",
   materialize:"Gerar título da competência", "revise-value":"Reajustar valor futuro",
   "end-after":"Encerrar após competência"
  }[action.kind]):"";
@@ -406,7 +410,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
        <label className="f3-field">Situação
         <select value={stateFilter} onChange={e=>setStateFilter(e.target.value)}>
          <option value="active">{mode==="titles"?"Em aberto":"Ativas"}</option>
-         {mode==="titles"?<><option value="paid">Pagas</option><option value="cancelled">Canceladas</option></>:
+         {mode==="titles"?<><option value="legacy">Migrados a conferir</option><option value="paid">Pagas</option><option value="cancelled">Canceladas</option></>:
           <option value="ended">Encerradas</option>}
          <option value="all">Todas</option></select></label>
        <Button variant="ghost" disabled={loading} onClick={()=>setRefresh(x=>x+1)}>
@@ -422,8 +426,10 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
          <td className="f3-primary-cell"><strong>{titleName(t)}</strong>
           <small>{t.tipo==="FORNECEDOR"?"Fornecedor":t.categoria_despesa||"Despesas diversas"}</small></td>
          <td>{t.vencimento||"Sem data"}</td>
-         <td className="f3-money">{formatMoney(t.valor_nominal_cent)}</td>
-         <td><Badge tone={statusTone(t.situacao)}>{statusText(t.situacao)}</Badge>
+         <td className="f3-money">{formatMoney(pendingCents(t))}
+          {pendingCents(t)!==t.valor_nominal_cent&&<small>saldo de {formatMoney(t.valor_nominal_cent)}</small>}</td>
+         <td>{awaitingLegacyReview(t)?<Badge tone="warning">Migrado · em aberto, a conferir</Badge>:
+          <Badge tone={statusTone(t.situacao)}>{statusText(t.situacao)}</Badge>}
           {t.origem_dado==="LEGADO"&&<small>Histórico protegido</small>}</td>
          <td><Button variant="secondary" onClick={()=>void openDetail(t,true)}>Abrir ficha</Button></td>
         </tr>):displayedRules.map(t=><tr key={t.id}>
@@ -465,6 +471,16 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
            detail.item.origem_dado==="NATIVO"&&
            <Button variant="ghost" onClick={()=>beginAction("undo",detail.item,x.id)}>Desfazer</Button>}
          </div>)}</div>}</div>
+       {write&&awaitingLegacyReview(detail.item)&&<div className="f3-legacy-review">
+        <p><strong>Título migrado do sistema anterior, declarado em aberto.</strong> Confira-o com o boleto ou a
+         nota antes de registrar pagamento. A conferência não altera valor, vencimento nem o histórico;
+         fica registrada com seu nome e motivo.{pendingCents(detail.item)!==detail.item.valor_nominal_cent&&
+         " O legado registra pagamento parcial: saldo de "+formatMoney(pendingCents(detail.item))+"."}</p>
+        <Button onClick={()=>beginAction("confirm-legacy",detail.item)}>Conferir título migrado</Button>
+       </div>}
+       {write&&detail.item.origem_dado==="LEGADO"&&detail.item.conferencia==="VALIDADO"&&
+        detail.item.situacao==="ABERTO"&&detail.item.cancelado===0&&<div className="f3-actions-inline">
+        <Button onClick={()=>beginAction("pay",detail.item)}>Registrar pagamento</Button></div>}
        {write&&detail.item.origem_dado==="NATIVO"&&detail.item.cancelado===0&&
         <div className="f3-actions-inline">
          {detail.item.situacao==="ABERTO"&&<>
