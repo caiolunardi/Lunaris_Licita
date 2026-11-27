@@ -6,3 +6,5 @@
 !web/ui/package.json
 !web/ui/package-lock.json
 !tools/f11e/bootstrap.mjs
+# R158: executor de homologacao isolada (somente o script, sem dados).
+!tools/r158/homologacao-docker.mjs
