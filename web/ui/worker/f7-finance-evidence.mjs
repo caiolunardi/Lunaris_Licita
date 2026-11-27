@@ -2,7 +2,7 @@
 // NÃO torna comprovante um crédito bancário automaticamente; valor e conferência
 // são fatos independentes. Sem URL pública, sem deletar arquivos em falha do D1.
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
-import {assertSessionActive,requireEntityPermission} from "../../src/r7/iam.mjs";
+import {assertSessionActive,requireEntityPermission,requireDocumentPermission} from "../../src/r7/iam.mjs";
 import {DomainError,identifier,hashIntent,replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
 import {driveUpload,driveDownload,getConnection} from "./f8-drive-service.mjs";
 import {parentGate} from "./f8-files.mjs";
@@ -77,7 +77,35 @@ async function list(db,principal,company,type,id){
   "FROM financeiro_anexos WHERE empresa_id=? AND "+spec.column+"=? "+
   "ORDER BY criado_em DESC,id DESC LIMIT 101").bind(company,id).all())?.results||[];
  if(data.length>100)throw new DomainError("finance_evidence_limit",409);
- return {items:data};
+ return {items:data,documents:await linkedDocuments(db,principal,company,spec,id)};
+}
+// Auditoria 27/11: documentos do acervo (F8/F11, ex.: 17 PDFs migrados do legado) vinculados
+// ao mesmo registro por documento_vinculos. Antes, a ficha listava só financeiro_anexos e os
+// boletos/comprovantes migrados ficavam invisíveis nela. Somente leitura; cada documento passa
+// pela ACL de documento e versão; os bytes continuam servidos pela rota oficial F8 (hash conferido).
+const LINK_COLUMNS=new Set(["titulo_pagar_id","titulo_baixa_id","conta_receber_id","recebimento_id"]);
+async function linkedDocuments(db,principal,company,spec,id){
+ if(!LINK_COLUMNS.has(spec.column))return [];
+ const rows=(await db.prepare("SELECT d.id AS documento_id,k.papel,d.titulo,d.versao_corrente_id AS versao_id,"+
+  "v.nome_original,v.mime_type,v.tamanho_bytes,v.sha256,v.estado_integridade "+
+  "FROM documento_vinculos k JOIN documentos d ON d.id=k.documento_id AND d.empresa_id=k.empresa_id "+
+  "JOIN documento_versoes v ON v.id=d.versao_corrente_id AND v.empresa_id=d.empresa_id "+
+  "WHERE k.empresa_id=? AND k."+spec.column+"=? AND k.ativo=1 ORDER BY k.papel,d.id LIMIT 51")
+  .bind(company,id).all())?.results||[];
+ if(rows.length>50)throw new DomainError("finance_evidence_limit",409);
+ const out=[];
+ for(const r of rows){
+  try{
+   await requireDocumentPermission(db,principal,company,r.documento_id,"READ");
+   await requireEntityPermission(db,principal,company,"DOCUMENTO_VERSAO",r.versao_id,"READ");
+   out.push({...r,href:"/api/v1/companies/"+encodeURIComponent(company)+"/files/"+
+    encodeURIComponent(r.documento_id)+"/versions/"+encodeURIComponent(r.versao_id)+"/content"});
+  }catch(e){
+   if(!(e instanceof DomainError||e instanceof SecurityError))throw e;
+   if(e.status===401)throw e;
+  }
+ }
+ return out;
 }
 async function upload(db,env,principal,actor,company,type,id,request){
  requireBatch(db);

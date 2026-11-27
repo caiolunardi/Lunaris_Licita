@@ -88,7 +88,7 @@ describe("F7X comprovantes",()=>{
   });
   vi.stubGlobal("fetch",fetcher);
   render(<FinancialEvidence identity={admin} type="receita-lancamento" id="entry-1"/>);
-  fireEvent.click(screen.getByRole("button",{name:/Comprovantes do registro/}));
+  fireEvent.click(screen.getByRole("button",{name:/Anexos e comprovantes/}));
   await screen.findByText(/Nenhum arquivo associado/);
   fireEvent.click(screen.getByRole("button",{name:/Anexar comprovante/}));
   expect(await screen.findByRole("link",{name:/Configurar Google Drive/})).toBeTruthy();
@@ -99,7 +99,7 @@ describe("F7X comprovantes",()=>{
   const fetcher=vi.fn();vi.stubGlobal("fetch",fetcher);
   render(<FinancialEvidence identity={{...admin,stage:"denied",active:null}}
    type="receita-lancamento" id="entry-1"/>);
-  expect(screen.queryByRole("button",{name:/Comprovantes do registro/})).toBeNull();
+  expect(screen.queryByRole("button",{name:/Anexos e comprovantes/})).toBeNull();
   expect(fetcher).not.toHaveBeenCalled();
  });
 });

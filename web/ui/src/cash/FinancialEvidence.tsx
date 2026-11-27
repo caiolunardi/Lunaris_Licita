@@ -7,6 +7,11 @@ export type EvidenceType="titulo"|"baixa"|"recorrencia"|"conta"|"credito"|
  "receita-regra"|"receita-lancamento"|"receita-evento";
 type Proof={id:string;nome_original:string;mime_type:string;
  tamanho_bytes:number;sha256:string;criado_em:string};
+type LinkedDoc={documento_id:string;papel:string;titulo:string|null;versao_id:string;
+ nome_original:string;mime_type:string;tamanho_bytes:number;sha256:string;
+ estado_integridade:string;href:string};
+const ROLE:Record<string,string>={BOLETO:"Boleto",COMPROVANTE_PAGAMENTO:"Comprovante de pagamento",
+ COMPROVANTE_RETENCAO:"Comprovante de retenção",NF_FORNECEDOR:"Nota fiscal"};
 const MB=8*1024*1024;
 const allowed=new Set(["application/pdf","image/png","image/jpeg","text/plain","application/xml"]);
 const sha=async(bytes:ArrayBuffer)=>{
@@ -29,7 +34,7 @@ export default function FinancialEvidence({identity,type,id}:{
  const canWrite=!!identity.active?.permissions.canWrite;
  const root="/api/v1/companies/"+encodeURIComponent(company);
  const path=root+"/finance-evidence/"+encodeURIComponent(type)+"/"+encodeURIComponent(id);
- const [items,setItems]=useState<Proof[]>([]);
+ const [items,setItems]=useState<Proof[]>([]),[docs,setDocs]=useState<LinkedDoc[]>([]);
  const [loadedKey,setLoadedKey]=useState("");
  const [open,setOpen]=useState(false),[needsDrive,setNeedsDrive]=useState(false);
  const [expanded,setExpanded]=useState(false);
@@ -41,8 +46,11 @@ export default function FinancialEvidence({identity,type,id}:{
   try{
    const res=await fetch(path,{credentials:"same-origin",cache:"no-store"});
    if(!res.ok)throw Object.assign(Error("comprovantes"),{status:res.status});
-   const data=await res.json() as {items?:Proof[]};
-   setItems(Array.isArray(data.items)?data.items:[]);setLoadedKey(path);
+   const data=await res.json() as {items?:Proof[];documents?:LinkedDoc[]};
+   setItems(Array.isArray(data.items)?data.items:[]);
+   setDocs(Array.isArray(data.documents)?data.documents.filter(d=>typeof d.href==="string"&&
+    d.href.startsWith(root+"/files/")):[]);
+   setLoadedKey(path);
   }catch(e){setError(cause((e as {status?:number}).status||503));}
  },[verified,path,expanded]);
  useEffect(()=>{setOpen(false);setNeedsDrive(false);setFile(null);setError(null);
@@ -83,10 +91,10 @@ export default function FinancialEvidence({identity,type,id}:{
   }catch(e){setError(cause((e as {status?:number}).status||409));}
   finally{setBusy(false);}
  }
- async function download(item:Proof){
+ async function download(item:Proof,href?:string){
   if(busy)return;setBusy(true);setError(null);
   try{
-   const res=await fetch(root+"/finance-evidence/file/"+encodeURIComponent(item.id)+
+   const res=await fetch(href||root+"/finance-evidence/file/"+encodeURIComponent(item.id)+
     "/content",{credentials:"same-origin",cache:"no-store"});
    if(!res.ok)throw Object.assign(Error("download"),{status:res.status});
    const bytes=await res.arrayBuffer();
@@ -105,7 +113,7 @@ export default function FinancialEvidence({identity,type,id}:{
  if(!verified)return null;
  return <section className="finance-evidence" aria-label="Comprovantes do lançamento">
   <Button type="button" variant="ghost" aria-expanded={expanded}
-   onClick={()=>setExpanded(v=>!v)}><Paperclip size={15}/> Comprovantes do registro</Button>
+   onClick={()=>setExpanded(v=>!v)}><Paperclip size={15}/> Anexos e comprovantes</Button>
   {expanded&&<div className="finance-evidence-body">
   <div className="finance-evidence-head">
    <strong><Paperclip size={16} aria-hidden="true"/> Comprovantes</strong>
@@ -116,7 +124,14 @@ export default function FinancialEvidence({identity,type,id}:{
    <span>{item.nome_original} <small>({Math.ceil(item.tamanho_bytes/1024)} KB)</small></span>
    <Button type="button" variant="ghost" disabled={busy} onClick={()=>void download(item)}>
     <Download size={15}/> Baixar</Button>
-  </li>)}</ul>:<p className="f9-muted">Nenhum arquivo associado a este lançamento.</p>}
+  </li>)}</ul>:docs.length===0&&<p className="f9-muted">Nenhum arquivo associado a este lançamento.</p>}
+  {loadedKey===path&&docs.length>0&&<><strong className="finance-evidence-sub">Documentos do acervo</strong>
+   <ul>{docs.map(d=><li key={d.documento_id}>
+    <span>{ROLE[d.papel]||d.papel}: {d.nome_original} <small>({Math.ceil(d.tamanho_bytes/1024)} KB)</small></span>
+    <Button type="button" variant="ghost" disabled={busy} onClick={()=>void download({id:d.documento_id,
+     nome_original:d.nome_original,mime_type:d.mime_type,tamanho_bytes:d.tamanho_bytes,
+     sha256:d.sha256,criado_em:""},d.href)}><Download size={15}/> Baixar</Button>
+   </li>)}</ul></>}
   {needsDrive&&<div className="f4-error" role="alert">
    Para anexar, primeiro conecte e selecione uma pasta Google Drive nesta empresa.
    <a href="/configuracoes"> Configurar Google Drive</a>.

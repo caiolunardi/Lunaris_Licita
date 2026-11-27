@@ -74,9 +74,11 @@ try{
   const r=run(process.execPath,["--test",...files]);const c=nodeCounts(r.out);
   return {ok:r.status===0&&c.fail===0,contagem:c,arquivos:files.length};
  });
- for(const f of ["r158-notifications-d1","r158-financeiro-legado-d1","f9-miniflare","f3-miniflare","f7-miniflare","f1-miniflare","r7-miniflare"])
-  step("integracao_"+f,()=>{
-   const r=run(process.execPath,["--test","web/integration/"+f+".test.mjs"]);const c=nodeCounts(r.out);
+ // Auditoria 27/11: TODAS as integrações versionadas (antes: subconjunto da R158).
+ const integ=readdirSync(join(SRC,"web/integration")).filter(f=>f.endsWith(".test.mjs")).sort();
+ for(const file of integ)
+  step("integracao_"+file.replace(/.test.mjs$/,""),()=>{
+   const r=run(process.execPath,["--test","web/integration/"+file],{timeout:3600000});const c=nodeCounts(r.out);
    return {ok:r.status===0&&c.fail===0&&c.tests>0,contagem:c};
   });
  step("ui_typecheck_vitest_build",()=>{
