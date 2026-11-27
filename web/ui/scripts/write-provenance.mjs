@@ -9,7 +9,7 @@ const git=(...a)=>execFileSync("git",["-C",repo,...a],{encoding:"utf8"}).trim();
 let commit="desconhecido",dirty=true;
 try{commit=git("rev-parse","HEAD");dirty=git("status","--porcelain","--untracked-files=no")!=="";}catch{/* sem git */}
 // versão do npm vem do próprio npm (sem abrir outro processo)
-const npmVersion=(/npm/([0-9.]+)/.exec(process.env.npm_config_user_agent||"")||[])[1]||null;
+const npmVersion=(/npm\/([0-9.]+)/.exec(process.env.npm_config_user_agent||"")||[])[1]||null;
 const p=createProvenance({repo,commit,dirty,
  environment:{plataforma:process.platform,arquitetura:process.arch,docker:process.env.LICITA_DOCKER_HML==="1"},
  tools:{node:process.version,npm:npmVersion}});
