@@ -1,0 +1,10 @@
+Lunaris Licita — resumo de boletos
+Empresa: Empresa Exemplo Sintética
+Referência: 26/11/2026 · envio programado 08:00 (horário de Brasília)
+
+Não há boletos em aberto cadastrados no sistema.
+
+Confira os registros no Lunaris Licita antes de efetuar qualquer pagamento. Pagamentos feitos fora da plataforma precisam ser registrados nela.
+Acesse: https://licita.lunaris.dev.br/
+
+Mensagem automática do Lunaris Licita, enviada conforme os dias e horários configurados. Não responda a este e-mail.

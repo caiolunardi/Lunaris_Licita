@@ -1,0 +1,27 @@
+Lunaris Licita — resumo de boletos
+Empresa: Empresa Exemplo Sintética
+Referência: 26/11/2026 · envio programado 08:00 (horário de Brasília)
+
+VENCIDOS — 0 título(s) — R$ 0,00
+Nenhum título neste grupo.
+
+VENCEM HOJE — 2 título(s) — R$ 322,07
+- Energia Sintética S.A. | 26/11/2026 (vence hoje) | R$ 234,17 | Energia
+- Papelaria Modelo ME · Material de escritório | 26/11/2026 (vence hoje) | R$ 87,90 | Fornecedor; migrado do sistema anterior
+
+PRÓXIMOS VENCIMENTOS — 3 título(s) — R$ 1.179,90
+Mostrando 3 de 3 título(s) futuro(s) em aberto, sem limite de data. O subtotal considera apenas os exibidos.
+- Internet Exemplo | 05/12/2026 (vence em 9 dias) | R$ 129,90 | Serviços
+- Transportadora Demonstração | 12/12/2026 (vence em 16 dias) | R$ 450,00 | Fornecedor
+- Contador Fictício | 10/01/2027 (vence em 45 dias) | R$ 600,00 | Honorários
+
+Total dos títulos exibidos: R$ 1.501,97
+(Não representa o total de todas as obrigações futuras quando há títulos além do limite configurado.)
+
+Observações:
+- Inclui títulos migrados do sistema anterior declarados em aberto no legado (conferência individual ainda pendente).
+
+Confira os registros no Lunaris Licita antes de efetuar qualquer pagamento. Pagamentos feitos fora da plataforma precisam ser registrados nela.
+Acesse: https://licita.lunaris.dev.br/
+
+Mensagem automática do Lunaris Licita, enviada conforme os dias e horários configurados. Não responda a este e-mail.
