@@ -1,0 +1,22 @@
+{
+  "id": "ar-condicionado-recebendo-p1",
+  "endpoint": "https://pncp.gov.br/api/search/",
+  "classificacao": "oficial_nao_documentado",
+  "capturadoEm": "2026-08-01",
+  "httpStatus": 200,
+  "userAgent": "Mozilla/5.0 (compatible; LunarisOrbita/1.0; +https://licita-ipusp.vercel.app)",
+  "cookies": false,
+  "tokens": false,
+  "parametros": {
+    "q": "ar condicionado",
+    "tipos_documento": "edital",
+    "status": "recebendo_proposta",
+    "pagina": 1,
+    "tam_pagina": 50,
+    "ordenacao": "-data"
+  },
+  "casoProva": "45176005000108-1-000354/2026",
+  "arquivo": "ar-condicionado-recebendo-p1.json",
+  "sha256": "30dc6a65d8b467b85edcb93e72e1c83a2415d9022e95a571c8fe7f31be7794e4",
+  "contentType": "application/json"
+}

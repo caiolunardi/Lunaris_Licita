@@ -1,0 +1,244 @@
+{
+  "versaoManifesto": 1,
+  "adaptadorVersaoEsperada": "1.0.0-3.3a",
+  "provedor": "pncp",
+  "observacao": "Fixtures públicas capturadas da API oficial do PNCP. Sem cookies, tokens ou credenciais. Testes offline usam apenas estes arquivos.",
+  "captura": {
+    "capturedAt": "2026-08-01T22:52:01.362Z",
+    "callCountRegistrado": 17,
+    "timezoneDocumentacaoFonte": "Horário de Brasília (Manual PNCP API Consultas) — instantes JSON sem offset explícito",
+    "chamadasExtrasSessao": "auditorias adicionais de /proposta e /atualizacao (incl. HTTP 429 em detalhe) não alteraram fixtures congeladas"
+  },
+  "endpointsAuditadosNestaExecucao": [
+    {
+      "metodo": "GET",
+      "path": "/api/consulta/v1/contratacoes/proposta",
+      "resultadoComprovado": "200 (auditoria prévia + listagem auxiliar)",
+      "notas": "dataFinal + codigoModalidadeContratacao; tamanhoPagina mínimo 10"
+    },
+    {
+      "metodo": "GET",
+      "path": "/api/consulta/v1/contratacoes/publicacao",
+      "resultadoComprovado": "200",
+      "notas": "usado para localizar contratação com propostas encerradas"
+    },
+    {
+      "metodo": "GET",
+      "path": "/api/consulta/v1/contratacoes/atualizacao",
+      "resultadoComprovado": "200 (listagem); detalhe subsequente pode retornar 429",
+      "notas": "revalidado; fixture de detalhe dedicada não congelada por rate limit nesta execução"
+    },
+    {
+      "metodo": "GET",
+      "path": "/api/consulta/v1/orgaos/{cnpj}/compras/{ano}/{sequencial}",
+      "resultadoComprovado": "200",
+      "notas": "detalhe da contratação"
+    },
+    {
+      "metodo": "GET",
+      "path": "/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{sequencial}/itens",
+      "resultadoComprovado": "200",
+      "notas": "array de itens; sem campos grupo/lote nas amostras"
+    },
+    {
+      "metodo": "GET",
+      "path": "/api/pncp/v1/orgaos/{cnpj}/compras/{ano}/{sequencial}/arquivos",
+      "resultadoComprovado": "200",
+      "notas": "metadados + URL oficial; arquivos não baixados"
+    }
+  ],
+  "lacunasGlobais": [
+    "Nenhuma amostra desta captura contém numeroGrupo/lote/grupoContratacao* nos itens — estrutura de lote no contrato é suportada, mas não comprovada pela fonte nestas fixtures",
+    "Regra de participação (lote_integral vs itens_independentes) não comprovada — deve permanecer nao_confirmada",
+    "Data de sessão/disputa não encontrada nos payloads de contratação amostrados",
+    "catalogoCodigoItem nulo em todas as fixtures capturadas",
+    "Fixture dedicada via /contratacoes/atualizacao não congelada (429 em detalhe em tentativa posterior); evidência de atualização temporal via dataAtualizacao != dataPublicacaoPncp em outras fixtures"
+  ],
+  "fixtures": [
+    {
+      "id": "caso-00394700-2025-000163",
+      "descricao": "Aberta; 3 itens; documentos; atualização temporal (dataAtualizacao != dataPublicacaoPncp)",
+      "numeroControlePNCP": "00394700000108-1-000163/2025",
+      "cnpjOrgao": "00394700000108",
+      "anoCompra": 2025,
+      "sequencialCompra": 163,
+      "endpoints": {
+        "contratacao": "https://pncp.gov.br/api/consulta/v1/orgaos/00394700000108/compras/2025/163",
+        "itens": "https://pncp.gov.br/api/pncp/v1/orgaos/00394700000108/compras/2025/163/itens?pagina=1",
+        "arquivos": "https://pncp.gov.br/api/pncp/v1/orgaos/00394700000108/compras/2025/163/arquivos"
+      },
+      "capturedAt": "2026-08-01T22:52:01.362Z",
+      "httpStatus": {
+        "contratacao": 200,
+        "itens": 200,
+        "arquivos": 200
+      },
+      "checksumsSha256": {
+        "contratacao.json": "29927c6f22838a347086f44612562dc374c40984179e9235c99763c6c35b1999",
+        "itens.json": "e2d1b9f470d19212682263fff53cef0157d5a6c0e4d013938e25420dcb2a4712",
+        "arquivos.json": "afbe27abad8dac961b988580f25b60bad33b56ff314db5ec0689fce5068ef504"
+      },
+      "capacidadesComprovadas": [
+        "contratacao_propostas_abertas",
+        "varios_itens",
+        "documentos_listados",
+        "atualizacao_temporal_comprovada",
+        "identidade_oficial_numeroControlePNCP",
+        "prazos_proposta_presentes"
+      ],
+      "informacoesNaoComprovadas": [
+        "regra_participacao_lote_integral_ou_itens_independentes",
+        "campo_grupo_ou_lote_em_itens",
+        "data_sessao_ou_disputa_explicita",
+        "catalogoCodigoItem_preenchido_na_amostra"
+      ],
+      "adaptadorVersaoEsperada": "1.0.0-3.3a",
+      "itemCount": 3,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "dataAberturaProposta": "2026-07-24T08:00:00",
+      "dataEncerramentoProposta": "2026-08-05T08:30:00",
+      "dataPublicacaoPncp": "2025-04-22T07:17:30",
+      "dataAtualizacao": "2026-07-24T07:01:07",
+      "origem": "API oficial PNCP — dados públicos; payload bruto sem correção silenciosa"
+    },
+    {
+      "id": "caso-27174101-2025-000064",
+      "descricao": "Aberta; 10 itens; campo opcional linkSistemaOrigem ausente",
+      "numeroControlePNCP": "27174101000135-1-000064/2025",
+      "cnpjOrgao": "27174101000135",
+      "anoCompra": 2025,
+      "sequencialCompra": 64,
+      "endpoints": {
+        "contratacao": "https://pncp.gov.br/api/consulta/v1/orgaos/27174101000135/compras/2025/64",
+        "itens": "https://pncp.gov.br/api/pncp/v1/orgaos/27174101000135/compras/2025/64/itens?pagina=1",
+        "arquivos": "https://pncp.gov.br/api/pncp/v1/orgaos/27174101000135/compras/2025/64/arquivos"
+      },
+      "capturedAt": "2026-08-01T22:52:01.362Z",
+      "httpStatus": {
+        "contratacao": 200,
+        "itens": 200,
+        "arquivos": 200
+      },
+      "checksumsSha256": {
+        "contratacao.json": "99ebcf7eb2c2b6061fcd0e69ff3ae807fb253d3c311814f240a52805e925fd30",
+        "itens.json": "f8a95feab52dfdbb8ebdf2767586581e1ba73c1848de5ee05b05cdd4372147f1",
+        "arquivos.json": "ed115b5734a91cba2e1b4328c127bd4ac4b5241a42a685ef1f3cc9509469aa9f"
+      },
+      "capacidadesComprovadas": [
+        "contratacao_propostas_abertas",
+        "varios_itens",
+        "documentos_listados",
+        "campos_opcionais_ausentes",
+        "identidade_oficial_numeroControlePNCP",
+        "prazos_proposta_presentes"
+      ],
+      "informacoesNaoComprovadas": [
+        "regra_participacao_lote_integral_ou_itens_independentes",
+        "campo_grupo_ou_lote_em_itens",
+        "data_sessao_ou_disputa_explicita",
+        "catalogoCodigoItem_preenchido_na_amostra"
+      ],
+      "adaptadorVersaoEsperada": "1.0.0-3.3a",
+      "itemCount": 10,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "dataAberturaProposta": "2025-07-18T08:00:00",
+      "dataEncerramentoProposta": "2026-08-04T08:00:00",
+      "dataPublicacaoPncp": "2025-07-04T09:04:47",
+      "dataAtualizacao": "2025-07-04T09:04:47",
+      "origem": "API oficial PNCP — dados públicos; payload bruto sem correção silenciosa"
+    },
+    {
+      "id": "caso-43465459-2025-000782",
+      "descricao": "Aberta; item avulso; opcionais ausentes; atualização temporal",
+      "numeroControlePNCP": "43465459000173-1-000782/2025",
+      "cnpjOrgao": "43465459000173",
+      "anoCompra": 2025,
+      "sequencialCompra": 782,
+      "endpoints": {
+        "contratacao": "https://pncp.gov.br/api/consulta/v1/orgaos/43465459000173/compras/2025/782",
+        "itens": "https://pncp.gov.br/api/pncp/v1/orgaos/43465459000173/compras/2025/782/itens?pagina=1",
+        "arquivos": "https://pncp.gov.br/api/pncp/v1/orgaos/43465459000173/compras/2025/782/arquivos"
+      },
+      "capturedAt": "2026-08-01T22:52:01.362Z",
+      "httpStatus": {
+        "contratacao": 200,
+        "itens": 200,
+        "arquivos": 200
+      },
+      "checksumsSha256": {
+        "contratacao.json": "0576609f2e5b17796c458553cbd20876542f6d97658068cccaff77992616cc3c",
+        "itens.json": "a3ce3601a94b85cc051c2633c76d32c6fb0097c9997292b909c97fce106bb0ec",
+        "arquivos.json": "d6ea4a921e76aa62b8b845d89ee76bd604cbaff7589dabbd067baaaca5196826"
+      },
+      "capacidadesComprovadas": [
+        "contratacao_propostas_abertas",
+        "item_avulso",
+        "documentos_listados",
+        "atualizacao_temporal_comprovada",
+        "campos_opcionais_ausentes",
+        "identidade_oficial_numeroControlePNCP",
+        "prazos_proposta_presentes"
+      ],
+      "informacoesNaoComprovadas": [
+        "regra_participacao_lote_integral_ou_itens_independentes",
+        "campo_grupo_ou_lote_em_itens",
+        "data_sessao_ou_disputa_explicita",
+        "catalogoCodigoItem_preenchido_na_amostra"
+      ],
+      "adaptadorVersaoEsperada": "1.0.0-3.3a",
+      "itemCount": 1,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "dataAberturaProposta": "2026-07-29T09:00:00",
+      "dataEncerramentoProposta": "2026-08-14T09:00:00",
+      "dataPublicacaoPncp": "2025-06-10T12:13:08",
+      "dataAtualizacao": "2026-07-29T16:48:41",
+      "origem": "API oficial PNCP — dados públicos; payload bruto sem correção silenciosa"
+    },
+    {
+      "id": "caso-80881915-2026-000044-fechada",
+      "descricao": "Propostas encerradas (dataEncerramentoProposta < captura); vários itens; documentos",
+      "numeroControlePNCP": "80881915000192-1-000044/2026",
+      "cnpjOrgao": "80881915000192",
+      "anoCompra": 2026,
+      "sequencialCompra": 44,
+      "endpoints": {
+        "contratacao": "https://pncp.gov.br/api/consulta/v1/orgaos/80881915000192/compras/2026/44",
+        "itens": "https://pncp.gov.br/api/pncp/v1/orgaos/80881915000192/compras/2026/44/itens?pagina=1",
+        "arquivos": "https://pncp.gov.br/api/pncp/v1/orgaos/80881915000192/compras/2026/44/arquivos"
+      },
+      "capturedAt": "2026-08-01T22:52:01.362Z",
+      "httpStatus": {
+        "contratacao": 200,
+        "itens": 200,
+        "arquivos": 200
+      },
+      "checksumsSha256": {
+        "contratacao.json": "ab3a72c86182b03f92398b75d32fe03f5def074e53d1641ca39b3212536a104e",
+        "itens.json": "86b61e66ed782c3bc5eec0e575ef4f3ed574466d92b75b65d06ea510a4cfee65",
+        "arquivos.json": "b1af99c15c96364e2b56d59bdfc169d3053dde68ba9c3d6400a7cdb1fe4a290b"
+      },
+      "capacidadesComprovadas": [
+        "contratacao_propostas_encerradas",
+        "varios_itens",
+        "documentos_listados",
+        "campos_opcionais_ausentes",
+        "identidade_oficial_numeroControlePNCP",
+        "prazos_proposta_presentes"
+      ],
+      "informacoesNaoComprovadas": [
+        "regra_participacao_lote_integral_ou_itens_independentes",
+        "campo_grupo_ou_lote_em_itens",
+        "data_sessao_ou_disputa_explicita",
+        "catalogoCodigoItem_preenchido_na_amostra"
+      ],
+      "adaptadorVersaoEsperada": "1.0.0-3.3a",
+      "itemCount": 10,
+      "situacaoCompraNome": "Divulgada no PNCP",
+      "dataAberturaProposta": "2026-06-22T08:00:01",
+      "dataEncerramentoProposta": "2026-07-07T08:00:01",
+      "dataPublicacaoPncp": "2026-07-01T00:00:03",
+      "dataAtualizacao": "2026-07-01T00:00:03",
+      "origem": "API oficial PNCP — dados públicos; payload bruto sem correção silenciosa"
+    }
+  ]
+}

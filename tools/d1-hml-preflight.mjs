@@ -24,7 +24,7 @@ export const MIGRATIONS=Object.freeze([
  "0013_ddl_v1r_r7_etapa4_backup_ledger.sql"
 ]);
 // Migrations posteriores ao estagio E5, revisadas e integradas nas rodadas F8 (0014),
-// financeiro (0015), F11 (0016), F11B (0017) e F11D (0018). Sao aceitas somente como
+// financeiro (0015), F11 (0016), F11B (0017), F11D (0018) e cache PNCP R160 (0019). Sao aceitas somente como
 // prefixo exato desta sequencia e com o conteudo fixado (SHA-256 com finais LF), de modo
 // que qualquer arquivo desconhecido, ausente, fora de ordem ou alterado continua exigindo
 // revisao manual. O manifesto do estagio HML continua cobrindo somente as 13 da E5.
@@ -33,7 +33,9 @@ export const LATER_REVIEWED_MIGRATIONS=Object.freeze([
  Object.freeze({name:"0015_financeiro_receitas_recorrentes_e_evidencias.sql",sha256:"b55355c9d209dc3eab867631b9311db7ec03e37a40437f5b88430921daf06c37"}),
  Object.freeze({name:"0016_f11_legado_staging.sql",sha256:"45f62a151d39272179a317624c4a409ab62e3c75c1b762fc1413740fff1ca896"}),
  Object.freeze({name:"0017_f11_lotes_retomaveis.sql",sha256:"08d265500b3cf01aa79b92d47a0844f064b2b25b1152dc90ec01ce600e6cb0f1"}),
- Object.freeze({name:"0018_f11d_intencoes_pendentes.sql",sha256:"ee65ddd5dced76be8ee7cb7751cee9797e253dd99e08a6c4b92112f4eb6c6c59"})
+ Object.freeze({name:"0018_f11d_intencoes_pendentes.sql",sha256:"ee65ddd5dced76be8ee7cb7751cee9797e253dd99e08a6c4b92112f4eb6c6c59"}),
+ // R160: M019 cache público do PNCP (revisado; não aplicado em produção sem preflight e autorização)
+ Object.freeze({name:"0019_pncp_cache.sql",sha256:"7362b19f7e86dcab2d3456c7e556b2c5a10b7a0c600ccfd562031c50c70c65e4"})
 ]);
 export const INVENTORY_SQL=
  "SELECT type,name FROM sqlite_master "+

@@ -1,0 +1,58 @@
+[
+  {
+    "uri": "https://pncp.gov.br/pncp-api/v1/orgaos/27174101000135/compras/2025/64/arquivos/1",
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/27174101000135/compras/2025/64/arquivos/1",
+    "tipoDocumentoId": 2,
+    "tipoDocumentoDescricao": "Edital",
+    "statusAtivo": true,
+    "dataPublicacaoPncp": "2025-07-04T09:04:52",
+    "cnpj": "27174101000135",
+    "anoCompra": 2025,
+    "sequencialCompra": 64,
+    "sequencialDocumento": 1,
+    "titulo": "029_-_Edital_-_PE_(RP)_029-2025_-_Fornecimento_de_",
+    "tipoDocumentoNome": "Edital"
+  },
+  {
+    "uri": "https://pncp.gov.br/pncp-api/v1/orgaos/27174101000135/compras/2025/64/arquivos/2",
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/27174101000135/compras/2025/64/arquivos/2",
+    "tipoDocumentoId": 16,
+    "tipoDocumentoDescricao": "Outros Documentos",
+    "statusAtivo": true,
+    "dataPublicacaoPncp": "2025-07-04T09:05:10",
+    "cnpj": "27174101000135",
+    "anoCompra": 2025,
+    "sequencialCompra": 64,
+    "sequencialDocumento": 2,
+    "titulo": "Relatorio Itens Cadastrados - PE (RP) 029-2025",
+    "tipoDocumentoNome": "Outros Documentos"
+  },
+  {
+    "uri": "https://pncp.gov.br/pncp-api/v1/orgaos/27174101000135/compras/2025/64/arquivos/3",
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/27174101000135/compras/2025/64/arquivos/3",
+    "tipoDocumentoId": 4,
+    "tipoDocumentoDescricao": "Termo de Referência",
+    "statusAtivo": true,
+    "dataPublicacaoPncp": "2025-07-04T09:05:11",
+    "cnpj": "27174101000135",
+    "anoCompra": 2025,
+    "sequencialCompra": 64,
+    "sequencialDocumento": 3,
+    "titulo": "TR_Pregao_-_Registro_de_Precos_-_Servico_de_fornec",
+    "tipoDocumentoNome": "Termo de Referência"
+  },
+  {
+    "uri": "https://pncp.gov.br/pncp-api/v1/orgaos/27174101000135/compras/2025/64/arquivos/4",
+    "url": "https://pncp.gov.br/pncp-api/v1/orgaos/27174101000135/compras/2025/64/arquivos/4",
+    "tipoDocumentoId": 16,
+    "tipoDocumentoDescricao": "Outros Documentos",
+    "statusAtivo": true,
+    "dataPublicacaoPncp": "2025-08-06T10:02:10",
+    "cnpj": "27174101000135",
+    "anoCompra": 2025,
+    "sequencialCompra": 64,
+    "sequencialDocumento": 4,
+    "titulo": "Homologacao - PE (RP) 029 - 2025",
+    "tipoDocumentoNome": "Outros Documentos"
+  }
+]
