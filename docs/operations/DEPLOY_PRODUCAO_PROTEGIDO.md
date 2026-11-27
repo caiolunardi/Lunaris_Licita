@@ -25,6 +25,7 @@ node tools/deploy/prod-deploy.mjs --modo deploy   ...mesmos parâmetros... `
 | G3 | branch autorizada (`main`, `feat/f11e-docker-migracao-20261124`), HEAD = `--commit`, árvore limpa | `BRANCH_NAO_AUTORIZADA`, `COMMIT_INESPERADO`, `ARVORE_COM_ALTERACOES` |
 | G4 | `--config` absoluto = `<repo>/wrangler.jsonc`; configs de laboratório/HML recusadas; nome, `main`, `workers_dev=false`, `preview_urls=false`, `keep_vars`, CPU, assets, D1, `APP_ORIGIN`; sem `env`, triggers, rotas, R2, services, filas, DO, e-mail, KV ou vars proibidas | `CONFIG_DE_LABORATORIO`, `CONFIG_INCORRETA`, `CONFIG_INVALIDA` |
 | G5 | código com exatamente um `F11_GATE_MODE="ENCERRADO"` | `F11_NAO_ENCERRADA` |
+| G5b | `web/ui/dist/client/index.html` existe e foi gerado depois do último commit que tocou `web/ui` (o deploy não reconstrói a interface; rode `npm --prefix web/ui run build` antes) | `ASSETS_AUSENTES`, `ASSETS_DESATUALIZADOS` |
 | G6 | `wrangler whoami` na conta Cloudflare da política | `CONTA_CLOUDFLARE_INCORRETA` |
 | G7 | `d1 info lunaris-licita-prod` com o UUID da política | `D1_DIVERGENTE` |
 | G8 | Worker já existe (nome exato; `--worker` diferente → `WORKER_DIVERGENTE`), com uma única versão a 100% (registrada como **versão anterior**) | `WORKER_INEXISTENTE`, `DEPLOY_ATIVO_AMBIGUO` |

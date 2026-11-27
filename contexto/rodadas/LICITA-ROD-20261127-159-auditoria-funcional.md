@@ -30,3 +30,7 @@ apontando lacunas; os anexos dos boletos migrados não aparecem.
 ## Produção
 
 Gestor confirmou ("pode publicar"). `main` fast-forward `19ae2f6`→`9e7104f`; `prod-deploy.mjs` dry-run e deploy APROVADOS (G1–G12), versão `4eced35a-3ec3-47aa-a935-79b81cbe1aae` (anterior `209b62f0`). Pós-deploy (leitura): diário de avisos 316 (inalterado), 16 vínculos de anexos a títulos, domínio 302 para Access.
+
+## Incidente e correção (27/11/2026, 03:1x UTC)
+
+O gestor não viu "Anexos e comprovantes": o deploy `4eced35a` levou o Worker novo com a **interface antiga**, porque `web/ui/dist` (não versionado) não havia sido reconstruído após a última alteração de UI. Interface reconstruída e reenviada pelo deploy protegido: versão `0e6eb8af-a630-442f-9f04-9154bad2afb4` (commit `3d68c1e`). Prevenção: novo gate G5b no `prod-deploy.mjs` recusa interface ausente ou mais antiga que o último commit de `web/ui` (guard 13/13).

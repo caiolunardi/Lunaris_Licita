@@ -22,6 +22,8 @@ function fixture({gateMode="ENCERRADO",cfgPatch=null}={}){
  writeFileSync(join(root,"web","ui","worker","f11-prod-release-gate.mjs"),'const F11_GATE_MODE="'+gateMode+'";\n');
  mkdirSync(join(root,"node_modules","wrangler","bin"),{recursive:true});
  writeFileSync(join(root,"node_modules","wrangler","bin","wrangler.js"),"// stub nunca executado\n");
+ mkdirSync(join(root,"web","ui","dist","client"),{recursive:true});
+ writeFileSync(join(root,"web","ui","dist","client","index.html"),"<!doctype html>");
  return root;
 }
 function prodBindings(extra=[],drop=[]){
@@ -47,6 +49,7 @@ function world(root,o={}){
    if(g==="rev-parse --abbrev-ref HEAD")return (o.branch??"main")+"\n";
    if(g==="rev-parse HEAD")return HEAD+"\n";
    if(g.startsWith("status --porcelain"))return o.dirty?" M x.mjs\n":"";
+   if(g==="log -1 --format=%ct -- web/ui")return String(o.uiCommitSec??1700000000)+"\n";
    throw Error("git inesperado "+g);
   }
   const w=args.slice(1);
@@ -148,6 +151,16 @@ test("N9 F11 reaberta no codigo ou no bundle",async()=>{
  await refused("F11_NAO_ENCERRADA",{fx:{gateMode:"R156_RELEASE"}});
  await refused("BUNDLE_F11_NAO_ENCERRADA",{w:{bundleMode:"R156_VERIFICACAO"}});
  await refused("BINDINGS_DIVERGENTES",{w:{extraBindings:[{name:"LICITA_PROD_F11_RELEASE_ENABLED",type:"secret_text"}]}});
+});
+test("N11 interface desatualizada ou ausente nunca e publicada (R159)",async()=>{
+ const {calls}=await refused("ASSETS_DESATUALIZADOS",{w:{uiCommitSec:Math.floor(Date.now()/1000)+3600}});
+ assert.equal(calls.filter(c=>c.cmd!=="git").length,0,"recusa antes de qualquer chamada Cloudflare");
+ const root=fixture();
+ try{
+  rmSync(join(root,"web","ui","dist"),{recursive:true,force:true});
+  const w=world(root);const r=await runGuard({argv:argv(root),exec:w.exec,fetchFn:w.fetchFn});
+  assert.equal(r.erro.codigo,"ASSETS_AUSENTES");assert.equal(anyDeploy(w.calls).length,0);
+ }finally{rmSync(root,{recursive:true,force:true});}
 });
 test("N10 configuracao incompleta: parametro, binding obrigatorio e politica",async()=>{
  await refused("PARAMETRO_OBRIGATORIO_AUSENTE",{args:{commit:null}});

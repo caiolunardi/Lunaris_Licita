@@ -12,7 +12,7 @@
 //
 // Relatorio sanitizado: nunca grava valores de secrets nem de variaveis que nao sejam flags publicas
 // listadas na politica (ex.: DRIVE_PICKER_API_KEY nunca e registrada, so nome e tipo).
-import {readFileSync,writeFileSync,mkdirSync,existsSync,realpathSync,mkdtempSync,readdirSync,rmSync} from "node:fs";
+import {readFileSync,writeFileSync,mkdirSync,existsSync,realpathSync,mkdtempSync,readdirSync,rmSync,statSync} from "node:fs";
 import {join,resolve,isAbsolute,relative,sep} from "node:path";
 import {execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
@@ -168,6 +168,15 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   const modes=[...gate.matchAll(/const F11_GATE_MODE="([A-Z0-9_]+)";/g)].map(m=>m[1]);
   if(modes.length!==1||modes[0]!==policy.modoF11)fail("F11_NAO_ENCERRADA",modes);
   ok("G5_f11_encerrada");
+  // G5b (R159): a interface publicada sai de web/ui/dist/client, que NÃO é versionado nem
+  // reconstruído pelo deploy. Em 27/11 um deploy levou Worker novo com interface antiga.
+  // Exige build posterior ao último commit que tocou web/ui (ou o próprio wrangler.jsonc).
+  const assetsIndex=join(repo,"web","ui","dist","client","index.html");
+  if(!existsSync(assetsIndex))fail("ASSETS_AUSENTES");
+  const uiCommit=Number(git("log","-1","--format=%ct","--","web/ui"))*1000;
+  if(!Number.isFinite(uiCommit)||uiCommit<=0)fail("ASSETS_SEM_REFERENCIA");
+  if(statSync(assetsIndex).mtimeMs<uiCommit)fail("ASSETS_DESATUALIZADOS");
+  ok("G5b_assets_atualizados");
   // Wrangler: binario do proprio repo, config absoluta, conta fixada.
   const wranglerJs=join(repo,"node_modules","wrangler","bin","wrangler.js");
   if(!existsSync(wranglerJs))fail("WRANGLER_AUSENTE");
