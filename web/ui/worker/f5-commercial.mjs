@@ -240,9 +240,10 @@ async function commit(db,principal,company,body){
  for(const line of body.items){
   strictlyObject(line,new Set(["parentItemId","quantidadeMil","valorUnitCent"]));
   await requireEntityPermission(db,principal,company,"LICITACAO_ITEM",identifier(line.parentItemId),"WRITE");
-  const source=await db.prepare("SELECT id,resultado,licitacao_id FROM licitacao_itens "+
+  const source=await db.prepare("SELECT id,resultado,licitacao_id,origem_dado,conferencia FROM licitacao_itens "+
    "WHERE empresa_id=? AND id=?").bind(company,line.parentItemId).first();
-  if(source?.licitacao_id!==body.parentId||source.resultado!=="GANHO")
+  if(source?.licitacao_id!==body.parentId||source.resultado!=="GANHO"||
+   !(source.origem_dado==="NATIVO"||source.conferencia==="VALIDADO"))
    throw new DomainError("invalid_commercial_item",409);
  }
  return createCommitment(db,principal,company,body);

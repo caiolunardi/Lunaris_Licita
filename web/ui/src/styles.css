@@ -1020,3 +1020,12 @@ button.side-help:hover{background:rgba(255,255,255,.07)}
 .f3-event-origin{color:var(--muted);font-size:12px}
 @media (max-width:640px){.action-dialog-backdrop{padding:0;align-items:stretch}
  .action-dialog{border-radius:0;min-height:100vh}.f3-action-summary{grid-template-columns:1fr}}
+/* R159C: conferência individual de registro migrado (cadastros e licitações). */
+.legacy-review-panel{border:1px solid var(--line);background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:12px 0;font-size:13px}
+.legacy-review-panel p{margin:0 0 8px}
+.legacy-review-panel svg{vertical-align:-3px}
+.legacy-review-form label{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.legacy-review-form textarea{font:inherit;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.legacy-review-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.legacy-review-error{color:#973e31;margin:6px 0 0}
+td .legacy-review-panel{margin:4px 0;min-width:260px}

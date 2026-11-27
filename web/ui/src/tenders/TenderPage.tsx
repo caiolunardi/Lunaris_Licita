@@ -5,6 +5,10 @@ import {ArrowLeft,ArrowRight,BriefcaseBusiness,Calculator,CheckCircle2,Clipboard
  ShieldAlert,TrendingUp,Undo2} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {formatMoney,parseMoneyBRL} from "../finance/types";
+import LegacyReviewPanel from "../components/LegacyReviewPanel";
+// R159C: LEGADO é procedência; licitação/item migrado CONFERIDO segue o ciclo comercial normal.
+const operableRecord=(x:{origem_dado:string;conferencia?:string|null})=>x.origem_dado==="NATIVO"||x.conferencia==="VALIDADO";
+const pendingLegacy=(x:{origem_dado:string;conferencia?:string|null})=>x.origem_dado==="LEGADO"&&x.conferencia==="PENDENTE";
 import {demoAgencies,demoNewTender,demoTenders} from "./fixtures";
 import {blankItem,blankTender,integerMil,itemResult,localTime,
  milToText,tenderStatus,toISO,type Agency,type ItemResult,type Tender,
@@ -470,7 +474,8 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
    setScreen("detail");setRefresh(n=>n+1);
   }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
  }
- const chosen=detail?.item||null,mutable=!!(chosen&&chosen.origem_dado==="NATIVO"&&!chosen.encerrada_em);
+ const chosen=detail?.item||null,mutable=!!(chosen&&operableRecord(chosen)&&!chosen.encerrada_em);
+ const reviewed=(msg:string)=>{success(msg);if(chosen)void loadDetail(chosen.id,true);setRefresh(n=>n+1);};
  const formScreen=screen!=="list"&&screen!=="detail";
  const active=screen==="list";
  const years=Array.from(new Set(entries.map(x=>x.ano))).sort((a,b)=>b-a);
@@ -547,7 +552,10 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
       <span><strong>Prazo da proposta:</strong> {chosen.limite_proposta_em?new Date(chosen.limite_proposta_em).toLocaleString("pt-BR"):"Não informado"}</span>
       <span><strong>Início da disputa:</strong> {chosen.inicio_disputa_em?new Date(chosen.inicio_disputa_em).toLocaleString("pt-BR"):"Não informado"}</span>
      </div>
-     {chosen.origem_dado==="LEGADO"&&<p className="f4-warning">Registro histórico: edição bloqueada até conferência e migração próprias.</p>}
+     {pendingLegacy(chosen)&&(canWrite&&verified?<LegacyReviewPanel what="Licitação" fem
+       url={endpoint+"/"+encodeURIComponent(chosen.id)+"/confirm-legacy"} version={chosen.versao} onDone={reviewed}/>:
+       <p className="f4-warning">Licitação migrada do sistema anterior, ainda não conferida.</p>)}
+     {chosen.origem_dado==="LEGADO"&&chosen.conferencia==="VALIDADO"&&<p className="f4-note">Migrada do sistema anterior e conferida.</p>}
     </Card>:<Card><EmptyState title="Ficha indisponível" message="Selecione novamente uma licitação autorizada."/></Card>}
     {detail&&<Card className="f4-section">
      <SectionHeading eyebrow="Resultado individual; nunca cria empenho automaticamente" title="Itens da licitação">
@@ -566,7 +574,10 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
        <td className="f4-num">{it.quantidade_ganha_mil===null?"—":milToText(it.quantidade_ganha_mil)}</td>
        <td className="f4-num">{it.valor_final_unit_cent===null?"—":formatMoney(it.valor_final_unit_cent)}</td>
        <td className="f4-inline">
-        {canWrite&&mutable&&it.origem_dado==="NATIVO"&&
+        {canWrite&&mutable&&pendingLegacy(it)&&verified&&<LegacyReviewPanel what="Item"
+          url={endpoint+"/"+encodeURIComponent(chosen!.id)+"/items/"+encodeURIComponent(it.id)+"/confirm-legacy"}
+          version={it.versao} onDone={reviewed}/>}
+        {canWrite&&mutable&&operableRecord(it)&&
          <>
           {it.resultado==="PENDENTE"&&<Button variant="ghost" onClick={()=>editItem(it)}>Editar</Button>}
           <Button variant="secondary" onClick={()=>beginPricing(it)}><Calculator size={14}/> Precificar</Button>

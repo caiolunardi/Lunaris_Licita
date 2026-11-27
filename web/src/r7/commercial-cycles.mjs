@@ -40,7 +40,7 @@ export async function closeCommercialCycle(db,principal,companyId,body){
   "operacao_id,conferencia) "+
   "SELECT ?,l.empresa_id,l.id,?,?,?,?,'VALIDADO' "+
   "FROM licitacoes l WHERE l.id=? AND l.empresa_id=? AND l.versao=? "+
-  "AND l.origem_dado='NATIVO' AND l.encerrada_em IS NULL "+
+  "AND (l.origem_dado='NATIVO' OR l.conferencia='VALIDADO') AND l.encerrada_em IS NULL "+
   "AND NOT EXISTS(SELECT 1 FROM licitacao_encerramentos x "+
   "WHERE x.empresa_id=l.empresa_id AND x.licitacao_id=l.id "+
   "AND x.reaberta_em IS NULL) "+
@@ -90,7 +90,7 @@ export async function reopenCommercialCycle(db,principal,companyId,body){
   "AND julianday(?)>julianday(encerrada_em) "+
   "AND EXISTS(SELECT 1 FROM licitacoes l WHERE l.id=? AND "+
   "l.empresa_id=? AND l.versao=? AND l.encerrada_em="+
-  "licitacao_encerramentos.encerrada_em AND l.origem_dado='NATIVO') "+
+  "licitacao_encerramentos.encerrada_em AND (l.origem_dado='NATIVO' OR l.conferencia='VALIDADO')) "+
   "AND NOT EXISTS(SELECT 1 FROM operacoes o WHERE o.id=?)"
  ).bind(at,actor.userId,body.motivo,intent,cycleId,id,companyId,
    at,id,companyId,body.expectedVersion,intent);

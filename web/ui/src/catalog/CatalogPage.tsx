@@ -2,6 +2,10 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
 import {Archive,ArrowRight,Building2,ChevronRight,ClipboardList,Edit3,Plus,RefreshCcw,Search,ShieldAlert,Truck,Undo2} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {blankForm,demoCatalog,toForm,type CatalogForm,type CatalogItem,type CatalogProps} from "./types";
+import LegacyReviewPanel from "../components/LegacyReviewPanel";
+// R159C: LEGADO é procedência; cadastro migrado CONFERIDO edita e desativa como o nativo.
+const operable=(i:CatalogItem)=>i.origem_dado==="NATIVO"||i.conferencia==="VALIDADO";
+const awaitingReview=(i:CatalogItem)=>i.origem_dado==="LEGADO"&&(i.conferencia==="PENDENTE"||!i.conferencia);
 
 const labels={
   orgaos:{title:"Órgãos",singular:"órgão",description:"Organize as instituições participantes e os dados de contato.",icon:Building2},
@@ -110,7 +114,7 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
     saveIntent.current=null;setError(null);setFlash(null);
   }
   function startEdit(item:CatalogItem){
-    if(item.origem_dado!=="NATIVO"||item.ativo!==1||!canWrite)return;
+    if(!operable(item)||item.ativo!==1||!canWrite)return;
     setEditor({id:item.id,versao:item.versao});setDraft(toForm(item));
     setDetails(null);setConfirm(null);saveIntent.current=null;setError(null);setFlash(null);
   }
@@ -236,12 +240,12 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
               <td className="strong-cell">{item.nome}<span className="catalog-subtext">{item.contato||"Sem contato informado"}</span></td>
               <td>{item.cnpj||"—"}</td>
               <td><Badge tone={item.ativo===1?"success":"neutral"}>{item.ativo===1?"Ativo":"Inativo"}</Badge>
-                {item.origem_dado==="LEGADO"&&<span className="catalog-subtext">Histórico protegido</span>}</td>
+                {item.origem_dado==="LEGADO"&&<span className="catalog-subtext">{awaitingReview(item)?"Migrado · a conferir":"Migrado · conferido"}</span>}</td>
               <td className="mono">{item.versao}</td>
               <td><div className="catalog-actions">
                 <Button variant="ghost" onClick={()=>void view(item)}>Ficha</Button>
-                <Button variant="secondary" disabled={!canWrite||item.ativo!==1||item.origem_dado!=="NATIVO"||saving} onClick={()=>startEdit(item)}><Edit3 size={14}/> Editar</Button>
-                <Button variant="ghost" disabled={!canWrite||item.ativo!==1||item.origem_dado!=="NATIVO"||saving} onClick={()=>{setConfirm(item);setEditor(null);setDetails(null);}}>Desativar</Button>
+                <Button variant="secondary" disabled={!canWrite||item.ativo!==1||!operable(item)||saving} onClick={()=>startEdit(item)}><Edit3 size={14}/> Editar</Button>
+                <Button variant="ghost" disabled={!canWrite||item.ativo!==1||!operable(item)||saving} onClick={()=>{setConfirm(item);setEditor(null);setDetails(null);}}>Desativar</Button>
               </div></td>
             </tr>)}</tbody></table></div>}
         {nextCursor&&!demo&&<div className="catalog-pager"><Button variant="secondary" disabled={moreLoading} onClick={()=>void load(nextCursor)}>{moreLoading?"Carregando…":"Carregar mais"}</Button></div>}
@@ -265,6 +269,11 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
           <div><small>Versão</small><strong>{details.versao}</strong></div>
         </div>
         <div className="catalog-detail-note"><ClipboardList size={16}/> {details.observacoes||"Sem observações adicionais."}</div>
+        {canWrite&&awaitingReview(details)&&urlBase&&<LegacyReviewPanel what={kind==="orgaos"?"Órgão":"Fornecedor"}
+          demo={demo} url={urlBase+"/"+encodeURIComponent(details.id)+"/confirm-legacy"} version={details.versao}
+          onDone={msg=>{setFlash(msg);setDetails(null);
+            if(demo)setItems(prev=>prev.map(r=>r.id===details.id?{...r,conferencia:"VALIDADO",versao:r.versao+1}:r));
+            else setRefresh(n=>n+1);}}/>}
       </Card>}
       {confirm&&<Card className="catalog-confirm" role="alertdialog" aria-modal="false" aria-labelledby="catalog-confirm-title">
         <SectionHeading eyebrow="Confirmação necessária" title="Desativar cadastro?"/>

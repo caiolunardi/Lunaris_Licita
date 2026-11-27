@@ -39,10 +39,11 @@ export async function decideAwardItem(db,principal,empresaId,body){
   "UPDATE licitacao_itens SET resultado=?,quantidade_ganha_mil=?,"+
   "valor_final_unit_cent=?,versao=versao+1,operacao_id=?,conferencia='VALIDADO' "+
   "WHERE id=? AND licitacao_id=? AND empresa_id=? AND versao=? "+
-  "AND origem_dado='NATIVO' AND quantidade_prevista_mil IS NOT NULL "+
+  // R159C: item/licitação migrados CONFERIDOS seguem o mesmo contrato (pendente continua bloqueado).
+  "AND (origem_dado='NATIVO' OR conferencia='VALIDADO') AND quantidade_prevista_mil IS NOT NULL "+
   "AND (? IS NULL OR ?<=quantidade_prevista_mil) "+
   "AND EXISTS(SELECT 1 FROM licitacoes l WHERE l.id=? "+
-  "AND l.empresa_id=? AND l.encerrada_em IS NULL) "+
+  "AND l.empresa_id=? AND l.encerrada_em IS NULL AND (l.origem_dado='NATIVO' OR l.conferencia='VALIDADO')) "+
   "AND NOT EXISTS(SELECT 1 FROM empenho_itens ei "+
   "JOIN empenhos e ON e.id=ei.empenho_id AND e.empresa_id=ei.empresa_id "+
   "WHERE ei.empresa_id=licitacao_itens.empresa_id "+

@@ -4,8 +4,9 @@ import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/
 import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {DomainError,hashIntent,identifier,replayOrConflict,requireBatch,strictlyObject} from "../../src/r7/domain.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
+import {reviewLegacyRecord} from "../../src/r7/legacy-record-review.mjs";
 
-const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/(orgaos|fornecedores)(?:\/([A-Za-z0-9_-]{1,128}))?$/;
+const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/(orgaos|fornecedores)(?:\/([A-Za-z0-9_-]{1,128})(?:\/(confirm-legacy))?)?$/;
 const COMMON={
   "cache-control":"private, no-store, max-age=0",
   "content-type":"application/json; charset=utf-8",
@@ -40,7 +41,9 @@ const ALLOWED_ERRORS=new Set([
  "invalid_name","invalid_cnpj","invalid_email","invalid_status_change",
  "json_content_type_required","payload_too_large","invalid_json",
  "idempotency_conflict","record_conflict","record_not_found","version_conflict",
- "record_unavailable","request_rejected","hml_synthetic_only"
+ "record_unavailable","request_rejected","hml_synthetic_only",
+ "legacy_record_review_not_allowed","legacy_record_review_conflict","legacy_reason_required","invalid_version",
+ "entity_unavailable"
 ]);
 function json(body,status=200,method="GET"){
  return new Response(method==="HEAD"?null:JSON.stringify(body),{status,headers:COMMON});
@@ -195,18 +198,26 @@ async function writeRecord(db,principal,actor,companyId,kind,recordId,body){
    const values=cmd.statusOnly?[0]:[cmd.payload.nome_normalizado,...cfg.columns.map(x=>cmd.payload[x])];
    record=db.prepare("UPDATE "+cfg.table+" SET "+fields.map(x=>x+"=?").join(",")+
      ",versao=versao+1,atualizado_em=?,operacao_id=? "+
-     "WHERE id=? AND empresa_id=? AND versao=? AND ativo=1 AND origem_dado='NATIVO' "+
+     "WHERE id=? AND empresa_id=? AND versao=? AND ativo=1 AND (origem_dado='NATIVO' OR conferencia='VALIDADO') "+
      "AND "+membership+" AND NOT EXISTS(SELECT 1 FROM operacoes WHERE id=?)")
      .bind(...values,now,cmd.intentId,id,companyId,cmd.expectedVersion,...authBind,cmd.intentId);
  }
  const expectedVersion=isEdit?cmd.expectedVersion+1:1;
+ // R159C: em registro migrado conferido, os valores anteriores (evidência histórica) vão ao diário.
+ let previous=null;
+ if(isEdit){
+  const old=await db.prepare("SELECT origem_dado,nome,"+cfg.columns.filter(c=>c!=="nome").join(",")+",ativo FROM "+
+   cfg.table+" WHERE id=? AND empresa_id=?").bind(id,companyId).first();
+  if(old?.origem_dado==="LEGADO"){const {origem_dado:_o,...rest}=old;previous=rest;}
+ }
  // Journal + auditoria só surgem se o registro da empresa foi efetivamente alterado.
  const journal=db.prepare(
-   "INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) "+
-   "SELECT ?,? ,?, ?,?,'CONCLUIDA','NATIVO','VALIDADO' FROM "+cfg.table+
+   "INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,plano_json,origem_dado,conferencia) "+
+   "SELECT ?,? ,?, ?,?,'CONCLUIDA',?,'NATIVO','VALIDADO' FROM "+cfg.table+
    " WHERE id=? AND empresa_id=? AND versao=? AND operacao_id=? "+
    "AND NOT EXISTS(SELECT 1 FROM operacoes WHERE id=?)"
- ).bind(cmd.intentId,companyId,operation,hash,actor.userId,id,companyId,expectedVersion,cmd.intentId,cmd.intentId);
+ ).bind(cmd.intentId,companyId,operation,hash,actor.userId,previous?JSON.stringify({anterior:previous}):null,
+   id,companyId,expectedVersion,cmd.intentId,cmd.intentId);
  const audit=db.prepare(
    "INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,entidade_id_texto,acao,ator_id,resumo,operacao_id,origem_dado,conferencia) "+
    "SELECT ?,?,?,?,?,?, ?,?,'NATIVO','VALIDADO' FROM operacoes o "+
@@ -250,10 +261,11 @@ export function createF2Handler({fetchKeys}={}){
    const url=new URL(request.url),parts=ROUTE.exec(url.pathname);
    if(!parts)return null;
    const method=request.method.toUpperCase();
-   const [,companyId,kind,recordIdRaw]=parts;
+   const [,companyId,kind,recordIdRaw,legacyAction]=parts;
    const recordId=recordIdRaw||null;
-   if(!["GET","HEAD","POST","PATCH"].includes(method)||
-     (recordId&&method==="POST")||(!recordId&&method==="PATCH"))
+   if(legacyAction&&method!=="POST")return json({error:"method_not_allowed"},405,method);
+   if(!legacyAction&&(!["GET","HEAD","POST","PATCH"].includes(method)||
+     (recordId&&method==="POST")||(!recordId&&method==="PATCH")))
      return json({error:"method_not_allowed"},405,method);
    try{
      const mode=a1RuntimeMode(request,env,"F2");
@@ -271,13 +283,22 @@ export function createF2Handler({fetchKeys}={}){
        return json(data,200,method);
      }
      const body=await readBody(request);
+     if(legacyAction){
+      if(mode==="hml")throw new DomainError("hml_synthetic_only",403);
+      if(!body||typeof body!=="object"||Array.isArray(body)||Object.hasOwn(body,"recordId"))
+       throw new DomainError("invalid_fields");
+      const out=await reviewLegacyRecord(env.DB,principal,companyId,kind==="orgaos"?"ORGAO":"FORNECEDOR",
+       {...body,recordId});
+      return json(out,out.replayed?200:201,method);
+     }
      if(mode==="hml")await requireA1Synthetic(env.DB,companyId,kind,recordId,body);
      const result=await writeRecord(env.DB,principal,actor,companyId,kind,recordId,body);
      return json(result,result.replayed?200:method==="POST"?201:200,method);
    }catch(error){
      if(error instanceof DomainError||error instanceof SecurityError){
        const status=Number.isInteger(error.status)&&error.status>=400&&error.status<=503?error.status:400;
-       return json({error:ALLOWED_ERRORS.has(error.code)?error.code:"request_rejected"},status,method);
+       return json({error:ALLOWED_ERRORS.has(error.code)?error.code:"request_rejected",
+        ...(error.code==="legacy_record_review_not_allowed"&&typeof error.detail==="string"?{detail:error.detail}:{})},status,method);
      }
      return json({error:"record_unavailable"},503,method);
    }

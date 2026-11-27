@@ -84,7 +84,9 @@ async function parent(db,table,id,companyId,version,condition="1=1"){
  const found=await db.prepare(
   "SELECT * FROM "+table+" WHERE id=? AND empresa_id=? AND versao=? AND "+condition
  ).bind(id,companyId,version).first();
- if(!found||found.origem_dado!=="NATIVO")throw new DomainError("invalid_commercial_parent",409);
+ // R159C: pai migrado CONFERIDO (licitação/empenho) continua o ciclo; pendente/inconsistente não.
+ if(!found||!(found.origem_dado==="NATIVO"||found.conferencia==="VALIDADO"))
+  throw new DomainError("invalid_commercial_parent",409);
  return found;
 }
 export async function createCommitment(db,principal,companyId,body){

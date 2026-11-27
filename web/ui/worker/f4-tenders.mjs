@@ -7,6 +7,7 @@ import {DomainError,strictlyObject,identifier,positiveInt,money,hashIntent,repla
 import {decideAwardItem} from "../../src/r7/business-commands.mjs";
 import {closeCommercialCycle,reopenCommercialCycle} from "../../src/r7/commercial-cycles.mjs";
 import {priceQuote} from "./f9-price-math.mjs";
+import {reviewLegacyRecord} from "../../src/r7/legacy-record-review.mjs";
 
 const LOCAL=new Set(["licita.local.test","localhost","127.0.0.1"]);
 const PATH=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/licitacoes(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([a-z-]+))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([a-z-]+))?$/;
@@ -22,7 +23,8 @@ const ERROR_CODES=new Set(["f4_not_enabled","app_origin_not_configured","invalid
  "invalid_session","session_revoked","forbidden","idempotency_conflict","version_conflict",
  "create_conflict","tender_conflict","item_conflict","document_link_conflict","quote_conflict",
  "invalid_pricing","margin_unachievable","price_overflow","too_many_links",
- "access_not_configured","access_keys_unavailable","access_keys_invalid"]);
+ "access_not_configured","access_keys_unavailable","access_keys_invalid",
+ "legacy_record_review_not_allowed","legacy_record_review_conflict","legacy_reason_required","invalid_version"]);
 const json=(data,status=200,method="GET")=>new Response(method==="HEAD"?null:JSON.stringify(data),{status,headers:HEADERS});
 const normalize=s=>s.normalize("NFKD").replace(/\p{M}/gu,"").replace(/\s+/g," ").toLocaleLowerCase("pt-BR").trim();
 const escapeLike=s=>s.replace(/[\\%_]/g,v=>"\\"+v);
@@ -175,7 +177,7 @@ async function saveItemPricing(db,principal,company,actor,tenderId,itemId,body){
  const cmd=pricingForm(body),type="F4_PRECIFICAR_ITEM";
  await assertItemParent(db,company,tenderId,itemId);
  const item=await db.prepare("SELECT numero_item,descricao_exigida FROM licitacao_itens "+
-  "WHERE id=? AND licitacao_id=? AND empresa_id=? AND origem_dado='NATIVO'")
+  "WHERE id=? AND licitacao_id=? AND empresa_id=? AND (origem_dado='NATIVO' OR conferencia='VALIDADO')")
   .bind(itemId,tenderId,company).first();
  if(!item)throw new DomainError("entity_unavailable",404);
  const descricao=cmd.descricao||("Item "+item.numero_item+" — "+item.descricao_exigida).slice(0,150);
@@ -211,7 +213,7 @@ async function saveItemPricing(db,principal,company,actor,tenderId,itemId,body){
   "AND EXISTS(SELECT 1 FROM licitacao_itens i JOIN licitacoes l "+
   "ON l.id=i.licitacao_id AND l.empresa_id=i.empresa_id "+
   "WHERE i.id=? AND i.licitacao_id=? AND i.empresa_id=? "+
-  "AND i.origem_dado='NATIVO' AND l.origem_dado='NATIVO') "+
+  "AND (i.origem_dado='NATIVO' OR i.conferencia='VALIDADO') AND (l.origem_dado='NATIVO' OR l.conferencia='VALIDADO')) "+
   "AND NOT EXISTS(SELECT 1 FROM operacoes WHERE id=?)")
   .bind(...values,actor.userId,principal.issuer,principal.subject,company,
    itemId,tenderId,company,cmd.intentId);
@@ -362,7 +364,7 @@ async function editTender(db,principal,company,actor,id,body){
  const update=db.prepare("UPDATE licitacoes SET "+
   cols.map(k=>k+"=?").join(",")+
   ",versao=versao+1,atualizado_em=?,operacao_id=? WHERE id=? AND empresa_id=? "+
-  "AND versao=? AND origem_dado='NATIVO' AND encerrada_em IS NULL "+
+  "AND versao=? AND (origem_dado='NATIVO' OR conferencia='VALIDADO') AND encerrada_em IS NULL "+
   "AND "+memberSql+" "+
   "AND (?<>'CANCELADA' OR NOT EXISTS(SELECT 1 FROM licitacao_itens i "+
   "WHERE i.empresa_id=licitacoes.empresa_id AND i.licitacao_id=licitacoes.id "+
@@ -389,7 +391,7 @@ async function newItem(db,principal,company,actor,id,body){
  const insert=db.prepare("INSERT INTO licitacao_itens ("+cols.join(",")+") "+
   "SELECT "+cols.map(()=>"?").join(",")+" WHERE "+memberSql+" "+
   "AND EXISTS(SELECT 1 FROM licitacoes l WHERE l.id=? AND l.empresa_id=? "+
-  "AND l.origem_dado='NATIVO' AND l.encerrada_em IS NULL "+
+  "AND (l.origem_dado='NATIVO' OR l.conferencia='VALIDADO') AND l.encerrada_em IS NULL "+
   "AND coalesce(l.situacao_participacao,'')<>'CANCELADA') "+
   "AND NOT EXISTS(SELECT 1 FROM operacoes WHERE id=?)")
   .bind(...values,actor.userId,principal.issuer,principal.subject,company,id,company,cmd.intentId);
@@ -407,10 +409,10 @@ async function editItem(db,principal,company,actor,id,itemId,body){
  const update=db.prepare("UPDATE licitacao_itens SET "+cols.map(k=>k+"=?").join(",")+
  ",versao=versao+1,atualizado_em=?,operacao_id=? "+
  "WHERE id=? AND licitacao_id=? AND empresa_id=? AND versao=? "+
- "AND origem_dado='NATIVO' AND coalesce(resultado,'PENDENTE')='PENDENTE' "+
+ "AND (origem_dado='NATIVO' OR conferencia='VALIDADO') AND coalesce(resultado,'PENDENTE')='PENDENTE' "+
  "AND "+memberSql+" "+
  "AND EXISTS(SELECT 1 FROM licitacoes l WHERE l.id=licitacao_itens.licitacao_id "+
- "AND l.empresa_id=licitacao_itens.empresa_id AND l.encerrada_em IS NULL "+
+ "AND l.empresa_id=licitacao_itens.empresa_id AND l.encerrada_em IS NULL AND (l.origem_dado='NATIVO' OR l.conferencia='VALIDADO') "+
  "AND coalesce(l.situacao_participacao,'')<>'CANCELADA') "+
  "AND NOT EXISTS(SELECT 1 FROM empenho_itens ei WHERE ei.licitacao_item_id=licitacao_itens.id "+
  "AND ei.empresa_id=licitacao_itens.empresa_id) "+
@@ -437,7 +439,7 @@ async function linkDocument(db,principal,company,actor,id,body){
  "id,empresa_id,documento_id,papel,licitacao_id,ativo,operacao_id,origem_dado,conferencia) "+
  "SELECT ?,?,?,?,?,1,?,'NATIVO','VALIDADO' WHERE "+memberSql+" "+
  "AND EXISTS(SELECT 1 FROM licitacoes l WHERE l.id=? AND l.empresa_id=? "+
- "AND l.origem_dado='NATIVO' AND l.encerrada_em IS NULL) "+
+ "AND (l.origem_dado='NATIVO' OR l.conferencia='VALIDADO') AND l.encerrada_em IS NULL) "+
  "AND EXISTS(SELECT 1 FROM documentos d WHERE d.id=? AND d.empresa_id=?) "+
  "AND NOT EXISTS(SELECT 1 FROM operacoes o WHERE o.id=?)")
  .bind(linkId,company,docId,papel,id,intent,
@@ -458,6 +460,8 @@ function route(parts,method){
    method==="POST"?{kind:"savePricing",company,id,child}:null;
  }
  if(kind==="documents"&&!child)return method==="POST"?{kind:"linkDocument",company,id}:null;
+ if(kind==="confirm-legacy"&&!child)return method==="POST"?{kind:"confirmTender",company,id}:null;
+ if(kind==="items"&&child&&action==="confirm-legacy")return method==="POST"?{kind:"confirmItem",company,id,child}:null;
  if(kind==="cycle"){
   if(child==="close"&&!action&&method==="POST")return {kind:"close",company,id};
   if(child&&action==="reopen"&&method==="POST")return {kind:"reopen",company,id,child};
@@ -497,7 +501,7 @@ export function createF4Handler({fetchKeys}={}){
    }
    if(r.id){
     await requireEntityPermission(env.DB,principal,r.company,"LICITACAO",r.id,"WRITE");
-    if(r.child&&["award","editItem","savePricing"].includes(r.kind))
+    if(r.child&&["award","editItem","savePricing","confirmItem"].includes(r.kind))
      await requireEntityPermission(env.DB,principal,r.company,"LICITACAO_ITEM",r.child,"WRITE");
    }
    const body=await bodyJSON(request);
@@ -510,12 +514,23 @@ export function createF4Handler({fetchKeys}={}){
    else if(r.kind==="award")data=await decideAwardItem(env.DB,principal,r.company,awardPayload(body,r.id,r.child));
    else if(r.kind==="savePricing")data=await saveItemPricing(env.DB,principal,r.company,actor,r.id,r.child,body);
    else if(r.kind==="close")data=await closeCommercialCycle(env.DB,principal,r.company,cyclePayload(body,r.id));
+   else if(r.kind==="confirmTender"||r.kind==="confirmItem"){
+    exact(body,["intentId","expectedVersion","motivo"]);
+    if(r.kind==="confirmItem"){
+     const own=await env.DB.prepare("SELECT 1 AS ok FROM licitacao_itens WHERE id=? AND licitacao_id=? AND empresa_id=?")
+      .bind(r.child,r.id,r.company).first();
+     if(!own)throw new DomainError("entity_unavailable",404);
+    }
+    data=await reviewLegacyRecord(env.DB,principal,r.company,r.kind==="confirmTender"?"LICITACAO":"LICITACAO_ITEM",
+     {...body,recordId:r.kind==="confirmTender"?r.id:r.child});
+   }
    else if(r.kind==="reopen")data=await reopenCommercialCycle(env.DB,principal,r.company,cyclePayload(body,r.id,r.child));
    else throw new DomainError("invalid_fields");
    return json(data,data?.replayed?200:r.kind==="edit"||r.kind==="editItem"?200:201,method);
   }catch(error){
    if(error instanceof SecurityError||error instanceof DomainError)
-    return json({error:ERROR_CODES.has(error.code)?error.code:"request_rejected"},
+    return json({error:ERROR_CODES.has(error.code)?error.code:"request_rejected",
+     ...(error.code==="legacy_record_review_not_allowed"&&typeof error.detail==="string"?{detail:error.detail}:{})},
      error.status>=400&&error.status<=503?error.status:400,method);
    return json({error:"tenders_unavailable"},503,method);
   }
