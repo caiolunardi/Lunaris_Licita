@@ -35,6 +35,7 @@ before(async()=>{
   modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate:"2026-08-06",cf:false,
   d1Databases:{DB:"15800000-0000-4000-8000-0000000001f3"},
   bindings:{F1_RUNTIME_ENABLED:"test_local_only",F3_RUNTIME_ENABLED:"test_local_only",
+   F7_RUNTIME_ENABLED:"test_local_only",
    F1_TEST_JWKS_PUBLIC:JSON.stringify({keys:[jwk]}),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin}});
  db=await mf.getD1Database("DB");
  for(const n of readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort())
@@ -104,14 +105,34 @@ test("fornecedor migrado conferido; inelegíveis recusados com motivo objetivo",
  assert.equal((await call(T()+"/lg-fornecedor/confirm-legacy","POST",{intentId:"conf-f2",expectedVersion:2,motivo:"Segunda conferência"})).status,409);
  assert.equal((await db.prepare("SELECT conferencia FROM titulos_pagar WHERE id='lg-desconhecido'").first()).conferencia,"PENDENTE");
 });
+test("fluxo mensal mostra TODOS os compromissos: migrados declarados entram, desconhecido continua incompleto",async()=>{
+ const r=await call("/api/v1/companies/e1/finance/monthly?month=2026-12");
+ assert.equal(r.status,200,await r.clone().text());const m=await r.json();
+ for(const id of ["lg-parcial","lg-sem-categoria"]){
+  const line=m.linhas.find(x=>x.id===id);assert.ok(line,id);assert.equal(line.migradoAConferir,true);
+  assert.equal(line.situacao,"ABERTO");
+ }
+ const paid=m.linhas.find(x=>x.id==="lg-pago");assert.equal(paid.situacao,"PAGO");assert.equal(paid.migradoAConferir,true);
+ assert.ok(m.incompletos.includes("lg-desconhecido"));assert.ok(!m.incompletos.includes("lg-parcial"));
+ assert.ok(m.migradosAConferir>=3);
+ assert.equal(m.linhas.find(x=>x.id==="lg-fornecedor").migradoAConferir,undefined,"já conferido entra como título normal");
+ assert.equal(m.totalConhecidoCent,m.linhas.reduce((a,x)=>a+x.valorCent,0));
+ // Visão de caixa: "ainda precisa sair" inclui os migrados em aberto pelo saldo devido.
+ const c=await call("/api/v1/companies/e1/cash/overview?month=2026-12");
+ assert.equal(c.status,200,await c.clone().text());const cash=await c.json();
+ const up=cash.payable.upcoming.find(x=>x.id==="lg-parcial");
+ assert.ok(up,"migrado em aberto aparece a pagar");assert.equal(up.amountCent,30000);assert.match(up.name,/migrado/);
+ assert.ok(!cash.payable.upcoming.some(x=>x.id==="lg-pago"),"pago no legado não está a pagar");
+});
 test("auditoria: título pago no legado pode ser conferido e o fluxo mensal o conta como pago",async()=>{
  const month=async()=>{const r=await call("/api/v1/companies/e1/finance/monthly?month=2026-12");
   assert.equal(r.status,200,await r.clone().text());return r.json();};
- let m=await month();assert.ok(m.incompletos.includes("lg-pago"));
+ let m=await month();assert.equal(m.linhas.find(x=>x.id==="lg-pago").migradoAConferir,true);
  const r=await call(T()+"/lg-pago/confirm-legacy","POST",{intentId:"conf-pago",expectedVersion:1,motivo:"Conferido com o comprovante"});
  assert.equal(r.status,201,await r.clone().text());
  m=await month();assert.ok(!m.incompletos.includes("lg-pago"));
  const line=m.linhas.find(x=>x.id==="lg-pago");assert.equal(line.situacao,"PAGO");assert.equal(line.valorCent,10000);
+ assert.equal(line.migradoAConferir,undefined,"conferido deixa de ser marcado como a conferir");
  // Continua fora do resumo de avisos (pago) e a baixa legada permanece intacta.
  assert.equal((await db.prepare("SELECT conferencia FROM titulo_baixas WHERE id='bx-lg'").first()).conferencia,"PENDENTE");
  const s=await loadNotificationSummary(db,"e1",{refDate:"2026-11-26",quantity:50});

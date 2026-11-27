@@ -15,7 +15,8 @@ export async function monthlyCommitmentPreview(db,principal,companyId,body) {
  const month=body.competencia;
  const titled=await db.prepare(
   "SELECT t.id,t.recorrencia_id,t.valor_nominal_cent,t.cancelado,"+
-  "t.origem_dado,t.conferencia,t.pago_legado_status,s.situacao "+
+  "t.origem_dado,t.conferencia,t.pago_legado_status,s.situacao,"+
+  "(SELECT count(*) FROM titulo_baixas qb WHERE qb.titulo_id=t.id AND qb.empresa_id=t.empresa_id AND qb.tipo='QUITACAO' AND NOT EXISTS(SELECT 1 FROM titulo_baixas qd WHERE qd.baixa_original_id=qb.id AND qd.empresa_id=qb.empresa_id AND qd.tipo='DESFAZIMENTO')) AS quitacoes_ativas"+" "+
   "FROM titulos_pagar t JOIN v_titulos_situacao s ON s.id=t.id "+
   "AND s.empresa_id=t.empresa_id "+
   "WHERE t.empresa_id=? AND ((t.recorrencia_id IS NOT NULL AND t.competencia=?) "+
@@ -24,7 +25,7 @@ export async function monthlyCommitmentPreview(db,principal,companyId,body) {
  ).bind(companyId,month,month).all();
  const rows=titled?.results||[];
  if(rows.length>5000)throw new DomainError("too_many_financial_lines",409);
- const seenRules=new Set(),incomplete=[],lines=[];
+ const seenRules=new Set(),incomplete=[],lines=[];let migrated=0;
  let sum=0n;
  for(const t of rows){
   if(t.recorrencia_id)seenRules.add(t.recorrencia_id);
@@ -35,6 +36,18 @@ export async function monthlyCommitmentPreview(db,principal,companyId,body) {
     money(t.valor_nominal_cent)&&t.valor_nominal_cent>0){
    sum+=BigInt(t.valor_nominal_cent);
    lines.push({id:t.id,tipo:"TITULO",valorCent:t.valor_nominal_cent,situacao:"PAGO",recorrenciaId:t.recorrencia_id});
+   continue;
+  }
+  // 27/11 (pedido do gestor): o mês mostra TODOS os compromissos. Título migrado ainda não
+  // conferido entra pelo que o legado declarou (mesma política dos avisos por e-mail, F11 auditada
+  // com divergência zero): Pago=NAO sem baixa ativa = em aberto; Pago=SIM = pago. Marcado como
+  // migrado; situação desconhecida, inconsistência ou valor inválido continuam "incompletos".
+  if(t.origem_dado==="LEGADO"&&t.conferencia==="PENDENTE"&&money(t.valor_nominal_cent)&&
+    t.valor_nominal_cent>0&&(t.pago_legado_status==="SIM"||
+     (t.pago_legado_status==="NAO"&&Number(t.quitacoes_ativas)===0))){
+   sum+=BigInt(t.valor_nominal_cent);migrated++;
+   lines.push({id:t.id,tipo:"TITULO",valorCent:t.valor_nominal_cent,
+    situacao:t.pago_legado_status==="SIM"?"PAGO":"ABERTO",recorrenciaId:t.recorrencia_id,migradoAConferir:true});
    continue;
   }
   if(!money(t.valor_nominal_cent)||t.valor_nominal_cent===0||
@@ -75,6 +88,6 @@ export async function monthlyCommitmentPreview(db,principal,companyId,body) {
  if(sum>MAX)throw new DomainError("monthly_amount_overflow",409);
  lines.sort((a,b)=>a.id.localeCompare(b.id)||a.tipo.localeCompare(b.tipo));
  return {competencia:month,totalConhecidoCent:Number(sum),
-   completo:incomplete.length===0,incompletos:incomplete.sort(),linhas:lines,
+   completo:incomplete.length===0,incompletos:incomplete.sort(),linhas:lines,migradosAConferir:migrated,
    regraDuplicadaNoTotal:false};
 }

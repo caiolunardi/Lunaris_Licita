@@ -55,6 +55,11 @@ export default function FlowMonthDashboard({monthly,cash,onNavigate}:Props){
      onClick={()=>setPerspective("realized")}>Realizado</button>
    </div>
   </div>
+  {flow.migratedToReview>0&&<div className="f3-flow-warning" role="status">
+   <Badge tone="info">Inclui contas migradas</Badge>
+   <span>{flow.migratedToReview} conta(s) migrada(s) do sistema anterior entram pelo que o legado
+    registrou (em aberto ou pago). Confira-as em Contas a pagar → "Migrados a conferir".</span>
+  </div>}
   {flow.partial&&<div className="f3-flow-warning" role="status">
    <Badge tone="warning">Estimativa parcial</Badge>
    <span>{flow.notices.join(" ")} Os valores exibidos são apenas os registros conferidos.</span>

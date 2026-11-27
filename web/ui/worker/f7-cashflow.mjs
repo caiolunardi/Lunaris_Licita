@@ -156,6 +156,7 @@ async function overview(db,p,company,actor,url,{includePersonalIncome=false}={})
  await aggregateGate(db,company,actor.userId);
  const bills=await all(db,"SELECT t.id,t.beneficiario AS nome,t.valor_nominal_cent,"+
   "t.vencimento,t.cancelado,t.recorrencia_id,t.competencia,t.origem_dado,t.conferencia,"+
+  "t.pago_legado_status,t.valor_pago_legado_cent,"+"(SELECT count(*) FROM titulo_baixas qb WHERE qb.titulo_id=t.id AND qb.empresa_id=t.empresa_id AND qb.tipo='QUITACAO' AND NOT EXISTS(SELECT 1 FROM titulo_baixas qd WHERE qd.baixa_original_id=qb.id AND qd.empresa_id=qb.empresa_id AND qd.tipo='DESFAZIMENTO')) AS quitacoes_ativas"+","+
   "s.situacao FROM titulos_pagar t JOIN v_titulos_situacao s "+
   "ON s.id=t.id AND s.empresa_id=t.empresa_id WHERE t.empresa_id=? ORDER BY t.id",[company]);
  const rules=await all(db,"SELECT id,beneficiario,valor_atual_cent,dia_vencimento,"+
@@ -171,7 +172,7 @@ async function overview(db,p,company,actor,url,{includePersonalIncome=false}={})
  const credits=await all(db,"SELECT * FROM v_recebimentos_ativos "+
   "WHERE empresa_id=? ORDER BY id",[company]);
  const payments=await all(db,"SELECT b.id,b.data_pagamento,b.valor_pago_cent,b.origem_dado,"+
-  "b.conferencia,t.beneficiario AS nome FROM titulo_baixas b "+
+  "b.conferencia,t.pago_legado_status,t.beneficiario AS nome FROM titulo_baixas b "+
   "JOIN titulos_pagar t ON t.id=b.titulo_id AND t.empresa_id=b.empresa_id "+
   "WHERE b.empresa_id=? AND b.tipo='QUITACAO' AND NOT EXISTS("+
   "SELECT 1 FROM titulo_baixas undo WHERE undo.empresa_id=b.empresa_id "+

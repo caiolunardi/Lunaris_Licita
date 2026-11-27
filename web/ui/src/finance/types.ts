@@ -23,7 +23,8 @@ export type Recurrence={
 export type MonthlyLine={id:string;tipo:"TITULO"|"PREVISAO_RECORRENTE";
  valorCent:number;situacao:string;recorrenciaId:string|null};
 export type MonthlySummary={competencia:string;totalConhecidoCent:number;
- completo:boolean;incompletos:string[];linhas:MonthlyLine[];regraDuplicadaNoTotal:false};
+ completo:boolean;incompletos:string[];linhas:MonthlyLine[];regraDuplicadaNoTotal:false;
+ migradosAConferir?:number};
 export type FinanceProps={mode:FinancePageMode;identity:IdentityState;onIdentity:()=>void;
  onNavigate:(mode:FinancePageMode|"receivables")=>void};
 export type EditingAction="pay"|"undo"|"revise"|"cancel"|"notes"|"confirm-legacy"|"materialize"|"revise-value"|"end-after";

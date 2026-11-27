@@ -43,6 +43,26 @@ export function summarizeCashflow({month,today,bills=[],rules=[],ruleEnds={},rev
   if(bill.situacao==="PAGO_LEGADO_SEM_BAIXA"){
    outputWarnings.add("Pagamento histórico sem evento de baixa verificável");continue;
   }
+  // 27/11: migrado declarado pelo legado (Pago=SIM = pago; Pago=NAO sem baixa ativa = em aberto,
+  // pelo saldo). Sem isso, as contas migradas sumiam de "Ainda precisa sair".
+  const legacyDeclared=bill.origem_dado==="LEGADO"&&bill.conferencia==="PENDENTE"&&
+   bill.situacao==="PENDENTE_CONFERENCIA";
+  if(legacyDeclared&&bill.pago_legado_status==="SIM")continue;
+  if(legacyDeclared&&bill.pago_legado_status==="NAO"&&Number(bill.quitacoes_ativas)===0&&
+   isMoney(bill.valor_nominal_cent)&&bill.valor_nominal_cent>0){
+   const paidLegacy=isMoney(bill.valor_pago_legado_cent)?bill.valor_pago_legado_cent:0;
+   const owed=paidLegacy>0&&paidLegacy<bill.valor_nominal_cent?bill.valor_nominal_cent-paidLegacy:
+    paidLegacy>=bill.valor_nominal_cent&&paidLegacy>0?null:bill.valor_nominal_cent;
+   const due=bill.vencimento;
+   if(owed===null||!validDate(due)){outputWarnings.add("Há contas antigas ou valores ainda não conferidos");continue;}
+   if(due<=monthEnd){
+    pendingBills=add(pendingBills,owed);openBillsCount++;
+    if(due<monthStart)overdueBills=add(overdueBills,owed);else dueThisMonth=add(dueThisMonth,owed);
+    upcomingBills.push({id:bill.id,due,name:safeLabel(bill.nome)+" (migrado)",amountCent:owed,
+     overdue:due<today,kind:"title"});
+   }
+   continue;
+  }
   if(!["ABERTO","PAGO"].includes(bill.situacao)){
    outputWarnings.add("Há contas com situação desconhecida");continue;
   }
@@ -83,7 +103,9 @@ export function summarizeCashflow({month,today,bills=[],rules=[],ruleEnds={},rev
    amountCent:rule.valor_atual_cent,overdue:due<today,kind:"recurrence"});
  }
  for(const event of payments){
-  if(event.origem_dado==="LEGADO"&&event.conferencia!=="VALIDADO"||
+  // Baixa migrada com data e valor completos de título pago no legado conta como realizado.
+  const legacyPaid=event.origem_dado==="LEGADO"&&event.pago_legado_status==="SIM";
+  if(event.origem_dado==="LEGADO"&&event.conferencia!=="VALIDADO"&&!legacyPaid||
    !isMoney(event.valor_pago_cent)||!validDate(event.data_pagamento)){
    outputWarnings.add("Baixa de pagamento sem confirmação");continue;
   }

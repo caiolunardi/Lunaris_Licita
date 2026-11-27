@@ -34,7 +34,7 @@ export type UnifiedMonthFlow={
  incomeExpectedCent:number;incomeConfirmedCent:number;
  billsDueCent:number;billsPaidCent:number;
  incomingUpcoming:CashLine[];outgoingUpcoming:CashLine[];
- partial:boolean;notices:string[];
+ partial:boolean;notices:string[];migratedToReview:number;
 };
 export function unifyMonthFlow(monthly:MonthlySummary,cash:Summary):UnifiedMonthFlow|null{
  if(!monthly||!cash||!validMonth(monthly.competencia)||
@@ -61,6 +61,7 @@ export function unifyMonthFlow(monthly:MonthlySummary,cash:Summary):UnifiedMonth
  const notices:string[]=[];
  if(!monthly.completo||monthly.incompletos.length>0)
   notices.push("Há contas a pagar com valores pendentes de conferência.");
+ const migrated=typeof monthly.migradosAConferir==="number"?monthly.migradosAConferir:0;
  if(cash.warnings.incoming.length||cash.receivable.missingDueCount)
   notices.push("Há recebimentos sem conferência ou data válida.");
  if(cash.warnings.outgoing.length||cash.payable.missingDueCount)
@@ -73,6 +74,6 @@ export function unifyMonthFlow(monthly:MonthlySummary,cash:Summary):UnifiedMonth
   billsDueCent:due,billsPaidCent:paid,
   incomingUpcoming:entries(cash.receivable.upcoming,monthly.competencia),
   outgoingUpcoming:entries(cash.payable.upcoming,monthly.competencia),
-  partial:notices.length>0,notices
+  partial:notices.length>0,notices,migratedToReview:migrated
  };
 }
