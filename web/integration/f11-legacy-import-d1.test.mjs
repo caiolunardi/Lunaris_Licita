@@ -30,7 +30,7 @@ before(async()=>{
   compatibilityDate:"2026-08-06",d1Databases:{DB:dbID}});
  db=await mf.getD1Database("DB");
  const names=readdirSync("migrations").filter(name=>/^00\d\d_.*\.sql$/.test(name)).sort();
- assert.equal(names.length,18,"M001 a M018 esperadas");
+ assert.equal(names.length,19,"M001 a M019 esperadas (M019 = cache PNCP R160)");
  assert.ok(names.some(n=>n==="0015_financeiro_receitas_recorrentes_e_evidencias.sql"));
  assert.ok(names.some(n=>n==="0016_f11_legado_staging.sql"));
  assert.ok(names.some(n=>n==="0017_f11_lotes_retomaveis.sql"));
