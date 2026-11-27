@@ -12,6 +12,7 @@ import {recordPayment,undoPayment} from "../../src/r7/payments.mjs";
 import {materializeRecurrence} from "../../src/r7/recurrence.mjs";
 import {reviseRecurringAmount,setRecurringLastMonth} from "../../src/r7/recurrence-revisions.mjs";
 import {reviseTitle,cancelTitle} from "../../src/r7/title-commands.mjs";
+import {reviewLegacyTitle} from "../../src/r7/legacy-title-review.mjs";
 import {monthlyCommitmentPreview} from "../../src/r7/monthly-preview.mjs";
 
 const BASE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/finance\/([a-z-]+)(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([a-z-]+))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([a-z-]+))?$/;
@@ -35,7 +36,8 @@ const ERRORS=new Set(["f3_not_enabled","invalid_origin","app_origin_not_configur
  "title_revision_conflict","title_cancel_conflict","title_revision_not_allowed",
  "title_reason_required","too_many_financial_lines","monthly_amount_overflow",
  "past_competence_disabled","recurrence_revisions_require_reconciliation",
- "monthly_revision_requires_historical_reconciliation"]);
+ "monthly_revision_requires_historical_reconciliation","legacy_review_not_allowed",
+ "legacy_review_conflict","invalid_version"]);
 function json(value,status=200,method="GET"){
  return new Response(method==="HEAD"?null:JSON.stringify(value),{status,headers:HEADERS});
 }
@@ -84,20 +86,24 @@ function page(url,kind){
  const q=url.searchParams.get("q")||"";
  if(q.length>80||/[\u0000-\u001f\u007f]/.test(q))throw new DomainError("invalid_page");
  const state=url.searchParams.get("state")||"active";
- const available=kind==="titles"?["active","paid","all","cancelled"]:["active","all","ended"];
+ const available=kind==="titles"?["active","paid","all","cancelled","legacy"]:["active","all","ended"];
  if(!available.includes(state))throw new DomainError("invalid_page");
  const date=url.searchParams.get("month");
  return {limit,after,q:q.trim(),state,month:kind==="titles"&&date?month(date):null};
 }
 const escapeLike=s=>s.replace(/[\\%_]/g,c=>"\\"+c);
+// R158: título migrado declarado em aberto pelo legado, aguardando conferência individual.
+const LEGACY_OPEN="(t.origem_dado='LEGADO' AND t.conferencia='PENDENTE' AND t.cancelado=0 AND t.pago_legado_status='NAO' AND NOT EXISTS(SELECT 1 FROM titulo_baixas qb WHERE qb.titulo_id=t.id AND qb.empresa_id=t.empresa_id AND qb.tipo='QUITACAO' AND NOT EXISTS(SELECT 1 FROM titulo_baixas qd WHERE qd.baixa_original_id=qb.id AND qd.empresa_id=qb.empresa_id AND qd.tipo='DESFAZIMENTO')))";
 function conditionsTitle(filter,actor){
  const where=["t.empresa_id=?",
   "NOT EXISTS(SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=t.empresa_id "+
    "AND b.usuario_id=? AND b.tipo_entidade='TITULO_PAGAR' "+
    "AND b.entidade_id=t.id AND b.acao IN ('READ','ALL'))"];
  const vals=[actor.companyId,actor.userId];
- if(filter.state==="active")where.push("s.situacao='ABERTO'");
- if(filter.state==="paid")where.push("s.situacao IN ('PAGO','PAGO_LEGADO_SEM_BAIXA')");
+ if(filter.state==="active")where.push("(s.situacao='ABERTO' OR "+LEGACY_OPEN+")");
+ if(filter.state==="legacy")where.push(LEGACY_OPEN);
+ if(filter.state==="paid")where.push("(s.situacao IN ('PAGO','PAGO_LEGADO_SEM_BAIXA') OR "+
+  "(s.situacao='PENDENTE_CONFERENCIA' AND t.origem_dado='LEGADO' AND t.pago_legado_status='SIM' AND t.cancelado=0))");
  if(filter.state==="cancelled")where.push("s.situacao='CANCELADO'");
  if(filter.month){where.push("substr(t.vencimento,1,7)=?");vals.push(filter.month);}
  if(filter.q){
@@ -111,7 +117,7 @@ function conditionsTitle(filter,actor){
 const TITLE_COLUMNS="t.id,t.tipo,t.beneficiario,t.categoria_despesa,t.fornecedor_id,"+
  "coalesce(t.fornecedor_nome_original,f.nome) AS fornecedor_nome,t.descricao_boleto,"+
  "t.valor_nominal_cent,t.vencimento,t.recorrencia_id,t.competencia,t.observacoes,"+
- "t.cancelado,t.pago_legado_status,t.origem_dado,t.conferencia,t.versao,s.situacao";
+ "t.cancelado,t.pago_legado_status,t.valor_pago_legado_cent,t.origem_dado,t.conferencia,t.versao,s.situacao";
 async function listTitles(db,actor,url){
  const p=page(url,"titles"),{where,vals}=conditionsTitle(p,actor);
  const join=" FROM titulos_pagar t JOIN v_titulos_situacao s ON s.id=t.id "+
@@ -302,6 +308,7 @@ function routeOf(parts,method){
   if(id&&action==="revise"&&!subId&&method==="POST")return {kind:"revise",company,id};
   if(id&&action==="cancel"&&!subId&&method==="POST")return {kind:"cancel",company,id};
   if(id&&action==="notes"&&!subId&&method==="POST")return {kind:"notes",company,id};
+  if(id&&action==="confirm-legacy"&&!subId&&method==="POST")return {kind:"confirmLegacy",company,id};
  }
  if(resource==="recurrences"){
   if(!id&&(method==="GET"||method==="HEAD"))return {kind:"listRecurrences",company};
@@ -330,6 +337,9 @@ function bodyWithServerId(route,body){
     exact(body,["intentId","expectedVersion","novoValorCent","novoVencimento","motivo"]);
     return {...body,tituloId:id};
   case "cancel":
+    exact(body,["intentId","expectedVersion","motivo"]);
+    return {...body,tituloId:id};
+  case "confirmLegacy":
     exact(body,["intentId","expectedVersion","motivo"]);
     return {...body,tituloId:id};
   case "notes":
@@ -393,7 +403,7 @@ export function createF3Handler({fetchKeys}={}){
     return json(await createOneOff(env.DB,principal,actor,route.company,body),201);
    if(route.kind==="createRecurrence")
     return json(await createRecurrence(env.DB,principal,actor,route.company,body),201);
-   const isTitle=["payment","undo","revise","cancel","notes"].includes(route.kind);
+   const isTitle=["payment","undo","revise","cancel","notes","confirmLegacy"].includes(route.kind);
    const type=isTitle?"TITULO_PAGAR":"RECORRENCIA";
    await requireEntityPermission(env.DB,principal,route.company,type,route.id,"WRITE");
    const payload=bodyWithServerId(route,body);
@@ -403,7 +413,7 @@ export function createF3Handler({fetchKeys}={}){
     await requireDocumentPermission(env.DB,principal,route.company,payload.comprovanteDocumentoId,"WRITE");
    const command={
     payment:recordPayment,undo:undoPayment,revise:reviseTitle,cancel:cancelTitle,
-    notes:updateTitleObservation,materialize:materializeRecurrence,
+    notes:updateTitleObservation,confirmLegacy:reviewLegacyTitle,materialize:materializeRecurrence,
     reviseValue:reviseRecurringAmount,endAfter:setRecurringLastMonth
    }[route.kind];
    if(!command)throw new DomainError("invalid_fields");
@@ -412,7 +422,8 @@ export function createF3Handler({fetchKeys}={}){
   }catch(e){
    if(e instanceof DomainError||e instanceof SecurityError){
     const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=503?e.status:400;
-    return json({error:ERRORS.has(e.code)?e.code:"request_rejected"},status,method);
+    return json({error:ERRORS.has(e.code)?e.code:"request_rejected",
+     ...(e.code==="legacy_review_not_allowed"&&typeof e.detail==="string"?{detail:e.detail}:{})},status,method);
    }
    return json({error:"finance_unavailable"},503,method);
   }
