@@ -1,3 +1,7 @@
+## R159C — Continuidade do legado (27/11/2026)
+
+**R159C CONTINUIDADE DO LEGADO (27/11/2026, branch `feat/r159c-continuidade-legado-20261127`, NÃO publicada):** registros migrados deixam de ser só consulta. Com a conferência individual auditada, título conferido é pago (janela com saldo, data de hoje e comprovante), desfeito (só pagamento novo), revisado, cancelado e anotado; regra mensal migrada é conferida (o mês final do legado vira ENCERRAR) e depois reajustada, gera meses e é encerrada; órgão, fornecedor, licitação e item conferidos são editados e seguem para resultado e empenho. Pendente e inconsistente continuam protegidos. Deploy ganhou o G5c (proveniência do build). Docker: 365 unitários, 30/30 integrações e UI 122. Pronto para revisão independente; a publicação exige autorização. Plano R160–R166 consolidado. [rodada R159C](contexto/rodadas/LICITA-ROD-20261127-159C-continuidade-legado.md).
+
 ## Produção atual (27/11/2026)
 
 Versão `4e9dbe8a` (código `1d3cdf1`): notificações por e-mail (R158), conferência de títulos migrados, anexos migrados visíveis e com visualização na tela, fluxo mensal com todos os compromissos (R159). Rollback: `wrangler rollback 0e6eb8af-a630-442f-9f04-9154bad2afb4 --name lunaris-licita`. [rodada R159](contexto/rodadas/LICITA-ROD-20261127-159-auditoria-funcional.md).
@@ -1071,7 +1075,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261127-159`
+- **Última rodada reconhecida:** `LICITA-ROD-20261127-159C`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 

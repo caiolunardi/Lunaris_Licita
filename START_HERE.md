@@ -1,3 +1,7 @@
+## 27/11/2026 — R159C continuidade do legado
+
+**R159C CONTINUIDADE DO LEGADO (27/11/2026, branch `feat/r159c-continuidade-legado-20261127`, NÃO publicada):** registros migrados deixam de ser só consulta. Com a conferência individual auditada, título conferido é pago (janela com saldo, data de hoje e comprovante), desfeito (só pagamento novo), revisado, cancelado e anotado; regra mensal migrada é conferida (o mês final do legado vira ENCERRAR) e depois reajustada, gera meses e é encerrada; órgão, fornecedor, licitação e item conferidos são editados e seguem para resultado e empenho. Pendente e inconsistente continuam protegidos. Deploy ganhou o G5c (proveniência do build). Docker: 365 unitários, 30/30 integrações e UI 122. Pronto para revisão independente; a publicação exige autorização. Plano R160–R166 consolidado. [rodada R159C](contexto/rodadas/LICITA-ROD-20261127-159C-continuidade-legado.md).
+
 ## 27/11/2026 — R159 publicada
 
 **R159 PUBLICADA (27/11/2026, a pedido do gestor):** `main` = `9e7104f`; deploy protegido `209b62f0` → `4eced35a` (G1–G12 APROVADO). No ar: ficha do boleto lista os PDFs migrados do acervo (16) e conferência de títulos pagos no legado (fluxo mensal out/nov). Pós-deploy: diário de avisos inalterado (316), 16 vínculos de anexos a títulos, Access ativo. Rollback: `wrangler rollback 209b62f0-a7b4-400e-8442-fdb60a8b5e6d --name lunaris-licita` (não reverte banco). [rodada R159](contexto/rodadas/LICITA-ROD-20261127-159-auditoria-funcional.md).
