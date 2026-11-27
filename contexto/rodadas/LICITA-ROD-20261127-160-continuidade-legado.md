@@ -4,7 +4,7 @@
 - **Observação de numeração:** registro sequencial 160 corresponde à "R159 complementar" (R159C) do mandato; a etapa de produto R160 (núcleo PNCP) é independente desta numeração de registro.
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `RELATORIO_RECEBIDO`
+- **Estado da rodada:** `ENCERRADA`
 - **Detalhe operacional do estado:** `R159C_READY_FOR_INDEPENDENT_REVIEW`. Esta é a homologação técnica do próprio implementador, não uma auditoria independente. Nada foi publicado.
 - **Branch:** `feat/r159c-continuidade-legado-20261127` (a partir de `main` `0c0c428`)
 
@@ -50,3 +50,7 @@ Mandato consolidado do gestor de 27/11/2026, com supervisão técnica do ChatGPT
 ## Planejamento
 
 O plano R160–R166 está consolidado no [plano de busca e extensão](../../docs/planejamento/R160_R166_PNCP_RADAR_EXTENSAO.md), com as quatro decisões ratificadas, a correção da contagem de tabelas, migrations separadas por maturidade, contrato documental, deduplicação e o que fica fora do escopo. A R162 só será publicada depois da R159C.
+
+## Produção
+
+Gestor autorizou a publicação ("Sim, pode fazer a migração", 27/11/2026). `main` = `e79e19b`; deploy protegido `20ecdccc` → `a2ab022b-c731-48a3-9f9e-c135edeff739` (G1–G12 com G5b e G5c APROVADO). Pós-deploy (leitura): diário de avisos 316, títulos 40, vínculos 17, domínio 302 para Access, /privacidade 200. Rollback: `wrangler rollback 20ecdccc-7c66-4bb2-b871-ea12b5c117c0 --name lunaris-licita` (não reverte banco; nenhuma migration nesta rodada). Revisão independente do ChatGPT ainda pendente; homologação humana pela operadora pendente.
