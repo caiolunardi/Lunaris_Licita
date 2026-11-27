@@ -1,3 +1,7 @@
+## 27/11/2026 — R159 publicada
+
+**R159 PUBLICADA (27/11/2026, a pedido do gestor):** `main` = `9e7104f`; deploy protegido `209b62f0` → `4eced35a` (G1–G12 APROVADO). No ar: ficha do boleto lista os PDFs migrados do acervo (16) e conferência de títulos pagos no legado (fluxo mensal out/nov). Pós-deploy: diário de avisos inalterado (316), 16 vínculos de anexos a títulos, Access ativo. Rollback: `wrangler rollback 209b62f0-a7b4-400e-8442-fdb60a8b5e6d --name lunaris-licita` (não reverte banco). [rodada R159](contexto/rodadas/LICITA-ROD-20261127-159-auditoria-funcional.md).
+
 ## 27/11/2026 — R159 auditoria funcional
 
 **R159 AUDITORIA FUNCIONAL (27/11/2026):** 28/28 suítes de integração + 362 unitários + UI 114 em Docker; F1–F9 operacionais. Corrigidas: L1 anexos dos boletos migrados invisíveis na ficha (16 PDFs ligados por `documento_vinculos`; a ficha lia só `financeiro_anexos`) e L2 fluxo mensal de out/nov 2026 sempre incompleto (pagos no legado agora conferíveis). Pendentes: L4 cadastros e licitações migrados somente leitura, L5 regras migradas, L6 ativação dos avisos, L7 chave Picker, L8 smoke autenticado. [rodada R159](contexto/rodadas/LICITA-ROD-20261127-159-auditoria-funcional.md).

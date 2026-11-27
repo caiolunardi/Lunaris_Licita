@@ -3,7 +3,7 @@
 - **ID:** `LICITA-ROD-20261127-159`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `RELATORIO_RECEBIDO`
+- **Estado da rodada:** `ENCERRADA`
 - **Detalhe operacional do estado:** `AUDITORIA_FUNCIONAL_L1_L2_CORRIGIDAS_L4_L8_PENDENTES` — homologação técnica do implementador, não auditoria independente.
 - **Branch:** `fix/auditoria-anexos-migrados-20261127` (a partir de `main` `19ae2f6`)
 
@@ -29,4 +29,4 @@ apontando lacunas; os anexos dos boletos migrados não aparecem.
 
 ## Produção
 
-Leituras agregadas apenas. Publicação das correções L1/L2 pelo deploy protegido, se autorizada.
+Gestor confirmou ("pode publicar"). `main` fast-forward `19ae2f6`→`9e7104f`; `prod-deploy.mjs` dry-run e deploy APROVADOS (G1–G12), versão `4eced35a-3ec3-47aa-a935-79b81cbe1aae` (anterior `209b62f0`). Pós-deploy (leitura): diário de avisos 316 (inalterado), 16 vínculos de anexos a títulos, domínio 302 para Access.
