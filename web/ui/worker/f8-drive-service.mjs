@@ -117,7 +117,14 @@ async function tokenPost(env,fields,fetcher=fetch){
   headers:{"content-type":"application/x-www-form-urlencoded"},
   body:new URLSearchParams({...fields,client_id:id,client_secret:secret}).toString(),
   redirect:"manual"});}catch{throw new DomainError("drive_token_unavailable",503);}
- if(!r.ok)throw new DomainError("drive_token_rejected",503);
+ if(!r.ok){
+  // 27/11: o Google recusa o refresh token quando a autorização expirou ou foi revogada
+  // (ex.: app OAuth em modo "Teste" expira tokens em 7 dias). Isso exige reconectar o
+  // Drive pela tela de Configurações; não é indisponibilidade temporária.
+  let code="";try{code=(await r.json())?.error||"";}catch{/* corpo não JSON */}
+  if(code==="invalid_grant")throw new DomainError("drive_reconnect_required",409);
+  throw new DomainError("drive_token_rejected",503);
+ }
  let data;try{data=await r.json();}catch{throw new DomainError("drive_token_invalid",503);}
  if(!data||typeof data.access_token!=="string"||!data.access_token)
   throw new DomainError("drive_token_invalid",503);

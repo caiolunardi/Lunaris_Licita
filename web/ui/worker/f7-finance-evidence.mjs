@@ -26,6 +26,7 @@ const CODES=new Set(["finance_evidence_unavailable","finance_evidence_invalid","
  "finance_drive_required","finance_evidence_missing","finance_evidence_limit",
  "finance_evidence_conflict","drive_folder_required","drive_integrity_conflict",
  "drive_not_connected","drive_upload_uncertain","drive_unavailable","idempotency_conflict",
+ "drive_reconnect_required","drive_token_rejected","drive_object_unavailable","document_not_available",
  "invalid_origin","invalid_token","access_token_required","invalid_session",
  "session_revoked","forbidden","entity_unavailable","invalid_id"]);
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{...H,

@@ -89,7 +89,8 @@ function noDomainLeak(error){
    "entity_unavailable","forbidden","invalid_token","invalid_session","session_revoked",
    "access_token_required","drive_upload_invalid","drive_not_connected",
    "hml_synthetic_document_required","hml_synthetic_company_required",
-    "drive_folder_required","drive_integrity_conflict",
+    "drive_folder_required","drive_integrity_conflict","drive_reconnect_required",
+    "drive_token_rejected","drive_object_unavailable",
     "drive_db_conflict_requires_reconciliation","drive_upload_uncertain"]);
   return {status:st,error:supported.has(error.code)?error.code:"request_rejected"};
  }

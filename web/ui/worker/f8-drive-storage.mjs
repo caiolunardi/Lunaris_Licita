@@ -16,7 +16,7 @@ const CODES=new Set(["drive_unconfigured","drive_not_connected","drive_oauth_inv
  "drive_folder_not_writable","drive_id_invalid","drive_version_invalid",
  "drive_reconnect_requires_migration","drive_account_switch_denied",
  "drive_account_unavailable","drive_account_invalid","drive_object_unavailable",
- "drive_token_unavailable","drive_token_rejected","drive_token_invalid",
+ "drive_token_unavailable","drive_token_rejected","drive_token_invalid","drive_reconnect_required",
  "drive_crypto_unavailable","drive_folder_name_invalid","drive_folder_create_failed",
  "drive_folder_creation_uncertain","drive_folder_already_configured",
  "forbidden","invalid_origin","drive_unavailable"]);

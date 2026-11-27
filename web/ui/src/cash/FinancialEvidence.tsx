@@ -22,7 +22,13 @@ const sha=async(bytes:ArrayBuffer)=>{
  return Array.from(raw,v=>v.toString(16).padStart(2,"0")).join("");
 };
 const nameOk=(s:string)=>s.length>0&&s.length<=180&&!/[\/\\\u0000-\u001f\u007f]/.test(s);
-function cause(status:number){
+export const DRIVE_RECONNECT_MESSAGE="A autorização do Google Drive expirou. Um administrador precisa reconectar o Drive em Configurações → Google Drive (mesma conta); depois os arquivos voltam a abrir.";
+async function failure(res:Response,label:string){
+ let code="";try{code=String((await res.json() as {error?:unknown}).error||"");}catch{/* sem corpo JSON */}
+ return Object.assign(Error(label),{status:res.status,code});
+}
+function cause(status:number,code?:string){
+ if(code==="drive_reconnect_required")return DRIVE_RECONNECT_MESSAGE;
  if(status===403)return "Você não possui permissão para esse comprovante.";
  if(status===404)return "O lançamento ou comprovante não está mais disponível.";
  if(status===409)return "A vinculação ficou incerta. Confira no Drive e atualize, sem reenviar automaticamente.";
@@ -100,7 +106,7 @@ export default function FinancialEvidence({identity,type,id}:{
  async function verifiedBytes(item:Proof,href?:string){
   const res=await fetch(href||root+"/finance-evidence/file/"+encodeURIComponent(item.id)+
    "/content",{credentials:"same-origin",cache:"no-store"});
-  if(!res.ok)throw Object.assign(Error("download"),{status:res.status});
+  if(!res.ok)throw await failure(res,"download");
   const bytes=await res.arrayBuffer();
   if(bytes.byteLength!==item.tamanho_bytes||await sha(bytes)!==item.sha256)
    throw Error("Os bytes não conferem com o hash armazenado. Arquivo bloqueado.");
@@ -112,7 +118,7 @@ export default function FinancialEvidence({identity,type,id}:{
    const file={name:item.nome_original,mime:item.mime_type,bytes:await verifiedBytes(item,href)};
    setViewer({file,url:viewerUrl(file)});
   }catch(e){setError((e as {status?:number}).status?
-   cause((e as {status:number}).status):
+   cause((e as {status:number}).status,(e as {code?:string}).code):
    e instanceof Error?e.message:"Visualização indisponível.");}
   finally{setBusy(false);}
  }
@@ -132,7 +138,7 @@ export default function FinancialEvidence({identity,type,id}:{
    document.body.append(link);link.click();link.remove();
    setTimeout(()=>URL.revokeObjectURL(url),0);
   }catch(e){setError((e as {status?:number}).status?
-   cause((e as {status:number}).status):
+   cause((e as {status:number}).status,(e as {code?:string}).code):
    e instanceof Error?e.message:"Download indisponível.");}
   finally{setBusy(false);}
  }

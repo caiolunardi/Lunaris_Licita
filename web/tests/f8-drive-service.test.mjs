@@ -334,3 +334,19 @@ test("create folder network failure reports uncertainty without retry or delete"
   "Lunaris Licita",2,fetcher),e=>e.code==="drive_folder_creation_uncertain");
  assert.equal(attempts,1);
 });
+test("27/11: refresh token expirado/revogado pede reconexão do Drive, sem tratar como indisponível",async()=>{
+ const refresh=await seal(env,"refresh-value","drive-refresh:tenant-a");
+ const database=db({...row,refresh_ciphertext:refresh.ciphertext,refresh_iv:refresh.iv});
+ let googleCalled=false;
+ const f=async(url)=>{
+  if(url==="https://oauth2.googleapis.com/token")
+   return new Response(JSON.stringify({error:"invalid_grant",error_description:"Token has been expired or revoked."}),{status:400});
+  googleCalled=true;return new Response("x");
+ };
+ await assert.rejects(()=>driveDownload(database,env,"tenant-a","googleFile12345",10,"a".repeat(64),f),
+  e=>e.code==="drive_reconnect_required"&&e.status===409);
+ assert.equal(googleCalled,false);
+ const other=async()=>new Response(JSON.stringify({error:"temporarily_unavailable"}),{status:503});
+ await assert.rejects(()=>driveDownload(database,env,"tenant-a","googleFile12345",10,"a".repeat(64),other),
+  e=>e.code==="drive_token_rejected");
+});

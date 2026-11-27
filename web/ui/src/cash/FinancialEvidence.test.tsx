@@ -41,4 +41,13 @@ describe("Visualizar anexo sem baixar",()=>{
   expect(await screen.findByText(/não conferem com o hash/)).toBeTruthy();
   expect(screen.queryByRole("dialog")).toBeNull();
  });
+ it("Drive com autorização expirada mostra como resolver (reconectar), não erro genérico",async()=>{
+  vi.stubGlobal("fetch",vi.fn(async(url:string)=>url.endsWith("/content")?
+   new Response(JSON.stringify({error:"drive_reconnect_required"}),{status:409}):
+   new Response(JSON.stringify({items:[],documents:[doc]}),{status:200})));
+  render(<FinancialEvidence identity={identity} type="titulo" id="t1"/>);
+  fireEvent.click(screen.getByRole("button",{name:/Anexos e comprovantes/}));
+  fireEvent.click(await screen.findByRole("button",{name:/Visualizar/}));
+  expect(await screen.findByText(/reconectar o Drive em Configurações/)).toBeTruthy();
+ });
 });

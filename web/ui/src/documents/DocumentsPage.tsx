@@ -3,6 +3,7 @@ import {Archive,ArrowLeft,Download,Eye,FileArchive,FileCheck2,
  FilePlus2,FolderOpen,Info,LockKeyhole,RefreshCcw,ShieldCheck,UploadCloud} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import FileViewer,{VIEWABLE,viewerUrl,type ViewerFile} from "../components/FileViewer";
+import {DRIVE_RECONNECT_MESSAGE} from "../cash/FinancialEvidence";
 import {demoDocuments,demoOwners,demoPreview} from "./fixtures";
 import {explainReason,fileError,mimeName,ownerInfo,
  safeFilename,shaHex,sizeText,validDetail,validList,validOwners,validPreview,
@@ -227,7 +228,9 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   const res=await fetch(root+"/"+encodeURIComponent(detail!.item.id)+
    "/versions/"+encodeURIComponent(v.id)+"/content",{
    cache:"no-store",credentials:"same-origin"});
-  if(!res.ok)throw Object.assign(new Error("document_unavailable"),{status:res.status});
+  if(!res.ok){let code="";try{code=String((await res.json() as {error?:unknown}).error||"");}catch{/* sem JSON */}
+   if(code==="drive_reconnect_required")throw Error(DRIVE_RECONNECT_MESSAGE);
+   throw Object.assign(new Error("document_unavailable"),{status:res.status});}
   const bytes=await res.arrayBuffer(),remoteHash=res.headers.get("x-content-sha256");
   const actual=await shaHex(bytes);
   if(!remoteHash||actual!==remoteHash||actual!==v.sha256)
