@@ -23,7 +23,8 @@ function nodeCounts(out){
  const g=k=>{const m=[...out.matchAll(new RegExp("^ℹ "+k+" (\\d+)$","gm"))];return m.length?Number(m[m.length-1][1]):null;};
  return {tests:g("tests"),pass:g("pass"),fail:g("fail"),skipped:g("skipped")};
 }
-function vitestCounts(out){
+function vitestCounts(raw){
+ const out=raw.replace(new RegExp(String.fromCharCode(27)+"[[][0-9;]*m","g"),"");
  const m=/Tests\s+(\d+) passed(?:\s*\|\s*(\d+) failed)?|Tests\s+(\d+) failed \| (\d+) passed/.exec(out);
  if(!m)return {tests:null,pass:null,fail:null};
  if(m[1])return {tests:Number(m[1])+Number(m[2]||0),pass:Number(m[1]),fail:Number(m[2]||0)};
@@ -43,6 +44,10 @@ try{
  rmSync(SRC,{recursive:true,force:true});mkdirSync("/work",{recursive:true});
  execFileSync("git",["clone","--quiet","--shared","--no-checkout",REPO,SRC]);
  execFileSync("git",["-c","advice.detachedHead=false","checkout","--quiet","--detach",sha],{cwd:SRC});
+ // Mesma identidade de repositório/branch da origem, para que o guard avalie o caso real
+ // (branch de trabalho fora da main) e recuse ANTES de qualquer chamada Cloudflare.
+ execFileSync("git",["remote","set-url","origin","https://github.com/caiolunardi/Lunaris_Licita.git"],{cwd:SRC});
+ if(branch!=="HEAD")execFileSync("git",["checkout","--quiet","-B",branch],{cwd:SRC});
  symlinkSync("/opt/deps/root/node_modules",join(SRC,"node_modules"));
  symlinkSync("/opt/deps/ui/node_modules",join(SRC,"web/ui/node_modules"));
  report.ambiente={sha,branchOrigem:branch,arvoreOrigemLimpa:dirty==="",
