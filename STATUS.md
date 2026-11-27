@@ -1,3 +1,7 @@
+## R160 — Núcleo PNCP (27/11/2026)
+
+**R160 NÚCLEO PNCP (27/11/2026, branch `feat/r160-nucleo-pncp-20261127`, NÃO publicada; produção inalterada):** biblioteca determinística `web/src/pncp/` (identidade canônica, URLs oficiais com allowlist anti-SSRF, cliente Workers sem redirect, com teto de bytes, retry/backoff, concorrência 2 e orçamento, normalização versionada com decimais exatos, descoberta `/api/search/` atrás de flag com fallback para a API de Consulta, itens paginados conferidos pela contagem oficial), cache público M019 (local, não aplicada em produção). Verificação ao vivo somente leitura COMPATIVEL; o Órbita perdia itens (10 de 45); a busca textual do portal oscila. Docker 380 unitários, 30/30 integrações, UI 122. Sem rota pública: a R161 (radar) usa o núcleo. [rodada R160](contexto/rodadas/LICITA-ROD-20261127-161-nucleo-pncp.md).
+
 ## R159C publicada (27/11/2026)
 
 **R159C PUBLICADA (27/11/2026, autorizada pelo gestor):** `main` = `e79e19b`; deploy protegido `20ecdccc` → `a2ab022b-c731-48a3-9f9e-c135edeff739` (G1–G12 com G5b e G5c APROVADO). Pós-deploy (leitura): diário de avisos 316, títulos 40, vínculos 17, domínio 302 para Access, /privacidade 200. Rollback: `wrangler rollback 20ecdccc-7c66-4bb2-b871-ea12b5c117c0 --name lunaris-licita` (não reverte banco; nenhuma migration nesta rodada). [rodada R159C](contexto/rodadas/LICITA-ROD-20261127-160-continuidade-legado.md).
@@ -1079,7 +1083,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261127-160`
+- **Última rodada reconhecida:** `LICITA-ROD-20261127-161`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
