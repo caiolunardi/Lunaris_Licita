@@ -9,6 +9,8 @@ import {priceQuote} from "./f9-price-math.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 import {mailServiceReady} from "./f9-email-sender.mjs";
+import {loadNotificationSummary} from "./f9-notification-engine.mjs";
+import {renderSummaryEmail} from "./f9-email-template.mjs";
 
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/tools(?:\/([a-z-]+))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([A-Za-z0-9_-]{1,128}))?$/;
 const HOSTS=new Set(["licita.local.test","localhost","127.0.0.1"]);
@@ -24,7 +26,7 @@ const ERROR_CODES=new Set(["f9_not_enabled","access_token_required","invalid_tok
  "settings_conflict","invalid_setting","notification_configuration_conflict",
  "invalid_notification_schedule","recipient_conflict","invalid_recipient",
  "recipient_version_conflict","no_verifiable_upcoming_obligations",
- "aggregate_with_restricted_rows","email_adapter_unavailable","notification_recipient_limit","membership_version_conflict",
+ "aggregate_with_restricted_rows","email_adapter_unavailable","invalid_notification_preview","notification_recipient_limit","membership_version_conflict",
  "membership_revocation_conflict","invalid_revocation","last_admin_protected",
  "entity_block_conflict","invalid_entity_block","target_unavailable",
  "idempotency_conflict","invalid_permission","invalid_cursor"]);
@@ -71,6 +73,7 @@ function route(parts,method){
  if(r==="settings"&&!id&&method==="PATCH")return {kind:"settingSave",company};
  if(r==="notifications"&&!id&&get)return {kind:"notifications",company};
  if(r==="notifications"&&id==="preview"&&!verb&&get)return {kind:"notifPreview",company};
+ if(r==="notifications"&&id==="preview"&&!verb&&post)return {kind:"notifPreviewDraft",company};
  if(r==="notifications"&&id==="schedule"&&!verb&&method==="PATCH")
   return {kind:"notifSchedule",company};
  if(r==="notifications"&&id==="recipients"&&!verb&&post)
@@ -248,7 +251,7 @@ async function readNotifications(db,p,company,env){
   await requireEntityPermission(db,p,company,"DESTINATARIO_NOTIFICACAO",row.id,"READ");
   destinations.push(row);
  }
- const history=(await db.prepare("SELECT id,data_referencia,horario,estado,quantidade_boletos,"+
+ const history=(await db.prepare("SELECT id,data_referencia,horario,estado,quantidade_boletos,erro,"+
   "total_centavos,criado_em,enviado_em FROM notificacoes_envios "+
   "WHERE empresa_id=? ORDER BY criado_em DESC,id DESC LIMIT 50")
   .bind(company).all())?.results||[];
@@ -256,10 +259,42 @@ async function readNotifications(db,p,company,env){
  const cronEnabled=providerConfigured&&env.LICITA_PROD_EMAIL_CRON_ENABLED==="email_cron_v1"&&
   env.LICITA_PROD_F9_ENABLED==="f9_tools_live";
  const dispatchEnabled=cronEnabled&&pref?.ativo===1;
+ const operational=operationalState({pref,destinations,providerConfigured,
+  cronFlag:env?.LICITA_PROD_EMAIL_CRON_ENABLED==="email_cron_v1"});
  return {preference:pref,recipients:destinations,history,dispatchEnabled,
-  providerConfigured,cronEnabled,
-  deliveryStatus:dispatchEnabled?"Agendamento ativo; confira os envios no histórico.":
-   "Envio pausado ou aguardando configuração de domínio, provedor e relógio."};
+  providerConfigured,cronEnabled,operational,timezone:"America/Sao_Paulo",
+  deliveryStatus:operational.label};
+}
+// R158: estados distintos (pausa da operadora != provedor ausente != agendador desligado).
+export function operationalState({pref,destinations,providerConfigured,cronFlag}){
+ const active=(destinations||[]).filter(d=>d.ativo===1).length;
+ let code,label;
+ if(!providerConfigured){code="provedor_nao_configurado";
+  label="Provedor de e-mail não configurado: nenhum e-mail pode ser enviado.";}
+ else if(!cronFlag){code="agendador_desativado";
+  label="Agendador do servidor desativado: nenhum envio automático ocorrerá.";}
+ else if(!pref){code="configuracao_incompleta";label="Configure dias e horários dos avisos.";}
+ else if(pref.ativo!==1){code="pausado_pela_operadora";label="Avisos pausados pela operadora.";}
+ else if(!active){code="configuracao_incompleta";label="Cadastre pelo menos um destinatário ativo.";}
+ else {code="envio_habilitado";label="Envio habilitado; confira o histórico de cada horário.";}
+ return {code,label,providerConfigured,cronEnabled:!!cronFlag,
+  paused:pref?pref.ativo!==1:true,activeRecipients:active};
+}
+const toMinutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+// Validação única usada por salvar e pela prévia (valores ainda não salvos).
+export function validateScheduleInput(data,code="invalid_notification_schedule"){
+ if(!Array.isArray(data.days)||data.days.length<1||data.days.length>7||
+  data.days.some(x=>!Number.isSafeInteger(x)||x<0||x>6)||
+  new Set(data.days).size!==data.days.length||
+  !Array.isArray(data.times)||data.times.length<1||data.times.length>3||
+  data.times.some(x=>typeof x!=="string"||!TIME.test(x))||
+  new Set(data.times).size!==data.times.length||
+  !Number.isSafeInteger(data.quantityProximos)||data.quantityProximos<1||
+  data.quantityProximos>50)throw new DomainError(code,400);
+ const days=[...data.days].sort((a,b)=>a-b),times=[...data.times].sort();
+ if(times.some((time,i)=>i>0&&toMinutes(time)-toMinutes(times[i-1])<5))
+  throw new DomainError(code,400);
+ return {days,times,quantity:data.quantityProximos};
 }
 async function saveSchedule(db,p,company,data,{emailEnabled=false,from=null}={}){
  strictlyObject(data,new Set(["intentId","expectedVersion","days","times",
@@ -269,23 +304,20 @@ async function saveSchedule(db,p,company,data,{emailEnabled=false,from=null}={})
  const enabled=data.enabled===true;
  if(enabled&&!emailEnabled)throw new DomainError("email_adapter_unavailable",503);
  const intent=identifier(data.intentId),version=data.expectedVersion;
- if(!Number.isSafeInteger(version)||version<0||
-  !Array.isArray(data.days)||data.days.length<1||data.days.length>7||
-  data.days.some(x=>!Number.isSafeInteger(x)||x<0||x>6)||
-  new Set(data.days).size!==data.days.length||
-  !Array.isArray(data.times)||data.times.length<1||data.times.length>3||
-  data.times.some(x=>typeof x!=="string"||!TIME.test(x))||
-  new Set(data.times).size!==data.times.length||
-  !Number.isSafeInteger(data.quantityProximos)||data.quantityProximos<1||
-  data.quantityProximos>50)throw new DomainError("invalid_notification_schedule",400);
- const days=[...data.days].sort((a,b)=>a-b),times=[...data.times].sort();
- const toMin=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
- if(times.some((time,i)=>i>0&&toMin(time)-toMin(times[i-1])<5))
+ if(!Number.isSafeInteger(version)||version<0)
   throw new DomainError("invalid_notification_schedule",400);
+ const {days,times}=validateScheduleInput(data);
  const actor=await requireCompanyRole(db,p,company,"approve");
- const pref=await db.prepare("SELECT id,versao,origem_dado FROM notificacoes_preferencias WHERE empresa_id=?")
+ const pref=await db.prepare("SELECT id,versao,origem_dado,ativo,dias_semana_json,horarios_json,"+
+  "vigente_desde FROM notificacoes_preferencias WHERE empresa_id=?")
   .bind(company).first();
  if(pref)await requireEntityPermission(db,p,company,"PREFERENCIA_NOTIFICACAO",pref.id,"WRITE");
+ // R158: a vigência reinicia quando a programação muda; salvar a mesma programação
+ // conserva o horário em curso. O agendador nunca envia horário anterior à vigência,
+ // portanto salvar NUNCA provoca envio imediato nem recupera horário passado.
+ const sameSchedule=!!pref&&pref.ativo===(enabled?1:0)&&
+  pref.dias_semana_json===JSON.stringify(days)&&pref.horarios_json===JSON.stringify(times);
+ const vigencia=sameSchedule&&pref.vigente_desde?pref.vigente_desde:new Date().toISOString();
  const hash=await hashIntent("F9_PLANEJAR_NOTIFICACAO",[version,days,times,
   data.quantityProximos,enabled]);
  const prior=await replayOrConflict(db,company,intent,hash,"F9_PLANEJAR_NOTIFICACAO");
@@ -299,18 +331,21 @@ async function saveSchedule(db,p,company,data,{emailEnabled=false,from=null}={})
   "'CONCLUIDA','NATIVO','VALIDADO')").bind(intent,company,hash,actor.userId);
  const write=pref?
   db.prepare("UPDATE notificacoes_preferencias SET ativo=?,dias_semana_json=?,"+
-   "horarios_json=?,quantidade_proximos=?,remetente=?,versao=versao+1,"+
+   "horarios_json=?,quantidade_proximos=?,remetente=?,vigente_desde=?,versao=versao+1,"+
+   "atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now'),"+
    "conferencia='VALIDADO',origem_dado='NATIVO',operacao_id=? "+
    "WHERE id=? AND empresa_id=? AND versao=? AND EXISTS("+
    "SELECT 1 FROM operacoes WHERE id=? AND empresa_id=?)")
    .bind(active,JSON.stringify(days),JSON.stringify(times),data.quantityProximos,
-    sender,intent,id,company,version,intent,company):
+    sender,vigencia,intent,id,company,version,intent,company):
   db.prepare("INSERT INTO notificacoes_preferencias"+
    "(id,empresa_id,ativo,dias_semana_json,horarios_json,quantidade_proximos,"+
-   "remetente,operacao_id,conferencia) SELECT ?,?,?,?,?,?,?,?,'VALIDADO' "+
+   "remetente,vigente_desde,criado_em,atualizado_em,operacao_id,conferencia) "+
+   "SELECT ?,?,?,?,?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now'),"+
+   "strftime('%Y-%m-%dT%H:%M:%fZ','now'),?,'VALIDADO' "+
    "WHERE EXISTS(SELECT 1 FROM operacoes WHERE id=? AND empresa_id=?)")
    .bind(id,company,active,JSON.stringify(days),JSON.stringify(times),
-    data.quantityProximos,sender,intent,intent,company);
+    data.quantityProximos,sender,vigencia,intent,intent,company);
  const audit=db.prepare("INSERT INTO eventos_auditoria"+
   "(id,empresa_id,tipo_entidade,entidade_id_texto,acao,ator_id,resumo,operacao_id,"+
   "origem_dado,conferencia) SELECT ?,?,'PREFERENCIA_NOTIFICACAO',?,"+
@@ -322,7 +357,7 @@ async function saveSchedule(db,p,company,data,{emailEnabled=false,from=null}={})
  if(result?.length!==3||result.some(x=>!Number.isInteger(x?.meta?.changes)||x.meta.changes<1))
   throw new DomainError("notification_configuration_conflict",409);
  return {replayed:false,intentId:intent,preferenceId:id,version:version+1,
-  dispatchEnabled:active===1};
+  dispatchEnabled:active===1,vigenteDesde:vigencia,sent:false};
 }
 async function addRecipient(db,p,company,data){
  strictlyObject(data,new Set(["intentId","email"]));
@@ -421,38 +456,54 @@ async function restrictionTargets(db,p,company,url){
  return {items,type};
 }
 
-async function previewNotifications(db,p,company,url){
- query(url,[]);
- await assertAggregateAccess(db,p,company);
- const pref=await db.prepare("SELECT id,quantidade_proximos FROM notificacoes_preferencias "+
-  "WHERE empresa_id=?").bind(company).first();
- await notificationAcl(db,p,company,pref?.id);
- const amount=pref?.quantidade_proximos??5;
+function saoPauloToday(now=Date.now()){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",
-  year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date(now));
  const t=k=>parts.find(x=>x.type===k).value;
- const today=t("year")+"-"+t("month")+"-"+t("day");
- const raw=(await db.prepare("SELECT id,vencimento,valor_nominal_cent "+
-  "FROM v_titulos_situacao WHERE empresa_id=? AND situacao='ABERTO' AND vencimento>=? "+
-  "AND valor_nominal_cent IS NOT NULL ORDER BY vencimento,id LIMIT 5001")
-  .bind(company,today).all())?.results||[];
- if(raw.length>5000)throw new DomainError("invalid_list",409);
- const values=[];
- for(const r of raw){
-  // Rejeita snapshot inteiro se qualquer boleto for invisível, antigo ou incerto.
-  await requireEntityPermission(db,p,company,"TITULO_PAGAR",r.id,"READ");
-  const row=await db.prepare("SELECT origem_dado,conferencia FROM titulos_pagar "+
-   "WHERE id=? AND empresa_id=?").bind(r.id,company).first();
-  if(!row||!["NATIVO","LEGADO"].includes(row.origem_dado)||row.conferencia!=="VALIDADO"||
-   !Number.isSafeInteger(r.valor_nominal_cent)||r.valor_nominal_cent<0)
-   throw new DomainError("no_verifiable_upcoming_obligations",409);
-  if(values.length<amount)values.push(r);
+ return t("year")+"-"+t("month")+"-"+t("day");
+}
+// R158: prévia SOMENTE LEITURA. Nunca envia, nunca persiste preferências, nunca
+// materializa títulos, nunca grava em notificacoes_envios. Usa o mesmo motor do agendador.
+async function buildPreview(db,p,company,{quantity,days=null,times=null,env}){
+ await assertAggregateAccess(db,p,company);
+ const pref=await db.prepare("SELECT id FROM notificacoes_preferencias WHERE empresa_id=?")
+  .bind(company).first();
+ await notificationAcl(db,p,company,pref?.id);
+ const firm=await db.prepare("SELECT nome FROM empresas WHERE id=?").bind(company).first();
+ const today=saoPauloToday();
+ const summary=await loadNotificationSummary(db,company,{refDate:today,quantity});
+ let email=null;
+ if(summary.state!=="BLOQUEADO"){
+  const r=renderSummaryEmail(summary,{companyName:firm?.nome||null,slot:"prévia",
+   appUrl:(env?.APP_ORIGIN&&/^https:\/\/[a-z0-9.-]+(?::\d{2,5})?$/.test(env.APP_ORIGIN)?
+    env.APP_ORIGIN:"https://licita.lunaris.dev.br")+"/"});
+  if(r.tooLarge)summary.blockers.push({code:"resumo_excede_tamanho",
+   message:"O resumo excede o tamanho seguro de mensagem.",affected:0});
+  else email={subject:r.subject,text:r.text,html:r.html,bytes:r.size};
  }
- const sum=values.reduce((v,r)=>v+BigInt(r.valor_nominal_cent),0n);
- if(sum>BigInt(Number.MAX_SAFE_INTEGER))throw new DomainError("price_overflow",409);
- return {today,items:values,count:values.length,totalCent:Number(sum),
-  message:values.length===0?"Sem vencimentos futuros verificados: não enviar avisos vazios.":
-  "Prévia local, nenhuma mensagem foi enviada.",sent:false,sendAuthorized:false};
+ const sendable=summary.state!=="BLOQUEADO"&&!!email;
+ // Compatibilidade com a UI anterior: items/count/totalCent dos títulos exibidos.
+ const shown=[...summary.groups.vencidos,...summary.groups.hoje,...summary.groups.proximos];
+ return {today,summary,email,sendable,draft:days?{days,times,quantityProximos:quantity}:null,
+  items:shown.map(x=>({id:x.id,vencimento:x.vencimento,valor_nominal_cent:x.pendenteCent})),
+  count:summary.count,totalCent:summary.totalShownCent??0,
+  message:summary.state==="BLOQUEADO"?"Resumo bloqueado: "+summary.blockers.map(b=>b.message).join(" "):
+   summary.state==="VAZIO"?"Não há boletos em aberto cadastrados no sistema.":
+   "Prévia local, nenhuma mensagem foi enviada.",
+  sent:false,sendAuthorized:false,persisted:false};
+}
+async function previewNotifications(db,p,company,url,env){
+ query(url,[]);
+ const pref=await db.prepare("SELECT quantidade_proximos FROM notificacoes_preferencias "+
+  "WHERE empresa_id=?").bind(company).first();
+ return buildPreview(db,p,company,{quantity:pref?.quantidade_proximos??5,env});
+}
+async function previewDraft(db,p,company,data,env){
+ strictlyObject(data,new Set(["days","times","quantityProximos","enabled"]));
+ if(data.enabled!==undefined&&typeof data.enabled!=="boolean")
+  throw new DomainError("invalid_notification_preview",400);
+ const v=validateScheduleInput(data,"invalid_notification_preview");
+ return buildPreview(db,p,company,{quantity:v.quantity,days:v.days,times:v.times,env});
 }
 async function listMembers(db,company){
  const r=(await db.prepare("SELECT u.id,u.nome,u.email_normalizado,ue.papel,ue.ativo,"+
@@ -538,7 +589,7 @@ export function createF9Handler({fetchKeys}={}){
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
    await assertSessionActive(env.DB,principal);
    const action=r.kind==="saveQuote"?"write":
-     ["settingSave","notifSchedule","recipientAdd","recipientDisable","revoke","restrict"].includes(r.kind)?
+     ["settingSave","notifSchedule","notifPreviewDraft","recipientAdd","recipientDisable","revoke","restrict"].includes(r.kind)?
      "approve":"read";
    await requireCompanyRole(env.DB,principal,r.company,action);
    const db=env.DB,company=r.company;
@@ -554,7 +605,8 @@ export function createF9Handler({fetchKeys}={}){
    else if(r.kind==="settings")result=await readSettings(db,company);
    else if(r.kind==="settingSave")result=await patchSetting(db,principal,company,await body(request));
    else if(r.kind==="notifications")result=await readNotifications(db,principal,company,env);
-   else if(r.kind==="notifPreview")result=await previewNotifications(db,principal,company,url);
+   else if(r.kind==="notifPreview")result=await previewNotifications(db,principal,company,url,env);
+   else if(r.kind==="notifPreviewDraft")result=await previewDraft(db,principal,company,await body(request),env);
    else if(r.kind==="notifSchedule")result=await saveSchedule(db,principal,company,
   await body(request),{emailEnabled:mailServiceReady(env)&&
    env.LICITA_PROD_EMAIL_CRON_ENABLED==="email_cron_v1"&&prod,
@@ -569,7 +621,7 @@ export function createF9Handler({fetchKeys}={}){
     const data=await body(request);
     result=await blockEntityForUser(db,principal,company,data);
    }else if(r.kind==="audit")result=await readAudit(db,principal,company,url);
-   return json(result,method==="POST"&&r.kind!=="pricing"&&!result.replayed?201:200,method);
+   return json(result,method==="POST"&&!["pricing","notifPreviewDraft"].includes(r.kind)&&!result.replayed?201:200,method);
   }catch(e){
    if(e instanceof DomainError||e instanceof SecurityError){
     const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=503?e.status:400;

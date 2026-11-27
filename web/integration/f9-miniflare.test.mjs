@@ -219,7 +219,8 @@ test("F9 preview does not reserve/send email or invent amount on empty schedule"
  assert.equal(r.status,200,await r.clone().text());
  let d=await r.json();assert.equal(d.count,0);assert.equal(d.totalCent,0);
  assert.equal(d.sent,false);assert.equal(d.sendAuthorized,false);
- assert.match(d.message,/Sem vencimentos/);
+ // R158: resumo vazio é informativo e enviado (contrato Apps Script 0.6.1), sem total inventado.
+ assert.match(d.message,/Não há boletos em aberto/);assert.equal(d.summary.state,"VAZIO");
  await db.prepare("INSERT INTO titulos_pagar(id,empresa_id,tipo,beneficiario,"+
   "categoria_despesa,valor_nominal_cent,vencimento,conferencia) "+
   "VALUES('f9-title','e1','DIVERSO','Conta sintética','Internet',12990,'2030-01-01','VALIDADO')")

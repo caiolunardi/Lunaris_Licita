@@ -25,10 +25,33 @@ export type Recipient={id:string;email_normalizado:string;ativo:number;versao:nu
  conferencia:string};
 export type Send={id:string;data_referencia:string;horario:string;estado:string;
  quantidade_boletos:number|null;total_centavos:number|null;criado_em:string|null;
- enviado_em:string|null};
+ enviado_em:string|null;erro?:string|null};
+export type Operational={code:"provedor_nao_configurado"|"agendador_desativado"|
+ "configuracao_incompleta"|"pausado_pela_operadora"|"envio_habilitado";label:string;
+ providerConfigured:boolean;cronEnabled:boolean;paused:boolean;activeRecipients:number};
 export type Notifications={preference:Schedule|null;recipients:Recipient[];
  history:Send[];dispatchEnabled:boolean;providerConfigured:boolean;cronEnabled:boolean;
- deliveryStatus:string};
+ deliveryStatus:string;operational?:Operational;timezone?:string};
+export type SummaryItem={id:string;beneficiario:string;descricao:string|null;categoria:string;
+ vencimento:string;nominalCent:number;pendenteCent:number;parcial:boolean;
+ origem:"NATIVO"|"LEGADO"|"RECORRENCIA";prevista:boolean;dias:number};
+export type NoticeLine={code:string;message:string;affected?:number};
+export type NotificationSummary={state:"COMPLETO"|"VAZIO"|"BLOQUEADO";refDate:string;
+ quantity:number;groups:{vencidos:SummaryItem[];hoje:SummaryItem[];proximos:SummaryItem[]};
+ subtotals:{vencidos:number|null;hoje:number|null;proximos:number|null};
+ totalShownCent:number|null;count:number;futureTotal:number;futureShown:number;
+ blockers:NoticeLine[];notices:NoticeLine[]};
+export type NotificationPreview={today:string;summary:NotificationSummary;
+ email:{subject:string;text:string;html:string;bytes:number}|null;sendable:boolean;
+ message:string;sent:false;sendAuthorized:false;persisted:false};
+export function validatedPreview(v:unknown):v is NotificationPreview{
+ const x=v as Partial<NotificationPreview>|null;
+ return !!x&&x.sent===false&&x.sendAuthorized===false&&x.persisted===false&&
+  !!x.summary&&["COMPLETO","VAZIO","BLOQUEADO"].includes(x.summary.state)&&
+  Array.isArray(x.summary.groups?.vencidos)&&Array.isArray(x.summary.groups?.hoje)&&
+  Array.isArray(x.summary.groups?.proximos)&&
+  (x.summary.state!=="BLOQUEADO"||x.email===null);
+}
 export type Setting={chave:string;valor_texto:string;tipo:string;atualizado_em:string|null};
 export type Member={id:string;nome:string|null;email_normalizado:string;papel:string;
  ativo:number;versao:number};
