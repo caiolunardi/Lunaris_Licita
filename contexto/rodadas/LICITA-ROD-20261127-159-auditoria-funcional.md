@@ -1,0 +1,32 @@
+# R159 — Auditoria funcional de ponta a ponta e anexos dos boletos migrados
+
+- **ID:** `LICITA-ROD-20261127-159`
+- **Sistema:** `licita`
+- **Protocolo:** `context/v1`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+- **Detalhe operacional do estado:** `AUDITORIA_FUNCIONAL_L1_L2_CORRIGIDAS_L4_L8_PENDENTES` — homologação técnica do implementador, não auditoria independente.
+- **Branch:** `fix/auditoria-anexos-migrados-20261127` (a partir de `main` `19ae2f6`)
+
+## Mandato
+
+Pedido do gestor (27/11/2026): auditoria de ponta a ponta das funcionalidades do Lunaris Licita,
+apontando lacunas; os anexos dos boletos migrados não aparecem.
+
+## Execução
+
+- Mapa tela → serviço → porta de produção para F1–F9 (F10 e F11 fora do ar por decisão).
+- Docker sem rede: 362 unitários, **28/28 suítes de integração** (444 testes), UI 114, typecheck,
+  build, Context sem erro novo, dry-run local.
+- Produção: somente SELECT agregados (2 empresas; 39 títulos, 11 baixas, 3 licitações, 3 órgãos,
+  3 fornecedores e 2 regras migrados pendentes de conferência; 17 documentos verificados; 0 inconsistências).
+- **L1 corrigida:** a ficha do boleto passa a listar os PDFs migrados vinculados (16 em produção) com
+  download pela rota oficial F8.
+- **L2 corrigida:** títulos pagos no legado podem ser conferidos; o fluxo mensal de out/nov 2026
+  deixa de ficar incompleto.
+- Pendentes: L4 (cadastros/licitações migrados somente leitura), L5 (regras migradas), L6 (ativação
+  dos avisos), L7 (chave Picker), L8 (smoke autenticado). Relatório:
+  [relatório da auditoria](../../docs/operations/AUDITORIA_FUNCIONAL_20261127.md).
+
+## Produção
+
+Leituras agregadas apenas. Publicação das correções L1/L2 pelo deploy protegido, se autorizada.

@@ -1,3 +1,7 @@
+## 27/11/2026 — R159 auditoria funcional
+
+**R159 AUDITORIA FUNCIONAL (27/11/2026):** 28/28 suítes de integração + 362 unitários + UI 114 em Docker; F1–F9 operacionais. Corrigidas: L1 anexos dos boletos migrados invisíveis na ficha (16 PDFs ligados por `documento_vinculos`; a ficha lia só `financeiro_anexos`) e L2 fluxo mensal de out/nov 2026 sempre incompleto (pagos no legado agora conferíveis). Pendentes: L4 cadastros e licitações migrados somente leitura, L5 regras migradas, L6 ativação dos avisos, L7 chave Picker, L8 smoke autenticado. [rodada R159](contexto/rodadas/LICITA-ROD-20261127-159-auditoria-funcional.md).
+
 ## 27/11/2026 — R158 publicada
 
 **R158 PUBLICADA (27/11/2026, a pedido do gestor):** `main` = `30bf0a1` (fast-forward), deploy protegido `a3b035d8` → `209b62f0` (G1–G12 APROVADO). Em produção: notificações por e-mail (Email Sending `avisos@lunaris.dev.br`, cron `*/5`, motor equivalente ao Apps Script) e conferência individual de títulos migrados. Nenhum e-mail sai até a operadora cadastrar destinatário e ativar (1 preferência pausada, 0 destinatários; diário inalterado em 316). Rollback: `wrangler rollback a3b035d8-2e8e-47a3-b390-2d9bbc259607 --name lunaris-licita` (não reverte banco). [rodada R158](contexto/rodadas/LICITA-ROD-20261126-158-notificacoes-orbita-extension.md).
