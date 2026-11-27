@@ -63,3 +63,11 @@ receber. Títulos migrados: 11 pagos (out–nov/2026) e 28 em aberto (nov/2026�
    a conferir" e ficha de cada pago), cadastrar destinatário e ativar os avisos.
 2. Próxima rodada: conferência de cadastros, licitações e regras migradas (L4, L5).
 3. Smoke autenticado de produção com o usuário logado no navegador do executor (L8).
+
+## 6. Complemento (27/11/2026)
+
+| # | Lacuna | Situação |
+|---|---|---|
+| L9 | Anexos só podiam ser baixados | **Corrigido**: botão "Visualizar" abre PDF/imagem numa janela com rolagem dentro do app (ficha do boleto e Documentos), após conferência do hash |
+| L10 | Fluxo mensal sem os compromissos migrados ainda não conferidos | **Corrigido**: entram pelo que o legado declarou, marcados como migrados; ambíguos continuam incompletos |
+| L11 | Deploy publicou Worker novo com interface antiga (dist não reconstruído) | **Corrigido**: reenvio + gate G5b no deploy protegido |

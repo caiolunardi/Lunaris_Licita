@@ -34,3 +34,13 @@ Gestor confirmou ("pode publicar"). `main` fast-forward `19ae2f6`→`9e7104f`; `
 ## Incidente e correção (27/11/2026, 03:1x UTC)
 
 O gestor não viu "Anexos e comprovantes": o deploy `4eced35a` levou o Worker novo com a **interface antiga**, porque `web/ui/dist` (não versionado) não havia sido reconstruído após a última alteração de UI. Interface reconstruída e reenviada pelo deploy protegido: versão `0e6eb8af-a630-442f-9f04-9154bad2afb4` (commit `3d68c1e`). Prevenção: novo gate G5b no `prod-deploy.mjs` recusa interface ausente ou mais antiga que o último commit de `web/ui` (guard 13/13).
+
+## Complemento — visualizar anexos e fluxo mensal completo (27/11/2026)
+
+Pedidos do gestor após testar: (1) visualizar os anexos sem baixar; (2) o fluxo mensal não contava
+todos os compromissos do mês. Feito: botão "Visualizar" (janela com rolagem, PDF/imagem/texto, bytes
+conferidos por SHA-256, URL temporária revogada) na ficha do boleto e em Documentos; fluxo mensal e visão
+de caixa passam a contar os títulos migrados pelo que o legado declarou (Pago=NAO sem baixa ativa = em
+aberto pelo saldo; Pago=SIM = pago), marcados como migrados e com aviso informativo; desconhecido,
+inconsistente ou valor inválido seguem "incompletos". Testes: integração financeiro 8/8, viewer 2/2,
+regressões F3/F7/R7 180/180, unitários 363/363.
