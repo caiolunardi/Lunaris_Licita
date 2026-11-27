@@ -3,7 +3,7 @@
 - **ID:** `LICITA-ROD-20261126-158`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `RELATORIO_RECEBIDO`
+- **Estado da rodada:** `ENCERRADA`
 - **Detalhe operacional do estado:** `R158_PARTIAL_READY_FOR_REVIEW` — gates 6/8 PASS; E PARCIAL (habilitar Email Sending/DNS exige autorização humana); G PARCIAL (cliente Chromium não localizado). Homologação técnica do implementador; **não é auditoria independente**.
 - **Branch:** `feat/r158-notifications-extension-recovery` (base `main` `756de3b`; sem merge, sem force-push)
 
@@ -75,3 +75,7 @@ Gestor autorizou prosseguir e pediu a rodada do financeiro. Feito: Email Sending
 que só aceita esse formato exato (guard 12/12); conferência individual auditada de títulos migrados e listagem dos
 abertos do legado (integração 6/6, UI 114/114); Docker 13/13. Preflight protegido na `main` aprovado; **push da main e
 deploy aguardam confirmação explícita** (bloqueados pela proteção automática do executor). Produção ainda `a3b035d8`.
+
+## Publicação (27/11/2026)
+
+Gestor confirmou ("eu autorizo, vc consegue rodar tudo?"). `main` fast-forward `756de3b`→`30bf0a1`; `prod-deploy.mjs` dry-run e deploy APROVADOS (G1–G12), versão `209b62f0-a7b4-400e-8442-fdb60a8b5e6d` (anterior `a3b035d8`). Pós-deploy (leitura): envios 316 (inalterado), preferências ativas 0, domínio 302 para Access. Gate E passa a PASS (provedor pronto e publicado; nenhum envio real ainda).
