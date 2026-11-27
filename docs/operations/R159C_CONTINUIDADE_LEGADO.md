@@ -63,4 +63,4 @@ O build da interface passa a gravar `web/ui/dist/build-provenance.json` (fora do
 
 ## 6. Evidências
 
-Ver o registro da rodada (`contexto/rodadas/LICITA-ROD-20261127-159C-continuidade-legado.md`) para os números do Docker, commits e autorizações pendentes.
+Ver o registro da rodada (`contexto/rodadas/LICITA-ROD-20261127-160-continuidade-legado.md`) para os números do Docker, commits e autorizações pendentes.

@@ -1,6 +1,7 @@
 # R159C — Continuidade operacional do legado e consolidação do plano R160–R166
 
-- **ID:** `LICITA-ROD-20261127-159C`
+- **ID:** `LICITA-ROD-20261127-160`
+- **Observação de numeração:** registro sequencial 160 corresponde à "R159 complementar" (R159C) do mandato; a etapa de produto R160 (núcleo PNCP) é independente desta numeração de registro.
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **Estado da rodada:** `RELATORIO_RECEBIDO`
