@@ -71,6 +71,15 @@ export function checkBindings(bindings,policy,{exigirFlagsDeDeploy}){
   if(exigirFlagsDeDeploy){if(!b||b.type!=="plain_text"||b.text!==v)erros.push("flag_deploy:"+n);}
   else if(b&&(b.type!=="plain_text"||b.text!==v))erros.push("flag_deploy_divergente:"+n);
  }
+ // R158: bindings de e-mail introduzidos — opcionais antes (versão ativa antiga), obrigatórios após o
+ // deploy e, se presentes, sempre com tipo/valor exatos da política.
+ const em=policy.emailNotificacoes;
+ if(em)for(const [n,t] of Object.entries(em.bindingsIntroduzidos||{})){
+  const b=byName.get(n);
+  if(!b){if(exigirFlagsDeDeploy)erros.push("ausente:"+n);continue;}
+  if(b.type!==t)erros.push("tipo:"+n);
+  else if(t==="plain_text"&&b.text!==em.valores?.[n])erros.push("valor:"+n);
+ }
  for(const b of bindings||[]){
   if(policy.bindingsProibidos.includes(b.name))erros.push("proibido:"+b.name);
   if(policy.prefixosProibidos.some(p=>b.name.startsWith(p)))erros.push("proibido:"+b.name);
@@ -92,8 +101,16 @@ export function checkConfig(cfg,policy){
  const d=cfg.d1_databases||[];
  if(d.length!==1||d[0].binding!==policy.d1.binding||d[0].database_name!==policy.d1.nome||d[0].database_id!==policy.d1.uuid)e.push("d1");
  if(cfg.vars?.APP_ORIGIN!==policy.dominio)e.push("app_origin");
- for(const k of ["env","triggers","routes","route","r2_buckets","services","queues","durable_objects","send_email","kv_namespaces"])
-  if(cfg[k]!==undefined)e.push("chave_nao_permitida:"+k);
+ const em=policy.emailNotificacoes,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ for(const k of ["env","triggers","routes","route","r2_buckets","services","queues","durable_objects","send_email","kv_namespaces"]){
+  if(cfg[k]===undefined)continue;
+  // R158: somente o cron e o binding de e-mail EXATOS da política são aceitos.
+  if(k==="triggers"&&em&&same(cfg.triggers,em.triggers))continue;
+  if(k==="send_email"&&em&&same(cfg.send_email,em.sendEmail))continue;
+  e.push("chave_nao_permitida:"+k);
+ }
+ for(const [k,v] of Object.entries(em?.valores||{}))
+  if(cfg.vars?.[k]!==undefined&&cfg.vars[k]!==v)e.push("var_email_divergente:"+k);
  if(cfg.account_id!==undefined&&cfg.account_id!==policy.contaCloudflare)e.push("account_id");
  for(const k of Object.keys(cfg.vars||{})){
   if(policy.bindingsProibidos.includes(k)||policy.prefixosProibidos.some(p=>k.startsWith(p)))e.push("var_proibida:"+k);

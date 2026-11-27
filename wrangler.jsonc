@@ -15,6 +15,12 @@
     "not_found_handling": "single-page-application"
   },
   "keep_vars": true,
+  "triggers": {
+    "crons": ["*/5 * * * *"]
+  },
+  "send_email": [
+    { "name": "EMAIL", "allowed_sender_addresses": ["avisos@lunaris.dev.br"] }
+  ],
   "limits": {
     "cpu_ms": 60000
   },
@@ -31,6 +37,9 @@
     "LICITA_PROD_F1F2_ENABLED": "f1_f2_live",
     "LICITA_PROD_F3F7_ENABLED": "f3_f7_live",
     "LICITA_PROD_F9_ENABLED": "f9_tools_live",
-    "LICITA_PROD_ACCOUNT_MANAGEMENT_ENABLED": "accounts_v1"
+    "LICITA_PROD_ACCOUNT_MANAGEMENT_ENABLED": "accounts_v1",
+    "LICITA_EMAIL_FROM": "avisos@lunaris.dev.br",
+    "LICITA_PROD_EMAIL_ENABLED": "email_notifications_v1",
+    "LICITA_PROD_EMAIL_CRON_ENABLED": "email_cron_v1"
   }
 }

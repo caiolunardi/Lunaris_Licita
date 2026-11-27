@@ -60,6 +60,9 @@ function world(root,o={}){
   if(w[0]==="versions"){
    const after=st.deployed;
    const flags=after?Object.entries(POLICY.flagsDeDeploy).map(([name,text])=>({name,type:"plain_text",text})):[];
+   // R158: após o deploy a versão nova traz o binding de e-mail e as flags exatas da política.
+   if(after)for(const [name,type] of Object.entries(POLICY.emailNotificacoes.bindingsIntroduzidos))
+    flags.push(type==="plain_text"?{name,type,text:POLICY.emailNotificacoes.valores[name]}:{name,type});
    return JSON.stringify({resources:{bindings:prodBindings([...(o.extraBindings||[]),...flags],o.dropBindings||[]),
     script_runtime:{limits:{cpu_ms:60000}}}});
   }
@@ -120,6 +123,11 @@ test("N2 configuracao incorreta: outro arquivo e conteudo divergente",async()=>{
  }finally{rmSync(root,{recursive:true,force:true});}
  const {r}=await refused("CONFIG_INVALIDA",{fx:{cfgPatch:c=>({...c,triggers:{crons:["0 * * * *"]}})}});
  assert.ok(r.erro.detalhe.includes("chave_nao_permitida:triggers"));
+ // R158: binding de e-mail diferente do autorizado, remetente divergente ou flag alterada são recusados.
+ const r2=(await refused("CONFIG_INVALIDA",{fx:{cfgPatch:c=>({...c,send_email:[{name:"EMAIL"}]})}})).r;
+ assert.ok(r2.erro.detalhe.includes("chave_nao_permitida:send_email"));
+ const r3=(await refused("CONFIG_INVALIDA",{fx:{cfgPatch:c=>({...c,vars:{...c.vars,LICITA_EMAIL_FROM:"x@gmail.com"}})}})).r;
+ assert.ok(r3.erro.detalhe.includes("var_email_divergente:LICITA_EMAIL_FROM"));
 });
 test("N3 Worker divergente",async()=>{await refused("WORKER_DIVERGENTE",{args:{worker:"lunaris-licita-hml"}});});
 test("N4 conta Cloudflare incorreta",async()=>{await refused("CONTA_CLOUDFLARE_INCORRETA",{w:{account:"f".repeat(32)}});});
@@ -158,6 +166,8 @@ test("extras: sem confirmacao, caminho relativo, dominio sem Access, Gabi/cron/R
  await refused("DOMINIO_SEM_ACCESS",{w:{domainStatus:200}});
  await refused("BINDINGS_DIVERGENTES",{w:{extraBindings:[{name:"F10_GEMINI_ENABLED",type:"plain_text",text:"x"}]}});
  await refused("BINDINGS_DIVERGENTES",{w:{extraBindings:[{name:"R2",type:"r2_bucket"}]}});
+ await refused("BINDINGS_DIVERGENTES",{w:{extraBindings:[{name:"LICITA_PROD_EMAIL_ENABLED",type:"plain_text",text:"ligado"}]}});
+ await refused("BINDINGS_DIVERGENTES",{w:{extraBindings:[{name:"EMAIL",type:"r2_bucket"}]}});
 });
 test("positivo: preflight e dry-run sem publicar; deploy chama UMA publicacao explicita",async()=>{
  const root=fixture();

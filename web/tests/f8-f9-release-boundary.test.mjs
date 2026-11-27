@@ -36,9 +36,14 @@ test("Release F8/F9: F11 e Gabi fora do roteador ativo",async()=>{
 test("Release F8/F9: sem ativacao acidental de e-mail ou OAuth Drive",()=>{
  const cfg=JSON.parse(read("../../wrangler.jsonc"));
  assert.equal(cfg.vars.LICITA_PROD_F9_ENABLED,"f9_tools_live");
- for(const k of ["LICITA_PROD_EMAIL_ENABLED","LICITA_PROD_EMAIL_CRON_ENABLED",
-   "LICITA_PROD_F8_DRIVE_ENABLED","LICITA_DRIVE_CONNECT_ENABLED",
+ for(const k of ["LICITA_PROD_F8_DRIVE_ENABLED","LICITA_DRIVE_CONNECT_ENABLED",
    "LICITA_PROD_F11_IMPORT_APPLY_ENABLED","LICITA_SINGLE_OPERATOR_ACCESS_ENABLED"])
    assert.equal(cfg.vars[k],undefined,k+" deve exigir ativacao separada");
- assert.equal(cfg.triggers,undefined,"cron de e-mail deve ser ativado somente depois da homologacao");
+ // R158: e-mail ativado após homologação e autorização do gestor, SOMENTE no formato exato
+ // da política de deploy (cron de 5 min, binding EMAIL com remetente restrito, flags fixas).
+ const pol=JSON.parse(read("../../tools/deploy/prod-deploy-policy.json")).emailNotificacoes;
+ assert.deepEqual(cfg.triggers,pol.triggers);
+ assert.deepEqual(cfg.send_email,pol.sendEmail);
+ for(const [k,v] of Object.entries(pol.valores))assert.equal(cfg.vars[k],v,k);
+ assert.ok(!cfg.vars.LICITA_EMAIL_FROM.endsWith("@gmail.com"));
 });

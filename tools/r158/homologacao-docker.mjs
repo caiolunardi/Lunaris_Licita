@@ -30,6 +30,13 @@ function vitestCounts(raw){
  if(m[1])return {tests:Number(m[1])+Number(m[2]||0),pass:Number(m[1]),fail:Number(m[2]||0)};
  return {tests:Number(m[3])+Number(m[4]),pass:Number(m[4]),fail:Number(m[3])};
 }
+// R158 (ativação autorizada): cron, binding e flags de e-mail somente no formato EXATO da política.
+function emailMatchesPolicy(raw){
+ const cfg=JSON.parse(raw),pol=JSON.parse(readFileSync(join(SRC,"tools/deploy/prod-deploy-policy.json"),"utf8")).emailNotificacoes;
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ return !!pol&&same(cfg.triggers,pol.triggers)&&same(cfg.send_email,pol.sendEmail)&&
+  Object.entries(pol.valores).every(([k,v])=>cfg.vars?.[k]===v);
+}
 function step(id,fn){
  const t0=Date.now();let r;
  try{r=fn();}catch(e){r={ok:false,erro:String(e?.message||e).slice(0,300)};}
@@ -90,8 +97,7 @@ try{
   const cfg=readFileSync(join(SRC,"wrangler.jsonc"),"utf8");
   const checks={exit0:r.status===0,d1Produtivo:/env\.DB \(lunaris-licita-prod\)/.test(r.out),
    f11Encerrada:/F11_GATE_MODE\s*=\s*"ENCERRADO"/.test(bundle),motorR158:bundle.includes("r158-notificacoes-v1"),
-   semCronNoManifesto:!/"triggers"/.test(cfg),semSendEmailNoManifesto:!/send_email/.test(cfg),
-   semFlagEmailNoManifesto:!/LICITA_PROD_EMAIL/.test(cfg)};
+   emailConformePolitica:emailMatchesPolicy(cfg)};
   rmSync(out,{recursive:true,force:true});
   return {ok:Object.values(checks).every(Boolean),checks};
  });

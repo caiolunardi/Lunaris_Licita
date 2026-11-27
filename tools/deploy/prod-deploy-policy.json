@@ -30,7 +30,16 @@
  "flagsDeDeploy": {"LICITA_PROD_F8_DRIVE_ENABLED": "f8_drive_live"},
  "prefixosProibidos": ["LICITA_PROD_F11_", "LICITA_SINGLE_OPERATOR_", "F11E_", "A1_HML_", "A2_HML_", "A3_HML_"],
  "bindingsProibidos": ["LICITA_PROD_F8_ENABLED", "LICITA_PROD_F8_BUCKET", "R2", "F8_RUNTIME_ENABLED", "F10_GEMINI_ENABLED",
-  "GEMINI_API_KEY", "LICITA_PROD_EMAIL_ENABLED", "LICITA_PROD_EMAIL_CRON_ENABLED", "ACCESS_JWKS_PIN", "LICITA_DRIVE_HML_ENABLED",
+  "GEMINI_API_KEY", "ACCESS_JWKS_PIN", "LICITA_DRIVE_HML_ENABLED",
   "DRIVE_ACCESS_TOKEN", "BACKUP_API_TOKEN", "R7_RUNTIME_ENABLED"],
- "tiposProibidos": ["r2_bucket", "service", "queue", "durable_object_namespace", "send_email"]
+ "tiposProibidos": ["r2_bucket", "service", "queue", "durable_object_namespace"],
+ "emailNotificacoes": {
+  "autorizacao": "R158 — gestor autorizou o prosseguimento em 27/11/2026 (Email Sending habilitado em lunaris.dev.br); somente este formato exato é aceito",
+  "triggers": {"crons": ["*/5 * * * *"]},
+  "sendEmail": [{"name": "EMAIL", "allowed_sender_addresses": ["avisos@lunaris.dev.br"]}],
+  "bindingsIntroduzidos": {"EMAIL": "send_email", "LICITA_EMAIL_FROM": "plain_text",
+   "LICITA_PROD_EMAIL_ENABLED": "plain_text", "LICITA_PROD_EMAIL_CRON_ENABLED": "plain_text"},
+  "valores": {"LICITA_EMAIL_FROM": "avisos@lunaris.dev.br", "LICITA_PROD_EMAIL_ENABLED": "email_notifications_v1",
+   "LICITA_PROD_EMAIL_CRON_ENABLED": "email_cron_v1"}
+ }
 }
