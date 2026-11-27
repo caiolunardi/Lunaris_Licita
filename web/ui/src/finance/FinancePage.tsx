@@ -10,7 +10,7 @@ import {validSummary as validCashSummary,type Summary as CashSummary} from "../c
 import FlowMonthDashboard from "./FlowMonthDashboard";
 import FinancialEvidence from "../cash/FinancialEvidence";
 import {dueForMonth,emptyRecurrence,emptyTitle,formatMoney,monthLocal,parseMoneyBRL,
- titleName,awaitingLegacyReview,pendingCents,type EditingAction,type FinanceProps,type MonthlySummary,type Payable,
+ titleName,awaitingLegacyReview,awaitingPaidLegacyReview,pendingCents,type EditingAction,type FinanceProps,type MonthlySummary,type Payable,
  type PaymentHistory,type Recurrence,type RecurrenceForm,type TitleForm} from "./types";
 type Detail={kind:"title";item:Payable;payments:PaymentHistory[]}|
  {kind:"recurrence";item:Recurrence;revisions:Record<string,unknown>[]};
@@ -476,6 +476,12 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
          nota antes de registrar pagamento. A conferência não altera valor, vencimento nem o histórico;
          fica registrada com seu nome e motivo.{pendingCents(detail.item)!==detail.item.valor_nominal_cent&&
          " O legado registra pagamento parcial: saldo de "+formatMoney(pendingCents(detail.item))+"."}</p>
+        <Button onClick={()=>beginAction("confirm-legacy",detail.item)}>Conferir título migrado</Button>
+       </div>}
+       {write&&awaitingPaidLegacyReview(detail.item)&&<div className="f3-legacy-review">
+        <p><strong>Título migrado, registrado como pago no sistema anterior.</strong> Confira-o com o
+         comprovante para que o fluxo mensal deixe de marcar este mês como incompleto. A conferência não
+         altera valor, vencimento nem o pagamento histórico.</p>
         <Button onClick={()=>beginAction("confirm-legacy",detail.item)}>Conferir título migrado</Button>
        </div>}
        {write&&detail.item.origem_dado==="LEGADO"&&detail.item.conferencia==="VALIDADO"&&

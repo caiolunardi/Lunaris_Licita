@@ -32,6 +32,10 @@ export function awaitingLegacyReview(t:Payable):boolean{
  return t.origem_dado==="LEGADO"&&t.conferencia==="PENDENTE"&&t.cancelado===0&&
   t.pago_legado_status==="NAO"&&t.situacao==="PENDENTE_CONFERENCIA";
 }
+// Pago no legado (com ou sem baixa completa), aguardando conferência individual.
+export function awaitingPaidLegacyReview(t:Payable):boolean{
+ return t.origem_dado==="LEGADO"&&t.conferencia==="PENDENTE"&&t.cancelado===0&&t.pago_legado_status==="SIM";
+}
 // Saldo devido: pagamento parcial só existe no legado (Pago=NAO com valor pago registrado).
 export function pendingCents(t:Payable):number|null{
  const n=t.valor_nominal_cent,p=t.valor_pago_legado_cent;

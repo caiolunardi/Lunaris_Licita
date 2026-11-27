@@ -52,6 +52,7 @@ before(async()=>{
  await ins("lg-misto",{tipo:"FORNECEDOR",fn:"X",due:"2026-12-14"});
  await db.prepare("UPDATE titulos_pagar SET beneficiario=NULL WHERE id='lg-misto'").run();
  await ins("lg-sem-categoria",{b:"Sem categoria",cat:"",due:"2026-12-15"});
+ await ins("lg-desconhecido",{b:"Situação desconhecida",pago:"DESCONHECIDO",due:"2026-12-16"});
  await ins("lg-e2",{c:"e2",b:"Segredo E2",due:"2026-12-10"});
 });
 after(async()=>{await mf?.dispose();});
@@ -96,12 +97,25 @@ test("após conferência, pagamento oficial funciona e o título sai do resumo d
 });
 test("fornecedor migrado conferido; inelegíveis recusados com motivo objetivo",async()=>{
  assert.equal((await call(T()+"/lg-fornecedor/confirm-legacy","POST",{intentId:"conf-f",expectedVersion:1,motivo:"Conferido com nota fiscal"})).status,201);
- for(const [id,detail] of [["lg-pago","situacao_legada_nao_aberta"],["lg-sem-categoria","classificacao_diversa_incompleta"]]){
+ for(const [id,detail] of [["lg-desconhecido","situacao_legada_nao_aberta"],["lg-sem-categoria","classificacao_diversa_incompleta"]]){
   const r=await call(T()+"/"+id+"/confirm-legacy","POST",{intentId:"conf-"+id,expectedVersion:1,motivo:"Tentativa de conferência"});
   assert.equal(r.status,409);assert.deepEqual(await r.json(),{error:"legacy_review_not_allowed",detail});
  }
  assert.equal((await call(T()+"/lg-fornecedor/confirm-legacy","POST",{intentId:"conf-f2",expectedVersion:2,motivo:"Segunda conferência"})).status,409);
- assert.equal((await db.prepare("SELECT conferencia FROM titulos_pagar WHERE id='lg-pago'").first()).conferencia,"PENDENTE");
+ assert.equal((await db.prepare("SELECT conferencia FROM titulos_pagar WHERE id='lg-desconhecido'").first()).conferencia,"PENDENTE");
+});
+test("auditoria: título pago no legado pode ser conferido e o fluxo mensal o conta como pago",async()=>{
+ const month=async()=>{const r=await call("/api/v1/companies/e1/finance/monthly?month=2026-12");
+  assert.equal(r.status,200,await r.clone().text());return r.json();};
+ let m=await month();assert.ok(m.incompletos.includes("lg-pago"));
+ const r=await call(T()+"/lg-pago/confirm-legacy","POST",{intentId:"conf-pago",expectedVersion:1,motivo:"Conferido com o comprovante"});
+ assert.equal(r.status,201,await r.clone().text());
+ m=await month();assert.ok(!m.incompletos.includes("lg-pago"));
+ const line=m.linhas.find(x=>x.id==="lg-pago");assert.equal(line.situacao,"PAGO");assert.equal(line.valorCent,10000);
+ // Continua fora do resumo de avisos (pago) e a baixa legada permanece intacta.
+ assert.equal((await db.prepare("SELECT conferencia FROM titulo_baixas WHERE id='bx-lg'").first()).conferencia,"PENDENTE");
+ const s=await loadNotificationSummary(db,"e1",{refDate:"2026-11-26",quantity:50});
+ assert.ok(![...s.groups.vencidos,...s.groups.hoje,...s.groups.proximos].some(x=>x.id==="lg-pago"));
 });
 test("segurança: leitor, outra empresa, versão antiga, motivo curto, origem cruzada",async()=>{
  const b=v=>({intentId:"sec-"+Math.random().toString(36).slice(2),expectedVersion:1,motivo:"Motivo suficiente",...v});

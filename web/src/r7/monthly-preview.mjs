@@ -15,7 +15,7 @@ export async function monthlyCommitmentPreview(db,principal,companyId,body) {
  const month=body.competencia;
  const titled=await db.prepare(
   "SELECT t.id,t.recorrencia_id,t.valor_nominal_cent,t.cancelado,"+
-  "t.origem_dado,t.conferencia,s.situacao "+
+  "t.origem_dado,t.conferencia,t.pago_legado_status,s.situacao "+
   "FROM titulos_pagar t JOIN v_titulos_situacao s ON s.id=t.id "+
   "AND s.empresa_id=t.empresa_id "+
   "WHERE t.empresa_id=? AND ((t.recorrencia_id IS NOT NULL AND t.competencia=?) "+
@@ -29,6 +29,14 @@ export async function monthlyCommitmentPreview(db,principal,companyId,body) {
  for(const t of rows){
   if(t.recorrencia_id)seenRules.add(t.recorrencia_id);
   if(t.cancelado===1)continue;
+  // Auditoria 27/11: título migrado PAGO no legado e conferido individualmente é fato conhecido
+  // (nominal auditado na F11); a baixa legada append-only mantém a view em PENDENTE_CONFERENCIA.
+  if(t.origem_dado==="LEGADO"&&t.conferencia==="VALIDADO"&&t.pago_legado_status==="SIM"&&
+    money(t.valor_nominal_cent)&&t.valor_nominal_cent>0){
+   sum+=BigInt(t.valor_nominal_cent);
+   lines.push({id:t.id,tipo:"TITULO",valorCent:t.valor_nominal_cent,situacao:"PAGO",recorrenciaId:t.recorrencia_id});
+   continue;
+  }
   if(!money(t.valor_nominal_cent)||t.valor_nominal_cent===0||
     t.situacao==="PENDENTE_CONFERENCIA"||t.situacao==="INCONSISTENTE"||
     (t.origem_dado==="LEGADO"&&t.conferencia!=="VALIDADO")){

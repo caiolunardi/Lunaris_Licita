@@ -17,8 +17,10 @@ export function legacyReviewBlocker(t,{activePayment=false,purchaseConfirmed=tru
  if(t.origem_dado!=="LEGADO")return "titulo_nao_migrado";
  if(t.conferencia!=="PENDENTE")return "titulo_ja_conferido_ou_inconsistente";
  if(t.cancelado!==0)return "titulo_cancelado";
- if(t.pago_legado_status!=="NAO")return "situacao_legada_nao_aberta";
- if(activePayment)return "titulo_com_baixa_legada";
+ // Auditoria 27/11: título pago no legado também pode ser conferido (confirma os dados do
+ // título; a baixa legada append-only permanece como está). Status desconhecido nunca.
+ if(t.pago_legado_status!=="NAO"&&t.pago_legado_status!=="SIM")return "situacao_legada_nao_aberta";
+ if(t.pago_legado_status==="NAO"&&activePayment)return "titulo_com_baixa_legada";
  if(!Number.isSafeInteger(t.valor_nominal_cent)||t.valor_nominal_cent<=0||
   typeof t.vencimento!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(t.vencimento))return "valor_ou_vencimento_ausente";
  if(t.tipo==="DIVERSO"&&(!String(t.beneficiario||"").trim()||!String(t.categoria_despesa||"").trim()||
@@ -55,8 +57,8 @@ export async function reviewLegacyTitle(db,principal,companyId,body){
  const update=db.prepare("UPDATE titulos_pagar SET conferencia='VALIDADO',versao=versao+1,"+
   "operacao_id=?,atualizado_em=strftime('%Y-%m-%dT%H:%M:%fZ','now') "+
   "WHERE id=? AND empresa_id=? AND versao=? AND origem_dado='LEGADO' AND conferencia='PENDENTE' "+
-  "AND cancelado=0 AND pago_legado_status='NAO' AND NOT "+ACTIVE_PAYMENT.replaceAll("t.id","titulos_pagar.id")
-   .replaceAll("t.empresa_id","titulos_pagar.empresa_id")+
+  "AND cancelado=0 AND (pago_legado_status='SIM' OR (pago_legado_status='NAO' AND NOT "+
+   ACTIVE_PAYMENT.replaceAll("t.id","titulos_pagar.id").replaceAll("t.empresa_id","titulos_pagar.empresa_id")+"))"+
   " AND NOT EXISTS(SELECT 1 FROM operacoes o WHERE o.id=?)")
   .bind(intent,title,companyId,body.expectedVersion,intent);
  const journal=db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
