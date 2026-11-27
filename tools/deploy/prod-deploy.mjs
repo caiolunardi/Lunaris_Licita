@@ -17,6 +17,7 @@ import {join,resolve,isAbsolute,relative,sep} from "node:path";
 import {execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
+import {verifyProvenance} from "./build-provenance.mjs";
 
 export class GuardError extends Error{constructor(code,detail){super(code);this.code=code;this.detail=detail;}}
 const fail=(code,detail)=>{throw new GuardError(code,detail);};
@@ -177,6 +178,11 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   if(!Number.isFinite(uiCommit)||uiCommit<=0)fail("ASSETS_SEM_REFERENCIA");
   if(statSync(assetsIndex).mtimeMs<uiCommit)fail("ASSETS_DESATUALIZADOS");
   ok("G5b_assets_atualizados");
+  // G5c (R159C): manifesto de proveniência do build = commit autorizado, árvore limpa,
+  // mesmas dependências/configuração e exatamente os bytes que serão publicados.
+  const prov=verifyProvenance(repo,head);
+  if(prov)fail(prov);
+  ok("G5c_proveniencia_build");
   // Wrangler: binario do proprio repo, config absoluta, conta fixada.
   const wranglerJs=join(repo,"node_modules","wrangler","bin","wrangler.js");
   if(!existsSync(wranglerJs))fail("WRANGLER_AUSENTE");

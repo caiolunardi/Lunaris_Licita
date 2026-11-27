@@ -7,10 +7,11 @@ import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,copyFileSync,rmSync} fr
 import {join} from "node:path";
 import {tmpdir} from "node:os";
 import {runGuard,stripJsonc} from "../../tools/deploy/prod-deploy.mjs";
+import {createProvenance} from "../../tools/deploy/build-provenance.mjs";
 
 const POLICY=JSON.parse(readFileSync("tools/deploy/prod-deploy-policy.json","utf8"));
 const HEAD="aa99f5f0123456789abcdef0123456789abcdef0";
-function fixture({gateMode="ENCERRADO",cfgPatch=null}={}){
+function fixture({gateMode="ENCERRADO",cfgPatch=null,provenance=true}={}){
  const root=mkdtempSync(join(tmpdir(),"guard-repo-"));
  mkdirSync(join(root,"tools","deploy"),{recursive:true});
  copyFileSync("tools/deploy/prod-deploy-policy.json",join(root,"tools","deploy","prod-deploy-policy.json"));
@@ -24,6 +25,8 @@ function fixture({gateMode="ENCERRADO",cfgPatch=null}={}){
  writeFileSync(join(root,"node_modules","wrangler","bin","wrangler.js"),"// stub nunca executado\n");
  mkdirSync(join(root,"web","ui","dist","client"),{recursive:true});
  writeFileSync(join(root,"web","ui","dist","client","index.html"),"<!doctype html>");
+ if(provenance)writeFileSync(join(root,"web","ui","dist","build-provenance.json"),
+  JSON.stringify(createProvenance({repo:root,commit:HEAD,dirty:false,environment:{},tools:{}})));
  return root;
 }
 function prodBindings(extra=[],drop=[]){
@@ -207,4 +210,22 @@ test("positivo: preflight e dry-run sem publicar; deploy chama UMA publicacao ex
   const saved=JSON.stringify(r);
   assert.ok(!saved.includes("valor-publico"),"valores de variaveis nao publicas nunca vao ao relatorio");
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+test("N12 proveniência do build: ausente, de outro commit, suja ou com bytes trocados nunca publica (R159C)",async()=>{
+ const cases=[["PROVENIENCIA_AUSENTE",root=>rmSync(join(root,"web","ui","dist","build-provenance.json"))],
+  ["PROVENIENCIA_COMMIT_DIVERGENTE",root=>writeFileSync(join(root,"web","ui","dist","build-provenance.json"),
+   JSON.stringify(createProvenance({repo:root,commit:"b".repeat(40),dirty:false,environment:{},tools:{}})))],
+  ["PROVENIENCIA_BUILD_SUJO",root=>writeFileSync(join(root,"web","ui","dist","build-provenance.json"),
+   JSON.stringify(createProvenance({repo:root,commit:HEAD,dirty:true,environment:{},tools:{}})))],
+  ["PROVENIENCIA_ASSETS_DIVERGENTES",root=>writeFileSync(join(root,"web","ui","dist","client","index.html"),"<!doctype html><p>trocado")]];
+ for(const [code,mutate] of cases){
+  const root=fixture();
+  try{
+   mutate(root);
+   const w=world(root);const r=await runGuard({argv:argv(root),exec:w.exec,fetchFn:w.fetchFn});
+   assert.equal(r.erro?.codigo,code);assert.equal(anyDeploy(w.calls).length,0);
+   assert.equal(w.calls.filter(c=>c.cmd!=="git").length,0,"recusa antes de qualquer chamada Cloudflare");
+  }finally{rmSync(root,{recursive:true,force:true});}
+ }
 });

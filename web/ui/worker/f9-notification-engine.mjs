@@ -201,7 +201,10 @@ export function buildSummary({refDate,quantity,items,blockers=[],notices=[],lega
  const count=groups.vencidos.length+groups.hoje.length+groups.proximos.length;
  const state=codes.length?"BLOQUEADO":count===0?"VAZIO":"COMPLETO";
  const n=v=>v<=BigInt(Number.MAX_SAFE_INTEGER)?Number(v):null;
- return {engine:ENGINE_VERSION,refDate,quantity,state,groups,
+ // R159C: COMPLETO descreve o processamento; integral=false avisa que a lista de próximos pode
+ // não ter tudo (regra migrada pendente). O e-mail destaca isso; nunca vira "sem boletos".
+ const integral=state!=="BLOQUEADO"&&!noticeSet.has("futuros_possivelmente_incompletos");
+ return {engine:ENGINE_VERSION,refDate,quantity,state,integral,groups,
   subtotals:{vencidos:n(sub.vencidos),hoje:n(sub.hoje),proximos:n(sub.proximos)},
   totalShownCent:n(total),count,futureTotal,futureShown:groups.proximos.length,
   blockers:codes.map(code=>({code,message:BLOCKER_TEXT[code]||code,

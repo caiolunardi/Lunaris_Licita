@@ -159,6 +159,9 @@ test("observações e cancelamento auditados de migrado conferido; pendente e in
 });
 test("regra mensal migrada: bloqueada antes da conferência; conferência traduz o mês final legado",async()=>{
  const last=addMonths(PAST,11),after=addMonths(PAST,12);
+ let {s:pre}=await summaryIds();
+ assert.ok(pre.notices.some(n=>n.code==="futuros_possivelmente_incompletos"),"regra pendente sinaliza lista possivelmente incompleta");
+ assert.equal(pre.integral,false);
  assert.equal((await call(R+"/rg-aberta/materialize","POST",{intentId:"mat-pre",expectedVersion:1,competencia:after})).status,409);
  assert.equal((await call(R+"/rg-aberta/revise-value","POST",{intentId:"rv-pre",expectedVersion:1,vigenteAPartir:after,valorNovoCent:110000,motivo:"Reajuste anual"})).status,409);
  let r=await confirm("rg-aberta",1,R);assert.equal(r.status,201,await r.clone().text());
@@ -198,6 +201,9 @@ test("regra conferida: reajuste futuro, geração do mês seguinte sem duplicar,
  assert.equal((await call(R+"/rg-aberta/materialize","POST",{intentId:"mat-3",expectedVersion:v,competencia:after3})).status,409);
  ({s}=await summaryIds());
  assert.ok(!s.groups.proximos.some(x=>x.id==="prevista:rg-aberta:"+after3),"projeção respeita o encerramento");
+ // (o resumo desta base segue BLOQUEADO por um título INCONSISTENTE sintético; integral só vale sem bloqueio)
+ assert.equal(s.integral,s.state!=="BLOQUEADO");
+ assert.ok(!s.notices.some(n=>n.code==="futuros_possivelmente_incompletos"));
  // meses legados pagos/abertos continuam intactos
  assert.equal(Number((await db.prepare("SELECT count(*) n FROM titulos_pagar WHERE recorrencia_id='rg-aberta' AND origem_dado='LEGADO'").first()).n),12);
 });
