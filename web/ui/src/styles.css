@@ -979,3 +979,20 @@ button.side-help:hover{background:rgba(255,255,255,.07)}
  .f3-flow-links>.button{flex:1;justify-content:center}
 }
 @media(prefers-reduced-motion:reduce){.f3-flow-fill{transition:none}}
+
+/* Visualizador de arquivos dentro do app (PDF/imagem/texto), sem baixar. */
+.file-viewer-backdrop{position:fixed;inset:0;z-index:80;background:rgba(15,23,42,.55);display:flex;
+ align-items:center;justify-content:center;padding:24px}
+.file-viewer{background:var(--surface);border:1px solid var(--line);border-radius:14px;width:min(1100px,100%);
+ height:min(92vh,1200px);display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.file-viewer-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;
+ border-bottom:1px solid var(--line)}
+.file-viewer-head strong{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.file-viewer-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+.file-viewer-close{border:0;background:transparent;color:var(--ink);cursor:pointer;padding:6px;border-radius:8px}
+.file-viewer-close:hover,.file-viewer-close:focus-visible{background:var(--surface-soft)}
+.file-viewer-body{flex:1;overflow:auto;background:var(--surface-soft)}
+.file-viewer-body iframe{width:100%;height:100%;border:0;display:block;background:#fff}
+.file-viewer-body img{display:block;max-width:100%;margin:0 auto}
+.finance-evidence-actions{display:inline-flex;gap:6px;flex-wrap:wrap}
+@media (max-width:640px){.file-viewer-backdrop{padding:0}.file-viewer{height:100vh;border-radius:0}}

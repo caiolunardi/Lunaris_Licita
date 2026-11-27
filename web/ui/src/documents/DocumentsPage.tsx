@@ -1,7 +1,8 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
-import {Archive,ArrowLeft,Download,FileArchive,FileCheck2,
+import {Archive,ArrowLeft,Download,Eye,FileArchive,FileCheck2,
  FilePlus2,FolderOpen,Info,LockKeyhole,RefreshCcw,ShieldCheck,UploadCloud} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
+import FileViewer,{VIEWABLE,viewerUrl,type ViewerFile} from "../components/FileViewer";
 import {demoDocuments,demoOwners,demoPreview} from "./fixtures";
 import {explainReason,fileError,mimeName,ownerInfo,
  safeFilename,shaHex,sizeText,validDetail,validList,validOwners,validPreview,
@@ -50,6 +51,8 @@ export default function DocumentsPage({identity,onIdentity}:Props){
  const [error,setError]=useState<string|null>(null),[success,setSuccess]=useState<string|null>(null);
  const [archive,setArchive]=useState<Preview|null>(null);
  const [capabilities,setCapabilities]=useState<DocumentCapabilities|null>(null);
+ const [viewer,setViewer]=useState<{file:ViewerFile;url:string}|null>(null);
+ useEffect(()=>()=>{if(viewer)URL.revokeObjectURL(viewer.url);},[viewer]);
  const canWrite=!!company?.permissions.canWrite&&(preview||capabilities?.writeEnabled===true);
  const [refresh,setRefresh]=useState(0),intent=useRef<string|null>(null),serial=useRef(0);
  const currentIntent=()=>{if(!intent.current)intent.current=(["hml","hml_drive"].includes(capabilities?.mode||"")?"a3-test-":"")+crypto.randomUUID();return intent.current;};
@@ -220,19 +223,36 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    e instanceof Error?e.message:"Falha ao atualizar. Confira antes de repetir.");}
   finally{setBusy(false);}
  }
+ async function verifiedVersion(v:Version){
+  const res=await fetch(root+"/"+encodeURIComponent(detail!.item.id)+
+   "/versions/"+encodeURIComponent(v.id)+"/content",{
+   cache:"no-store",credentials:"same-origin"});
+  if(!res.ok)throw Object.assign(new Error("document_unavailable"),{status:res.status});
+  const bytes=await res.arrayBuffer(),remoteHash=res.headers.get("x-content-sha256");
+  const actual=await shaHex(bytes);
+  if(!remoteHash||actual!==remoteHash||actual!==v.sha256)
+   throw Error("Os bytes não conferem com o histórico; arquivo bloqueado.");
+  return bytes;
+ }
+ async function view(v:Version){
+  if(!detail||busy)return;
+  if(preview){setError("A demonstração não contém arquivos reais para visualizar.");return;}
+  setBusy(true);clearResult();
+  try{
+   const file={name:v.nome_original||"documento",mime:v.mime_type||"application/octet-stream",
+    bytes:await verifiedVersion(v)};
+   setViewer({file,url:viewerUrl(file)});
+  }catch(e){setError((e as {status?:number}).status?
+   readableError((e as {status?:number}).status!):
+   e instanceof Error?e.message:"Não foi possível conferir o arquivo.");}
+  finally{setBusy(false);}
+ }
  async function download(v:Version){
   if(!detail||busy)return;
   if(preview){setError("A demonstração não contém arquivos reais para baixar.");return;}
   setBusy(true);clearResult();
   try{
-   const res=await fetch(root+"/"+encodeURIComponent(detail.item.id)+
-    "/versions/"+encodeURIComponent(v.id)+"/content",{
-    cache:"no-store",credentials:"same-origin"});
-   if(!res.ok)throw Object.assign(new Error("document_unavailable"),{status:res.status});
-   const bytes=await res.arrayBuffer(),remoteHash=res.headers.get("x-content-sha256");
-   const actual=await shaHex(bytes);
-   if(!remoteHash||actual!==remoteHash||actual!==v.sha256)
-    throw Error("Os bytes baixados não conferem com o histórico; download bloqueado.");
+   const bytes=await verifiedVersion(v);
    const blob=new Blob([bytes],{type:v.mime_type||"application/octet-stream"});
    const url=URL.createObjectURL(blob),link=document.createElement("a");
    link.href=url;link.download=safeFilename(v.nome_original||"documento");
@@ -381,6 +401,9 @@ export default function DocumentsPage({identity,onIdentity}:Props){
         " Drive verificado":v.locations.some(l=>l.provedor==="R2"&&l.status==="VERIFICADO")?
         " R2 verificado":" Cópia pendente"}</small></div>
      <div className="f8-version-actions">
+      {VIEWABLE.has(v.mime_type||"")&&<Button variant="secondary"
+       disabled={busy||v.estado_integridade!=="VERIFICADO"}
+       onClick={()=>void view(v)}><Eye size={15}/>Visualizar</Button>}
       <Button variant="secondary" disabled={busy||v.estado_integridade!=="VERIFICADO"}
        onClick={()=>void download(v)}><Download size={15}/>Baixar versão</Button>
       {admin&&<Button variant="secondary" disabled={busy} onClick={()=>void archiveReview(v)}>
@@ -433,5 +456,8 @@ export default function DocumentsPage({identity,onIdentity}:Props){
     <p>Uma alteração não deve apagar o documento que foi utilizado antes.
      O sistema guarda histórico, data, tamanho e conferência de integridade.</p></details>
   </Card>
+  {viewer&&<FileViewer file={viewer.file} url={viewer.url} onClose={()=>setViewer(null)}
+   onDownload={()=>{const a=document.createElement("a");a.href=viewer.url;
+    a.download=safeFilename(viewer.file.name);document.body.appendChild(a);a.click();a.remove();}}/>}
  </div>;
 }

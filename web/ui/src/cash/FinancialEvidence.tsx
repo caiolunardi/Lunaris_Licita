@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useState,type ChangeEvent} from "react";
-import {Paperclip,Download,UploadCloud} from "lucide-react";
+import {Paperclip,Download,UploadCloud,Eye} from "lucide-react";
 import {Button} from "../components/UI";
+import FileViewer,{VIEWABLE,viewerUrl,type ViewerFile} from "../components/FileViewer";
 import type {IdentityState} from "../identity/session";
 
 export type EvidenceType="titulo"|"baixa"|"recorrencia"|"conta"|"credito"|
@@ -12,6 +13,8 @@ type LinkedDoc={documento_id:string;papel:string;titulo:string|null;versao_id:st
  estado_integridade:string;href:string};
 const ROLE:Record<string,string>={BOLETO:"Boleto",COMPROVANTE_PAGAMENTO:"Comprovante de pagamento",
  COMPROVANTE_RETENCAO:"Comprovante de retenção",NF_FORNECEDOR:"Nota fiscal"};
+const asProof=(d:LinkedDoc):Proof=>({id:d.documento_id,nome_original:d.nome_original,
+ mime_type:d.mime_type,tamanho_bytes:d.tamanho_bytes,sha256:d.sha256,criado_em:""});
 const MB=8*1024*1024;
 const allowed=new Set(["application/pdf","image/png","image/jpeg","text/plain","application/xml"]);
 const sha=async(bytes:ArrayBuffer)=>{
@@ -41,6 +44,8 @@ export default function FinancialEvidence({identity,type,id}:{
  const [file,setFile]=useState<File|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null);
  const [notice,setNotice]=useState<string|null>(null);
+ const [viewer,setViewer]=useState<{file:ViewerFile;url:string}|null>(null);
+ useEffect(()=>()=>{if(viewer)URL.revokeObjectURL(viewer.url);},[viewer]);
  const load=useCallback(async()=>{
   if(!verified||!expanded)return;
   try{
@@ -91,15 +96,36 @@ export default function FinancialEvidence({identity,type,id}:{
   }catch(e){setError(cause((e as {status?:number}).status||409));}
   finally{setBusy(false);}
  }
+ // Busca e confere (tamanho + SHA-256) antes de baixar OU visualizar.
+ async function verifiedBytes(item:Proof,href?:string){
+  const res=await fetch(href||root+"/finance-evidence/file/"+encodeURIComponent(item.id)+
+   "/content",{credentials:"same-origin",cache:"no-store"});
+  if(!res.ok)throw Object.assign(Error("download"),{status:res.status});
+  const bytes=await res.arrayBuffer();
+  if(bytes.byteLength!==item.tamanho_bytes||await sha(bytes)!==item.sha256)
+   throw Error("Os bytes não conferem com o hash armazenado. Arquivo bloqueado.");
+  return bytes;
+ }
+ async function view(item:Proof,href?:string){
+  if(busy)return;setBusy(true);setError(null);
+  try{
+   const file={name:item.nome_original,mime:item.mime_type,bytes:await verifiedBytes(item,href)};
+   setViewer({file,url:viewerUrl(file)});
+  }catch(e){setError((e as {status?:number}).status?
+   cause((e as {status:number}).status):
+   e instanceof Error?e.message:"Visualização indisponível.");}
+  finally{setBusy(false);}
+ }
+ function saveBytes(name:string,mime:string,bytes:ArrayBuffer){
+  const url=URL.createObjectURL(new Blob([bytes],{type:mime})),link=document.createElement("a");
+  link.href=url;link.download=nameOk(name)?name:"comprovante";
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),0);
+ }
  async function download(item:Proof,href?:string){
   if(busy)return;setBusy(true);setError(null);
   try{
-   const res=await fetch(href||root+"/finance-evidence/file/"+encodeURIComponent(item.id)+
-    "/content",{credentials:"same-origin",cache:"no-store"});
-   if(!res.ok)throw Object.assign(Error("download"),{status:res.status});
-   const bytes=await res.arrayBuffer();
-   if(bytes.byteLength!==item.tamanho_bytes||await sha(bytes)!==item.sha256)
-    throw Error("Os bytes não conferem com o hash armazenado. Download bloqueado.");
+   const bytes=await verifiedBytes(item,href);
    const blob=new Blob([bytes],{type:item.mime_type});
    const url=URL.createObjectURL(blob),link=document.createElement("a");
    link.href=url;link.download=nameOk(item.nome_original)?item.nome_original:"comprovante";
@@ -122,15 +148,20 @@ export default function FinancialEvidence({identity,type,id}:{
   </div>
   {loadedKey===path&&items.length>0?<ul>{items.map(item=><li key={item.id}>
    <span>{item.nome_original} <small>({Math.ceil(item.tamanho_bytes/1024)} KB)</small></span>
-   <Button type="button" variant="ghost" disabled={busy} onClick={()=>void download(item)}>
-    <Download size={15}/> Baixar</Button>
+   <span className="finance-evidence-actions">
+    {VIEWABLE.has(item.mime_type)&&<Button type="button" variant="secondary" disabled={busy}
+     onClick={()=>void view(item)}><Eye size={15}/> Visualizar</Button>}
+    <Button type="button" variant="ghost" disabled={busy} onClick={()=>void download(item)}>
+     <Download size={15}/> Baixar</Button></span>
   </li>)}</ul>:docs.length===0&&<p className="f9-muted">Nenhum arquivo associado a este lançamento.</p>}
   {loadedKey===path&&docs.length>0&&<><strong className="finance-evidence-sub">Documentos do acervo</strong>
    <ul>{docs.map(d=><li key={d.documento_id}>
     <span>{ROLE[d.papel]||d.papel}: {d.nome_original} <small>({Math.ceil(d.tamanho_bytes/1024)} KB)</small></span>
-    <Button type="button" variant="ghost" disabled={busy} onClick={()=>void download({id:d.documento_id,
-     nome_original:d.nome_original,mime_type:d.mime_type,tamanho_bytes:d.tamanho_bytes,
-     sha256:d.sha256,criado_em:""},d.href)}><Download size={15}/> Baixar</Button>
+    <span className="finance-evidence-actions">
+     {VIEWABLE.has(d.mime_type)&&<Button type="button" variant="secondary" disabled={busy}
+      onClick={()=>void view(asProof(d),d.href)}><Eye size={15}/> Visualizar</Button>}
+     <Button type="button" variant="ghost" disabled={busy} onClick={()=>void download(asProof(d),d.href)}>
+      <Download size={15}/> Baixar</Button></span>
    </li>)}</ul></>}
   {needsDrive&&<div className="f4-error" role="alert">
    Para anexar, primeiro conecte e selecione uma pasta Google Drive nesta empresa.
@@ -151,5 +182,8 @@ export default function FinancialEvidence({identity,type,id}:{
   {error&&<p className="f4-error" role="alert">{error}</p>}
   {notice&&<p className="f4-success" role="status">{notice}</p>}
   </div>}
+  {viewer&&<FileViewer file={viewer.file} url={viewer.url}
+   onClose={()=>setViewer(null)}
+   onDownload={()=>saveBytes(viewer.file.name,viewer.file.mime,viewer.file.bytes)}/>}
  </section>;
 }
