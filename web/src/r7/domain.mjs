@@ -139,7 +139,9 @@ export async function updateTitleObservation(db,principal,companyId,body) {
   if(previous)return previous;
   const change=db.prepare(
     "UPDATE titulos_pagar SET observacoes=?,versao=versao+1,operacao_id=? "+
-    "WHERE id=? AND empresa_id=? AND versao=? AND cancelado=0 AND origem_dado='NATIVO' "+
+    "WHERE id=? AND empresa_id=? AND versao=? AND cancelado=0 "+
+    // R159C: observação não toca fatos econômicos; vale para NATIVO ou LEGADO conferido.
+    "AND (origem_dado='NATIVO' OR conferencia='VALIDADO') "+
     "AND NOT EXISTS (SELECT 1 FROM operacoes o WHERE o.id=?)"
   ).bind(body.observacoes,intentId,titleId,companyId,body.expectedVersion,intentId);
   const journal=db.prepare(

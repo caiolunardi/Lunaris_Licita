@@ -22,6 +22,32 @@ const sha=async(bytes:ArrayBuffer)=>{
  return Array.from(raw,v=>v.toString(16).padStart(2,"0")).join("");
 };
 const nameOk=(s:string)=>s.length>0&&s.length<=180&&!/[\/\\\u0000-\u001f\u007f]/.test(s);
+/**
+ * R159C: envio de comprovante reaproveitável (ex.: logo após registrar um pagamento).
+ * Nunca desfaz nem repete o evento financeiro: se falhar, o evento continua válido e o
+ * comprovante pode ser anexado depois pela ficha.
+ */
+export async function uploadFinanceEvidence(companyId:string,type:EvidenceType,id:string,file:File):
+ Promise<{ok:true}|{ok:false;message:string}>{
+ if(!nameOk(file.name)||!allowed.has(file.type)||file.size<1||file.size>MB)
+  return {ok:false,message:"Escolha PDF, JPG, PNG, XML ou TXT, com até 8 MB e nome válido."};
+ const root="/api/v1/companies/"+encodeURIComponent(companyId);
+ try{
+  const st=await fetch(root+"/storage",{credentials:"same-origin",cache:"no-store"});
+  if(!st.ok){const f=await failure(st,"drive");return {ok:false,message:cause(f.status,f.code)};}
+  const data=await st.json() as {connected?:boolean;folderConfigured?:boolean};
+  if(!data.connected||!data.folderConfigured)
+   return {ok:false,message:"O Google Drive da empresa não está conectado. Um administrador precisa conectá-lo em Configurações."};
+  const digest=await sha(await file.arrayBuffer());
+  const res=await fetch(root+"/finance-evidence/"+encodeURIComponent(type)+"/"+encodeURIComponent(id),
+   {method:"POST",credentials:"same-origin",cache:"no-store",
+    headers:{"content-type":file.type,"x-fin-intent":crypto.randomUUID(),"x-fin-name":file.name,"x-fin-sha256":digest},
+    body:file});
+  if(!res.ok){const f=await failure(res,"upload");return {ok:false,message:cause(f.status,f.code)};}
+  return {ok:true};
+ }catch{return {ok:false,message:"Sem conexão com o servidor durante o envio."};}
+}
+export const EVIDENCE_ACCEPT="application/pdf,image/png,image/jpeg,text/plain,application/xml";
 export const DRIVE_RECONNECT_MESSAGE="A autorização do Google Drive expirou. Um administrador precisa reconectar o Drive em Configurações → Google Drive (mesma conta); depois os arquivos voltam a abrir.";
 async function failure(res:Response,label:string){
  let code="";try{code=String((await res.json() as {error?:unknown}).error||"");}catch{/* sem corpo JSON */}

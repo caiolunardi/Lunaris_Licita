@@ -13,6 +13,7 @@ import {materializeRecurrence} from "../../src/r7/recurrence.mjs";
 import {reviseRecurringAmount,setRecurringLastMonth} from "../../src/r7/recurrence-revisions.mjs";
 import {reviseTitle,cancelTitle} from "../../src/r7/title-commands.mjs";
 import {reviewLegacyTitle} from "../../src/r7/legacy-title-review.mjs";
+import {reviewLegacyRecurrence} from "../../src/r7/legacy-recurrence-review.mjs";
 import {monthlyCommitmentPreview} from "../../src/r7/monthly-preview.mjs";
 
 const BASE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/finance\/([a-z-]+)(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([a-z-]+))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([a-z-]+))?$/;
@@ -37,7 +38,10 @@ const ERRORS=new Set(["f3_not_enabled","invalid_origin","app_origin_not_configur
  "title_reason_required","too_many_financial_lines","monthly_amount_overflow",
  "past_competence_disabled","recurrence_revisions_require_reconciliation",
  "monthly_revision_requires_historical_reconciliation","legacy_review_not_allowed",
- "legacy_review_conflict","invalid_version"]);
+ "legacy_review_conflict","invalid_version","invalid_note","update_conflict",
+ "invalid_payment","reason_required","invalid_title_version","invalid_title_revision",
+ "invalid_recurring_change","revision_reason_required","historical_competence_not_editable",
+ "legacy_recurrence_review_not_allowed","legacy_recurrence_review_conflict"]);
 function json(value,status=200,method="GET"){
  return new Response(method==="HEAD"?null:JSON.stringify(value),{status,headers:HEADERS});
 }
@@ -317,6 +321,7 @@ function routeOf(parts,method){
   if(id&&action==="materialize"&&!subId&&method==="POST")return {kind:"materialize",company,id};
   if(id&&action==="revise-value"&&!subId&&method==="POST")return {kind:"reviseValue",company,id};
   if(id&&action==="end-after"&&!subId&&method==="POST")return {kind:"endAfter",company,id};
+  if(id&&action==="confirm-legacy"&&!subId&&method==="POST")return {kind:"confirmLegacyRule",company,id};
  }
  return null;
 }
@@ -350,6 +355,9 @@ function bodyWithServerId(route,body){
     return {...body,recorrenciaId:id};
   case "reviseValue":
     exact(body,["intentId","expectedVersion","vigenteAPartir","valorNovoCent","motivo"]);
+    return {...body,recorrenciaId:id};
+  case "confirmLegacyRule":
+    exact(body,["intentId","expectedVersion","motivo"]);
     return {...body,recorrenciaId:id};
   case "endAfter":
     exact(body,["intentId","expectedVersion","fimDepois","motivo"]);
@@ -414,7 +422,8 @@ export function createF3Handler({fetchKeys}={}){
    const command={
     payment:recordPayment,undo:undoPayment,revise:reviseTitle,cancel:cancelTitle,
     notes:updateTitleObservation,confirmLegacy:reviewLegacyTitle,materialize:materializeRecurrence,
-    reviseValue:reviseRecurringAmount,endAfter:setRecurringLastMonth
+    reviseValue:reviseRecurringAmount,endAfter:setRecurringLastMonth,
+    confirmLegacyRule:reviewLegacyRecurrence
    }[route.kind];
    if(!command)throw new DomainError("invalid_fields");
    const result=await command(env.DB,principal,route.company,payload);
@@ -423,7 +432,8 @@ export function createF3Handler({fetchKeys}={}){
    if(e instanceof DomainError||e instanceof SecurityError){
     const status=Number.isInteger(e.status)&&e.status>=400&&e.status<=503?e.status:400;
     return json({error:ERRORS.has(e.code)?e.code:"request_rejected",
-     ...(e.code==="legacy_review_not_allowed"&&typeof e.detail==="string"?{detail:e.detail}:{})},status,method);
+     ...((e.code==="legacy_review_not_allowed"||e.code==="legacy_recurrence_review_not_allowed")&&
+       typeof e.detail==="string"?{detail:e.detail}:{})},status,method);
    }
    return json({error:"finance_unavailable"},503,method);
   }

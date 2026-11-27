@@ -44,6 +44,8 @@ export async function recordPayment(db,principal,companyId,body){
     "SELECT ?,t.empresa_id,t.id,'QUITACAO',?,?,?,?,?,'NATIVO','VALIDADO' "+
     "FROM titulos_pagar t WHERE t.id=? AND t.empresa_id=? AND t.versao=? "+
     "AND t.cancelado=0 AND (t.origem_dado='NATIVO' OR t.conferencia='VALIDADO') "+
+    // R159C: título declarado pago no legado nunca recebe nova quitação.
+    "AND (t.pago_legado_status IS NULL OR t.pago_legado_status='NAO') "+
     "AND NOT EXISTS (SELECT 1 FROM titulo_baixas b "+
     "WHERE b.titulo_id=t.id AND b.empresa_id=t.empresa_id AND b.tipo='QUITACAO' "+
     "AND NOT EXISTS(SELECT 1 FROM titulo_baixas undo "+
@@ -96,6 +98,9 @@ export async function undoPayment(db,principal,companyId,body){
     "JOIN titulo_baixas b ON b.titulo_id=t.id AND b.empresa_id=t.empresa_id "+
     "WHERE t.id=? AND t.empresa_id=? AND t.versao=? AND b.id=? "+
     "AND b.tipo='QUITACAO' AND t.cancelado=0 "+
+    // R159C: só se desfaz pagamento registrado NO APP (evento NATIVO), inclusive sobre
+    // título migrado conferido. Baixa histórica migrada exige contrato próprio de correção.
+    "AND b.origem_dado='NATIVO' AND (t.origem_dado='NATIVO' OR t.conferencia='VALIDADO') "+
     "AND NOT EXISTS(SELECT 1 FROM titulo_baixas d "+
     "WHERE d.baixa_original_id=b.id AND d.tipo='DESFAZIMENTO') "+
     "AND NOT EXISTS(SELECT 1 FROM operacoes op WHERE op.id=?)"

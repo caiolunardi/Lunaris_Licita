@@ -1566,7 +1566,11 @@ test("FIN06 cancelamento de titulo é auditado e não admite baixa posterior",as
  });
  assert.equal(paid.status,409);
 });
-test("FIN08 titulo LEGADO ou de recorrência não sofre revisão direta",async()=>{
+// R159C: contrato revisto — título LEGADO não conferido continua sem revisão direta; um mês
+// JÁ GERADO de regra (competência corrente ou futura, sem pagamento) pode ser ajustado
+// individualmente com diário (o legado pré-gerava 12 meses, que a revisão da regra não alcança).
+// Competência passada continua recusada (r159c-continuidade-legado-d1).
+test("FIN08 titulo LEGADO pendente não sofre revisão direta; mês gerado de regra é revisável com diário",async()=>{
  const legacy=await http("/r7/companies/e1/titles/revise","POST",{
   intentId:"legacyUnauthorizedUpdate",tituloId:"legacyUnknownMoney",
   expectedVersion:1,novoValorCent:1,motivo:"Não inventar valor legado"
@@ -1580,7 +1584,11 @@ test("FIN08 titulo LEGADO ou de recorrência não sofre revisão direta",async()
   expectedVersion:recurring.versao,novoValorCent:1,
   motivo:"Revisão deve alterar regra recorrente"
  });
- assert.equal(r.status,409);
+ assert.equal(r.status,201,await r.clone().text());
+ const plan=JSON.parse((await db.prepare("SELECT plano_json FROM operacoes WHERE id='recurringUnauthorizedUpdate'").first()).plano_json);
+ assert.equal(plan.novoValorCent,1);assert.equal(typeof plan.valorAnteriorCent,"number");
+ const after=await db.prepare("SELECT recorrencia_id,competencia FROM titulos_pagar WHERE id=?").bind(recurring.id).first();
+ assert.deepEqual(after,{recorrencia_id:"recProj",competencia:competence});
 });
 
 

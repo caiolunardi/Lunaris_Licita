@@ -1,5 +1,5 @@
 import {describe,expect,it} from "vitest";
-import {dueForMonth,formatMoney,parseMoneyBRL} from "./types";
+import {dueForMonth,formatMoney,parseMoneyBRL,todayLocal,titleOperable,titleRevisable,titleEconomicsEditable,financeMessage} from "./types";
 import {fictionalFinance,fictionalMonthly} from "./fixtures";
 describe("F3 valores como centavos, sem Float de entrada",()=>{
  it("converte BRL corretamente sem arredondamentos intermediários",()=>{
@@ -26,5 +26,29 @@ describe("F3 valores como centavos, sem Float de entrada",()=>{
  it("separa os dados fictícios por empresa",()=>{
   const a=fictionalFinance("f1-demo-aurora"),h=fictionalFinance("f1-demo-horizonte");
   expect(a.titles.some(x=>h.titles.some(y=>x.id===y.id))).toBe(false);
+ });
+});
+describe("R159C continuidade do legado",()=>{
+ const base={id:"t",tipo:"DIVERSO" as const,beneficiario:"B",categoria_despesa:"C",fornecedor_id:null,fornecedor_nome:null,
+  descricao_boleto:null,valor_nominal_cent:1000,vencimento:"2026-12-10",recorrencia_id:null,competencia:null,
+  observacoes:null,cancelado:0 as const,pago_legado_status:"NAO",valor_pago_legado_cent:null,
+  origem_dado:"LEGADO" as const,conferencia:"VALIDADO",versao:2,situacao:"ABERTO" as const};
+ it("hoje é calculado em São Paulo",()=>{
+  expect(todayLocal(new Date("2026-11-28T01:30:00Z"))).toBe("2026-11-27");
+  expect(todayLocal(new Date("2026-11-28T03:30:00Z"))).toBe("2026-11-28");
+ });
+ it("migrado conferido opera; pendente/inconsistente não; parcial do legado não revisa",()=>{
+  expect(titleOperable(base)).toBe(true);expect(titleRevisable(base,"2026-11")).toBe(true);
+  expect(titleOperable({...base,conferencia:"PENDENTE"})).toBe(false);
+  expect(titleOperable({...base,conferencia:"INCONSISTENTE"})).toBe(false);
+  expect(titleEconomicsEditable({...base,valor_pago_legado_cent:200})).toBe(false);
+  expect(titleRevisable({...base,recorrencia_id:"r",competencia:"2026-10"},"2026-11")).toBe(false);
+  expect(titleRevisable({...base,recorrencia_id:"r",competencia:"2026-12"},"2026-11")).toBe(true);
+ });
+ it("mensagens funcionais sem jargão técnico",()=>{
+  expect(financeMessage(409,"payment_not_allowed")).toMatch(/Não foi possível registrar o pagamento/);
+  expect(financeMessage(409,"version_conflict")).toBe("O registro foi atualizado. Confira os dados e tente novamente.");
+  expect(financeMessage(409,"legacy_recurrence_review_not_allowed","titulos_depois_do_mes_final_legado")).toMatch(/último mês/);
+  for(const c of ["payment_not_allowed","undo_not_allowed","x",""])expect(financeMessage(409,c)).not.toMatch(/CAS|journal|D1/);
  });
 });

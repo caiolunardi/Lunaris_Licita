@@ -155,7 +155,8 @@ test("W4 CAS altera observacao apenas com versao exata e gera operacao",async()=
   const sql=db.statements.map(s=>s.sql).join("\n");
   assert.match(sql,/UPDATE titulos_pagar SET observacoes/);
   assert.match(sql,/AND versao=\?/);assert.match(sql,/AND empresa_id=\?/);
-  assert.match(sql,/AND origem_dado='NATIVO'/);assert.match(sql,/INSERT INTO operacoes/);
+  // R159C: guarda de origem preservada, estendida ao LEGADO conferido (nunca pendente/inconsistente).
+  assert.match(sql,/AND \(origem_dado='NATIVO' OR conferencia='VALIDADO'\)/);assert.match(sql,/INSERT INTO operacoes/);
 });
 test("W4 versao obsoleta retorna conflito nao sucesso",async()=>{
   const db=dbMock({batchResult:[{meta:{changes:0}},{meta:{changes:0}}]});

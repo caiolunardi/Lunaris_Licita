@@ -12,6 +12,16 @@ function reason(s){
   throw new DomainError("title_reason_required");
  return s;
 }
+// R159C: LEGADO é procedência, não imutabilidade. Título migrado CONFERIDO, declarado em
+// aberto e sem pagamento parcial histórico pode ser revisado/cancelado pelos mesmos comandos
+// auditados (CAS + diário com valores anteriores). Pendente/inconsistente continua bloqueado.
+const OPERABLE="(origem_dado='NATIVO' OR (origem_dado='LEGADO' AND conferencia='VALIDADO' "+
+ "AND pago_legado_status='NAO' AND coalesce(valor_pago_legado_cent,0)=0))";
+function monthSP(nowMs){
+ const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit"})
+  .formatToParts(new Date(nowMs));
+ return p.find(x=>x.type==="year").value+"-"+p.find(x=>x.type==="month").value;
+}
 function okay(r){return Array.isArray(r)&&r.length===2&&r.every(x=>x?.meta?.changes===1);}
 const NO_PAYMENTS=
  "NOT EXISTS(SELECT 1 FROM titulo_baixas b "+
@@ -19,7 +29,7 @@ const NO_PAYMENTS=
  "AND b.tipo='QUITACAO' AND NOT EXISTS(SELECT 1 FROM titulo_baixas u "+
  "WHERE u.baixa_original_id=b.id AND u.empresa_id=b.empresa_id "+
  "AND u.tipo='DESFAZIMENTO'))";
-export async function reviseTitle(db,principal,companyId,body) {
+export async function reviseTitle(db,principal,companyId,body,{nowMs=Date.now()}={}) {
  requireBatch(db);
  const actor=await requireCompanyRole(db,principal,companyId,"write");
  strictlyObject(body,REVISION);
@@ -39,11 +49,14 @@ export async function reviseTitle(db,principal,companyId,body) {
  const hash=await hashIntent("REVISAR_TITULO",[title,version,newAmount,newDue,reasonText]);
  const previous=await replayOrConflict(db,companyId,intent,hash,"REVISAR_TITULO");
  if(previous)return previous;
- const current=await db.prepare("SELECT valor_nominal_cent,vencimento,recorrencia_id "+
+ // R159C: mês já gerado de uma regra (inclusive os 12 meses que o legado pré-gerou) pode ser
+ // ajustado individualmente a partir da competência corrente; competência passada não.
+ const month=monthSP(nowMs);
+ const current=await db.prepare("SELECT valor_nominal_cent,vencimento,recorrencia_id,competencia "+
    "FROM titulos_pagar WHERE id=? AND empresa_id=? AND versao=? "+
-   "AND cancelado=0 AND origem_dado='NATIVO'"
+   "AND cancelado=0 AND "+OPERABLE
  ).bind(title,companyId,version).first();
- if(!current||current.recorrencia_id!==null||
+ if(!current||(current.recorrencia_id!==null&&!(typeof current.competencia==="string"&&current.competencia>=month))||
    (newAmount===null||newAmount===current.valor_nominal_cent)&&
    (newDue===null||newDue===current.vencimento)){
    throw new DomainError("title_revision_not_allowed",409);
@@ -52,9 +65,9 @@ export async function reviseTitle(db,principal,companyId,body) {
   "UPDATE titulos_pagar SET valor_nominal_cent=COALESCE(?,valor_nominal_cent),"+
   "vencimento=COALESCE(?,vencimento),versao=versao+1,operacao_id=? "+
   "WHERE id=? AND empresa_id=? AND versao=? AND cancelado=0 "+
-  "AND origem_dado='NATIVO' AND recorrencia_id IS NULL "+
+  "AND "+OPERABLE+" AND (recorrencia_id IS NULL OR competencia>=?) "+
   "AND "+NO_PAYMENTS+" AND NOT EXISTS(SELECT 1 FROM operacoes o WHERE o.id=?)"
- ).bind(newAmount,newDue,intent,title,companyId,version,intent);
+ ).bind(newAmount,newDue,intent,title,companyId,version,month,intent);
  const journal=db.prepare(
   "INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
   "plano_json,origem_dado,conferencia) "+
@@ -91,7 +104,7 @@ export async function cancelTitle(db,principal,companyId,body) {
   "UPDATE titulos_pagar SET cancelado=1,motivo_cancelamento=?,"+
   "versao=versao+1,operacao_id=? "+
   "WHERE id=? AND empresa_id=? AND versao=? AND cancelado=0 "+
-  "AND origem_dado='NATIVO' AND "+NO_PAYMENTS+
+  "AND "+OPERABLE+" AND "+NO_PAYMENTS+
   " AND NOT EXISTS(SELECT 1 FROM operacoes o WHERE o.id=?)"
  ).bind(reasonText,intent,title,companyId,version,intent);
  const journal=db.prepare(

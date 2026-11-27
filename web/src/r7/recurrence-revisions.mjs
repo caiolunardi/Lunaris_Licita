@@ -29,6 +29,9 @@ function checkReason(s){
  }
  return s;
 }
+// R159C / L5: regra migrada CONFERIDA (reviewLegacyRecurrence) usa os mesmos comandos.
+const operableRule=r=>r.origem_dado==="NATIVO"||r.conferencia==="VALIDADO";
+const OPERABLE_SQL="(origem_dado='NATIVO' OR conferencia='VALIDADO')";
 function complete(results,length){
  return Array.isArray(results)&&results.length===length&&
         results.every(x=>x?.meta?.changes===1);
@@ -49,10 +52,10 @@ export async function reviseRecurringAmount(db,principal,companyId,body,{nowMs=D
  const prior=await replayOrConflict(db,companyId,intent,hash,"REVISAR_VALOR_RECORRENCIA");
  if(prior)return prior;
  const rule=await db.prepare(
-   "SELECT valor_atual_cent,ultima_competencia,estado,origem_dado,versao "+
+   "SELECT valor_atual_cent,ultima_competencia,estado,origem_dado,conferencia,versao "+
    "FROM recorrencias WHERE id=? AND empresa_id=?"
  ).bind(rec,companyId).first();
- if(!rule||rule.estado!=="ATIVA"||rule.origem_dado!=="NATIVO"||
+ if(!rule||rule.estado!=="ATIVA"||!operableRule(rule)||
     !positiveInt(rule.valor_atual_cent)||rule.versao!==body.expectedVersion||
     rule.valor_atual_cent===body.valorNovoCent||
     (rule.ultima_competencia&&rule.ultima_competencia>=body.vigenteAPartir)){
@@ -62,7 +65,7 @@ export async function reviseRecurringAmount(db,principal,companyId,body,{nowMs=D
  const update=db.prepare(
   "UPDATE recorrencias SET valor_atual_cent=?,versao=versao+1,operacao_id=? "+
   "WHERE id=? AND empresa_id=? AND versao=? AND estado='ATIVA' "+
-  "AND origem_dado='NATIVO' AND valor_atual_cent=? "+
+  "AND "+OPERABLE_SQL+" AND valor_atual_cent=? "+
   "AND (ultima_competencia IS NULL OR ultima_competencia<?) "+
   "AND NOT EXISTS (SELECT 1 FROM titulos_pagar t "+
   "WHERE t.empresa_id=recorrencias.empresa_id "+
@@ -120,10 +123,10 @@ export async function setRecurringLastMonth(db,principal,companyId,body,{nowMs=D
  const prior=await replayOrConflict(db,companyId,intent,hash,"ENCERRAR_RECORRENCIA_APOS");
  if(prior)return prior;
  const rule=await db.prepare(
-  "SELECT ultima_competencia,estado,origem_dado,versao FROM recorrencias "+
+  "SELECT ultima_competencia,estado,origem_dado,conferencia,versao FROM recorrencias "+
   "WHERE id=? AND empresa_id=?"
  ).bind(rec,companyId).first();
- if(!rule||rule.estado!=="ATIVA"||rule.origem_dado!=="NATIVO"||
+ if(!rule||rule.estado!=="ATIVA"||!operableRule(rule)||
     rule.versao!==body.expectedVersion||
     (rule.ultima_competencia&&rule.ultima_competencia>body.fimDepois)){
   throw new DomainError("recurrence_end_conflict",409);
@@ -132,7 +135,7 @@ export async function setRecurringLastMonth(db,principal,companyId,body,{nowMs=D
  const update=db.prepare(
   "UPDATE recorrencias SET versao=versao+1,operacao_id=? "+
   "WHERE id=? AND empresa_id=? AND estado='ATIVA' "+
-  "AND origem_dado='NATIVO' AND versao=? "+
+  "AND "+OPERABLE_SQL+" AND versao=? "+
   "AND (ultima_competencia IS NULL OR ultima_competencia<=?) "+
   "AND NOT EXISTS (SELECT 1 FROM titulos_pagar t "+
   "WHERE t.recorrencia_id=recorrencias.id "+

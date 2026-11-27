@@ -8,9 +8,12 @@ import {fictionalFinance,fictionalMonthly} from "./fixtures";
 import {demoAccounts,demoSummary} from "../cash/fixtures";
 import {validSummary as validCashSummary,type Summary as CashSummary} from "../cash/types";
 import FlowMonthDashboard from "./FlowMonthDashboard";
-import FinancialEvidence from "../cash/FinancialEvidence";
+import FinancialEvidence,{uploadFinanceEvidence,EVIDENCE_ACCEPT} from "../cash/FinancialEvidence";
+import ActionDialog from "../components/ActionDialog";
 import {dueForMonth,emptyRecurrence,emptyTitle,formatMoney,monthLocal,parseMoneyBRL,
- titleName,awaitingLegacyReview,awaitingPaidLegacyReview,pendingCents,type EditingAction,type FinanceProps,type MonthlySummary,type Payable,
+ titleName,awaitingLegacyReview,awaitingPaidLegacyReview,pendingCents,titleOperable,titleEconomicsEditable,
+ titleRevisable,ruleAwaitingLegacyReview,ruleOperable,todayLocal,financeMessage,
+ type EditingAction,type FinanceProps,type MonthlySummary,type Payable,
  type PaymentHistory,type Recurrence,type RecurrenceForm,type TitleForm} from "./types";
 type Detail={kind:"title";item:Payable;payments:PaymentHistory[]}|
  {kind:"recurrence";item:Recurrence;revisions:Record<string,unknown>[]};
@@ -39,14 +42,9 @@ const statusText=(s:Payable["situacao"])=>({
 const statusTone=(s:Payable["situacao"]):"success"|"warning"|"danger"|"neutral"=>
  s==="PAGO"?"success":s==="ABERTO"?"warning":
  s==="CANCELADO"?"neutral":"danger";
-const readable=(status:number)=>{
- if(status===401)return "Sessão expirada ou revogada. Valide a identidade antes de continuar.";
- if(status===403)return "Sem autorização para consultar ou modificar esses compromissos.";
- if(status===404)return "Registro não disponível ou bloqueado para seu perfil.";
- if(status===409)return "Operação em conflito ou informação desatualizada. Recarregue a ficha antes de continuar.";
- if(status===400||status===413||status===415)return "Confira os dados e a situação do cadastro.";
- return "Serviço indisponível ou resultado incerto. Reconsulte antes de tentar outra ação.";
-};
+const readable=(status:number,code?:string,detail?:string)=>financeMessage(status,code,detail);
+const ruleStatus=(r:Recurrence)=>ruleAwaitingLegacyReview(r)?"Migrada · a conferir":
+ r.estado==="ATIVA"?"Ativa":r.estado==="ENCERRADA"?"Encerrada":r.estado;
 function Field({label,value,onChange,type="text",required=false,children,maxLength=180}:{
  label:string;value:string;onChange:(v:string)=>void;type?:string;required?:boolean;
  children?:ReactNode;maxLength?:number
@@ -87,6 +85,8 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  const [actionValue,setActionValue]=useState(""),[actionDate,setActionDate]=useState(""),
        [reason,setReason]=useState(""),[actionMonth,setActionMonth]=useState(month);
  const [saving,setSaving]=useState(false),[refresh,setRefresh]=useState(0);
+ const [proofFile,setProofFile]=useState<File|null>(null);
+ const [detailNotice,setDetailNotice]=useState<{tone:"success"|"warning";text:string}|null>(null);
  const actionIntent=useRef<string|null>(null),requestGeneration=useRef(0);
  const listAbort=useRef<AbortController|null>(null);
  const base=company?"/api/v1/companies/"+encodeURIComponent(company.id)+"/finance":"";
@@ -174,8 +174,9 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  const summary=demo?fictionalMonthly(titles,rules,month,ends):scopeVerified?monthly:null;
  const cashSummary=demo?demoSummary(company!.id,month,demoAccounts(company!.id,month)):
   scopeVerified?cashMonthly:null;
- async function openDetail(item:Payable|Recurrence,isTitle:boolean){
-  resetEdit();setDetailLoading(true);
+ async function openDetail(item:Payable|Recurrence,isTitle:boolean,keep=false){
+  if(!keep){resetEdit();setDetailNotice(null);}
+  setDetailLoading(true);
   if(demo){
    setDetail(isTitle?{kind:"title",item:item as Payable,payments:payments[item.id]||[]}:
     {kind:"recurrence",item:item as Recurrence,revisions:[]});
@@ -196,21 +197,37 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  };
  const beginAction=(kind:EditingAction,item:Payable|Recurrence,eventId?:string)=>{
   setNewKind(null);setAction({kind,item,eventId});setError(null);setFlash(null);
+  // R159C: saldo devido (inclui pagamento parcial do legado) e data de HOJE em São Paulo.
   setActionValue(kind==="pay"?String((pendingCents(item as Payable)||0)/100).replace(".",","):"");
-  setActionDate(kind==="pay"?monthLocal()+"-15":(item as Payable).vencimento||month+"-15");
-  setActionMonth(month);
-  setReason("");actionIntent.current=null;
+  setActionDate(kind==="pay"?todayLocal():(item as Payable).vencimento||month+"-15");
+  setActionMonth(month);setProofFile(null);setDetailNotice(null);
+  setReason(kind==="notes"?((item as Payable).observacoes||""):"");actionIntent.current=null;
  };
- async function post(path:string,payload:Record<string,unknown>):Promise<{intentId:string;replayed?:boolean}>{
+ async function post(path:string,payload:Record<string,unknown>):Promise<{intentId:string;replayed?:boolean;paymentId?:string}>{
   const response=await fetch(path,{method:"POST",credentials:"same-origin",cache:"no-store",
    headers:{"content-type":"application/json","accept":"application/json",...a2SyntheticHeaders()},
    body:JSON.stringify(payload)});
-  if(!response.ok)throw Object.assign(new Error("write_rejected"),{status:response.status});
-  return response.json() as Promise<{intentId:string;replayed?:boolean}>;
+  if(!response.ok){
+   let code="",detail="";
+   try{const j=await response.json() as {error?:unknown;detail?:unknown};
+    code=typeof j.error==="string"?j.error:"";detail=typeof j.detail==="string"?j.detail:"";}catch{/* sem JSON */}
+   throw Object.assign(new Error("write_rejected"),{status:response.status,code,detail});
+  }
+  return response.json() as Promise<{intentId:string;replayed?:boolean;paymentId?:string}>;
  }
+ const failMessage=(e:unknown)=>{const x=e as {status?:number;code?:string;detail?:string};
+  return readable(x.status||503,x.code,x.detail);};
  function writeSuccess(message:string){
   setFlash(message);setAction(null);setNewKind(null);setDetail(null);
   actionIntent.current=null;setRefresh(n=>n+1);
+ }
+ // R159C: após ação confirmada, a ficha continua aberta e é RECONSULTADA no servidor
+ // (situação, saldo, histórico); a lista e o fluxo também são atualizados.
+ function actionSuccess(message:string,tone:"success"|"warning"="success"){
+  const item=action?.item,isTitle=!!action&&!["materialize","revise-value","end-after","confirm-legacy-rule"].includes(action.kind);
+  setAction(null);actionIntent.current=null;setProofFile(null);setRefresh(n=>n+1);
+  setDetailNotice({tone,text:message});
+  if(item&&!demo)void openDetail(item,isTitle,true);
  }
  async function submitNew(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(!write||saving||!newKind)return;
@@ -255,7 +272,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
    if(outcome.intentId!==intentId)throw Error("write_not_confirmed");
    writeSuccess(outcome.replayed?"Lançamento já confirmado; lista atualizada.":
       "Compromisso registrado e auditado no D1 autorizado.");
-  }catch(error){setError(readable((error as {status?:number}).status||503));}
+  }catch(error){setError(failMessage(error));}
   finally{setSaving(false);}
  }
  async function submitAction(e:FormEvent<HTMLFormElement>){
@@ -278,7 +295,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
     ...(actionDate?{novoVencimento:actionDate}:{}),motivo:reason.trim()};
   }else if(action.kind==="cancel"){
    url+="/cancel";payload={...payload,motivo:reason.trim()};
-  }else if(action.kind==="confirm-legacy"){
+  }else if(action.kind==="confirm-legacy"||action.kind==="confirm-legacy-rule"){
    url+="/confirm-legacy";payload={...payload,motivo:reason.trim()};
   }else if(action.kind==="notes"){
    url+="/notes";payload={...payload,observacoes:reason.trim()};
@@ -336,20 +353,51 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
     }else if(action.kind==="end-after"){
      setEnds(v=>({...v,[id]:actionMonth}));
      setRules(v=>v.map(x=>x.id===id?{...x,versao:x.versao+1}:x));
+    }else if(action.kind==="confirm-legacy-rule"){
+     setRules(v=>v.map(x=>x.id===id?{...x,estado:"ATIVA",conferencia:"VALIDADO",versao:x.versao+1}:x));
     }
    }
    writeSuccess("Ação simulada. Nenhum dado foi persistido.");setSaving(false);return;
   }
+  let result:{intentId:string;replayed?:boolean;paymentId?:string};
   try{
-   const result=await post(url,payload);
+   result=await post(url,payload);
    if(result.intentId!==intentId)throw Error("write_not_confirmed");
-   writeSuccess(result.replayed?"Ação anteriormente registrada.":"Ação concluída com trilha auditável no D1 autorizado.");
-  }catch(error){setError(readable((error as {status?:number}).status||503));}
-  finally{setSaving(false);}
+  }catch(error){setError(failMessage(error));setSaving(false);return;}
+  const done:Record<EditingAction,[string,string]>={
+   pay:["Pagamento registrado.","Pagamento já registrado anteriormente."],
+   undo:["Pagamento desfeito. O valor voltou a ficar em aberto.","Este pagamento já havia sido desfeito."],
+   revise:["Compromisso revisado.","Esta revisão já havia sido registrada."],
+   cancel:["Compromisso cancelado.","Este cancelamento já havia sido registrado."],
+   notes:["Observações atualizadas.","Observações já estavam registradas."],
+   "confirm-legacy":["Título conferido. Agora ele pode ser pago e editado normalmente.","Este título já havia sido conferido."],
+   "confirm-legacy-rule":["Regra conferida. Agora ela pode ser reajustada, gerar meses e ser encerrada.","Esta regra já havia sido conferida."],
+   materialize:["Mês gerado como conta a pagar.","Este mês já havia sido gerado."],
+   "revise-value":["Valor futuro reajustado.","Este reajuste já havia sido registrado."],
+   "end-after":["Último mês definido.","O último mês já havia sido definido."]};
+  const text=done[action.kind][result.replayed?1:0];
+  // Comprovante opcional: o pagamento NÃO depende do envio; falha não desfaz nem repete a baixa.
+  if(action.kind==="pay"&&proofFile&&result.paymentId&&company){
+   const up=await uploadFinanceEvidence(company.id,"baixa",result.paymentId,proofFile);
+   setSaving(false);
+   if(up.ok)actionSuccess(text+" Comprovante anexado.");
+   else actionSuccess(text+" O comprovante não foi enviado: "+up.message+
+    " Anexe-o depois em “Histórico de pagamentos”, nesta ficha.","warning");
+   return;
+  }
+  if(action.kind==="pay"&&proofFile&&result.replayed)
+   {setSaving(false);actionSuccess(text+" Se o comprovante ainda não aparece, anexe-o em “Histórico de pagamentos”.","warning");return;}
+  setSaving(false);actionSuccess(text);
  }
+ const isRuleAction=(k:EditingAction)=>k==="materialize"||k==="revise-value"||k==="end-after"||k==="confirm-legacy-rule";
+ const confirmLabel=(k:EditingAction)=>({pay:"Confirmar pagamento",undo:"Desfazer pagamento",revise:"Salvar revisão",
+  cancel:"Cancelar conta",notes:"Salvar observações","confirm-legacy":"Confirmar conferência",
+  "confirm-legacy-rule":"Confirmar conferência",materialize:"Gerar mês","revise-value":"Salvar reajuste",
+  "end-after":"Definir último mês"} as Record<EditingAction,string>)[k];
  const actionTitle=action?({
   pay:"Registrar pagamento",undo:"Desfazer pagamento",revise:"Revisar valor e vencimento",
   cancel:"Cancelar título",notes:"Atualizar observações","confirm-legacy":"Conferir título migrado",
+  "confirm-legacy-rule":"Conferir regra migrada",
   materialize:"Gerar título da competência", "revise-value":"Reajustar valor futuro",
   "end-after":"Encerrar após competência"
  }[action.kind]):"";
@@ -383,7 +431,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
     </div>
     {mode!=="overview"&&<FinancialNotes/>}
     {flash&&<p className="f3-success" role="status">{flash}</p>}
-    {error&&<p className="f3-error" role="alert">{error}</p>}
+    {error&&!action&&<p className="f3-error" role="alert">{error}</p>}
     {mode==="overview"&&<Card className="f3-overview">
       <SectionHeading eyebrow="Um mês, duas perspectivas" title="Balanço do mês"/>
       <div className="f3-top-controls"><Field label="Competência" value={month} type="month"
@@ -435,7 +483,8 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
         </tr>):displayedRules.map(t=><tr key={t.id}>
          <td className="f3-primary-cell"><strong>{t.beneficiario}</strong><small>{t.categoria_despesa}</small></td>
          <td>Dia {t.dia_vencimento}</td><td className="f3-money">{formatMoney(t.valor_atual_cent)}</td>
-         <td><Badge tone={t.estado==="ATIVA"?"success":"neutral"}>{t.estado}</Badge></td>
+         <td><Badge tone={ruleAwaitingLegacyReview(t)?"warning":t.estado==="ATIVA"?"success":"neutral"}>{ruleStatus(t)}</Badge>
+          {t.origem_dado==="LEGADO"&&<small>Migrada do sistema anterior</small>}</td>
          <td><Button variant="secondary" onClick={()=>void openDetail(t,false)}>Abrir regra</Button></td>
         </tr>)}</tbody></table></div>}
        {cursor&&verified&&<div className="f3-more"><Button variant="secondary"
@@ -449,6 +498,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
        title={detail.kind==="title"?titleName(detail.item):detail.item.beneficiario}>
        <Button variant="ghost" onClick={()=>setDetail(null)}>Fechar ficha</Button>
       </SectionHeading>
+      {detailNotice&&<p className={detailNotice.tone==="success"?"f3-success":"f3-warning"} role="status">{detailNotice.text}</p>}
       <div className="f3-detail-grid">
        <div><small>Valor {detail.kind==="title"?"nominal":"atual"}</small>
         <strong>{formatMoney(detail.kind==="title"?detail.item.valor_nominal_cent:detail.item.valor_atual_cent)}</strong></div>
@@ -468,8 +518,9 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
           <FinancialEvidence identity={identity} type="baixa" id={x.id}/>
           {write&&detail.item.situacao==="PAGO"&&x.tipo==="QUITACAO"&&
            !detail.payments.some(a=>a.baixa_original_id===x.id)&&
-           detail.item.origem_dado==="NATIVO"&&
+           x.origem_dado==="NATIVO"&&titleOperable(detail.item)&&
            <Button variant="ghost" onClick={()=>beginAction("undo",detail.item,x.id)}>Desfazer</Button>}
+          {x.tipo==="QUITACAO"&&x.origem_dado==="LEGADO"&&<small className="f3-event-origin">Sistema anterior</small>}
          </div>)}</div>}</div>
        {write&&awaitingLegacyReview(detail.item)&&<div className="f3-legacy-review">
         <p><strong>Título migrado do sistema anterior, declarado em aberto.</strong> Confira-o com o boleto ou a
@@ -484,23 +535,28 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
          altera valor, vencimento nem o pagamento histórico.</p>
         <Button onClick={()=>beginAction("confirm-legacy",detail.item)}>Conferir título migrado</Button>
        </div>}
-       {write&&detail.item.origem_dado==="LEGADO"&&detail.item.conferencia==="VALIDADO"&&
-        detail.item.situacao==="ABERTO"&&detail.item.cancelado===0&&<div className="f3-actions-inline">
-        <Button onClick={()=>beginAction("pay",detail.item)}>Registrar pagamento</Button></div>}
-       {write&&detail.item.origem_dado==="NATIVO"&&detail.item.cancelado===0&&
-        <div className="f3-actions-inline">
+       {write&&titleOperable(detail.item)&&
+        <div className="f3-actions-inline f3-actions-primary">
          {detail.item.situacao==="ABERTO"&&<>
-          <Button onClick={()=>beginAction("pay",detail.item)}>Registrar pagamento</Button>
-          {!detail.item.recorrencia_id&&<Button variant="secondary"
-           onClick={()=>beginAction("revise",detail.item)}>Revisar</Button>}
-          <Button variant="ghost" onClick={()=>beginAction("cancel",detail.item)}>Cancelar conta</Button>
+          <Button onClick={()=>beginAction("pay",detail.item)}><CheckCircle2 size={16}/> Registrar pagamento</Button>
+          {titleRevisable(detail.item)&&<Button variant="secondary"
+           onClick={()=>beginAction("revise",detail.item)}>Revisar valor ou vencimento</Button>}
+          {titleEconomicsEditable(detail.item)&&<Button variant="ghost" onClick={()=>beginAction("cancel",detail.item)}>Cancelar conta</Button>}
          </>}
          <Button variant="ghost" onClick={()=>beginAction("notes",detail.item)}>Observações</Button>
         </div>}
+       {detail.item.observacoes&&<p className="f3-caption"><strong>Observações:</strong> {detail.item.observacoes}</p>}
       </>:<>
        <p className="f3-caption">Uma competência materializada vira um título. A regra deixa de entrar
         como previsão desse mesmo mês, evitando contagem em dobro.</p>
-       {write&&detail.item.estado==="ATIVA"&&detail.item.origem_dado==="NATIVO"&&
+       {write&&ruleAwaitingLegacyReview(detail.item)&&<div className="f3-legacy-review">
+        <p><strong>Regra mensal migrada do sistema anterior.</strong> Confira beneficiário, valor e dia de
+         vencimento. Depois da conferência você poderá reajustar o valor, gerar os próximos meses e definir o
+         último mês. Os meses que o sistema anterior já gerou continuam como estão
+         {detail.item.ultima_competencia?" e o último mês informado por ele ("+detail.item.ultima_competencia+") vira o encerramento da regra":""}.</p>
+        <Button onClick={()=>beginAction("confirm-legacy-rule",detail.item)}>Conferir regra migrada</Button>
+       </div>}
+       {write&&ruleOperable(detail.item)&&
         <div className="f3-actions-inline">
          <Button onClick={()=>beginAction("materialize",detail.item)}>Gerar mês</Button>
          <Button variant="secondary" onClick={()=>beginAction("revise-value",detail.item)}>Revisar valor futuro</Button>
@@ -559,33 +615,46 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
         <Button type="submit" disabled={saving||!write}>{saving?"Gravando…":"Salvar com auditoria"} <ArrowRight size={16}/></Button></div>
       </form>
      </Card>}
-     {action&&<Card className="f3-form-card">
-      <SectionHeading eyebrow="Comando financeiro R7" title={actionTitle}>
-       <Button variant="ghost" disabled={saving} onClick={resetEdit}>Cancelar</Button></SectionHeading>
-      <p className="f3-caption">Referente a: {action.kind==="materialize"||action.kind==="revise-value"||action.kind==="end-after"?
-       (action.item as Recurrence).beneficiario:titleName(action.item as Payable)} · versão {action.item.versao}</p>
+     {action&&<ActionDialog title={actionTitle} eyebrow={action.kind==="pay"?"Contas a pagar":
+       action.kind==="confirm-legacy"||action.kind==="confirm-legacy-rule"?"Conferência do sistema anterior":"Financeiro"}
+      busy={saving} onClose={()=>{setAction(null);setError(null);actionIntent.current=null;}}>
+      {isRuleAction(action.kind)?
+       <p className="f3-caption">Regra: <strong>{(action.item as Recurrence).beneficiario}</strong> · valor atual {formatMoney((action.item as Recurrence).valor_atual_cent)}</p>:
+       <dl className="f3-action-summary">
+        <div><dt>Beneficiário</dt><dd>{titleName(action.item as Payable)}</dd></div>
+        <div><dt>Identificação</dt><dd>{(action.item as Payable).descricao_boleto||
+         ((action.item as Payable).tipo==="FORNECEDOR"?"Cobrança de fornecedor":(action.item as Payable).categoria_despesa||"Conta avulsa")}
+         {(action.item as Payable).vencimento?" · vence "+(action.item as Payable).vencimento:""}</dd></div>
+        <div><dt>Valor nominal</dt><dd>{formatMoney((action.item as Payable).valor_nominal_cent)}</dd></div>
+        <div><dt>Saldo pendente</dt><dd><strong>{formatMoney(pendingCents(action.item as Payable))}</strong></dd></div>
+       </dl>}
       <form className="f3-form" onSubmit={e=>void submitAction(e)}>
        {(action.kind==="pay"||action.kind==="revise"||action.kind==="revise-value")&&
-        <Field label={action.kind==="pay"?"Valor efetivamente pago R$ *":"Novo valor R$"}
+        <Field label={action.kind==="pay"?"Valor efetivamente pago (R$) *":action.kind==="revise"?"Novo valor (R$) — deixe vazio para manter":"Novo valor mensal (R$) *"}
          value={actionValue} required={action.kind!=="revise"}
          onChange={setActionValue}/>}
        {(action.kind==="pay"||action.kind==="revise")&&
-        <Field label={action.kind==="pay"?"Data do pagamento":"Novo vencimento"}
+        <Field label={action.kind==="pay"?"Data do pagamento *":"Novo vencimento"}
          type="date" value={actionDate} onChange={setActionDate} required={action.kind==="pay"}/>}
+       {action.kind==="pay"&&<label className="f3-field f3-wide"><span>Comprovante (opcional)</span>
+        <input type="file" accept={EVIDENCE_ACCEPT} onChange={e=>setProofFile(e.target.files?.[0]||null)}/>
+        <small>PDF, imagem, XML ou texto, até 8 MB. Se o envio falhar, o pagamento continua registrado e você pode anexar depois.</small>
+       </label>}
        {(action.kind==="materialize"||action.kind==="revise-value"||action.kind==="end-after")&&
-        <Field label={action.kind==="materialize"?"Competência":"Competência futura"}
+        <Field label={action.kind==="materialize"?"Mês a gerar *":action.kind==="end-after"?"Último mês da regra *":"Vale a partir do mês *"}
          type="month" value={actionMonth} onChange={setActionMonth} required/>}
        {!["pay","materialize"].includes(action.kind)&&
         <label className="f3-field f3-wide">
-         <span>{action.kind==="notes"?"Observações":"Justificativa (mínimo de 5 caracteres)"}</span>
+         <span>{action.kind==="notes"?"Observações":"Justificativa (mínimo de 5 caracteres) *"}</span>
          <textarea value={reason} onChange={e=>setReason(e.target.value)}
           minLength={action.kind==="notes"?0:5} required={action.kind!=="notes"} maxLength={1500} rows={3}/>
         </label>}
-       <div className="f3-submit"><span>{demo?"Não será gravado.":
-        "CAS, journal e validação de permissões no servidor."}</span>
-        <Button disabled={saving||!write} type="submit">{saving?"Executando…":"Confirmar ação"}</Button></div>
+       {error&&<p className="f3-error" role="alert">{error}</p>}
+       <div className="f3-submit"><span>{demo?"Demonstração: nada será gravado.":
+        "Fica registrado com seu nome, data e motivo."}</span>
+        <Button disabled={saving||!write} type="submit">{saving?"Gravando…":confirmLabel(action.kind)}</Button></div>
       </form>
-     </Card>}
+     </ActionDialog>}
     </>}
    </>}
  </div>;

@@ -36,7 +36,7 @@ export async function materializeRecurrence(
   if(previous)return previous;
   const rule=await db.prepare(
     "SELECT id,empresa_id,beneficiario,categoria_despesa,descricao_boleto,"+
-    "valor_atual_cent,dia_vencimento,primeiro_vencimento,ultima_competencia,versao,estado "+
+    "valor_atual_cent,dia_vencimento,primeiro_vencimento,ultima_competencia,versao,estado,origem_dado,conferencia "+
     "FROM recorrencias WHERE empresa_id=? AND id=?"
   ).bind(companyId,recurrenceId).first();
   if(!rule||rule.versao!==body.expectedVersion||rule.estado!=="ATIVA"||
@@ -65,6 +65,7 @@ export async function materializeRecurrence(
     "SELECT ?,r.empresa_id,'DIVERSO',r.beneficiario,r.categoria_despesa,"+
     "r.descricao_boleto,r.id,?,r.valor_atual_cent,?,?,'NATIVO','VALIDADO' "+
     "FROM recorrencias r WHERE r.id=? AND r.empresa_id=? AND r.estado='ATIVA' "+
+    "AND (r.origem_dado='NATIVO' OR r.conferencia='VALIDADO') "+
     "AND r.versao=? AND r.valor_atual_cent=? "+
     "AND (r.ultima_competencia IS NULL OR r.ultima_competencia<?) "+
     "AND NOT EXISTS(SELECT 1 FROM titulos_pagar t "+
