@@ -1,3 +1,7 @@
+## Produção atual (27/11/2026)
+
+Versão `4e9dbe8a` (código `1d3cdf1`): notificações por e-mail (R158), conferência de títulos migrados, anexos migrados visíveis e com visualização na tela, fluxo mensal com todos os compromissos (R159). Rollback: `wrangler rollback 0e6eb8af-a630-442f-9f04-9154bad2afb4 --name lunaris-licita`. [rodada R159](contexto/rodadas/LICITA-ROD-20261127-159-auditoria-funcional.md).
+
 ## R159 publicada (27/11/2026)
 
 **R159 PUBLICADA (27/11/2026, a pedido do gestor):** `main` = `9e7104f`; deploy protegido `209b62f0` → `4eced35a` (G1–G12 APROVADO). No ar: ficha do boleto lista os PDFs migrados do acervo (16) e conferência de títulos pagos no legado (fluxo mensal out/nov). Pós-deploy: diário de avisos inalterado (316), 16 vínculos de anexos a títulos, Access ativo. Rollback: `wrangler rollback 209b62f0-a7b4-400e-8442-fdb60a8b5e6d --name lunaris-licita` (não reverte banco). [rodada R159](contexto/rodadas/LICITA-ROD-20261127-159-auditoria-funcional.md).

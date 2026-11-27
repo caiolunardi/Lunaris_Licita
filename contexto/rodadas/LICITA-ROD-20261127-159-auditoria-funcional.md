@@ -44,3 +44,5 @@ de caixa passam a contar os títulos migrados pelo que o legado declarou (Pago=N
 aberto pelo saldo; Pago=SIM = pago), marcados como migrados e com aviso informativo; desconhecido,
 inconsistente ou valor inválido seguem "incompletos". Testes: integração financeiro 8/8, viewer 2/2,
 regressões F3/F7/R7 180/180, unitários 363/363.
+
+Publicado em 27/11/2026: `main` `1d3cdf1`, Docker 28/28 integrações + 363 unitários + UI 116, deploy protegido (G1–G12, G5b) `0e6eb8af` → `4e9dbe8a-6b04-4e6b-9ecb-79a65b6821ab`. Pós-deploy (leitura): avisos 316, títulos 40, vínculos 17, domínio 302 para Access.
