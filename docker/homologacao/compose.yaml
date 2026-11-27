@@ -1,0 +1,28 @@
+# R158 — homologação local isolada (projeto Compose PRÓPRIO, separado do F11E).
+# Uso (na raiz do repositório):
+#   docker compose -f docker/homologacao/compose.yaml run --rm homologacao
+# Não usa o volume lunaris-licita-f11e-dados nem qualquer outro volume nomeado.
+# Sem rede: nenhum teste pode alcançar Cloudflare, D1 produtivo ou provedor de e-mail.
+name: lunaris-licita-r158-hml
+
+services:
+  homologacao:
+    build:
+      context: ../..
+      dockerfile: docker/homologacao/Dockerfile
+    image: lunaris-licita-r158-homologacao:1
+    pull_policy: build
+    init: true
+    network_mode: none
+    environment:
+      R158_SUITE: ${R158_SUITE:-completa}
+    volumes:
+      - type: bind
+        source: ../..
+        target: /repo
+        read_only: true
+      - type: bind
+        source: ${R158_SAIDA_DIR:-${LOCALAPPDATA}/Lunaris/Licita/R158/docker}
+        target: /saida
+        bind:
+          create_host_path: true
