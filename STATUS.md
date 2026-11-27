@@ -1,3 +1,7 @@
+## R158 — Notificações por e-mail e recuperação da Orbita-Extension (26/11/2026)
+
+Gates 6/8 PASS (A contrato, B motor, C configurações/interface, D modelo, F homologação Docker, H contexto); E PARCIAL (Email Sending não habilitado em `lunaris.dev.br`; habilitação cria DNS e exige autorização); G PARCIAL (backend antigo `caiolunardi/Licita` `7fd0d58` preservado; cliente Chromium não localizado). Docker sem rede 12/12: 362 unitários, 216 de integração (R158 13, F9 17, F3 25, F7 18, F1 13, R7 130), UI 113, typecheck, build, Context `newErrors=0`, dry-run local; dry-run protegido recusado fora da `main` (esperado). Produção `a3b035d8` inalterada; nenhum envio real. Estado: `R158_PARTIAL_READY_FOR_REVIEW`. [rodada R158](contexto/rodadas/LICITA-ROD-20261126-158-notificacoes-orbita-extension.md).
+
 ## R157 — Deploy protegido, F8 Drive operacional, laboratório excluído (25/11/2026)
 
 Proteção fail-closed de deploy (12/12 testes, 10 negativos) usada no deploy `a6c3c1fe` → `a3b035d8` (flag `LICITA_PROD_F8_DRIVE_ENABLED`); F8 em produção 15/15: 17/17 documentos listados e abertos pela rota oficial com SHA-256/tamanho iguais aos da R156, nada público, F11 encerrada, banco inalterado (inventário 60/60 idêntico). Worker `lunaris-licita-f0-laboratorio` excluído. Smoke 38/38. `main` consolidada (fast-forward; Workers Builds com “Disable builds”). Chave Picker ADEQUADAMENTE RESTRITA (Sites; só Google Picker API; referenciadores produção, HML e `docs.google.com` — este último exigido pelo iframe do Picker). Gates 7/7. Pendente para a R158: homologação humana dos fluxos de escrita. Recomendação (sem alteração agora): separar chaves PROD e HML. [rodada R157](contexto/rodadas/LICITA-ROD-20261125-157-f8-drive-deploy-protegido-consolidacao.md).
@@ -1051,7 +1055,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261125-155`
+- **Última rodada reconhecida:** `LICITA-ROD-20261126-158`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
