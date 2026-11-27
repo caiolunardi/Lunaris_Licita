@@ -1,6 +1,5 @@
 import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
 import {afterEach,beforeEach,describe,expect,it,vi} from "vitest";
-import {createHash} from "node:crypto";
 import FinancialEvidence from "./FinancialEvidence";
 import type {IdentityState} from "../identity/session";
 
@@ -8,7 +7,7 @@ const identity:IdentityState={stage:"verified",source:"server",pending:false,mes
  profile:{id:"u1",name:"Admin",email:"admin@example.test"},companies:[],
  active:{id:"e1",name:"Empresa",role:"ADMIN",permissions:{canRead:true,canWrite:true,canApprove:true}}};
 const pdf=new TextEncoder().encode("%PDF-1.4 boleto sintetico");
-const sha=createHash("sha256").update(pdf).digest("hex");
+const sha="dd21011d5a14b6a96c3e78c0c9ecc13975919e2cc5335cb946c90e53e923902b"; // SHA-256 de "%PDF-1.4 boleto sintetico"
 const doc={documento_id:"d1",papel:"BOLETO",titulo:"Boleto",versao_id:"v1",nome_original:"boleto.pdf",
  mime_type:"application/pdf",tamanho_bytes:pdf.byteLength,sha256:sha,estado_integridade:"VERIFICADO",
  href:"/api/v1/companies/e1/files/d1/versions/v1/content"};
