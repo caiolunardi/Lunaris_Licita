@@ -1,6 +1,6 @@
 ## 26/11/2026 — R158: notificações prontas em branch; provedor de e-mail pendente de autorização
 
-Branch `feat/r158-notifications-extension-recovery` (não mesclada): motor, interface, modelo de e-mail e agendador das notificações homologados localmente (Docker sem rede 12/12). Produção `a3b035d8` **inalterada**; nenhum e-mail enviado; cron e flags desligados. Para ativar (R159): autorizar habilitação do Email Sending em `lunaris.dev.br` (registros DNS em [R158_NOTIFICACOES_EMAIL](docs/operations/R158_NOTIFICACOES_EMAIL.md)), ajustar a política de deploy protegida, mesclar e publicar com envio desligado, envio controlado. Orbita-Extension: [recuperação](docs/extension/R158_ORBITA_EXTENSION_RECUPERACAO.md). [rodada R158](contexto/rodadas/LICITA-ROD-20261126-158-notificacoes-orbita-extension.md).
+Branch `feat/r158-notifications-extension-recovery` (não mesclada): motor, interface, modelo de e-mail e agendador das notificações homologados localmente (Docker sem rede 12/12). Produção `a3b035d8` **inalterada**; nenhum e-mail enviado; cron e flags desligados. Para ativar (R159): autorizar habilitação do Email Sending em `lunaris.dev.br` (registros DNS em [documento de notificações da R158](docs/operations/R158_NOTIFICACOES_EMAIL.md)), ajustar a política de deploy protegida, mesclar e publicar com envio desligado, envio controlado. Orbita-Extension: [recuperação](docs/extension/R158_ORBITA_EXTENSION_RECUPERACAO.md). [rodada R158](contexto/rodadas/LICITA-ROD-20261126-158-notificacoes-orbita-extension.md).
 
 ## 25/11/2026 — R157: estado atual de produção
 

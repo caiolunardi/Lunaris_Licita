@@ -20,7 +20,7 @@ remotas, DNS, serviços pagos, reabrir F11, alterar repositório antigo, instala
 
 - **A — `R158_NOTIFICATION_CONTRACT_RECOVERED_PASS`:** 7/7 achados do supervisor confirmados no código
   (o legado era **omitido em silêncio**, não bloqueado) e 8 divergências adicionais (D8–D15); matriz de
-  equivalência em [R158_NOTIFICACOES_EMAIL](../../docs/operations/R158_NOTIFICACOES_EMAIL.md).
+  equivalência em [documento de notificações da R158](../../docs/operations/R158_NOTIFICACOES_EMAIL.md).
 - **B — `R158_NOTIFICATION_ENGINE_PASS`:** `web/ui/worker/f9-notification-engine.mjs` (somente leitura):
   vencidos e hoje completos, próximos N sem limite de data, ordenação determinística, política explícita
   de legado (`pago_legado_status=NAO` elegível e sinalizado; ambíguos bloqueiam; nada promovido a
@@ -45,7 +45,7 @@ remotas, DNS, serviços pagos, reabrir F11, alterar repositório antigo, instala
 - **G — PARCIAL:** backend antigo localizado e preservado (`caiolunardi/Licita` `main` `7fd0d58`; bundle
   Git verificado e manifestos SHA-256 privados; 0 credenciais encontradas); cliente Chromium **não
   localizado** (GitHub, diretórios autorizados, metadados de extensões). Matriz de reaproveitamento e plano
-  em [R158_ORBITA_EXTENSION_RECUPERACAO](../../docs/extension/R158_ORBITA_EXTENSION_RECUPERACAO.md).
+  em [documento de recuperação da extensão](../../docs/extension/R158_ORBITA_EXTENSION_RECUPERACAO.md).
 - **H — `R158_CONTEXT_AND_HANDOFF_PASS`:** commits por responsabilidade, push da branch, Context
   atualizado, pacote de evidências privado com SHA-256.
 
