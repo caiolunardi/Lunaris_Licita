@@ -67,3 +67,11 @@ e DNS público.
    `triggers` e flags de e-mail; merge na `main` e deploy protegido com envio desligado.
 3. Envio controlado único para destinatário autorizado; ativação.
 4. Decidir materialização automática de recorrências e a conferência/baixa de títulos legados (D15).
+
+## Complemento 27/11/2026 — autorização, e-mail habilitado e financeiro do legado
+
+Gestor autorizou prosseguir e pediu a rodada do financeiro. Feito: Email Sending habilitado em `lunaris.dev.br`
+(DNS `cf-bounce` MX/SPF, DKIM, DMARC `p=reject`); manifesto com cron/binding/flags de e-mail e política de deploy
+que só aceita esse formato exato (guard 12/12); conferência individual auditada de títulos migrados e listagem dos
+abertos do legado (integração 6/6, UI 114/114); Docker 13/13. Preflight protegido na `main` aprovado; **push da main e
+deploy aguardam confirmação explícita** (bloqueados pela proteção automática do executor). Produção ainda `a3b035d8`.

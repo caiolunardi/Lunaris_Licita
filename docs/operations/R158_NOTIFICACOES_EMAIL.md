@@ -301,3 +301,47 @@ branch para o guard).
 4. `messageId` do provedor não é persistido (não há coluna; evitar migration nesta rodada).
 5. Cota diária inicial da conta não publicada — `SEM_COTA` é tratado e visível no histórico.
 6. Horário próximo da meia-noite com atraso que cruze o dia é perdido (sem retroativo, por desenho).
+
+## 8. Complemento de 27/11/2026 — autorização do gestor, e-mail habilitado e financeiro do legado
+
+O gestor autorizou o prosseguimento ("autorizo o que for necessário") e pediu a rodada do financeiro.
+
+### 8.1 Email Sending habilitado (DNS criado pela Cloudflare)
+
+`wrangler email sending enable lunaris.dev.br` (02:12 UTC): `Enabled: true`, seletor DKIM `cf-bounce`,
+return-path `cf-bounce.lunaris.dev.br`. Registros criados: MX `cf-bounce` → `route1/2/3.mx.cloudflare.net`;
+TXT `cf-bounce` `v=spf1 include:_spf.mx.cloudflare.net ~all`; TXT `cf-bounce._domainkey` (DKIM RSA);
+TXT `_dmarc` `v=DMARC1; p=reject;`. MX da raiz não existia e não foi tocado.
+
+### 8.2 Manifesto e proteção de deploy
+
+`wrangler.jsonc`: cron `*/5 * * * *`, `send_email` `EMAIL` com `allowed_sender_addresses: ["avisos@lunaris.dev.br"]`,
+`LICITA_EMAIL_FROM`, `LICITA_PROD_EMAIL_ENABLED=email_notifications_v1`, `LICITA_PROD_EMAIL_CRON_ENABLED=email_cron_v1`.
+`prod-deploy-policy.json` ganhou `emailNotificacoes`: esses itens só são aceitos no formato **exato**; após o deploy
+os bindings introduzidos passam a ser obrigatórios. Guard 12/12 com novos negativos (binding sem restrição de remetente,
+remetente divergente, flag alterada, tipo errado). Dry-run local lista `env.EMAIL (senders: avisos@lunaris.dev.br)`.
+
+Produção (leitura, 27/11): 1 preferência de avisos **pausada**, 0 destinatários ativos, 316 envios históricos do legado,
+28 títulos migrados declarados em aberto, 0 inconsistências/ambiguidades que bloqueariam o resumo, 2 regras mensais
+nativas ativas e 2 legadas. Portanto o deploy não envia nada até a operadora cadastrar destinatário e ativar.
+
+### 8.3 Financeiro dos títulos migrados
+
+- Lista "Em aberto" inclui os migrados declarados em aberto (selo "Migrado · em aberto, a conferir", saldo parcial);
+  novo filtro "Migrados a conferir"; "Pagas" inclui os pagos no legado.
+- `POST /finance/titles/:id/confirm-legacy` (`web/src/r7/legacy-title-review.mjs`): conferência **individual** com
+  motivo, operação `CONFERIR_TITULO_LEGADO` e evento de auditoria; só `conferencia` PENDENTE→VALIDADO, sem tocar valor,
+  vencimento, partes ou metadados históricos; recusa com motivo objetivo (`situacao_legada_nao_aberta`,
+  `classificacao_diversa_incompleta`, `titulo_com_baixa_legada` etc.).
+- Depois de conferido, o pagamento usa o comando oficial `recordPayment`; o título sai do resumo de avisos.
+- Testes: integração 6/6 (`r158-financeiro-legado-d1`), UI 114/114.
+
+### 8.4 Homologação Docker final
+
+13/13 etapas PASS: 362 unitários, integração R158 13, financeiro 6, F9 17, F3 25, F7 18, F1 13, R7 130, UI 114 +
+typecheck + build, Context delta, dry-run local com e-mail conforme a política, dry-run protegido recusado fora da `main`.
+
+### 8.5 Publicação
+
+Preflight protegido na `main` local (`2f8732d`) **APROVADO** (G1–G10). O push da `main` e o deploy foram
+**bloqueados pela proteção automática do ambiente do executor** e aguardam confirmação explícita do gestor.
