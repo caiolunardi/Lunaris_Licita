@@ -19,9 +19,11 @@ test("mail scheduler requires explicit production and provider flags",async()=>{
 test("São Paulo day, slot matching 5 min, no unsolicited hourly sending",()=>{
  const now=Date.parse("2026-11-17T11:05:00Z");
  const clock=mailClock(now);
- assert.deepEqual(clock,{date:"2026-11-17",day:2,hm:"08:05"});
+ assert.deepEqual(clock,{date:"2026-11-17",day:2,hm:"08:05",minutes:485});
  assert.equal(dueSlot({dias_semana_json:"[2]",horarios_json:'["08:02"]'},clock),"08:02");
- assert.equal(dueSlot({dias_semana_json:"[2]",horarios_json:'["07:59"]'},clock),null);
+ // R158: janela de atraso de 20 min (era 5); 07:44 fica fora, 07:59 dentro.
+ assert.equal(dueSlot({dias_semana_json:"[2]",horarios_json:'["07:44"]'},clock),null);
+ assert.equal(dueSlot({dias_semana_json:"[2]",horarios_json:'["07:59"]'},clock),"07:59");
  assert.equal(dueSlot({dias_semana_json:"[1]",horarios_json:'["08:05"]'},clock),null);
  assert.equal(dueSlot({dias_semana_json:"INVALID",horarios_json:'["08:05"]'},clock),null);
 });
