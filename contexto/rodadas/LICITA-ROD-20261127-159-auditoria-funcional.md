@@ -46,3 +46,7 @@ inconsistente ou valor inválido seguem "incompletos". Testes: integração fina
 regressões F3/F7/R7 180/180, unitários 363/363.
 
 Publicado em 27/11/2026: `main` `1d3cdf1`, Docker 28/28 integrações + 363 unitários + UI 116, deploy protegido (G1–G12, G5b) `0e6eb8af` → `4e9dbe8a-6b04-4e6b-9ecb-79a65b6821ab`. Pós-deploy (leitura): avisos 316, títulos 40, vínculos 17, domínio 302 para Access.
+
+## Drive e Política de Privacidade (27/11/2026)
+
+O acesso ao Drive parou de funcionar porque o app OAuth do Google estava em modo Teste (autorização expira em 7 dias); o gestor reconectou e iniciou a publicação do app. Publicados: mensagem "reconectar o Drive" (`drive_reconnect_required`) e página pública `/privacidade` (estática, visual do app). Deploy protegido `4e9dbe8a` → `20ecdccc-7c66-4bb2-b871-ea12b5c117c0` (commit `f6de66c`). Pendente do gestor: regra Bypass no Cloudflare Access para `licita.lunaris.dev.br/privacidade` e publicação do app OAuth.
