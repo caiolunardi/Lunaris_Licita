@@ -118,3 +118,5 @@ export function urlTextSearch({q,status="recebendo_proposta",pagina=1,tamPagina=
  const url=PNCP_ORIGIN+PNCP_SEARCH_PATH+"?"+p;assertOfficialUrl(url,{search:true});
  return {url,endpoint:"portal.search"};
 }
+/** Catálogo oficial de modalidades. */
+export function urlModalities(){return {url:build("/api/pncp/v1/modalidades?statusAtivo=true"),endpoint:"pncp.modalidades"};}

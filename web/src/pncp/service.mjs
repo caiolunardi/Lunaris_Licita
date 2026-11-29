@@ -6,7 +6,7 @@ import {canonicalIdentity,urlContractDetail,urlContractItems,urlContractItemCoun
 import {PncpError} from "./errors.mjs";
 import {normalizeContract,listFrom} from "./normalize.mjs";
 export const CONTRACT_LIMITS=Object.freeze({itemPageSize:50,maxItemPages:20,ttlMs:15*60_000});
-export async function fetchContract(client,identity,{limits={},consultadoEm}={}){
+export async function fetchContract(client,identity,{limits={},consultadoEm,includeFiles=true,checkCount=true}={}){
  const L={...CONTRACT_LIMITS,...limits};
  const id=canonicalIdentity(identity);
  const endpoints=[],raw={};
@@ -29,13 +29,14 @@ export async function fetchContract(client,identity,{limits={},consultadoEm}={})
   if(p===L.maxItemPages)cobertura.itens="limite_atingido";
  }
  // Conferência de completude: a fonte informa a quantidade total de itens (R160, verificado ao vivo).
- if(cobertura.itens==="completa"){
+ if(checkCount&&cobertura.itens==="completa"){
   try{const q=await client.getJson({...urlContractItemCount(id),ttlMs:L.ttlMs});
    if(Number.isInteger(q.json)){cobertura.quantidadeItensFonte=q.json;if(q.json!==items.length)cobertura.itens="divergente_da_contagem";}}
   catch{cobertura.quantidadeItensFonte=null;}
  }
  let files=null;
- try{const f=await client.getJson({...urlContractFiles(id),ttlMs:L.ttlMs});endpoints.push(f.endpoint);files=f.json??[];raw.arquivos=f.rawText;}
+ if(!includeFiles)cobertura.arquivos="nao_consultados";
+ else try{const f=await client.getJson({...urlContractFiles(id),ttlMs:L.ttlMs});endpoints.push(f.endpoint);files=f.json??[];raw.arquivos=f.rawText;}
  catch(e){cobertura.arquivos="falhou";cobertura.erroArquivos=e?.codigo||"fonte_indisponivel";}
  raw.itens=itemTexts.join("\n");
  return normalizeContract({contratacao:det,itens:items,arquivos:files,rawTexts:raw},
@@ -47,4 +48,19 @@ export async function confirmCandidate(client,candidate,opts){
  if(env.contratacao.identidade.numeroControlePncp&&env.contratacao.identidade.numeroControlePncp!==candidate.numeroControlePncp)
   throw new PncpError({codigo:"identidade_externa_ausente",mensagemTecnica:"Identidade confirmada diverge do candidato"});
  return env;
+}
+
+/** Só os itens (todas as páginas), para o radar avaliar termos nos itens de um candidato. */
+export async function fetchItems(client,identity,{limits={}}={}){
+ const L={...CONTRACT_LIMITS,...limits};const id=canonicalIdentity(identity);
+ const items=[];let cobertura="completa";
+ for(let p=1;p<=L.maxItemPages;p++){
+  let r;try{r=await client.getJson({...urlContractItems(id,p,L.itemPageSize),ttlMs:L.ttlMs});}
+  catch(e){cobertura=p===1?"falhou":"parcial";break;}
+  const page=listFrom(r.json);items.push(...page);
+  if(page.length<L.itemPageSize)break;
+  if(p===L.maxItemPages)cobertura="limite_atingido";
+ }
+ return {itens:items.map((it,i)=>({numeroItem:it.numeroItem!=null?String(it.numeroItem):String(i+1),
+  descricao:typeof it.descricao==="string"?it.descricao.trim():null})),cobertura};
 }

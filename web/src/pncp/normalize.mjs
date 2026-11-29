@@ -143,7 +143,7 @@ export async function normalizeContract({contratacao,itens,arquivos=null,rawText
    estado:"documento_disponivel_na_fonte"};
  });
  if(cobertura.itens!=="completa")avisos.push(aviso("itens_incompletos","Lista de itens incompleta ("+cobertura.itens+")","itens","bloqueante_revisao",true));
- if(cobertura.arquivos!=="completa")avisos.push(aviso("documentos_incompletos","Lista de documentos incompleta ("+cobertura.arquivos+")","arquivos","aviso",false));
+ if(cobertura.arquivos!=="completa"&&cobertura.arquivos!=="nao_consultados")avisos.push(aviso("documentos_incompletos","Lista de documentos incompleta ("+cobertura.arquivos+")","arquivos","aviso",false));
  const rawConcat=rawTexts?[rawTexts.contratacao||"",rawTexts.itens||"",rawTexts.arquivos||""].join("\n\u0000\n"):
   JSON.stringify({contratacao,itens,arquivos});
  return {

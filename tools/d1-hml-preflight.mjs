@@ -35,7 +35,9 @@ export const LATER_REVIEWED_MIGRATIONS=Object.freeze([
  Object.freeze({name:"0017_f11_lotes_retomaveis.sql",sha256:"08d265500b3cf01aa79b92d47a0844f064b2b25b1152dc90ec01ce600e6cb0f1"}),
  Object.freeze({name:"0018_f11d_intencoes_pendentes.sql",sha256:"ee65ddd5dced76be8ee7cb7751cee9797e253dd99e08a6c4b92112f4eb6c6c59"}),
  // R160: M019 cache público do PNCP (revisado; não aplicado em produção sem preflight e autorização)
- Object.freeze({name:"0019_pncp_cache.sql",sha256:"7362b19f7e86dcab2d3456c7e556b2c5a10b7a0c600ccfd562031c50c70c65e4"})
+ Object.freeze({name:"0019_pncp_cache.sql",sha256:"7362b19f7e86dcab2d3456c7e556b2c5a10b7a0c600ccfd562031c50c70c65e4"}),
+ // R161: M020 sessões do radar (revisada; não aplicada em produção sem preflight e autorização)
+ Object.freeze({name:"0020_busca_sessoes.sql",sha256:"94b0fffad08a18799052b0c0aa087f192b20b6e7c63306789b6f0e5dcd9439ed"})
 ]);
 export const INVENTORY_SQL=
  "SELECT type,name FROM sqlite_master "+

@@ -18,7 +18,8 @@ const FulfillmentPage = lazy(() => import("./fulfillment/FulfillmentPage"));
 const CashPage = lazy(() => import("./cash/CashPage"));
 const DocumentsPage = lazy(() => import("./documents/DocumentsPage"));
 const ToolsPage = lazy(() => import("./tools/ToolsPage"));
-type Page = "overview" | "identity" | "orgaos" | "fornecedores" | "tenders" | "commitments" | "purchases" | "shipments" | "invoices" | "receivables" | "documents" | "pricing" | "notifications" | "settings" | "team" | "audit" | "help" | "finance" | "titles" | "recurrences" | "components" | "performance";
+const RadarPage = lazy(() => import("./radar/RadarPage"));
+type Page = "overview" | "radar" | "identity" | "orgaos" | "fornecedores" | "tenders" | "commitments" | "purchases" | "shipments" | "invoices" | "receivables" | "documents" | "pricing" | "notifications" | "settings" | "team" | "audit" | "help" | "finance" | "titles" | "recurrences" | "components" | "performance";
 type Theme = "system" | "light" | "dark";
 
 const nav = [
@@ -26,6 +27,7 @@ const nav = [
   { page: "identity" as const, label: "Identidade e acesso", icon: UserRound },
   { page: "orgaos" as const, label: "Órgãos", icon: Building2 },
   { page: "fornecedores" as const, label: "Fornecedores", icon: Truck },
+  { page: "radar" as const, label: "Radar de licitações", icon: Search },
   { page: "tenders" as const, label: "Licitações", icon: BriefcaseBusiness },
   { page: "commitments" as const, label: "Empenhos", icon: ClipboardList },
   { page: "purchases" as const, label: "Compras", icon: Truck },
@@ -56,7 +58,7 @@ const navigationSections: ReadonlyArray<{
   id:NavigationGroupId; label:string; icon:typeof BriefcaseBusiness; pages:ReadonlyArray<Page>;
 }> = [
   {id:"comercial",label:"Comercial",icon:BriefcaseBusiness,
-    pages:["tenders","pricing","orgaos","fornecedores"]},
+    pages:["radar","tenders","pricing","orgaos","fornecedores"]},
   {id:"operacao",label:"Operação",icon:Truck,
     pages:["commitments","purchases","shipments","invoices","documents"]},
   {id:"financeiro",label:"Financeiro",icon:WalletCards,
@@ -82,11 +84,12 @@ const navigationGrouped = navigationSections
 function groupForPage(page:Page):NavigationGroupId|null{
   return navigationGrouped.find(section=>section.entries.some(item=>item.page===page))?.id??null;
 }
-const links: Record<Page, string> = { overview: "/", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", tenders: "/licitacoes", commitments: "/empenhos", purchases: "/compras", shipments: "/envios", invoices: "/notas-fiscais", receivables: "/contas-receber", documents: "/documentos", pricing: "/cotacoes", notifications: "/notificacoes", settings: "/configuracoes", team: "/equipe", audit: "/auditoria", help: "/ajuda", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
+const links: Record<Page, string> = { overview: "/", radar: "/radar", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", tenders: "/licitacoes", commitments: "/empenhos", purchases: "/compras", shipments: "/envios", invoices: "/notas-fiscais", receivables: "/contas-receber", documents: "/documentos", pricing: "/cotacoes", notifications: "/notificacoes", settings: "/configuracoes", team: "/equipe", audit: "/auditoria", help: "/ajuda", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
 function getPage(path: string): Page {
   if (path === "/identidade" || path === "/identidade/") return "identity";
   if (path === "/orgaos" || path === "/orgaos/") return "orgaos";
   if (path === "/fornecedores" || path === "/fornecedores/") return "fornecedores";
+  if (path === "/radar" || path === "/radar/") return "radar";
   if (path === "/licitacoes" || path === "/licitacoes/") return "tenders";
   if (path === "/empenhos" || path === "/empenhos/") return "commitments";
   if (path === "/compras" || path === "/compras/") return "purchases";
@@ -296,6 +299,11 @@ export default function App() {
           page === "orgaos" || page === "fornecedores" ?
             <Suspense fallback={<Skeleton lines={3}/>}><CatalogPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
               kind={page} identity={identity.state} onIdentity={()=>goTo("identity")}/></Suspense> :
+          page === "radar" ?
+            <Suspense fallback={<Skeleton lines={3}/>}>
+              <RadarPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
+                identity={identity.state} onIdentity={()=>goTo("identity")}/>
+            </Suspense> :
           page === "tenders" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <TenderPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}

@@ -32,10 +32,11 @@ describe("Laboratório F0", () => {
     expect(screen.getByRole("link",{name:"Central de ajuda"}).getAttribute("href")).toBe("/ajuda");
     const allLinks=Array.from(container.querySelectorAll(".sidebar-nav a[href]"))
       .map(a=>a.getAttribute("href"));
-    expect(allLinks).toHaveLength(22);
+    expect(allLinks).toHaveLength(23); // R161: + Radar de licitações
     expect(new Set(allLinks).size).toBe(allLinks.length);
 
     fireEvent.click(screen.getByRole("button",{name:/Comercial/}));
+    expect(screen.getByRole("link",{name:"Radar de licitações"}).getAttribute("href")).toBe("/radar");
     expect(screen.getByRole("link",{name:"Licitações"}).getAttribute("href")).toBe("/licitacoes");
     expect(screen.getByRole("link",{name:"Calculadora e cotações"}).getAttribute("href")).toBe("/cotacoes");
     expect(screen.getByRole("link",{name:"Órgãos"})).toBeTruthy();
