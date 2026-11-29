@@ -1,3 +1,5 @@
+- **LICITA-P333 — R161 RADAR PRONTO, PUBLICAÇÃO PENDENTE:** autorizar backup do D1, aplicar M019/M020 em produção, mesclar e publicar; depois teste humano de uma busca real (consulta do Worker ao PNCP em produção ainda não comprovada). [rodada R161](rodadas/LICITA-ROD-20261129-162-radar-licitacoes.md).
+
 - **LICITA-P332 — R160 NÚCLEO PNCP EM BRANCH:** revisão independente; mesclar na `main` (sem efeito em produção: nenhuma rota nova); a M019 (`pncp_cache`) só vai para produção com preflight, backup e autorização, junto da R161 (radar). A busca textual do portal oscila (ECONNRESET intermitente): flag desligada por padrão, sem contornar bloqueio. [rodada R160](rodadas/LICITA-ROD-20261127-161-nucleo-pncp.md).
 
 - **LICITA-P331 — R159C PUBLICADA (`a2ab022b`):** L4 e L5 resolvidas. Pendem a revisão independente, a conferência individual dos registros migrados pela operadora, um pagamento real legítimo homologado em produção, a ativação dos avisos com recebimento humano comprovado (L6), L7 (chaves do Picker) e L8 (smoke autenticado). [rodada R159C](rodadas/LICITA-ROD-20261127-160-continuidade-legado.md).

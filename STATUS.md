@@ -1,3 +1,7 @@
+## R161 — Radar de licitações (29/11/2026)
+
+**R161 RADAR DE LICITAÇÕES (29/11/2026, branch `feat/r161-radar-20261127`, NÃO publicada):** tela Radar de licitações (menu Comercial), somente consulta ao PNCP sobre o núcleo da R160: filtros por termos, negativos, modalidade, UF, período de propostas e valor; listagem oficial paginada ou busca textual (flag) com confirmação oficial; itens lidos por inteiro; sessão no servidor (M020 `busca_sessoes`, por usuário e empresa, 20→50 resultados sem reordenar); cobertura declarada. Auditoria do piloto do Órbita: identidade inventada, itens só da 1ª página, data inicial ignorada, análise só dos 20 primeiros e sessão só no navegador corrigidos. Docker 380 unitários, 31/31 integrações, UI 125. Publicação exige backup, M019/M020 remotas e deploy autorizados. [rodada R161](contexto/rodadas/LICITA-ROD-20261129-162-radar-licitacoes.md).
+
 ## R160 — Núcleo PNCP (27/11/2026)
 
 **R160 NÚCLEO PNCP (27/11/2026, branch `feat/r160-nucleo-pncp-20261127`, NÃO publicada; produção inalterada):** biblioteca determinística `web/src/pncp/` (identidade canônica, URLs oficiais com allowlist anti-SSRF, cliente Workers sem redirect, com teto de bytes, retry/backoff, concorrência 2 e orçamento, normalização versionada com decimais exatos, descoberta `/api/search/` atrás de flag com fallback para a API de Consulta, itens paginados conferidos pela contagem oficial), cache público M019 (local, não aplicada em produção). Verificação ao vivo somente leitura COMPATIVEL; o Órbita perdia itens (10 de 45); a busca textual do portal oscila. Docker 380 unitários, 30/30 integrações, UI 122. Sem rota pública: a R161 (radar) usa o núcleo. [rodada R160](contexto/rodadas/LICITA-ROD-20261127-161-nucleo-pncp.md).
@@ -1083,7 +1087,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261127-161`
+- **Última rodada reconhecida:** `LICITA-ROD-20261129-162`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
