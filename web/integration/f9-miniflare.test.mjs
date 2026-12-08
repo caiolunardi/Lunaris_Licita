@@ -143,6 +143,25 @@ test("F9 quote list/detail protected and no direct duplicate quote by reader",as
  assert.equal((await call(path("quotes?limit=51"))).status,400);
  assert.equal((await call(path("quotes?limit=1&limit=2"))).status,400);
 });
+test("R161B calculadora v3: imposto da compra (DIFAL) em percentual, salvo e sem misturar fórmulas",async()=>{
+ const v3={quantityMil:10000,costUnitCent:10000,extraCostCent:5000,purchaseTaxPpm:180000,
+  taxBps:0,otherFeeBps:0,targetMarginBps:2000,saleUnitCent:null};
+ let r=await call(path("pricing"),"POST",v3);
+ assert.equal(r.status,200,await r.clone().text());
+ const calc=(await r.json()).calculation;
+ assert.equal(calc.formulaVersion,3);assert.equal(calc.purchaseTaxCent,18000);
+ assert.equal(calc.totalCostCent,123000);
+ r=await call(path("quotes"),"POST",{intentId:"r167-quote-v3",descricao:"Cotação com DIFAL",
+  fornecedorTexto:null,referenciaTexto:null,...v3});
+ assert.equal(r.status,201,await r.clone().text());
+ const saved=await r.json();
+ const row=await db.prepare("SELECT versao_calculo,custo_efetivo_total_cent,entrada_json "+
+  "FROM cotacoes_precos WHERE id=?").bind(saved.cotacaoId).first();
+ assert.equal(row.versao_calculo,3);assert.equal(row.custo_efetivo_total_cent,123000);
+ assert.equal(JSON.parse(row.entrada_json).purchaseTaxPpm,180000);
+ assert.equal((await call(path("quotes"),"POST",{intentId:"r167-quote-mixed",
+  descricao:"Cotação misturada",...v3,saleFeeBps:1000})).status,400);
+});
 test("F9 cross-origin POST and wrong content type cannot calculate/write",async()=>{
  assert.equal((await call(path("quotes"),"POST",quote("f9-cross-origin"),{
   headers:{origin:"https://evil.test"}})).status,403);

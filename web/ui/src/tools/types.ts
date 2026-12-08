@@ -1,15 +1,11 @@
 import type {IdentityState} from "../identity/session";
+import {simulateItemPricing,type ItemPricingCalculation,type ItemPricingInput} from "../tenders/pricing";
 export type Mode="pricing"|"notifications"|"settings"|"team"|"audit"|"help";
 export type ToolsProps={identity:IdentityState;mode:Mode;onIdentity:()=>void};
-export type PriceInputs={quantityMil:number;costUnitCent:number;extraCostCent:number;
- saleFeeBps:number;targetMarginBps:number;saleUnitCent:number|null};
-export type Pricing={formulaVersion:1;quantityMil:number;costUnitCent:number;
- extraCostCent:number;saleFeeBps:number;targetMarginBps:number;
- baseCostCent:number;totalCostCent:number;minimumUnitCent:number;
- suggestedUnitCent:number;saleUnitCent:number;revenueCent:number;
- saleFeesCent:number;profitCent:number;actualMarginBps:number|null;
- markupOverCostBps:number|null;belowTargetMargin:boolean;
- isEstimate:true;realSaleConfirmed:false};
+// Desde a R161B a calculadora avulsa usa a fórmula v3 da licitação (imposto sobre a compra
+// em percentual, ex.: DIFAL). "Taxas sobre a venda" seguem como um único percentual (otherFeeBps).
+export type PriceInputs=ItemPricingInput;
+export type Pricing=ItemPricingCalculation;
 export type Quote={id:string;descricao:string;fornecedor_texto:string|null;
  referencia_texto:string|null;quantidade_mil:number;custo_unit_cent:number;
  custo_efetivo_total_cent:number;preco_minimo_unit_cent:number;
@@ -86,45 +82,29 @@ export function formatPercent(bps:number|null):string{
 export function formatQuantity(mil:number):string{
  return new Intl.NumberFormat("pt-BR",{maximumFractionDigits:3}).format(mil/1000);
 }
-export function priceInputs(fields:{qty:string;cost:string;extra:string;
+export function purchaseRateFromPtBR(value:string):number|null{
+ // Percentual com até 4 casas, em partes por milhão: "6" = 60000 = 6%.
+ const match=value.trim().match(/^([0-9]{1,3})(?:,([0-9]{1,4}))?$/);
+ if(!match)return null;
+ const units=BigInt(match[1])*10000n+BigInt((match[2]||"").padEnd(4,"0"));
+ return units<=1000000n?Number(units):null;
+}
+export function priceInputs(fields:{qty:string;cost:string;extra:string;purchaseTax:string;
  fee:string;margin:string;sale:string}):PriceInputs|null{
  const quantityMil=quantityFromPtBR(fields.qty),costUnitCent=moneyFromPtBR(fields.cost),
-  extraCostCent=moneyFromPtBR(fields.extra),saleFeeBps=rateFromPtBR(fields.fee),
-  targetMarginBps=rateFromPtBR(fields.margin),
+  extraCostCent=moneyFromPtBR(fields.extra),purchaseTaxPpm=purchaseRateFromPtBR(fields.purchaseTax),
+  otherFeeBps=rateFromPtBR(fields.fee),targetMarginBps=rateFromPtBR(fields.margin),
   saleUnitCent=fields.sale.trim()===""?null:moneyFromPtBR(fields.sale);
  if(quantityMil===null||quantityMil<1||costUnitCent===null||
-  extraCostCent===null||saleFeeBps===null||targetMarginBps===null||
-  saleFeeBps+targetMarginBps>=10000||
+  extraCostCent===null||purchaseTaxPpm===null||otherFeeBps===null||targetMarginBps===null||
+  otherFeeBps+targetMarginBps>=10000||
   fields.sale.trim()!==""&&saleUnitCent===null)return null;
- return {quantityMil,costUnitCent,extraCostCent,saleFeeBps,targetMarginBps,saleUnitCent};
+ return {quantityMil,costUnitCent,extraCostCent,purchaseTaxPpm,taxBps:0,otherFeeBps,
+  targetMarginBps,saleUnitCent};
 }
-const ceil=(a:bigint,b:bigint)=>(a+b-1n)/b;
-const round=(a:bigint,b:bigint)=>(a+b/2n)/b;
-function safe(v:bigint):number{if(v>LIMIT||v< -LIMIT)throw Error("Valor ultrapassa o limite seguro.");return Number(v);}
 export function simulatePricing(p:PriceInputs):Pricing{
- // Equação idêntica à calculadora Worker F9; usada APENAS em modo de demonstração.
- const q=BigInt(p.quantityMil),cost=BigInt(p.costUnitCent),
-  extra=BigInt(p.extraCostCent),fee=BigInt(p.saleFeeBps),
-  margin=BigInt(p.targetMarginBps);
- const base=ceil(cost*q,1000n),total=base+extra;
- const denominator=10000n-fee-margin;
- let minimumUnit=ceil(ceil(total*10000n,denominator)*1000n,q);
- const meetsTarget=(u:bigint)=>{
-  const rev=round(u*q,1000n),comm=ceil(rev*fee,10000n),profit=rev-total-comm;
-  return profit>=0n&&(rev>0n||margin===0n)&&profit*10000n>=rev*margin;
- };
- if(!meetsTarget(minimumUnit))
-  minimumUnit=ceil(ceil((total+1n)*10000n,denominator)*1000n,q);
- if(!meetsTarget(minimumUnit))throw Error("Margem não alcançável.");
- const chosen=p.saleUnitCent===null?minimumUnit:BigInt(p.saleUnitCent);
- const revenue=round(chosen*q,1000n),fees=ceil(revenue*fee,10000n),profit=revenue-total-fees;
- return {formulaVersion:1,...p,baseCostCent:safe(base),totalCostCent:safe(total),
-  minimumUnitCent:safe(minimumUnit),suggestedUnitCent:safe(minimumUnit),
-  saleUnitCent:safe(chosen),revenueCent:safe(revenue),saleFeesCent:safe(fees),
-  profitCent:safe(profit),actualMarginBps:revenue===0n?null:safe(profit*10000n/revenue),
-  markupOverCostBps:total===0n?null:safe(profit*10000n/total),
-  belowTargetMargin:profit<0n||(revenue===0n&&margin>0n)||revenue*margin>profit*10000n,
-  isEstimate:true,realSaleConfirmed:false};
+ // Mesma equação v3 do Worker (f9-price-math.mjs); usada APENAS em modo de demonstração.
+ return simulateItemPricing(p);
 }
 export function validatedNotifications(v:unknown):v is Notifications{
  const x=v as Partial<Notifications>|null;

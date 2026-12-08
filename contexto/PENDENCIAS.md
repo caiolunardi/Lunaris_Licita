@@ -1,3 +1,5 @@
+- **LICITA-P334 — R161B EM BRANCH:** merge e deploy protegido da calculadora com imposto sobre a compra (DIFAL), depois teste humano na tela Cotações. Produção atual `44ddb3e2` (08/12). [rodada R161B](rodadas/LICITA-ROD-20261208-163-calculadora-difal.md).
+
 - **LICITA-P333 — R161 PUBLICADA (`61d0726d`):** pendente o teste humano de uma busca real (consulta do Worker ao PNCP em produção ainda não comprovada). [rodada R161](rodadas/LICITA-ROD-20261129-162-radar-licitacoes.md).
 
 - **LICITA-P332 — R160 NÚCLEO PNCP EM BRANCH:** revisão independente; mesclar na `main` (sem efeito em produção: nenhuma rota nova); a M019 (`pncp_cache`) só vai para produção com preflight, backup e autorização, junto da R161 (radar). A busca textual do portal oscila (ECONNRESET intermitente): flag desligada por padrão, sem contornar bloqueio. [rodada R160](rodadas/LICITA-ROD-20261127-161-nucleo-pncp.md).

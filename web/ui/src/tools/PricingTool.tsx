@@ -1,14 +1,16 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
 import {Calculator,Info,Save,ShieldCheck,TrendingUp,WalletCards} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
+import {formatPurchaseTaxRate} from "../tenders/pricing";
 import {formatMoney,formatPercent,formatQuantity,priceInputs,simulatePricing,
  type PriceInputs,type Pricing,type Quote,type ToolsProps,validatedQuoteList} from "./types";
-type Fields={qty:string;cost:string;extra:string;fee:string;margin:string;sale:string};
-const defaults:Fields={qty:"1",cost:"80,00",extra:"0,00",fee:"0",margin:"20",sale:""};
+type Fields={qty:string;cost:string;extra:string;purchaseTax:string;fee:string;margin:string;sale:string};
+const defaults:Fields={qty:"1",cost:"80,00",extra:"0,00",purchaseTax:"0",fee:"0",margin:"20",sale:""};
 const fieldSpecs:Array<{key:keyof Fields;label:string;placeholder:string;hint:string}>= [
  {key:"qty",label:"Quantas unidades pretende vender?",placeholder:"1",hint:"Aceita frações: 1,500 = uma unidade e meia."},
  {key:"cost",label:"Quanto custa cada unidade?",placeholder:"80,00",hint:"Inclua o preço pago pela mercadoria."},
  {key:"extra",label:"Outros custos no total (frete, embalagem…)",placeholder:"0,00",hint:"Valor total, não por unidade."},
+ {key:"purchaseTax",label:"Impostos sobre a compra, como a DIFAL (%)",placeholder:"0",hint:"Sobre quantidade × custo. Ex.: 6 = DIFAL de 6%. Até 4 casas."},
  {key:"fee",label:"Taxas sobre a venda (%)",placeholder:"0",hint:"Ex.: 5 = 5% do valor vendido."},
  {key:"margin",label:"Margem de lucro desejada (%)",placeholder:"20",hint:"Lucro como porcentagem do preço de venda."},
  {key:"sale",label:"Preço que pensa cobrar por unidade (opcional)",placeholder:"120,00",hint:"Deixe vazio para usar o preço mínimo calculado."}
@@ -52,7 +54,7 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
  async function calculate(event:FormEvent){
   event.preventDefault();setError(null);setMessage(null);
   const parsed=priceInputs(fields);
-  if(!parsed){setError("Revise os campos. Use vírgula nos centavos e informe taxas menores que 100% no total.");return;}
+  if(!parsed){setError("Revise os campos. Use vírgula nos centavos, imposto da compra até 100% e taxas da venda menores que 100% no total.");return;}
   setBusy(true);
   try{
    const calculated=preview?simulatePricing(parsed):
@@ -81,7 +83,7 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
     receita_total_cent:calc.revenueCent,custos_venda_total_cent:calc.saleFeesCent,
     lucro_total_cent:calc.profitCent,margem_percentual_escala:calc.actualMarginBps,
     lucro_sobre_custo_escala:calc.markupOverCostBps,
-    entrada_json:JSON.stringify(entry),resultado_json:JSON.stringify(calc),versao_calculo:1,
+    entrada_json:JSON.stringify(entry),resultado_json:JSON.stringify(calc),versao_calculo:calc.formulaVersion,
     origem_dado:"NATIVO",conferencia:"VALIDADO",criado_em:null,licitacao_id:null},...old]);
    setMessage("Cotação registrada apenas nesta demonstração. Não há dados salvos.");
    setDesc("");setVendor("");setReference("");saveIntent.current=null;
@@ -133,7 +135,9 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
     </Badge></SectionHeading>
    <div className="f9-price-result">
     <div><span>Custo total previsto</span><strong>{formatMoney(calc.totalCostCent)}</strong>
-     <small>Produto + despesas extras para {formatQuantity(calc.quantityMil)} unidade(s).</small></div>
+     <small>Produto{calc.purchaseTaxCent>0?" + "+formatMoney(calc.purchaseTaxCent)+
+      " de impostos na compra ("+formatPurchaseTaxRate(calc.purchaseTaxPpm)+")":""}
+      {" "}+ despesas extras para {formatQuantity(calc.quantityMil)} unidade(s).</small></div>
     <div className="f9-highlight"><span>Preço mínimo por unidade</span>
      <strong>{formatMoney(calc.minimumUnitCent)}</strong>
      <small>Para alcançar a margem que você pediu, considerando as taxas.</small></div>

@@ -88,7 +88,12 @@ function route(parts,method){
  return null;
 }
 const QUOTE_FIELDS=new Set(["intentId","descricao","fornecedorTexto","referenciaTexto",
- "quantityMil","costUnitCent","extraCostCent","saleFeeBps","targetMarginBps","saleUnitCent"]);
+ "quantityMil","costUnitCent","extraCostCent","saleFeeBps","purchaseTaxPpm","taxBps",
+ "otherFeeBps","targetMarginBps","saleUnitCent"]);
+// v1 (legado: saleFeeBps) ou v3 (R161B: imposto da compra em percentual + taxas separadas).
+// O motor rejeita campos misturados; aqui só copiamos as chaves presentes.
+const QUOTE_PRICE_KEYS=["quantityMil","costUnitCent","extraCostCent","saleFeeBps",
+ "purchaseTaxPpm","taxBps","otherFeeBps","targetMarginBps"];
 function cleanText(v,max=250,required=false){
  if(v==null&&!required)return null;
  if(typeof v!=="string"||v.length>max||v.trim().length< (required?3:1)||
@@ -139,9 +144,9 @@ async function saveQuote(db,p,company,data){
  const desc=cleanText(data.descricao,150,true),
   vendor=cleanText(data.fornecedorTexto,120),
   ref=cleanText(data.referenciaTexto,120);
- const entry={quantityMil:data.quantityMil,costUnitCent:data.costUnitCent,
-  extraCostCent:data.extraCostCent,saleFeeBps:data.saleFeeBps,
-  targetMarginBps:data.targetMarginBps,saleUnitCent:data.saleUnitCent??null};
+ const entry={};
+ for(const k of QUOTE_PRICE_KEYS)if(Object.hasOwn(data,k))entry[k]=data[k];
+ entry.saleUnitCent=data.saleUnitCent??null;
  const result=priceQuote(entry);
  const actor=await requireCompanyRole(db,p,company,"write");
  const hash=await hashIntent("F9_SALVAR_COTACAO",[desc,vendor,ref,entry]);

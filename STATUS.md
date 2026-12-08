@@ -1,3 +1,7 @@
+## R161B — DIFAL na calculadora (08/12/2026)
+
+**R161B (08/12/2026, branch `feat/r161b-calculadora-difal-20261208`, NÃO publicada):** calculadora de preços (Cotações, F9) na fórmula v3 com imposto sobre a compra em percentual (DIFAL), mesmo motor da precificação de itens da licitação; sem migration; cotações v1 preservadas. Local: UI 126, Worker F9 18/18, motor 11/11, unitários 380. Publicação depende de autorização. [rodada R161B](contexto/rodadas/LICITA-ROD-20261208-163-calculadora-difal.md).
+
 ## R161 publicada (29/11/2026)
 
 **R161 PUBLICADA (29/11/2026, autorizada pelo gestor):** backup D1 verificado (export restaurável, 61 tabelas, contagens conferidas, guardado fora do Git), M019/M020 aplicadas (ledger 0001–0020), `main` = `e80e82a`, deploy protegido `a2ab022b` → `61d0726d-50f6-4a4d-bddf-35ea33af5b49` (G1–G12, G5b, G5c). Pós-deploy (leitura): títulos 40, avisos 316, documentos 17, cache e sessões vazios; domínio e /radar 302 para Access, /privacidade 200. Rollback do Worker: `wrangler rollback a2ab022b-c731-48a3-9f9e-c135edeff739 --name lunaris-licita` (as tabelas novas podem ficar; não alteram dados existentes). Pendente: teste humano de busca real. [rodada R161](contexto/rodadas/LICITA-ROD-20261129-162-radar-licitacoes.md).
