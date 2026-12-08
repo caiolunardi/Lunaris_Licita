@@ -1,6 +1,6 @@
 ## 08/12/2026 — R161B em branch
 
-**R161B (08/12/2026, branch `feat/r161b-calculadora-difal-20261208`, NÃO publicada):** calculadora de preços (Cotações, F9) na fórmula v3 com imposto sobre a compra em percentual (DIFAL), mesmo motor da precificação de itens da licitação; sem migration; cotações v1 preservadas. Local: UI 126, Worker F9 18/18, motor 11/11, unitários 380. Publicação depende de autorização. [rodada R161B](contexto/rodadas/LICITA-ROD-20261208-163-calculadora-difal.md). Produção atual `44ddb3e2` (republicação da `main` `aefb764` em 08/12).
+**R161B (08/12/2026, branch `feat/r161b-calculadora-difal-20261208`, NÃO publicada):** calculadora de preços (Cotações, F9) na fórmula v3, como a calculadora do sistema antigo: linhas nomeadas de impostos sobre a compra (ex.: DIFAL, base quantidade × custo) e sobre a venda (ex.: Simples Nacional, base receita), preço de empate, memória de cálculo; mesmo motor da precificação de itens; sem migration; cotações v1 preservadas. Local: UI 127, Worker F9 18/18 + motor 11/11, unitários 380, tela conferida em 390 e 1280 px. Publicação depende de autorização. [rodada R161B](contexto/rodadas/LICITA-ROD-20261208-163-calculadora-difal.md). Produção atual `44ddb3e2` (republicação da `main` `aefb764` em 08/12).
 
 ## 29/11/2026 — R161 publicada
 

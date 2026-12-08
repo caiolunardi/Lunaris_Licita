@@ -143,24 +143,42 @@ test("F9 quote list/detail protected and no direct duplicate quote by reader",as
  assert.equal((await call(path("quotes?limit=51"))).status,400);
  assert.equal((await call(path("quotes?limit=1&limit=2"))).status,400);
 });
-test("R161B calculadora v3: imposto da compra (DIFAL) em percentual, salvo e sem misturar fórmulas",async()=>{
+test("R161B calculadora v3: DIFAL na compra e Simples na venda em linhas nomeadas, salvas e conferidas",async()=>{
  const v3={quantityMil:10000,costUnitCent:10000,extraCostCent:5000,purchaseTaxPpm:180000,
-  taxBps:0,otherFeeBps:0,targetMarginBps:2000,saleUnitCent:null};
+  taxBps:0,otherFeeBps:600,targetMarginBps:2000,saleUnitCent:null};
+ const linhas={compra:[{nome:"DIFAL",ppm:120000},{nome:"FCP",ppm:60000}],
+  venda:[{nome:"Simples Nacional",bps:600}]};
  let r=await call(path("pricing"),"POST",v3);
  assert.equal(r.status,200,await r.clone().text());
  const calc=(await r.json()).calculation;
  assert.equal(calc.formulaVersion,3);assert.equal(calc.purchaseTaxCent,18000);
  assert.equal(calc.totalCostCent,123000);
- r=await call(path("quotes"),"POST",{intentId:"r167-quote-v3",descricao:"Cotação com DIFAL",
-  fornecedorTexto:null,referenciaTexto:null,...v3});
+ assert.ok(calc.breakEvenUnitCent>=Math.ceil(123000/10/0.94));
+ assert.ok(calc.breakEvenUnitCent<calc.minimumUnitCent);
+ // golden do sistema antigo: 1 x R$100, DIFAL 5%, Simples 5%, margem 10% -> custo 105,00; empate 110,53
+ r=await call(path("pricing"),"POST",{quantityMil:1000,costUnitCent:10000,extraCostCent:0,
+  purchaseTaxPpm:50000,taxBps:0,otherFeeBps:500,targetMarginBps:1000,saleUnitCent:null});
+ const golden=(await r.json()).calculation;
+ assert.equal(golden.totalCostCent,10500);assert.equal(golden.breakEvenUnitCent,11053);
+ assert.equal(golden.minimumUnitCent,12356);
+ r=await call(path("quotes"),"POST",{intentId:"r161b-quote-v3",descricao:"Cotação com DIFAL",
+  fornecedorTexto:null,referenciaTexto:null,...v3,linhas});
  assert.equal(r.status,201,await r.clone().text());
  const saved=await r.json();
- const row=await db.prepare("SELECT versao_calculo,custo_efetivo_total_cent,entrada_json "+
+ const row=await db.prepare("SELECT versao_calculo,custo_efetivo_total_cent,entrada_json,resultado_json "+
   "FROM cotacoes_precos WHERE id=?").bind(saved.cotacaoId).first();
  assert.equal(row.versao_calculo,3);assert.equal(row.custo_efetivo_total_cent,123000);
- assert.equal(JSON.parse(row.entrada_json).purchaseTaxPpm,180000);
- assert.equal((await call(path("quotes"),"POST",{intentId:"r167-quote-mixed",
-  descricao:"Cotação misturada",...v3,saleFeeBps:1000})).status,400);
+ assert.deepEqual(JSON.parse(row.entrada_json).linhas,linhas);
+ assert.equal(JSON.parse(row.resultado_json).breakEvenUnitCent,calc.breakEvenUnitCent);
+ for(const [intentId,extra] of [["r161b-mixed",{saleFeeBps:1000}],
+  ["r161b-sum",{linhas:{...linhas,compra:[{nome:"DIFAL",ppm:120000}]}}],
+  ["r161b-name",{linhas:{...linhas,venda:[{nome:" Simples",bps:600}]}}],
+  ["r161b-key",{linhas:{...linhas,extra:[]}}]]){
+  const bad=await call(path("quotes"),"POST",{intentId,descricao:"Cotação inválida",...v3,linhas,...extra});
+  assert.equal(bad.status,400,intentId+": "+await bad.clone().text());
+ }
+ assert.equal((await call(path("quotes"),"POST",{intentId:"r161b-v1-lines",descricao:"Legado com linhas",
+  ...params,linhas:{compra:[],venda:[]}})).status,400);
 });
 test("F9 cross-origin POST and wrong content type cannot calculate/write",async()=>{
  assert.equal((await call(path("quotes"),"POST",quote("f9-cross-origin"),{

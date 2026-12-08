@@ -2,10 +2,17 @@ import type {IdentityState} from "../identity/session";
 import {simulateItemPricing,type ItemPricingCalculation,type ItemPricingInput} from "../tenders/pricing";
 export type Mode="pricing"|"notifications"|"settings"|"team"|"audit"|"help";
 export type ToolsProps={identity:IdentityState;mode:Mode;onIdentity:()=>void};
-// Desde a R161B a calculadora avulsa usa a fórmula v3 da licitação (imposto sobre a compra
-// em percentual, ex.: DIFAL). "Taxas sobre a venda" seguem como um único percentual (otherFeeBps).
+// Desde a R161B a calculadora avulsa usa a fórmula v3 da licitação, como a calculadora do
+// sistema antigo: linhas nomeadas de impostos sobre a COMPRA (ex.: DIFAL, base = quantidade x
+// custo) e sobre a VENDA (ex.: Simples Nacional, base = receita). O motor recebe as somas:
+// purchaseTaxPpm (compra) e otherFeeBps (venda; taxBps fica 0). As linhas vão junto ao salvar.
 export type PriceInputs=ItemPricingInput;
-export type Pricing=ItemPricingCalculation;
+export type Pricing=ItemPricingCalculation&{breakEvenUnitCent?:number};
+export type RateLine={name:string;rate:string};
+export type PriceFields={qty:string;cost:string;extra:string;margin:string;sale:string;
+ purchaseLines:RateLine[];saleLines:RateLine[]};
+export type PriceLines={compra:Array<{nome:string;ppm:number}>;venda:Array<{nome:string;bps:number}>};
+export const MAX_RATE_LINES=8;
 export type Quote={id:string;descricao:string;fornecedor_texto:string|null;
  referencia_texto:string|null;quantidade_mil:number;custo_unit_cent:number;
  custo_efetivo_total_cent:number;preco_minimo_unit_cent:number;
@@ -89,22 +96,65 @@ export function purchaseRateFromPtBR(value:string):number|null{
  const units=BigInt(match[1])*10000n+BigInt((match[2]||"").padEnd(4,"0"));
  return units<=1000000n?Number(units):null;
 }
-export function priceInputs(fields:{qty:string;cost:string;extra:string;purchaseTax:string;
- fee:string;margin:string;sale:string}):PriceInputs|null{
+function lineName(v:string):string|null{
+ const t=v.trim().replace(/\s+/g," ");
+ return t.length>=1&&t.length<=40&&!/[\u0000-\u001f\u007f]/.test(t)?t:null;
+}
+export type PriceProblem={field:string;message:string};
+export function priceInputs(fields:PriceFields):{input:PriceInputs;lines:PriceLines}|PriceProblem{
  const quantityMil=quantityFromPtBR(fields.qty),costUnitCent=moneyFromPtBR(fields.cost),
-  extraCostCent=moneyFromPtBR(fields.extra),purchaseTaxPpm=purchaseRateFromPtBR(fields.purchaseTax),
-  otherFeeBps=rateFromPtBR(fields.fee),targetMarginBps=rateFromPtBR(fields.margin),
+  extraCostCent=fields.extra.trim()===""?0:moneyFromPtBR(fields.extra),
+  targetMarginBps=rateFromPtBR(fields.margin),
   saleUnitCent=fields.sale.trim()===""?null:moneyFromPtBR(fields.sale);
- if(quantityMil===null||quantityMil<1||costUnitCent===null||
-  extraCostCent===null||purchaseTaxPpm===null||otherFeeBps===null||targetMarginBps===null||
-  otherFeeBps+targetMarginBps>=10000||
-  fields.sale.trim()!==""&&saleUnitCent===null)return null;
- return {quantityMil,costUnitCent,extraCostCent,purchaseTaxPpm,taxBps:0,otherFeeBps,
-  targetMarginBps,saleUnitCent};
+ if(quantityMil===null||quantityMil<1)return {field:"qty",message:"Informe a quantidade, com até 3 casas depois da vírgula."};
+ if(costUnitCent===null)return {field:"cost",message:"Informe o custo de cada unidade, como 80,00."};
+ if(extraCostCent===null)return {field:"extra",message:"Outros custos: use um valor como 50,00 ou deixe 0,00."};
+ if(targetMarginBps===null)return {field:"margin",message:"Margem: use um percentual como 20 ou 12,5."};
+ if(fields.sale.trim()!==""&&saleUnitCent===null)return {field:"sale",message:"Preço a testar: use um valor como 120,00 ou deixe vazio."};
+ const compra:PriceLines["compra"]=[],venda:PriceLines["venda"]=[];
+ let purchaseTaxPpm=0,otherFeeBps=0;
+ for(const [i,l] of fields.purchaseLines.entries()){
+  if(l.name.trim()===""&&(l.rate.trim()===""||l.rate.trim()==="0"))continue;
+  const nome=lineName(l.name),ppm=purchaseRateFromPtBR(l.rate.trim()===""?"0":l.rate);
+  if(!nome)return {field:"purchase-"+i,message:"Dê um nome ao imposto da compra (até 40 letras), como DIFAL."};
+  if(ppm===null)return {field:"purchase-"+i,message:nome+": use um percentual de 0 a 100, com até 4 casas, como 6 ou 5,25."};
+  compra.push({nome,ppm});purchaseTaxPpm+=ppm;
+ }
+ for(const [i,l] of fields.saleLines.entries()){
+  if(l.name.trim()===""&&(l.rate.trim()===""||l.rate.trim()==="0"))continue;
+  const nome=lineName(l.name),bps=rateFromPtBR(l.rate.trim()===""?"0":l.rate);
+  if(!nome)return {field:"sale-"+i,message:"Dê um nome ao imposto ou taxa da venda (até 40 letras), como Simples Nacional."};
+  if(bps===null)return {field:"sale-"+i,message:nome+": use um percentual com até 2 casas, como 6 ou 7,30."};
+  venda.push({nome,bps});otherFeeBps+=bps;
+ }
+ if(compra.length>MAX_RATE_LINES||venda.length>MAX_RATE_LINES)
+  return {field:"lines",message:"Use no máximo "+MAX_RATE_LINES+" linhas de cada tipo."};
+ if(purchaseTaxPpm>1000000)return {field:"purchase",message:"Os impostos sobre a compra somam mais de 100%."};
+ if(otherFeeBps+targetMarginBps>=10000)
+  return {field:"sale",message:"Impostos da venda + margem precisam somar menos de 100%."};
+ return {input:{quantityMil,costUnitCent,extraCostCent,purchaseTaxPpm,taxBps:0,otherFeeBps,
+  targetMarginBps,saleUnitCent},lines:{compra,venda}};
+}
+export function isPriceProblem(v:ReturnType<typeof priceInputs>):v is PriceProblem{
+ return "message" in v;
+}
+/** Reparte um total em centavos entre linhas pelo peso, pelo maior resto, sem perder centavo. */
+export function allocateCents(totalCent:number,weights:number[]):number[]{
+ const sum=weights.reduce((a,b)=>a+b,0);
+ if(sum<=0||totalCent<=0)return weights.map(()=>0);
+ const T=BigInt(totalCent),S=BigInt(sum);
+ const parts=weights.map(w=>({q:T*BigInt(w)/S,r:T*BigInt(w)%S}));
+ let left=T-parts.reduce((a,p)=>a+p.q,0n);
+ const order=parts.map((_,i)=>i).sort((x,y)=>parts[y].r>parts[x].r?1:parts[y].r<parts[x].r?-1:x-y);
+ for(const i of order){if(left<=0n)break;parts[i].q+=1n;left-=1n;}
+ return parts.map(p=>Number(p.q));
 }
 export function simulatePricing(p:PriceInputs):Pricing{
  // Mesma equação v3 do Worker (f9-price-math.mjs); usada APENAS em modo de demonstração.
- return simulateItemPricing(p);
+ const calc=simulateItemPricing(p);
+ const breakEven=p.targetMarginBps===0?calc.minimumUnitCent:
+  simulateItemPricing({...p,targetMarginBps:0,saleUnitCent:null}).minimumUnitCent;
+ return {...calc,breakEvenUnitCent:breakEven};
 }
 export function validatedNotifications(v:unknown):v is Notifications{
  const x=v as Partial<Notifications>|null;

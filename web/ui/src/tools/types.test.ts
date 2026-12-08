@@ -1,6 +1,12 @@
 import {describe,it,expect} from "vitest";
-import {moneyFromPtBR,quantityFromPtBR,rateFromPtBR,priceInputs,
- simulatePricing,formatMoney,formatPercent,validatedNotifications} from "./types";
+import {moneyFromPtBR,quantityFromPtBR,rateFromPtBR,priceInputs,isPriceProblem,allocateCents,
+ simulatePricing,formatMoney,formatPercent,validatedNotifications,type PriceFields} from "./types";
+const fieldsOf=(o:Partial<PriceFields>&{difal?:string;simples?:string}={}):PriceFields=>{
+ const {difal,simples,...rest}=o;
+ return {qty:"1",cost:"80,00",extra:"0,00",margin:"20",sale:"",
+  purchaseLines:[{name:"DIFAL",rate:difal??"0"}],saleLines:[{name:"Simples Nacional",rate:simples??"0"}],...rest};
+};
+const ok=(f:PriceFields)=>{const r=priceInputs(f);if(isPriceProblem(r))throw new Error(r.message);return r;};
 describe("F9 entradas leigas e cálculo de preços sem centavos perdidos",()=>{
  it("entende vírgula em dinheiro, quantidade e porcentagem, mas não número ambíguo",()=>{
   expect(moneyFromPtBR("R$ 1,50")).toBe(150);
@@ -11,10 +17,7 @@ describe("F9 entradas leigas e cálculo de preços sem centavos perdidos",()=>{
   expect(quantityFromPtBR("-2")).toBeNull();
  });
  it("explica margem sobre faturamento distinta do markup",()=>{
-  const input=priceInputs({qty:"1",cost:"80,00",extra:"0,00",
-    purchaseTax:"0",fee:"0",margin:"20",sale:"100,00"});
-  expect(input).not.toBeNull();
-  const p=simulatePricing(input!);
+  const p=simulatePricing(ok(fieldsOf({sale:"100,00"})).input);
   expect(p.profitCent).toBe(2000);
   expect(p.actualMarginBps).toBe(2000);
   expect(p.markupOverCostBps).toBe(2500);
@@ -33,25 +36,42 @@ describe("F9 entradas leigas e cálculo de preços sem centavos perdidos",()=>{
   expect(r.minimumUnitCent).toBeGreaterThanOrEqual(3000);
   expect(r.belowTargetMargin).toBe(false);
  });
- it("rejeita taxas matematicamente inviáveis",()=>{
-  expect(priceInputs({qty:"1",cost:"80",extra:"0",purchaseTax:"0",
-    fee:"90",margin:"20",sale:""})).toBeNull();
-  expect(priceInputs({qty:"1",cost:"80",extra:"0",purchaseTax:"100,0001",
-    fee:"0",margin:"20",sale:""})).toBeNull();
-  expect(priceInputs({qty:"1",cost:"80",extra:"0",purchaseTax:"6,5",
-    fee:"0",margin:"20",sale:""})?.purchaseTaxPpm).toBe(65000);
+ it("rejeita taxas inviáveis e aponta o campo com problema",()=>{
+  const bad=priceInputs(fieldsOf({simples:"90"}));
+  expect(isPriceProblem(bad)&&bad.field).toBe("sale");
+  const over=priceInputs(fieldsOf({difal:"100,0001"}));
+  expect(isPriceProblem(over)&&over.field).toBe("purchase-0");
+  const noName=priceInputs(fieldsOf({purchaseLines:[{name:" ",rate:"4"}]}));
+  expect(isPriceProblem(noName)&&noName.field).toBe("purchase-0");
+  expect(ok(fieldsOf({difal:"6,5"})).input.purchaseTaxPpm).toBe(65000);
+  expect(ok(fieldsOf({purchaseLines:[{name:"",rate:""}]})).lines.compra).toEqual([]);
  });
- it("R161B: imposto da compra (DIFAL) entra no custo total antes da margem",()=>{
-  const input=priceInputs({qty:"10",cost:"100,00",extra:"50,00",purchaseTax:"18",
-    fee:"0",margin:"20",sale:""});
-  expect(input).not.toBeNull();
-  const p=simulatePricing(input!);
+ it("R161B golden do sistema antigo: DIFAL 5% na compra, Simples 5% na venda, margem 10%",()=>{
+  const {input,lines}=ok(fieldsOf({qty:"1",cost:"100,00",difal:"5",simples:"5",margin:"10"}));
+  expect(lines).toEqual({compra:[{nome:"DIFAL",ppm:50000}],venda:[{nome:"Simples Nacional",bps:500}]});
+  const p=simulatePricing(input);
   expect(p.formulaVersion).toBe(3);
-  expect(p.baseCostCent).toBe(100000);
+  expect(p.totalCostCent).toBe(10500);
+  expect(p.breakEvenUnitCent).toBe(11053);
+  // Algebricamente 105 / 0,85 = 123,53, mas a 123,53 o Simples arredondado para cima (6,18)
+  // deixa a margem em 9,998%. O motor é conservador: o mínimo garante os 10% inteiros.
+  expect(p.minimumUnitCent).toBe(12356);
+  expect(p.profitCent*10000).toBeGreaterThanOrEqual(p.revenueCent*1000);
+  expect(p.belowTargetMargin).toBe(false);
+ });
+ it("R161B: várias linhas somam; DIFAL não incide sobre o frete; memória reparte sem perder centavo",()=>{
+  const {input,lines}=ok(fieldsOf({qty:"10",cost:"100,00",extra:"50,00",margin:"20",
+   purchaseLines:[{name:"DIFAL",rate:"12"},{name:"FCP",rate:"6"}],
+   saleLines:[{name:"Simples Nacional",rate:"6"},{name:"Comissão",rate:"2"}]}));
+  expect(input.purchaseTaxPpm).toBe(180000);expect(input.otherFeeBps).toBe(800);
+  const p=simulatePricing(input);
   expect(p.purchaseTaxCent).toBe(18000);
   expect(p.totalCostCent).toBe(123000);
-  expect(p.belowTargetMargin).toBe(false);
-  expect(p.minimumUnitCent).toBeGreaterThanOrEqual(15375);
+  expect(allocateCents(p.purchaseTaxCent,lines.compra.map(l=>l.ppm))).toEqual([12000,6000]);
+  const sale=allocateCents(p.saleFeesCent,lines.venda.map(l=>l.bps));
+  expect(sale[0]+sale[1]).toBe(p.saleFeesCent);
+  expect(allocateCents(10,[1,1,1])).toEqual([4,3,3]);
+  expect(p.revenueCent-p.saleFeesCent-p.totalCostCent).toBe(p.profitCent);
  });
  it("permite provedor preparado com cron pausado e bloqueia disparos sem ambos",()=>{
   const base={preference:null,recipients:[],history:[]};

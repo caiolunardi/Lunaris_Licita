@@ -1,4 +1,4 @@
-- **LICITA-P334 — R161B EM BRANCH:** merge e deploy protegido da calculadora com imposto sobre a compra (DIFAL), depois teste humano na tela Cotações. Produção atual `44ddb3e2` (08/12). [rodada R161B](rodadas/LICITA-ROD-20261208-163-calculadora-difal.md).
+- **LICITA-P334 — R161B EM BRANCH:** merge e deploy protegido da calculadora com impostos sobre a compra (DIFAL) e sobre a venda (Simples Nacional), depois teste humano na tela Cotações. O teste e2e `web/ui/tests/e2e/f9.spec.ts` já estava desatualizado (procura o link do menu fora do grupo Comercial). Produção atual `44ddb3e2` (08/12). [rodada R161B](rodadas/LICITA-ROD-20261208-163-calculadora-difal.md).
 
 - **LICITA-P333 — R161 PUBLICADA (`61d0726d`):** pendente o teste humano de uma busca real (consulta do Worker ao PNCP em produção ainda não comprovada). [rodada R161](rodadas/LICITA-ROD-20261129-162-radar-licitacoes.md).
 

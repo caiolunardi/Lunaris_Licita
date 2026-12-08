@@ -89,11 +89,43 @@ function route(parts,method){
 }
 const QUOTE_FIELDS=new Set(["intentId","descricao","fornecedorTexto","referenciaTexto",
  "quantityMil","costUnitCent","extraCostCent","saleFeeBps","purchaseTaxPpm","taxBps",
- "otherFeeBps","targetMarginBps","saleUnitCent"]);
+ "otherFeeBps","targetMarginBps","saleUnitCent","linhas"]);
 // v1 (legado: saleFeeBps) ou v3 (R161B: imposto da compra em percentual + taxas separadas).
 // O motor rejeita campos misturados; aqui só copiamos as chaves presentes.
 const QUOTE_PRICE_KEYS=["quantityMil","costUnitCent","extraCostCent","saleFeeBps",
  "purchaseTaxPpm","taxBps","otherFeeBps","targetMarginBps"];
+// Linhas nomeadas (R161B), como na calculadora do sistema antigo: impostos sobre a COMPRA
+// (ppm, base quantidade x custo; ex.: DIFAL) e sobre a VENDA (bps, base receita; ex.: Simples).
+// São só a memória do cálculo: o motor usa as somas, e o servidor confere que batem.
+const MAX_LINES=8;
+function lineName(v){
+ if(typeof v!=="string"||v.length<1||v.length>40||v.trim()!==v||/\s{2}/.test(v)||
+  /[\u0000-\u001f\u007f]/.test(v))throw new DomainError("invalid_fields");
+ return v;
+}
+function quoteLines(v,entry){
+ if(v===undefined)return null;
+ if(!v||typeof v!=="object"||Array.isArray(v)||Object.keys(v).sort().join()!=="compra,venda"||
+  !Array.isArray(v.compra)||!Array.isArray(v.venda)||
+  v.compra.length>MAX_LINES||v.venda.length>MAX_LINES||
+  !Object.hasOwn(entry,"purchaseTaxPpm"))throw new DomainError("invalid_fields");
+ const line=(x,key,max)=>{
+  if(!x||typeof x!=="object"||Array.isArray(x)||Object.keys(x).sort().join()!==[key,"nome"].sort().join()||
+   !Number.isSafeInteger(x[key])||x[key]<0||x[key]>max)throw new DomainError("invalid_fields");
+  return {nome:lineName(x.nome),[key]:x[key]};
+ };
+ const compra=v.compra.map(x=>line(x,"ppm",1000000)),venda=v.venda.map(x=>line(x,"bps",9999));
+ if(compra.reduce((a,x)=>a+x.ppm,0)!==entry.purchaseTaxPpm||
+  venda.reduce((a,x)=>a+x.bps,0)!==entry.taxBps+entry.otherFeeBps)
+  throw new DomainError("invalid_pricing");
+ return {compra,venda};
+}
+// Preço que só empata (lucro zero), mostrado ao lado do preço para a margem desejada.
+export function withBreakEven(calc,entry){
+ const breakEven=entry.targetMarginBps===0?calc.minimumUnitCent:
+  priceQuote({...entry,targetMarginBps:0,saleUnitCent:null}).minimumUnitCent;
+ return {...calc,breakEvenUnitCent:breakEven};
+}
 function cleanText(v,max=250,required=false){
  if(v==null&&!required)return null;
  if(typeof v!=="string"||v.length>max||v.trim().length< (required?3:1)||
@@ -147,9 +179,9 @@ async function saveQuote(db,p,company,data){
  const entry={};
  for(const k of QUOTE_PRICE_KEYS)if(Object.hasOwn(data,k))entry[k]=data[k];
  entry.saleUnitCent=data.saleUnitCent??null;
- const result=priceQuote(entry);
+ const result=withBreakEven(priceQuote(entry),entry),lines=quoteLines(data.linhas,entry);
  const actor=await requireCompanyRole(db,p,company,"write");
- const hash=await hashIntent("F9_SALVAR_COTACAO",[desc,vendor,ref,entry]);
+ const hash=await hashIntent("F9_SALVAR_COTACAO",lines?[desc,vendor,ref,entry,lines]:[desc,vendor,ref,entry]);
  const replay=await replayOrConflict(db,company,intent,hash,"F9_SALVAR_COTACAO");
  if(replay)return replay;
  const id=crypto.randomUUID(),uuid=crypto.randomUUID();
@@ -166,7 +198,7 @@ async function saveQuote(db,p,company,data){
     result.totalCostCent,result.minimumUnitCent,result.saleUnitCent,
     result.revenueCent,result.saleFeesCent,result.profitCent,
     result.actualMarginBps,result.markupOverCostBps,"MARGEM_LIQUIDA_SOBRE_RECEITA",
-    JSON.stringify(entry),JSON.stringify(result),result.formulaVersion,intent);
+    JSON.stringify(lines?{...entry,linhas:lines}:entry),JSON.stringify(result),result.formulaVersion,intent);
  const audit=db.prepare("INSERT INTO eventos_auditoria"+
   "(id,empresa_id,tipo_entidade,entidade_id_texto,acao,ator_id,resumo,operacao_id,"+
   "origem_dado,conferencia) VALUES(?,?,'COTACAO',?,'SALVAR_COTACAO',?,"+
@@ -603,7 +635,7 @@ export function createF9Handler({fetchKeys}={}){
    let result;
    if(r.kind==="pricing"){
     const input=await body(request);
-    result={calculation:priceQuote(input),saved:false,estimate:true};
+    result={calculation:withBreakEven(priceQuote(input),input),saved:false,estimate:true};
    }else if(r.kind==="quotes")result=await listQuotes(db,principal,company,url);
    else if(r.kind==="quote")result=await quoteDetail(db,principal,company,r.id);
    else if(r.kind==="saveQuote")result=await saveQuote(db,principal,company,await body(request));
