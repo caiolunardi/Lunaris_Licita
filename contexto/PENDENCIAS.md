@@ -1,3 +1,5 @@
+- **LICITA-P335 — R161C EM HOMOLOGAÇÃO:** CI F9 e F0 UI na branch `feat/r161c-cotacoes-20261209`; revisar M021 e contratos de backups; conferir testes de concorrência, histórico, exclusão e restauração. Só após evidências e autorização: backup, M021 remota, merge e deploy protegido. Preservar R161B; não executar deploy só para testar. [rodada R161C](rodadas/LICITA-ROD-20261209-164-edicao-cotacoes.md).
+
 - **LICITA-P334 — R161B PUBLICADA (confirmação do gestor em 09/12/2026):** merge na `main` confirmado pelo GitHub (`eea8da6`); deploy confirmado pelo gestor. Pendem registrar UUID da versão ativa e evidência do deploy protegido, teste humano na tela Cotações, reteste geral em Docker (13 falhas reportadas fora do Docker por ausência de Python) e atualização do teste `web/ui/tests/e2e/f9.spec.ts`. Não repetir deploy apenas por ausência de registro técnico. [rodada R161B](rodadas/LICITA-ROD-20261208-163-calculadora-difal.md).
 
 - **LICITA-P333 — R161 PUBLICADA (`61d0726d`):** pendente o teste humano de uma busca real (consulta do Worker ao PNCP em produção ainda não comprovada). [rodada R161](rodadas/LICITA-ROD-20261129-162-radar-licitacoes.md).
