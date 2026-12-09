@@ -98,7 +98,7 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
  const scope=(company?.id||"")+":"+identity.stage;
  scopeRef.current=scope;
  const root="/api/v1/companies/"+encodeURIComponent(company?.id||"")+"/tools";
- const activeQuotes=preview?quotes.filter(q=>!!q.archived===archived):quotes;
+ const activeQuotes=quotes.filter(q=>!!q.archived===archived);
  const quoteURL=(q:Quote)=>root+"/quotes/"+encodeURIComponent(q.id);
  const versionOf=(q:Quote)=>q.revision??1;
  const canEdit=(q:Quote)=>canSave&&q.editable===true;
@@ -250,9 +250,9 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
    <h1>Calcule preços com confiança.</h1>
    <p>Saiba por quanto vender, o lucro previsto e se sua margem está adequada.</p></div>
    <Calculator size={34} aria-hidden="true"/></div>
-  <Notice title={preview?"Exemplos sem dados reais":"Estimativa calculada no servidor local"}>
+  <Notice title={preview?"Exemplos sem dados reais":"Estimativa calculada no servidor"}>
    {preview?"Você pode experimentar à vontade. Nenhuma cotação é enviada ao banco.":
-    "O cálculo é feito pelo Worker local. Cotação salva não é venda, nota fiscal, crédito recebido ou dinheiro disponível."}
+    "O cálculo é conferido pelo servidor. Cotação salva não é venda, nota fiscal, crédito recebido ou dinheiro disponível."}
   </Notice>
   {error&&<div className="f4-error" role="alert">{error}</div>}
   {message&&<div className="f4-success" role="status">{message}</div>}

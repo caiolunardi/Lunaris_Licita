@@ -64,7 +64,7 @@ O resumo anterior dizia "seis tabelas e duas colunas"; a matriz enumerava **sete
 
 ### 4.4 Sequência de migrations
 
-Separar por maturidade, sem antecipar estrutura sujeita a mudança. Previsão: M019 (R160–R161: cache e sessões), M020 (R162: importação, identidade documental, itens), M021 (R163: credenciais da extensão), M022 (R165: buscas salvas), M023 (R166, se o acompanhamento exigir algo além das capturas da R6). Antes de qualquer migration remota: ledger, schema físico, duplicidades, dependências, integridade referencial, ensaio em D1 local, backup verificável, recuperação definida e autorização específica. Não alterar registros históricos para viabilizar índices.
+Separar por maturidade, sem antecipar estrutura sujeita a mudança. Realizado: M019 (cache PNCP), M020 (sessões do Radar). R161C propõe M021 (revisões de cotações), ainda não publicada. As próximas migrations (R162, R163, R165, R166) serão numeradas a partir da próxima posição disponível após a confirmação do ledger, sem reservar números antecipadamente. Antes de qualquer migration remota: ledger, schema físico, duplicidades, dependências, integridade referencial, ensaio em D1 local, backup verificável, recuperação definida e autorização específica. Não alterar registros históricos para viabilizar índices.
 
 ### 4.5 Órgãos e unidades compradoras
 

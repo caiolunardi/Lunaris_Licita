@@ -15,6 +15,8 @@ CREATE TABLE cotacao_revisoes (
 ) STRICT;
 CREATE TRIGGER trg_cotacao_revisoes_insert BEFORE INSERT ON cotacao_revisoes
 BEGIN
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM cotacao_revisoes WHERE operacao_id=NEW.operacao_id)
+ THEN RAISE(ABORT,'cotacao_revisoes: operacao ja registrada') END;
  SELECT CASE WHEN NOT EXISTS (
   SELECT 1 FROM cotacoes_precos q WHERE q.id=NEW.cotacao_id AND q.empresa_id=NEW.empresa_id
   AND q.origem_dado='NATIVO' AND q.conferencia='VALIDADO'

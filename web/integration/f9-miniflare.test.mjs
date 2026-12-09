@@ -179,6 +179,18 @@ test("R161C edição, histórico, exclusão, restauração, CAS e isolamento",as
  assert.equal((await call(path("quotes/"+quoteId+"/history","e2"),"GET",null,{sub:"operator-b"})).status,404);
 });
 
+test("R161C protege cotação vinculada e mantém histórico por permissão",async()=>{
+ await db.prepare("INSERT INTO cotacoes_precos(id,empresa_id,descricao,licitacao_id,item_licitacao_id,conferencia) VALUES('r161c-linked','e1','Cotação de item','l1','li1','VALIDADO')").run();
+ const link=path("quotes/r161c-linked");
+ const read=await call(link);assert.equal(read.status,200,await read.clone().text());assert.equal((await read.json()).item.editable,false);
+ const denied=await call(link+"/delete","POST",{intentId:"r161c-linked-delete",expectedRevision:1});
+ assert.equal(denied.status,409,await denied.clone().text());assert.equal((await denied.json()).error,"quote_protected");
+ assert.equal((await db.prepare("SELECT count(*) n FROM operacoes WHERE id='r161c-linked-delete'").first()).n,0);
+ const old=await db.prepare("SELECT operacao_id,ator_id,snapshot_json,criado_em,acao FROM cotacao_revisoes WHERE cotacao_id=? AND revisao=2").bind(quoteId).first();
+ await assert.rejects(db.prepare("INSERT OR REPLACE INTO cotacao_revisoes(empresa_id,cotacao_id,revisao,acao,snapshot_json,operacao_id,ator_id,criado_em) VALUES('e1',?,5,?,?,?,?,?)").bind(quoteId,old.acao,old.snapshot_json,old.operacao_id,old.ator_id,old.criado_em).run());
+ const original=await db.prepare("SELECT count(*) n FROM cotacao_revisoes WHERE cotacao_id=? AND revisao=2").bind(quoteId).first();assert.equal(original.n,1);
+});
+
 test("R161B calculadora v3: DIFAL na compra e Simples na venda em linhas nomeadas, salvas e conferidas",async()=>{
  const v3={quantityMil:10000,costUnitCent:10000,extraCostCent:5000,purchaseTaxPpm:180000,
   taxBps:0,otherFeeBps:600,targetMarginBps:2000,saleUnitCent:null};
