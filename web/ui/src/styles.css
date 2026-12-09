@@ -1084,3 +1084,16 @@ td .legacy-review-panel{margin:4px 0;min-width:260px}
 .radar-docs li{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.radar-docs a{color:var(--accent)}
 @media(max-width:820px){.radar-form{grid-template-columns:1fr}}
 .radar-page .action-dialog{width:min(960px,100%)}
+
+/* R161C — ações da cotação, revisão e exclusão lógica */
+.f9-edit-fields{border:0;padding:0;margin:0;min-width:0;display:grid;gap:1rem}
+.f9-quote-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding-top:.5rem;border-top:1px solid currentColor}
+.f9-quote-actions .f9-quote-delete{color:#c45d62;margin-left:auto}
+.f9-quote-dialog{width:min(680px,calc(100% - 2rem));max-height:85vh;overflow:auto;border:1px solid currentColor;border-radius:14px;padding:1.25rem;color:inherit;background:var(--surface,#fff)}
+.f9-quote-dialog::backdrop{background:rgba(0,0,0,.6)}
+.f9-quote-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+.f9-quote-detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.4rem .75rem;overflow-wrap:anywhere}
+.f9-quote-detail>div{display:contents}
+.f9-quote-detail dt{font-weight:600}
+.f9-quote-detail dd{margin:0}
+@media(max-width:500px){.f9-quote-actions .f9-quote-delete{margin-left:0}.f9-quote-dialog{padding:.75rem}}

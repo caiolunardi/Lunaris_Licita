@@ -1,6 +1,6 @@
 import {describe,it,expect} from "vitest";
 import {moneyFromPtBR,quantityFromPtBR,rateFromPtBR,priceInputs,isPriceProblem,allocateCents,
- simulatePricing,formatMoney,formatPercent,validatedNotifications,type PriceFields} from "./types";
+ simulatePricing,formatMoney,formatPercent,validatedNotifications,quoteToFields,type Quote,type PriceFields} from "./types";
 const fieldsOf=(o:Partial<PriceFields>&{difal?:string;simples?:string}={}):PriceFields=>{
  const {difal,simples,...rest}=o;
  return {qty:"1",cost:"80,00",extra:"0,00",margin:"20",sale:"",
@@ -85,5 +85,28 @@ describe("F9 entradas leigas e cálculo de preços sem centavos perdidos",()=>{
    providerConfigured:false,dispatchEnabled:true,cronEnabled:true})).toBe(false);
   expect(validatedNotifications({...base,
    providerConfigured:true,dispatchEnabled:true,cronEnabled:true})).toBe(true);
+ });
+});
+
+describe("R161C — recuperação de campos",()=>{
+ const q=(entrada:unknown,v:number)=>({entrada_json:JSON.stringify(entrada),versao_calculo:v} as Quote);
+ it("recupera todos os campos e as linhas da R161B sem alterar centavos",()=>{
+  const f=fieldsOf({qty:"1,125",cost:"100,01",extra:"5,50",sale:"160,01",margin:"10,25",
+   purchaseLines:[{name:"DIFAL",rate:"5,1234"},{name:"FCP",rate:"2"}],saleLines:[{name:"Simples Nacional",rate:"6,25"}]});
+  const original=ok(f),loaded=quoteToFields(q({...original.input,linhas:original.lines},3));
+  expect(loaded.warning).toBeNull();expect(ok(loaded.fields)).toEqual(original);
+ });
+ it("v1 mantém taxa agregada com aviso e preço automático",()=>{
+  const loaded=quoteToFields(q({quantityMil:1000,costUnitCent:8000,extraCostCent:1000,saleFeeBps:1000,targetMarginBps:2000,saleUnitCent:null},1));
+  expect(loaded.warning).toBeTruthy();expect(loaded.fields.sale).toBe("");
+  expect(ok(loaded.fields).input.otherFeeBps).toBe(1000);
+ });
+ it("v2 com imposto fixo exige informar percentual, não inventa conversão",()=>{
+  const loaded=quoteToFields(q({quantityMil:1000,costUnitCent:8000,extraCostCent:0,purchaseTaxCent:500,taxBps:100,otherFeeBps:0,targetMarginBps:2000,saleUnitCent:null},2));
+  expect(loaded.warning).toContain("5,00");expect(isPriceProblem(priceInputs(loaded.fields))).toBe(true);
+ });
+ it("rejeita linhas que não conciliam",()=>{
+  const original=ok(fieldsOf({difal:"5"}));
+  expect(()=>quoteToFields(q({...original.input,linhas:{compra:[],venda:original.lines.venda}},3))).toThrow();
  });
 });

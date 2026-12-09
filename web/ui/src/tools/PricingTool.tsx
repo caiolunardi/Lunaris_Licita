@@ -1,8 +1,8 @@
 import {useEffect,useRef,useState,type FormEvent} from "react";
-import {Calculator,Info,Plus,Save,ShieldCheck,Trash2,TrendingUp,WalletCards} from "lucide-react";
+import {Calculator,Eye,History,Info,Pencil,Plus,Save,ShieldCheck,Trash2,TrendingUp,WalletCards} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {allocateCents,formatMoney,formatPercent,formatQuantity,isPriceProblem,MAX_RATE_LINES,priceInputs,
- simulatePricing,type PriceFields,type PriceInputs,type PriceLines,type Pricing,type Quote,type RateLine,
+ simulatePricing,quoteToFields,type PriceFields,type PriceInputs,type PriceLines,type Pricing,type Quote,type QuoteVersion,type RateLine,
  type ToolsProps,validatedQuoteList} from "./types";
 type Fields=PriceFields;
 const defaults:Fields={qty:"1",cost:"80,00",extra:"0,00",margin:"20",sale:"",
@@ -87,27 +87,105 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
   [message,setMessage]=useState<string|null>(null),[cursor,setCursor]=useState<string|null>(null);
  const [entry,setEntry]=useState<PriceInputs|null>(null),saveIntent=useRef<string|null>(null);
  const [lines,setLines]=useState<PriceLines|null>(null),[invalid,setInvalid]=useState<string|null>(null);
+ const [archived,setArchived]=useState(false),[editing,setEditing]=useState<{id:string;revision:number}|null>(null);
+ const [editWarning,setEditWarning]=useState<string|null>(null),[reviewed,setReviewed]=useState(false);
+ const [modal,setModal]=useState<{kind:"view"|"history"|"delete"|"restore";quote:Quote}|null>(null);
+ const [versions,setVersions]=useState<QuoteVersion[]>([]),[nextBefore,setNextBefore]=useState<number|null>(null);
+ const [modalBusy,setModalBusy]=useState(false),[modalError,setModalError]=useState<string|null>(null);
+ const [demoVersions,setDemoVersions]=useState<Record<string,QuoteVersion[]>>({});
+ const formRef=useRef<HTMLDivElement>(null),dialogRef=useRef<HTMLDialogElement>(null);
+ const mutationIntent=useRef<string|null>(null),scopeRef=useRef(""),listSeq=useRef(0);
+ const scope=(company?.id||"")+":"+identity.stage;
+ scopeRef.current=scope;
  const root="/api/v1/companies/"+encodeURIComponent(company?.id||"")+"/tools";
+ const activeQuotes=preview?quotes.filter(q=>!!q.archived===archived):quotes;
+ const quoteURL=(q:Quote)=>root+"/quotes/"+encodeURIComponent(q.id);
+ const versionOf=(q:Quote)=>q.revision??1;
+ const canEdit=(q:Quote)=>canSave&&q.editable===true;
+ function clearCalc(){setCalc(null);setEntry(null);setLines(null);saveIntent.current=null;setInvalid(null);}
+ function cancelEdit(){setEditing(null);setEditWarning(null);setReviewed(false);setFields(defaults);
+  setDesc("");setVendor("");setReference("");clearCalc();setError(null);}
+ function focusForm(){requestAnimationFrame(()=>{formRef.current?.scrollIntoView({block:"start"});formRef.current?.focus();});}
+ function beginEdit(q:Quote,current=q){
+  try{
+   const loaded=quoteToFields(q);
+   setFields(loaded.fields);setDesc(q.descricao||"");setVendor(q.fornecedor_texto||"");setReference(q.referencia_texto||"");
+   setEditing({id:current.id,revision:versionOf(current)});setEditWarning(loaded.warning);setReviewed(false);
+   clearCalc();setModal(null);setError(null);setMessage(null);focusForm();
+  }catch(e){setModalError(e instanceof Error?e.message:"Não foi possível recuperar os valores.");if(!modal)setError(e instanceof Error?e.message:"Não foi possível recuperar os valores.");}
+ }
+ useEffect(()=>{
+  if(modal&&!dialogRef.current?.open)dialogRef.current?.showModal();
+  else if(!modal&&dialogRef.current?.open)dialogRef.current.close();
+ },[modal]);
+ useEffect(()=>{listSeq.current++;setQuotes([]);setCursor(null);setDemoVersions({});setArchived(false);
+  setModal(null);setModalBusy(false);setBusy(false);cancelEdit();setMessage(null);},[scope]);
+ async function loadHistory(q:Quote,before:number|null=null){
+  setModalBusy(true);setModalError(null);const ownScope=scope;
+  try{
+   if(preview){
+    setVersions(demoVersions[q.id]||[{revision:versionOf(q),action:"ORIGINAL",actor:null,date:q.criado_em,item:q}]);
+    setNextBefore(null);return;
+   }
+   const data=await responseJSON<{items:QuoteVersion[];nextBefore:number|null}>(await fetch(quoteURL(q)+"/history"+(before?"?before="+before:""),{credentials:"same-origin",cache:"no-store"}));
+   if(scopeRef.current!==ownScope)return;
+   if(!Array.isArray(data.items))throw Error("Histórico indisponível.");
+   setVersions(old=>before?[...old,...data.items]:data.items);setNextBefore(data.nextBefore);
+  }catch(e){if(scopeRef.current===ownScope)setModalError(e instanceof Error?e.message:"Histórico indisponível.");}
+  finally{if(scopeRef.current===ownScope)setModalBusy(false);}
+ }
+ function openModal(kind:"view"|"history"|"delete"|"restore",q:Quote){
+  setModalError(null);setVersions([]);setNextBefore(null);mutationIntent.current=null;setModal({kind,quote:q});
+  if(kind==="history")void loadHistory(q);
+ }
+ function demoRecord(q:Quote,action:string){
+  setDemoVersions(old=>({...old,[q.id]:[{revision:versionOf(q),action,actor:null,date:new Date().toISOString(),item:q},...(old[q.id]||[])]}));
+ }
+ async function confirmMutation(){
+  if(!modal||modalBusy||!["delete","restore"].includes(modal.kind)||!canEdit(modal.quote))return;
+  const {quote:q,kind}=modal,ownScope=scope;
+  setModalBusy(true);setModalError(null);
+  try{
+   if(preview){
+    const next={...q,revision:versionOf(q)+1,archived:kind==="delete"};
+    setQuotes(old=>old.map(x=>x.id===q.id?next:x));demoRecord(next,kind==="delete"?"EXCLUIR":"RESTAURAR");
+   }else{
+    mutationIntent.current??=crypto.randomUUID();
+    const res=await responseJSON<{intentId:string}>(await fetch(quoteURL(q)+"/"+kind,{method:"POST",credentials:"same-origin",cache:"no-store",
+     headers:{"content-type":"application/json"},body:JSON.stringify({intentId:mutationIntent.current,expectedRevision:versionOf(q)})}));
+    if(scopeRef.current!==ownScope)return;
+    if(res.intentId!==mutationIntent.current)throw Error("Operação não confirmada.");
+    await load();
+   }
+   if(scopeRef.current!==ownScope)return;
+   if(editing?.id===q.id)cancelEdit();
+   setModal(null);setMessage(kind==="delete"?"Cotação excluída da lista ativa.":"Cotação restaurada.");
+  }catch(e){if(scopeRef.current===ownScope)setModalError(e instanceof Error?e.message:"Não foi possível concluir a operação.");}
+  finally{if(scopeRef.current===ownScope)setModalBusy(false);}
+ }
  const load=async(after:string|null=null)=>{
   if(!verified)return;
+  const ownScope=scope,seq=++listSeq.current;
   setListBusy(true);setError(null);
   try{
-   const query=new URLSearchParams({limit:"20"});if(after)query.set("after",after);
+   const query=new URLSearchParams({limit:"20",archived:archived?"1":"0"});if(after)query.set("after",after);
    const result=await responseJSON<unknown>(await fetch(root+"/quotes?"+query,{
     credentials:"same-origin",cache:"no-store"}));
+   if(scopeRef.current!==ownScope||seq!==listSeq.current)return;
    if(!validatedQuoteList(result))throw new Error("A lista de cotações está incompleta.");
    setQuotes(old=>after?[...old,...result.items]:result.items);
    setCursor(result.nextCursor);
-  }catch(e){setError(e instanceof Error?e.message:"Não foi possível ler as cotações.")}
-  finally{setListBusy(false);}
+  }catch(e){if(scopeRef.current===ownScope&&seq===listSeq.current)setError(e instanceof Error?e.message:"Não foi possível ler as cotações.")}
+  finally{if(scopeRef.current===ownScope&&seq===listSeq.current)setListBusy(false);}
  };
- useEffect(()=>{if(verified)void load();},[verified,company?.id]);
+ useEffect(()=>{if(verified){setQuotes([]);setCursor(null);void load();}},[verified,company?.id,archived]);
  const change=<K extends keyof Fields>(key:K,value:Fields[K])=>{
   setFields(old=>({...old,[key]:value}));setCalc(null);setEntry(null);setLines(null);
   saveIntent.current=null;setMessage(null);setError(null);setInvalid(null);
  };
  async function calculate(event:FormEvent){
-  event.preventDefault();setError(null);setMessage(null);
+  event.preventDefault();if(busy||editWarning&&!reviewed)return;setError(null);setMessage(null);
+  const ownScope=scope;
   const checked=priceInputs(fields);
   if(isPriceProblem(checked)){setError(checked.message);setInvalid(checked.field);return;}
   const parsed=checked.input;
@@ -118,21 +196,23 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
      method:"POST",credentials:"same-origin",cache:"no-store",
      headers:{"content-type":"application/json"},
      body:JSON.stringify(parsed)}))).calculation;
+   if(scopeRef.current!==ownScope)return;
    if(calculated.isEstimate!==true||calculated.realSaleConfirmed!==false)
     throw new Error("O servidor não confirmou que é apenas uma estimativa.");
    setCalc(calculated);setEntry(parsed);setLines(checked.lines);saveIntent.current=null;
    setMessage("Estimativa calculada. Confira os custos antes de usar numa proposta.");
-  }catch(e){setCalc(null);setEntry(null);setLines(null);
-   setError(e instanceof Error?e.message:"Cálculo não disponível.");}
-  finally{setBusy(false);}
+  }catch(e){if(scopeRef.current===ownScope){setCalc(null);setEntry(null);setLines(null);
+   setError(e instanceof Error?e.message:"Cálculo não disponível.");}}
+  finally{if(scopeRef.current===ownScope)setBusy(false);}
  }
  async function save(){
-  if(!calc||!entry||!lines||!canSave||busy)return;
+  if(!calc||!entry||!lines||!canSave||busy||editWarning&&!reviewed)return;
+  const ownScope=scope,wasEditing=editing;
   if(desc.trim().length<3||desc.length>150){setError("Descreva a cotação em pelo menos 3 letras.");return;}
   setBusy(true);setError(null);setMessage(null);
   if(preview){
-   const id="demo-"+crypto.randomUUID();
-   setQuotes(old=>[{id,descricao:desc.trim(),fornecedor_texto:vendor.trim()||null,
+   const id=editing?.id??"demo-"+crypto.randomUUID();
+   const q:Quote={id,descricao:desc.trim(),fornecedor_texto:vendor.trim()||null,
     referencia_texto:reference.trim()||null,quantidade_mil:entry.quantityMil,
     custo_unit_cent:entry.costUnitCent,custo_efetivo_total_cent:calc.totalCostCent,
     preco_minimo_unit_cent:calc.minimumUnitCent,preco_venda_unit_cent:calc.saleUnitCent,
@@ -140,24 +220,27 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
     lucro_total_cent:calc.profitCent,margem_percentual_escala:calc.actualMarginBps,
     lucro_sobre_custo_escala:calc.markupOverCostBps,
     entrada_json:JSON.stringify({...entry,linhas:lines}),resultado_json:JSON.stringify(calc),versao_calculo:calc.formulaVersion,
-    origem_dado:"NATIVO",conferencia:"VALIDADO",criado_em:null,licitacao_id:null},...old]);
-   setMessage("Cotação registrada apenas nesta demonstração. Não há dados salvos.");
-   setDesc("");setVendor("");setReference("");saveIntent.current=null;
+    origem_dado:"NATIVO",conferencia:"VALIDADO",criado_em:new Date().toISOString(),licitacao_id:null,
+    revision:editing?editing.revision+1:1,archived:false,editable:true};
+   setQuotes(old=>editing?old.map(x=>x.id===id?q:x):[q,...old]);demoRecord(q,editing?"REVISAR":"ORIGINAL");
+   setMessage(editing?"Alterações salvas nesta demonstração.":"Cotação registrada apenas nesta demonstração. Não há dados salvos.");
+   cancelEdit();
    setBusy(false);return;
   }
   try{
    if(!saveIntent.current)saveIntent.current=crypto.randomUUID();
-   const result=await responseJSON<{intentId:string}>(await fetch(root+"/quotes",{
+   const result=await responseJSON<{intentId:string}>(await fetch(root+"/quotes"+(editing?"/"+encodeURIComponent(editing.id)+"/revise":""),{
     method:"POST",credentials:"same-origin",cache:"no-store",
     headers:{"content-type":"application/json"},body:JSON.stringify({
      intentId:saveIntent.current,descricao:desc.trim(),
-     fornecedorTexto:vendor.trim()||null,referenciaTexto:reference.trim()||null,...entry,linhas:lines})
+     fornecedorTexto:vendor.trim()||null,referenciaTexto:reference.trim()||null,...entry,linhas:lines,
+     ...(editing?{expectedRevision:editing.revision}:{})})
    }));
+   if(scopeRef.current!==ownScope)return;
    if(result.intentId!==saveIntent.current)throw new Error("Registro não confirmado.");
-   saveIntent.current=null;setMessage("Cotação guardada no D1 local, com histórico auditável.");
-   setDesc("");setVendor("");setReference("");await load();
-  }catch(e){setError(e instanceof Error?e.message:"Não foi possível salvar.");}
-  finally{setBusy(false);}
+   cancelEdit();await load();if(scopeRef.current===ownScope)setMessage(wasEditing?"Alterações salvas.":"Cotação guardada, com histórico auditável.");
+  }catch(e){if(scopeRef.current===ownScope)setError(e instanceof Error?e.message:"Não foi possível salvar.");}
+  finally{if(scopeRef.current===ownScope)setBusy(false);}
  }
  if(!company||(!verified&&!preview))return <Card><SectionHeading title="Selecione uma empresa para calcular"/>
   <p>As cotações ficam separadas por empresa.</p>
@@ -173,9 +256,10 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
   </Notice>
   {error&&<div className="f4-error" role="alert">{error}</div>}
   {message&&<div className="f4-success" role="status">{message}</div>}
-  <Card className="f9-card"><SectionHeading eyebrow="Passo 1" title="Informe os custos e sua meta"/>
-   <p className="f9-muted">Começamos com valores de exemplo. Altere os números conforme seu caso.</p>
-   <form className="f9-form" onSubmit={e=>void calculate(e)}>
+  <div ref={formRef} tabIndex={-1}><Card className="f9-card"><SectionHeading eyebrow="Passo 1" title={editing?"Editar cotação":"Informe os custos e sua meta"}/>
+   {editing?<Notice title={"Editando "+desc+" · versão "+editing.revision}>Os dados anteriores permanecem no histórico. <Button type="button" variant="secondary" disabled={busy} onClick={cancelEdit}>Cancelar edição</Button></Notice>:<p className="f9-muted">Começamos com valores de exemplo. Altere os números conforme seu caso.</p>}
+   {editWarning&&<Notice title="Conferência da fórmula anterior">{editWarning}<label><input type="checkbox" checked={reviewed} disabled={busy} onChange={e=>{setReviewed(e.target.checked);clearCalc();}}/> Conferi os valores e aceito recalcular na fórmula vigente.</label></Notice>}
+   <form className="f9-form" onSubmit={e=>void calculate(e)}><fieldset disabled={busy} className="f9-edit-fields">
     <div className="f9-fields">{purchaseSpecs.map(f=><ScalarField key={f.key} spec={f}
      value={fields[f.key]} invalid={invalid===f.key} onChange={v=>change(f.key,v)}/>)}</div>
     <RateLines title="Impostos sobre a compra" kind="purchase" decimals={4} invalid={invalid}
@@ -186,10 +270,10 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
      lines={fields.saleLines} onChange={l=>change("saleLines",l)}/>
     <div className="f9-fields">{goalSpecs.map(f=><ScalarField key={f.key} spec={f}
      value={fields[f.key]} invalid={invalid===f.key} onChange={v=>change(f.key,v)}/>)}</div>
-    <Button type="submit" disabled={busy}><Calculator size={17}/>
-     {busy?"Calculando…":"Calcular meu preço"}</Button>
-   </form>
-  </Card>
+    <Button type="submit" disabled={busy||!!editWarning&&!reviewed}><Calculator size={17}/>
+     {busy?"Calculando…":editing?"Recalcular":"Calcular meu preço"}</Button>
+   </fieldset></form>
+  </Card></div>
   {calc&&<Card className="f9-card"><SectionHeading eyebrow="Passo 2" title="Entenda o resultado">
     <Badge tone={calc.belowTargetMargin?"warning":"success"}>
      {calc.belowTargetMargin?"Abaixo da margem desejada":"Meta de margem atendida"}
@@ -226,38 +310,63 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
     As alíquotas são as que você digitou; não é um cálculo fiscal oficial.
     O custo real pode ser diferente; confira documentação e regras do edital.</Notice>
    {canSave&&<div className="f9-save">
-    <h3>Guarde esta cotação (opcional)</h3>
+    <h3>{editing?"Salvar revisão da cotação":"Guarde esta cotação (opcional)"}</h3>
     <div className="f9-fields">
      <label className="f9-field"><span>Descrição da cotação</span>
-      <input aria-label="Descrição da cotação" maxLength={150} value={desc}
+      <input aria-label="Descrição da cotação" maxLength={150} value={desc} disabled={busy}
        onChange={e=>{setDesc(e.target.value);saveIntent.current=null;}}
        placeholder="Ex.: computadores do pregão 001"/></label>
      <label className="f9-field"><span>Fornecedor (opcional)</span>
-      <input aria-label="Fornecedor da cotação" maxLength={120} value={vendor}
+      <input aria-label="Fornecedor da cotação" maxLength={120} value={vendor} disabled={busy}
        onChange={e=>{setVendor(e.target.value);saveIntent.current=null;}}
        placeholder="Nome do fornecedor"/></label>
      <label className="f9-field"><span>Referência (opcional)</span>
-      <input aria-label="Referência da cotação" maxLength={120} value={reference}
+      <input aria-label="Referência da cotação" maxLength={120} value={reference} disabled={busy}
        onChange={e=>{setReference(e.target.value);saveIntent.current=null;}}
        placeholder="Cotação ou orçamento"/></label></div>
     <Button type="button" disabled={busy||desc.trim().length<3} onClick={()=>void save()}>
-     <Save size={17}/>{busy?"Conferindo…":"Salvar cotação"}</Button>
+     <Save size={17}/>{busy?"Conferindo…":editing?"Salvar alterações":"Salvar cotação"}</Button>
    </div>}
   </Card>}
-  <Card className="f9-card"><SectionHeading eyebrow="Histórico" title="Cotações já guardadas"/>
+  <Card className="f9-card"><SectionHeading eyebrow="Histórico" title="Cotações já guardadas"><Button variant="secondary" disabled={busy||modalBusy} onClick={()=>setArchived(v=>!v)}>{archived?"Ver cotações ativas":"Ver excluídas"}</Button></SectionHeading>
    {listBusy&&<Skeleton lines={2}/>}
-   {!listBusy&&quotes.length===0&&<EmptyState title="Ainda não há cotações"
-    message="Faça um cálculo e salve uma simulação para comparar depois."/>}
-   <div className="f9-quote-list">{quotes.map(q=><article className="f9-quote" key={q.id}>
+   {!listBusy&&activeQuotes.length===0&&<EmptyState title={archived?"Nenhuma cotação excluída":"Ainda não há cotações"}
+    message={archived?"As cotações excluídas poderão ser restauradas aqui.":"Faça um cálculo e salve uma simulação para comparar depois."}/>}
+   <div className="f9-quote-list">{activeQuotes.map(q=><article className="f9-quote" key={q.id}>
     <div><strong>{q.descricao}</strong><small>{q.fornecedor_texto||"Sem fornecedor informado"}
      {preview?" · Exemplo temporário":""}</small></div>
     <div><span>Preço mínimo</span><strong>{formatMoney(q.preco_minimo_unit_cent)}</strong></div>
     <div><span>Lucro previsto</span><strong>{formatMoney(q.lucro_total_cent)}</strong></div>
-    <div><Badge tone="neutral">Fórmula v{q.versao_calculo}</Badge></div>
+    <div><Badge tone="neutral">Fórmula v{q.versao_calculo} · revisão {versionOf(q)}</Badge></div>
+    <div className="f9-quote-actions">
+     <Button variant="secondary" disabled={busy} onClick={()=>openModal("view",q)}><Eye size={16}/> Visualizar</Button>
+     {!q.archived&&canEdit(q)&&<Button variant="secondary" disabled={busy} onClick={()=>beginEdit(q)}><Pencil size={16}/> Editar</Button>}
+     <Button variant="ghost" disabled={busy} onClick={()=>openModal("history",q)}><History size={16}/> Histórico</Button>
+     {canEdit(q)&&<Button variant="secondary" className={q.archived?"":"f9-quote-delete"} disabled={busy} onClick={()=>openModal(q.archived?"restore":"delete",q)}>{q.archived?<History size={16}/>:<Trash2 size={16}/>} {q.archived?"Restaurar":"Excluir"}</Button>}
+     {!q.editable&&<small>Registro protegido: consulta disponível.</small>}
+    </div>
    </article>)}</div>
    {cursor&&<Button variant="secondary" disabled={listBusy} onClick={()=>void load(cursor)}>
      Carregar mais cotações</Button>}
   </Card>
+  <dialog ref={dialogRef} className="f9-quote-dialog" aria-labelledby="f9-quote-dialog-title"
+   onCancel={e=>{e.preventDefault();if(!modalBusy)setModal(null);}}>
+   {modal&&<><div className="f9-quote-dialog-head"><h2 id="f9-quote-dialog-title">{({view:"Visualizar cotação",history:"Histórico da cotação",delete:"Excluir cotação",restore:"Restaurar cotação"})[modal.kind]}</h2>
+    <Button variant="ghost" disabled={modalBusy} onClick={()=>setModal(null)}>Fechar</Button></div>
+    <p><strong>{modal.quote.descricao}</strong></p>
+    {modalError&&<p role="alert" className="f4-error">{modalError}</p>}
+    {modal.kind==="view"&&<QuoteDetails q={modal.quote}/>}
+    {modal.kind==="history"&&<>{versions.map(v=><details key={v.revision} className="f9-memory"><summary>Revisão {v.revision} — {({ORIGINAL:"Original",REVISAR:"Editada",EXCLUIR:"Excluída",RESTAURAR:"Restaurada"} as Record<string,string>)[v.action]||v.action} · {formatMoney(v.item.preco_minimo_unit_cent)}</summary>
+      <p>{v.date||"Data não informada"}{v.actor?" · Responsável: "+v.actor:""}</p><QuoteDetails q={v.item}/>
+      {!modal.quote.archived&&canEdit(modal.quote)&&!v.item.archived&&v.revision!==versionOf(modal.quote)&&<Button variant="secondary" onClick={()=>beginEdit(v.item,modal.quote)}>Recuperar nesta calculadora</Button>}
+     </details>)}
+     {modalBusy&&<Skeleton lines={2}/>}
+     {nextBefore!==null&&<Button variant="secondary" disabled={modalBusy} onClick={()=>void loadHistory(modal.quote,nextBefore)}>Carregar versões anteriores</Button>}</>}
+    {(modal.kind==="delete"||modal.kind==="restore")&&<><p>{modal.kind==="delete"?"A cotação sairá da lista ativa. Seu histórico será preservado e poderá ser restaurado.":"A cotação voltará à lista ativa, sem alterar seus cálculos."}</p>
+     <Button variant="secondary" disabled={modalBusy} onClick={()=>setModal(null)}>Cancelar</Button>{" "}
+     <Button disabled={modalBusy} onClick={()=>void confirmMutation()}>{modalBusy?"Processando…":modal.kind==="delete"?"Confirmar exclusão":"Confirmar restauração"}</Button></>}
+   </>}
+  </dialog>
   <Card className="f9-card"><SectionHeading eyebrow="Dica rápida" title="Por que margem não é markup?"/>
    <p className="f9-muted"><Info size={16} aria-hidden="true"/> Se algo custa R$ 80 e é vendido por R$ 100,
     o lucro é R$ 20. Isso representa <strong>20% do preço de venda (margem)</strong>,
@@ -267,4 +376,27 @@ export default function PricingTool({identity,onIdentity}:ToolsProps){
     sugerir um preço mínimo artificialmente baixo.</p>
   </Card>
  </div>;
+}
+
+function QuoteDetails({q}:{q:Quote}){
+ let e:Record<string,unknown>={};
+ try{const p=JSON.parse(q.entrada_json);if(p&&typeof p==="object"&&!Array.isArray(p))e=p;}catch{/* legado incompleto */}
+ const money=(v:unknown)=>formatMoney(typeof v==="number"?v:null);
+ const rate=(v:unknown)=>formatPercent(typeof v==="number"?v:null);
+ let recovered:ReturnType<typeof quoteToFields>|null=null;
+ try{recovered=quoteToFields(q);}catch{/* resultado histórico ainda é visível */}
+ return <dl className="f9-quote-detail">
+  <dt>Fornecedor</dt><dd>{q.fornecedor_texto||"Não informado"}</dd><dt>Referência</dt><dd>{q.referencia_texto||"Não informada"}</dd>
+  <dt>Fórmula</dt><dd>v{q.versao_calculo}</dd><dt>Quantidade</dt><dd>{Number.isSafeInteger(q.quantidade_mil)?formatQuantity(q.quantidade_mil):"Não informada"}</dd>
+  <dt>Custo unitário</dt><dd>{money(q.custo_unit_cent)}</dd><dt>Frete e outros custos</dt><dd>{money(e.extraCostCent)}</dd>
+  {e.purchaseTaxCent!==undefined&&<><dt>Imposto da compra (valor histórico)</dt><dd>{money(e.purchaseTaxCent)}</dd></>}
+  {recovered?.fields.purchaseLines.map((l,i)=><div key={"c"+i}><dt>{l.name}</dt><dd>{l.rate}%</dd></div>)}
+  {recovered?.fields.saleLines.map((l,i)=><div key={"v"+i}><dt>{l.name}</dt><dd>{l.rate}%</dd></div>)}
+  {recovered?.warning&&<><dt>Observação</dt><dd>{recovered.warning}</dd></>}
+  <dt>Margem desejada</dt><dd>{rate(e.targetMarginBps)}</dd><dt>Preço informado</dt><dd>{e.saleUnitCent===null?"Automático":money(e.saleUnitCent)}</dd>
+  <dt>Custo total</dt><dd>{money(q.custo_efetivo_total_cent)}</dd><dt>Preço mínimo</dt><dd>{money(q.preco_minimo_unit_cent)}</dd>
+  <dt>Preço de venda</dt><dd>{money(q.preco_venda_unit_cent)}</dd><dt>Receita</dt><dd>{money(q.receita_total_cent)}</dd>
+  <dt>Taxas da venda</dt><dd>{money(q.custos_venda_total_cent)}</dd><dt>Lucro previsto</dt><dd>{money(q.lucro_total_cent)}</dd>
+  <dt>Margem</dt><dd>{rate(q.margem_percentual_escala)}</dd><dt>Markup</dt><dd>{rate(q.lucro_sobre_custo_escala)}</dd>
+ </dl>;
 }

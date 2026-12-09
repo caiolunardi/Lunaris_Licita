@@ -10,12 +10,13 @@ if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const origin="https://licita.local.test",issuer="https://f5-local.cloudflareaccess.com",aud="f5-workerd-local-only";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 const jwk={...publicKey.export({format:"jwk"}),kid:"f5-local-rs256",alg:"RS256",use:"sig"};
-const migrations=Array.from({length:13},(_,i)=>["0001_ddl_v1.sql","0002_ddl_v1r_r4.sql",
+const migrations=Array.from({length:14},(_,i)=>["0001_ddl_v1.sql","0002_ddl_v1r_r4.sql",
 "0003_ddl_v1r_r5.sql","0004_ddl_v1r_r6.sql","0005_ddl_v1r_r7_w1.sql",
 "0006_ddl_v1r_r7_quantidades.sql","0007_ddl_v1r_r7_etapa1.sql",
 "0008_ddl_v1r_r7_etapa2_guardas.sql","0009_ddl_v1r_r7_etapa2_retificacoes.sql",
 "0010_ddl_v1r_r7_etapa2_retencao_strict.sql","0011_ddl_v1r_r7_etapa2_ciclos_workerd.sql",
-"0012_ddl_v1r_r7_etapa3_iam.sql","0013_ddl_v1r_r7_etapa4_backup_ledger.sql"][i]);
+"0012_ddl_v1r_r7_etapa3_iam.sql","0013_ddl_v1r_r7_etapa4_backup_ledger.sql",
+"0021_cotacao_revisoes.sql"][i]);
 const split=sql=>{
  const py=["import sys,sqlite3,json","s='';result=[]","for l in sys.stdin:",
  "  if l.lstrip().startswith('--'):continue","  s+=l",
@@ -143,6 +144,41 @@ test("F9 quote list/detail protected and no direct duplicate quote by reader",as
  assert.equal((await call(path("quotes?limit=51"))).status,400);
  assert.equal((await call(path("quotes?limit=1&limit=2"))).status,400);
 });
+test("R161C edição, histórico, exclusão, restauração, CAS e isolamento",async()=>{
+ const original=await db.prepare("SELECT entrada_json,resultado_json FROM cotacoes_precos WHERE id=?").bind(quoteId).first();
+ const v3={quantityMil:1000,costUnitCent:10000,extraCostCent:2000,purchaseTaxPpm:50000,taxBps:0,otherFeeBps:500,targetMarginBps:2000,saleUnitCent:null,
+  linhas:{compra:[{nome:"DIFAL",ppm:50000}],venda:[{nome:"Simples Nacional",bps:500}]}};
+ const url=path("quotes/"+quoteId),payload={intentId:"r161c-revise-1",expectedRevision:1,descricao:"Cotação revista",...v3};
+ const reader=await call(url+"/revise","POST",payload,{sub:"reader-a"});assert.equal(reader.status,403);
+ assert.equal((await call(path("quotes/"+quoteId+"/revise","e2"),"POST",payload,{sub:"operator-b"})).status,404);
+ const [a,b]=await Promise.all([call(url+"/revise","POST",payload),call(url+"/revise","POST",{...payload,intentId:"r161c-race"})]);
+ assert.deepEqual([a.status,b.status].sort(),[201,409]);
+ const winner=a.status===201?payload:{...payload,intentId:"r161c-race"};
+ const replay=await call(url+"/revise","POST",winner);assert.equal(replay.status,200);
+ assert.equal((await replay.json()).replayed,true);
+ const detail=await call(url);const revised=(await detail.json()).item;
+ assert.equal(revised.revision,2);assert.equal(revised.descricao,"Cotação revista");
+ assert.equal(JSON.parse(revised.entrada_json).linhas.compra[0].nome,"DIFAL");
+ assert.deepEqual(await db.prepare("SELECT entrada_json,resultado_json FROM cotacoes_precos WHERE id=?").bind(quoteId).first(),original);
+ let history=await call(url+"/history");assert.equal(history.status,200,await history.clone().text());
+ const versions=(await history.json()).items;assert.deepEqual(versions.map(x=>x.revision),[2,1]);
+ assert.equal(versions[1].item.entrada_json,original.entrada_json);
+ let deleted=await call(url+"/delete","POST",{intentId:"r161c-delete-1",expectedRevision:2});
+ assert.equal(deleted.status,201,await deleted.clone().text());
+ assert.equal((await (await call(path("quotes"))).json()).items.some(q=>q.id===quoteId),false);
+ assert.equal((await (await call(path("quotes?archived=1"))).json()).items.some(q=>q.id===quoteId),true);
+ assert.equal((await call(url+"/revise","POST",{...payload,intentId:"r161c-archived-revise",expectedRevision:3})).status,409);
+ let restored=await call(url+"/restore","POST",{intentId:"r161c-restore-1",expectedRevision:3});
+ assert.equal(restored.status,201,await restored.clone().text());
+ const current=(await (await call(url)).json()).item;assert.equal(current.revision,4);assert.equal(current.archived,false);
+ assert.equal(current.entrada_json,revised.entrada_json);
+ assert.equal((await db.prepare("SELECT count(*) n FROM cotacao_revisoes WHERE cotacao_id=?").bind(quoteId).first()).n,3);
+ assert.equal((await db.prepare("SELECT count(*) n FROM operacoes WHERE id IN ('r161c-revise-1','r161c-race')").first()).n,1);
+ await assert.rejects(db.prepare("DELETE FROM cotacao_revisoes WHERE cotacao_id=?").bind(quoteId).run());
+ await assert.rejects(db.prepare("UPDATE cotacao_revisoes SET acao='RESTAURAR' WHERE cotacao_id=?").bind(quoteId).run());
+ assert.equal((await call(path("quotes/"+quoteId+"/history","e2"),"GET",null,{sub:"operator-b"})).status,404);
+});
+
 test("R161B calculadora v3: DIFAL na compra e Simples na venda em linhas nomeadas, salvas e conferidas",async()=>{
  const v3={quantityMil:10000,costUnitCent:10000,extraCostCent:5000,purchaseTaxPpm:180000,
   taxBps:0,otherFeeBps:600,targetMarginBps:2000,saleUnitCent:null};

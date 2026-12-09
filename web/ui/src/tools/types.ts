@@ -20,7 +20,9 @@ export type Quote={id:string;descricao:string;fornecedor_texto:string|null;
  lucro_total_cent:number;margem_percentual_escala:number|null;
  lucro_sobre_custo_escala:number|null;entrada_json:string;
  resultado_json:string;versao_calculo:number;origem_dado:string;
- conferencia:string;criado_em:string|null;licitacao_id:string|null};
+ conferencia:string;criado_em:string|null;licitacao_id:string|null;
+ item_licitacao_id?:string|null;revision?:number;archived?:boolean;editable?:boolean};
+export type QuoteVersion={revision:number;action:string;actor:string|null;date:string|null;item:Quote};
 export type Schedule={id:string;ativo:number;dias_semana_json:string|null;
  horarios_json:string|null;quantidade_proximos:number;remetente:string|null;
  versao:number;origem_dado:string;conferencia:string};
@@ -169,4 +171,48 @@ export function validatedQuoteList(v:unknown):v is {items:Quote[];nextCursor:str
  return !!r&&Array.isArray(r.items)&&r.items.length<=50&&
   r.items.every(x=>typeof x.id==="string"&&typeof x.descricao==="string")&&
   (r.nextCursor===null||typeof r.nextCursor==="string");
+}
+
+/** Recupera somente entradas comprovadas. Nenhum resultado histórico é recalculado aqui. */
+export function quoteToFields(q:Quote):{fields:PriceFields;warning:string|null}{
+ const e=JSON.parse(q.entrada_json) as Record<string,unknown>;
+ if(!e||typeof e!=="object"||Array.isArray(e))throw Error("Esta cotação não possui entradas recuperáveis.");
+ const integer=(v:unknown,max=Number.MAX_SAFE_INTEGER):number=>{
+  if(typeof v!=="number"||!Number.isSafeInteger(v)||v<0||v>max)throw Error("Os valores históricos precisam de conferência.");
+  return v;
+ };
+ const decimal=(v:number,scale:number)=>{
+  const d=10n**BigInt(scale),n=BigInt(v);
+  return String(n/d)+(scale?","+String(n%d).padStart(scale,"0"):"");
+ };
+ const quantity=integer(e.quantityMil,1000000000000);
+ if(quantity<1)throw Error("Quantidade histórica inválida.");
+ const fields:PriceFields={qty:decimal(quantity,3),cost:decimal(integer(e.costUnitCent),2),
+  extra:decimal(integer(e.extraCostCent),2),margin:decimal(integer(e.targetMarginBps,9999),2),
+  sale:e.saleUnitCent==null?"":decimal(integer(e.saleUnitCent),2),purchaseLines:[],saleLines:[]};
+ let warning:string|null=null;
+ const purchase=q.versao_calculo===3?integer(e.purchaseTaxPpm,1000000):0;
+ const sale=q.versao_calculo===1?integer(e.saleFeeBps,9999):integer(e.taxBps,9999)+integer(e.otherFeeBps,9999);
+ if(![1,2,3].includes(q.versao_calculo)||sale>9999)throw Error("Versão da fórmula não reconhecida.");
+ if(q.versao_calculo===3&&e.linhas!==undefined){
+  const l=e.linhas as PriceLines;
+  if(!l||!Array.isArray(l.compra)||!Array.isArray(l.venda)||l.compra.length>MAX_RATE_LINES||l.venda.length>MAX_RATE_LINES)
+   throw Error("Linhas históricas inválidas.");
+  fields.purchaseLines=l.compra.map(x=>({name:x.nome,rate:decimal(integer(x.ppm,1000000),4)}));
+  fields.saleLines=l.venda.map(x=>({name:x.nome,rate:decimal(integer(x.bps,9999),2)}));
+  const parsed=priceInputs(fields);
+  if(isPriceProblem(parsed)||parsed.input.purchaseTaxPpm!==purchase||parsed.input.otherFeeBps!==sale)
+   throw Error("Os totais históricos não conferem com as linhas.");
+ }else{
+  if(purchase)fields.purchaseLines=[{name:"Imposto da compra (total histórico)",rate:decimal(purchase,4)}];
+  if(sale)fields.saleLines=[{name:"Taxas da venda (total histórico)",rate:decimal(sale,2)}];
+  warning="A cotação não possui todas as linhas de impostos identificadas. Confira os totais antes de recalcular na fórmula atual.";
+ }
+ if(q.versao_calculo===2&&integer(e.purchaseTaxCent)>0){
+  fields.purchaseLines=[{name:"Imposto da compra (revisar)",rate:"?"}];
+  warning="A versão antiga guardava o imposto da compra em reais ("+formatMoney(integer(e.purchaseTaxCent))+"). Informe o percentual correto antes de recalcular; o valor original não será alterado.";
+ }
+ if(q.versao_calculo!==1&&integer(e.taxBps,9999)>0)
+  warning=(warning?warning+" ":"")+"A fórmula atual agrega as taxas de venda; o arredondamento pode ser diferente do histórico.";
+ return {fields,warning};
 }
