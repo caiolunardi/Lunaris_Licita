@@ -4,7 +4,7 @@
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **Estado da rodada:** `ENCERRADA`
-- **Detalhe operacional do estado:** `R161B_READY_FOR_AUTHORIZED_PUBLICATION`. Homologação técnica do implementador. Produção inalterada.
+- **Detalhe operacional do estado:** `R161B_DEPLOY_CONFIRMED_BY_MANAGER`. Homologação técnica do implementador em 08/12; publicação confirmada pelo gestor em 09/12/2026. Evidência técnica remota pendente.
 - **Observação de numeração:** o registro sequencial 163 corresponde a um ajuste R161B, fora das etapas R162–R166 do plano.
 - **Branch:** `feat/r161b-calculadora-difal-20261208` (a partir de `main` `aefb764`)
 
@@ -22,6 +22,10 @@ Pedido do gestor em 08/12/2026: a calculadora de preços (Cotações, F9) não p
 
 ## Pendências
 
-1. Autorização do gestor para merge e deploy protegido.
+1. Merge verificado no GitHub e deploy confirmado pelo gestor em 09/12/2026; falta registrar o UUID ativo, SHA implantado e evidência do deploy protegido.
 2. Teste humano na tela Cotações em produção.
 3. Atualizar `web/ui/tests/e2e/f9.spec.ts`, já desatualizado antes desta rodada.
+
+## Publicação — confirmação do gestor (09/12/2026)
+
+O gestor informou expressamente: “eu confirmo o deploy da calculadora do difal, pode atualizar o github”. A supervisão técnica verificou que a `main` e `feat/r161b-calculadora-difal-20261208` apontavam para `eea8da69b3caef04a51831e466964f0f2dbd9988` antes do registro documental. A publicação é registrada com base nessa confirmação humana, sem inventar UUID, data exata da publicação, SHA implantado ou resultado de preflight. A versão `44ddb3e2` (republicação anterior de `aefb764` em 08/12) é referência histórica, não confirmação da versão ativa atual. A R161B não contém migration nova. Não houve novo deploy, escrita no D1 ou reexecução de testes pela supervisão nesta atualização. Os resultados de testes de 08/12 permanecem preservados, inclusive 432/445 integrações fora do Docker. Não repetir a publicação apenas para sanar a documentação; obter a evidência remota por leitura. Próximas ações: teste humano em Cotações, reteste das suítes gerais em Docker e correção do E2E F9.

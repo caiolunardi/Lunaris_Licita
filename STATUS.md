@@ -1,6 +1,10 @@
-## R161B — DIFAL na calculadora (08/12/2026)
+## R161B — publicação confirmada pelo gestor (09/12/2026)
 
-**R161B (08/12/2026, branch `feat/r161b-calculadora-difal-20261208`, NÃO publicada):** calculadora de preços (Cotações, F9) na fórmula v3, como a calculadora do sistema antigo: linhas nomeadas de impostos sobre a compra (ex.: DIFAL, base quantidade × custo) e sobre a venda (ex.: Simples Nacional, base receita), preço de empate, memória de cálculo; mesmo motor da precificação de itens; sem migration; cotações v1 preservadas. Local: UI 127, Worker F9 18/18 + motor 11/11, unitários 380, tela conferida em 390 e 1280 px. Publicação depende de autorização. [rodada R161B](contexto/rodadas/LICITA-ROD-20261208-163-calculadora-difal.md).
+**09/12/2026 — R161B PUBLICADA (confirmação do gestor):** calculadora de Cotações com DIFAL e outros impostos sobre a compra, impostos sobre a venda, preço de empate e memória de cálculo (fórmula v3). A `main` e a branch de trabalho estavam no commit `eea8da6` em 09/12, integração confirmada no GitHub. Deploy confirmado pelo gestor; UUID da versão ativa, SHA efetivamente implantado e log do deploy protegido ainda não conferidos independentemente. Última versão Cloudflare identificada antes dessa confirmação: `44ddb3e2` (`aefb764`, 08/12). Sem migration na R161B. Pendem teste humano em Cotações, reteste geral em Docker (13 falhas atribuídas ao Python ausente fora do Docker) e atualização do E2E F9. [rodada R161B](contexto/rodadas/LICITA-ROD-20261208-163-calculadora-difal.md).
+
+## R161B — DIFAL na calculadora (08/12/2026, histórico)
+
+**R161B (08/12/2026, branch `feat/r161b-calculadora-difal-20261208`, ainda não publicada naquele momento):** calculadora de preços (Cotações, F9) na fórmula v3, como a calculadora do sistema antigo: linhas nomeadas de impostos sobre a compra (ex.: DIFAL, base quantidade × custo) e sobre a venda (ex.: Simples Nacional, base receita), preço de empate, memória de cálculo; mesmo motor da precificação de itens; sem migration; cotações v1 preservadas. Local: UI 127, Worker F9 18/18 + motor 11/11, unitários 380, tela conferida em 390 e 1280 px. Naquele momento, a publicação dependia de autorização. [rodada R161B](contexto/rodadas/LICITA-ROD-20261208-163-calculadora-difal.md).
 
 ## R161 publicada (29/11/2026)
 
