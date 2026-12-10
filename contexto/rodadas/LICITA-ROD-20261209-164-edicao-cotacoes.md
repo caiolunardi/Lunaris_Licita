@@ -4,7 +4,7 @@
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **Estado da rodada:** `EM_EXECUCAO`
-- **Detalhe operacional do estado:** `R161C_IMPLEMENTED_CI_PENDING`
+- **Detalhe operacional do estado:** `R161C_TARGETED_CI_PASS_GENERAL_E2E_PARTIAL`
 - **Branch:** `feat/r161c-cotacoes-20261209` (baseline `feb37be`)
 - **Autoridade:** gestor autorizou implementação em branch e homologação CI; não autorizou operação produtiva.
 
@@ -31,9 +31,9 @@ Decisão conservadora: somente cotações avulsas NATIVO/VALIDADO e sem vínculo
 | Gate | Estado |
 |---|---|
 | Código e migration em branch | Implementados |
-| F9 Worker/Miniflare e motor | Pendente CI |
-| UI/typecheck/build | Pendente CI |
-| Chromium | Pendente CI |
+| F9 Worker/Miniflare e motor | PASS — 20/20 + 11/11 |
+| UI/typecheck/build | PASS — 131/131, TypeScript e build |
+| Chromium | F9 4/4 PASS; geral 13/44 (31 falhas preexistentes) |
 | Regressões gerais e Context | Pendentes |
 | Revisão de backup/restore e implantação M021 | Pendente |
 | Produção | Inalterada nesta rodada |
@@ -43,3 +43,13 @@ Executar manualmente, selecionando a branch da R161C, os workflows [F9](https://
 ## Publicação
 
 M021 precisa de preflight, backup verificável, ensaio de restauração e autorização específica antes de aplicação remota. Aplicar migration antes do Worker novo, mantendo o deploy protegido. A versão anterior do Worker não interpreta os snapshots; em rollback, pausar operações de cotações até restabelecer uma versão compatível, sem apagar revisões. O ledger produtivo registrado continua em M020. Não houve merge, deploy ou acesso a dados reais. R162 continua planejada após a regularização e homologação operacional.
+
+## Evidência CI — 09/12/2026 (horário de Brasília)
+
+**09/12/2026 — R161C CI ESPECÍFICA APROVADA, SUÍTE GERAL PARCIAL:** SHA `209b555`: F9 Actions 48435919460, motor 11/11 e integração 20/20; F0 Actions 48435972561, TypeScript/build PASS, Vitest 131/131, todos os quatro testes F9 Chromium PASS (três resoluções e API fechada). Suíte Chromium geral 13/44, 31 falhas; baseline `feb37be` Actions 48435751883: 10/44, 34 falhas; os mesmos 31 casos permanecem, três F9 recuperados, nenhuma nova falha observada. Falhas antigas: navegação/seletores, marca de laboratório e Gabi congelada (incluindo 404 vs 503); não declarar aprovação global. Gate final de isolamento F0 foi pulado após falha E2E. Regressões gerais, Context, backup/restore M021 e autorização produtiva ainda pendentes. Nenhum deploy ou migration remota.
+
+- [F9 R161C](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48435919460), job 148774552621.
+- [F0 R161C](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48435972561), job 148774739178.
+- [F0 baseline](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48435751883), job 148773978424.
+
+Comparação por identidade de testes: F0/F1/F2–F8 (27 casos) e F10 (4 casos) falham em ambas as execuções; as três falhas F9 por resolução no baseline passaram na R161C. A correção da suíte antiga completa não integra o escopo funcional da R161C e permanece dívida de homologação. O teste F9 Chromium é de demonstração sintética; integração Worker/D1 é local com JWT e M021, não smoke autenticado em produção. Não reclassificar a suíte geral como PASS e não remover testes para ocultar falhas.
