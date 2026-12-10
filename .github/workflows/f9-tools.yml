@@ -29,7 +29,9 @@ jobs:
             node --test "$suite" || exit 1
           done
       - name: R161C — ensaio de backup, M021 e preservação da base
-        run: python3 tools/deploy/r161c-verify-backup.py --self-test
+        run: |
+          node --check tools/deploy/r161c-release.mjs
+          python3 tools/deploy/r161c-verify-backup.py --self-test
       - name: Provar que não há email externo nem bindings/flags F9 remotos
         run: |
           node --input-type=module <<'NODE'
