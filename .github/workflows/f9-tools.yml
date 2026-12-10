@@ -1,6 +1,8 @@
 name: F9 — Ferramentas, avisos e administração Workerd/D1 local
 on:
   workflow_dispatch:
+  push:
+    branches: [feat/r161d-cotacao-compra-20261209]
 
 permissions:
   contents: read
@@ -28,10 +30,10 @@ jobs:
             echo "=== $suite ==="
             node --test "$suite" || exit 1
           done
-      - name: R161C — ensaio de backup, M021 e preservação da base
+      - name: R161D — ensaio de restauração sintética e preservação da M022
         run: |
-          node --check tools/deploy/r161c-release.mjs
-          python3 tools/deploy/r161c-verify-backup.py --self-test
+          node --check web/src/r7/quote-commerce.mjs
+          python3 tools/deploy/r161d-verify-migration.py
       - name: Provar que não há email externo nem bindings/flags F9 remotos
         run: |
           node --input-type=module <<'NODE'
@@ -45,3 +47,22 @@ jobs:
             throw new Error("F9 remote/email dispatch must remain denied");
           console.log("F9_REMOTE_AND_EMAIL_DENIED_BY_DEFAULT");
           NODE
+
+  frontend-r161d:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        working-directory: web/ui
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar lockfile multiplataforma e validar UI
+        run: npm ci --no-audit --no-fund --include=optional
+      - name: TypeScript, testes de ambos os caminhos, build e budgets
+        run: npm run check

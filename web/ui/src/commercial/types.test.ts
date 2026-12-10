@@ -1,5 +1,6 @@
 import {describe,it,expect} from "vitest";
-import {safeRemaining,sumValue,blankLine,moneyText,parseParentOption} from "./types";
+import {safeRemaining,sumValue,blankLine,moneyText,parseParentOption,importedDraft,importedPurchaseEstimate,matchSupplier} from "./types";
+import type {Quote} from "../tools/types";
 import {demoCommercial,demoAvailable,demoParents,demoSuppliers} from "./fixtures";
 describe("F5 quantidades e fonte do vínculo",()=>{
  it("aceita a listagem real de licitações da F4 sem exigir situacao de empenho",()=>{
@@ -40,5 +41,25 @@ describe("F5 quantidades e fonte do vínculo",()=>{
   expect(blankLine(purchaseLine,"purchases").price).toBe("");
   expect(blankLine(purchaseLine,"commitments").price).toContain(",");
   expect(blankLine(demoAvailable(company,"commitments",tenderId,a)!.items[0],"commitments").price).toContain(",");
+ });
+});
+
+describe("R161D — importação comercial",()=>{
+ const quote={id:"q",licitacao_id:"l",item_licitacao_id:"li",origem_dado:"NATIVO",conferencia:"VALIDADO",versao_calculo:3,quantidade_mil:10000,custo_unit_cent:8000,entrada_json:JSON.stringify({extraCostCent:1000,purchaseTaxPpm:50000,taxBps:0,otherFeeBps:500,targetMarginBps:1500})} as Quote;
+ const row={id:"ei",licitacao_item_id:"li",numero_item:"1",descricao_exigida:"Item",unidade:"UN",allocated_mil:0,remaining_mil:3000,valor_unit_cent:12000};
+ it("não duplica frete em compra parcial e respeita saldo",()=>{
+  expect(importedDraft(quote,row)).toEqual({line:{id:"ei",quantity:"3",price:"80,00"},extra:""});
+  expect(importedDraft(quote,{...row,remaining_mil:10000}).extra).toBe("10,00");
+  expect(()=>importedDraft(quote,{...row,licitacao_item_id:"outra"})).toThrow();
+ });
+ it("recalcula com custo e preço formalizado, sem sobrescrever cotação",()=>{
+  const result=importedPurchaseEstimate(quote,3000,8000,500,12000);
+  expect(result.saleUnitCent).toBe(12000);expect(result.purchaseTaxCent).toBe(1200);
+  expect(result.profitCent).toBe(8500);expect(quote.custo_unit_cent).toBe(8000);
+ });
+ it("só identifica fornecedor ativo quando nome é inequívoco",()=>{
+  expect(matchSupplier("Fornecedor Válido",[{id:"s1",nome:"Fornecedor Valido",ativo:1}])).toBe("s1");
+  expect(matchSupplier("Fornecedor Válido",[{id:"s1",nome:"Fornecedor Valido",ativo:1},{id:"s2",nome:"Fornecedor Válido",ativo:1}])).toBe("");
+  expect(matchSupplier("Fornecedor Válido",[{id:"s1",nome:"Fornecedor Valido",ativo:0}])).toBe("");
  });
 });
