@@ -118,14 +118,14 @@ export async function createPurchase(db,principal,companyId,body){
   await parent(db,"empenhos",c.parentId,companyId,c.version,"situacao='CONFIRMADO'");
   const supplier=identifier(c.body.fornecedorId);
   // O fornecedor nao vem do contexto de uma licitacao nem de outro tenant.
-  const f=await db.prepare("SELECT id FROM fornecedores WHERE id=? AND empresa_id=?")
+  const f=await db.prepare("SELECT id FROM fornecedores WHERE id=? AND empresa_id=? AND ativo=1")
     .bind(supplier,companyId).first();
   if(!f)throw new DomainError("invalid_supplier",409);
   const prepared=c.source?await prepareQuotePurchase(db,principal,companyId,c.parentId,c.lines,c.source):null;
   const id=crypto.randomUUID();c.ids.compraId=id;c.ids.itens=[];
   c.add("INSERT INTO compras(id,empresa_id,empenho_id,fornecedor_id,"+
    "numero_pedido,situacao,operacao_id,conferencia,outros_custos_cent) "+
-   "SELECT ?,e.empresa_id,e.id,? ,?,'CONFIRMADA',?,'VALIDADO',? "+
+   "SELECT ?,e.empresa_id,e.id,(SELECT f.id FROM fornecedores f WHERE f.id=? AND f.empresa_id=e.empresa_id AND f.ativo=1),?,'CONFIRMADA',?,'VALIDADO',? "+
    "FROM empenhos e WHERE e.id=? AND e.empresa_id=? "+
    "AND e.versao=? AND e.situacao='CONFIRMADO'",
    id,supplier,c.number,c.intent,prepared?.extra??null,c.parentId,companyId,c.version);

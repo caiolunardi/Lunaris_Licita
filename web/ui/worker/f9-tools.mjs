@@ -178,7 +178,7 @@ async function quoteHistory(db,p,company,id,url){
   const actor=current.original_op?await db.prepare("SELECT ator_id,criado_em FROM operacoes WHERE empresa_id=? AND id=?")
    .bind(company,current.original_op).first():null;
   items.push({revision:1,action:"ORIGINAL",actor:actor?.ator_id??null,date:original.criado_em??actor?.criado_em??null,
-   item:{...original,revision:1,archived:false,editable:!!current.editable}});
+   item:{...original,licitacao_id:current.licitacao_id,item_licitacao_id:current.item_licitacao_id,revision:1,archived:false,editable:!!current.editable,deletable:!!current.editable&&!!current.deletable}});
  }
  return {items,nextBefore:items.at(-1)?.revision>1?items.at(-1).revision:null};
 }
@@ -215,7 +215,7 @@ async function mutateQuote(db,p,company,id,verb,data){
  const op=db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia,criado_em) "+
   "VALUES(?,?,?,?,?,'CONCLUIDA','NATIVO','VALIDADO',?)").bind(intent,company,type,hash,actor.userId,now);
  const record=db.prepare("INSERT INTO cotacao_revisoes(empresa_id,cotacao_id,revisao,acao,snapshot_json,operacao_id,ator_id,criado_em) "+
-  "VALUES(?,?,?,?,?,?,?,?)").bind(company,id,revision,action,JSON.stringify(snapshot),intent,actor.userId,now);
+  "VALUES(?,(SELECT q.id FROM cotacoes_precos q LEFT JOIN cotacao_licitacao_vinculos v ON v.empresa_id=q.empresa_id AND v.cotacao_id=q.id WHERE q.empresa_id=? AND q.id=? AND coalesce(v.licitacao_id,q.licitacao_id) IS ? AND coalesce(v.item_licitacao_id,q.item_licitacao_id) IS ?),?,?,?,?,?,?)").bind(company,company,id,row.licitacao_id??null,row.item_licitacao_id??null,revision,action,JSON.stringify(snapshot),intent,actor.userId,now);
  const audit=db.prepare("INSERT INTO eventos_auditoria(id,empresa_id,tipo_entidade,entidade_id_texto,acao,ator_id,resumo,operacao_id,origem_dado,conferencia,data_hora) "+
   "VALUES(?,?,'COTACAO',?,?,?,'Revisão operacional de cotação avulsa',?,'NATIVO','VALIDADO',?)")
   .bind(crypto.randomUUID(),company,id,type,actor.userId,intent,now);

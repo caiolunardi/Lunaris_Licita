@@ -85,7 +85,9 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
  const [tenderId,setTenderId]=useState(""),[itemId,setItemId]=useState("");
  const [tenders,setTenders]=useState<Array<{id:string;numero:string;orgao_nome?:string}>>([]),[tenderItems,setTenderItems]=useState<Array<{id:string;numero_item:string;descricao_exigida:string}>>([]);
  const [linkBusy,setLinkBusy]=useState(false),[commercial,setCommercial]=useState<QuoteCommercialContext|null>(null);
- const linkIntent=useRef<string|null>(null),linkSeq=useRef(0);
+ const linkIntent=useRef<string|null>(null),linkSeq=useRef(0),modalLinkSeq=useRef(0);
+ const [modalTenderId,setModalTenderId]=useState(""),[modalItemId,setModalItemId]=useState(""),[modalItems,setModalItems]=useState<typeof tenderItems>([]),[modalLinkBusy,setModalLinkBusy]=useState(false);
+ const [tenderListBusy,setTenderListBusy]=useState(false);
  const [quotes,setQuotes]=useState<Quote[]>([]),[listBusy,setListBusy]=useState(false),
   [busy,setBusy]=useState(false),[error,setError]=useState<string|null>(null),
   [message,setMessage]=useState<string|null>(null),[cursor,setCursor]=useState<string|null>(null);
@@ -109,29 +111,39 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
  const canDelete=(q:Quote)=>canEdit(q)&&q.deletable!==false;
  const companyRoot="/api/v1/companies/"+encodeURIComponent(company?.id||"");
  async function loadTenders(){
-  const own=scope;setLinkBusy(true);try{
+  const own=scope;setTenderListBusy(true);try{
    const out:Array<{id:string;numero:string;orgao_nome?:string}>=[];let after:string|null=null;
    do{const p=new URLSearchParams({limit:"50",state:"active"});if(after)p.set("after",after);
     const data=await responseJSON<{items:typeof out;nextCursor:string|null}>(await fetch(companyRoot+"/licitacoes?"+p,{credentials:"same-origin",cache:"no-store"}));
     out.push(...data.items);after=data.nextCursor;if(out.length>5000)throw Error("Muitas licitações. Refine a seleção na tela de Licitações.");
    }while(after);
    if(scopeRef.current===own)setTenders(out);
-  }catch(e){if(scopeRef.current===own)setError(e instanceof Error?e.message:"Licitações indisponíveis.");}finally{if(scopeRef.current===own)setLinkBusy(false);}
+  }catch(e){if(scopeRef.current===own)setError(e instanceof Error?e.message:"Licitações indisponíveis.");}finally{if(scopeRef.current===own)setTenderListBusy(false);}
  }
  async function chooseTender(id:string,initialItem=""){
   const seq=++linkSeq.current;setTenderId(id);setItemId("");setTenderItems([]);saveIntent.current=null;linkIntent.current=null;
-  if(!id)return;setLinkBusy(true);const own=scope;
+  if(!id){setLinkBusy(false);return;}setLinkBusy(true);const own=scope;
   try{const data=await responseJSON<{items:typeof tenderItems}>(await fetch(companyRoot+"/licitacoes/"+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"}));
    if(scopeRef.current===own&&seq===linkSeq.current){setTenderItems(data.items);if(initialItem&&data.items.some(x=>x.id===initialItem))setItemId(initialItem);}
   }catch(e){if(scopeRef.current===own&&seq===linkSeq.current)setError(e instanceof Error?e.message:"Itens indisponíveis.");}finally{if(scopeRef.current===own&&seq===linkSeq.current)setLinkBusy(false);}
  }
- const resetLink=()=>{linkSeq.current++;setTenderId("");setItemId("");setTenderItems([]);setCommercial(null);linkIntent.current=null;};
+ const resetLink=()=>{linkSeq.current++;setLinkBusy(false);setTenderId("");setItemId("");setTenderItems([]);};
+ const resetModalLink=()=>{modalLinkSeq.current++;setModalLinkBusy(false);setModalTenderId("");setModalItemId("");setModalItems([]);linkIntent.current=null;};
+ async function chooseModalTender(id:string){
+  const seq=++modalLinkSeq.current,own=scope;setModalTenderId(id);setModalItemId("");setModalItems([]);linkIntent.current=null;setModalError(null);
+  if(!id){setModalLinkBusy(false);return;}setModalLinkBusy(true);
+  try{const data=await responseJSON<{items:typeof tenderItems}>(await fetch(companyRoot+"/licitacoes/"+encodeURIComponent(id),{credentials:"same-origin",cache:"no-store"}));
+   if(scopeRef.current===own&&seq===modalLinkSeq.current)setModalItems(data.items);
+  }catch(e){if(scopeRef.current===own&&seq===modalLinkSeq.current)setModalError(e instanceof Error?e.message:"Itens indisponíveis.");}
+  finally{if(scopeRef.current===own&&seq===modalLinkSeq.current)setModalLinkBusy(false);}
+ }
+ const closeModal=()=>{resetModalLink();setCommercial(null);setModal(null);};
  async function confirmLink(){
-  if(!modal||modal.kind!=="link"||!tenderId||!itemId||modalBusy||linkBusy)return;
+  if(!modal||modal.kind!=="link"||!modalTenderId||!modalItemId||modalBusy||modalLinkBusy)return;
   const own=scope;setModalBusy(true);setModalError(null);try{linkIntent.current??=crypto.randomUUID();
-   const res=await responseJSON<{intentId:string}>(await fetch(quoteURL(modal.quote)+"/link",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"content-type":"application/json"},body:JSON.stringify({intentId:linkIntent.current,expectedRevision:versionOf(modal.quote),tenderId,itemId})}));
+   const res=await responseJSON<{intentId:string}>(await fetch(quoteURL(modal.quote)+"/link",{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"content-type":"application/json"},body:JSON.stringify({intentId:linkIntent.current,expectedRevision:versionOf(modal.quote),tenderId:modalTenderId,itemId:modalItemId})}));
    if(scopeRef.current!==own)return;if(res.intentId!==linkIntent.current)throw Error("Vínculo não confirmado.");
-   setModal(null);resetLink();await load();setMessage("Cotação vinculada à licitação e ao item.");
+   closeModal();await load();setMessage("Cotação vinculada à licitação e ao item.");
   }catch(e){if(scopeRef.current===own)setModalError(e instanceof Error?e.message:"Não foi possível vincular.");}finally{if(scopeRef.current===own)setModalBusy(false);}
  }
  async function openCommercial(q:Quote){
@@ -139,7 +151,12 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
   try{const data=await responseJSON<QuoteCommercialContext>(await fetch(quoteURL(q)+"/commercial",{credentials:"same-origin",cache:"no-store"}));if(scopeRef.current===own)setCommercial(data);}
   catch(e){if(scopeRef.current===own)setModalError(e instanceof Error?e.message:"Empenhos indisponíveis.");}finally{if(scopeRef.current===own)setModalBusy(false);}
  }
- function linkPicker(){return <div className="f9-fields"><label className="f9-field"><span>Licitação (opcional ao salvar)</span><select aria-label="Licitação da cotação" value={tenderId} disabled={linkBusy||busy||modalBusy} onChange={e=>void chooseTender(e.target.value)}><option value="">Sem vínculo</option>{tenders.map(t=><option key={t.id} value={t.id}>{t.numero}{t.orgao_nome?" · "+t.orgao_nome:""}</option>)}</select></label>{tenderId&&<label className="f9-field"><span>Item da licitação *</span><select aria-label="Item da cotação" value={itemId} disabled={linkBusy||busy||modalBusy} onChange={e=>{setItemId(e.target.value);saveIntent.current=null;linkIntent.current=null;}}><option value="">Selecione o item</option>{tenderItems.map(i=><option key={i.id} value={i.id}>{i.numero_item} — {i.descricao_exigida}</option>)}</select></label>}</div>;}
+ function linkPicker(inModal=false){
+  const tender=inModal?modalTenderId:tenderId,item=inModal?modalItemId:itemId,items=inModal?modalItems:tenderItems;
+  const disabled=tenderListBusy||(inModal?modalLinkBusy:linkBusy)||busy||modalBusy;
+  return <div className="f9-fields"><label className="f9-field"><span>{inModal?"Licitação *":"Licitação (opcional ao salvar)"}</span><select aria-label="Licitação da cotação" value={tender} disabled={disabled} onChange={e=>void (inModal?chooseModalTender(e.target.value):chooseTender(e.target.value))}><option value="">{inModal?"Selecione a licitação":"Sem vínculo"}</option>{tenders.map(t=><option key={t.id} value={t.id}>{t.numero}{t.orgao_nome?" · "+t.orgao_nome:""}</option>)}</select></label>{tender&&<label className="f9-field"><span>Item da licitação *</span><select aria-label="Item da cotação" value={item} disabled={disabled} onChange={e=>{if(inModal){setModalItemId(e.target.value);linkIntent.current=null;}else{setItemId(e.target.value);saveIntent.current=null;}}}><option value="">Selecione o item</option>{items.map(i=><option key={i.id} value={i.id}>{i.numero_item} — {i.descricao_exigida}</option>)}</select></label>}</div>;
+ }
+
 
  function clearCalc(){setCalc(null);setEntry(null);setLines(null);saveIntent.current=null;setInvalid(null);}
  function cancelEdit(){setEditing(null);setEditWarning(null);setReviewed(false);setFields(defaults);
@@ -158,7 +175,7 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
   else if(!modal&&dialogRef.current?.open)dialogRef.current.close();
  },[modal]);
  useEffect(()=>{listSeq.current++;setQuotes([]);setCursor(null);setDemoVersions({});setArchived(false);
-  setModal(null);setModalBusy(false);setBusy(false);cancelEdit();setMessage(null);setTenders([]);},[scope]);
+  closeModal();setModalBusy(false);setBusy(false);cancelEdit();setMessage(null);setTenders([]);},[scope]);
  useEffect(()=>{if(verified&&canSave){void loadTenders();if(initialQuote&&initialQuote.companyId===company?.id){setDesc(initialQuote.description.slice(0,150));setFields({...defaults,cost:"",qty:String(initialQuote.quantityMil/1000).replace(".",","),sale:initialQuote.saleUnitCent===null?"":(initialQuote.saleUnitCent/100).toFixed(2).replace(".",",")});void chooseTender(initialQuote.tenderId,initialQuote.itemId);}}},[scope,verified,initialQuote]);
  async function loadHistory(q:Quote,before:number|null=null){
   setModalBusy(true);setModalError(null);const ownScope=scope;
@@ -246,7 +263,7 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
   finally{if(scopeRef.current===ownScope)setBusy(false);}
  }
  async function save(){
-  if(!calc||!entry||!lines||!canSave||busy||editWarning&&!reviewed||(!editing&&tenderId&&!itemId))return;
+  if(!calc||!entry||!lines||!canSave||busy||editWarning&&!reviewed||linkBusy||(!editing&&tenderId&&!itemId))return;
   const ownScope=scope,wasEditing=editing;
   if(desc.trim().length<3||desc.length>150){setError("Descreva a cotação em pelo menos 3 letras.");return;}
   setBusy(true);setError(null);setMessage(null);
@@ -386,7 +403,7 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
      <Button variant="ghost" disabled={busy} onClick={()=>openModal("history",q)}><History size={16}/> Histórico</Button>
      {q.deletable===false&&q.editable&&<small>Origem de compra · histórico preservado</small>}
      {verified&&!q.archived&&q.licitacao_id&&q.item_licitacao_id&&q.versao_calculo===3&&q.origem_dado==="NATIVO"&&q.conferencia==="VALIDADO"&&<Button className="f9-quote-primary" disabled={busy} onClick={()=>void openCommercial(q)}><ShoppingCart size={16}/> {q.deletable===false&&q.editable?"Ver compras / gerar nova":"Gerar compra"}</Button>}
-     {verified&&!q.archived&&!q.licitacao_id&&canEdit(q)&&<Button className="f9-quote-primary" variant="secondary" disabled={busy} onClick={()=>{resetLink();setModalError(null);setModal({kind:"link",quote:q});void loadTenders();}}><Link2 size={16}/> Vincular à licitação</Button>}
+     {verified&&!q.archived&&!q.licitacao_id&&canEdit(q)&&<Button className="f9-quote-primary" variant="secondary" disabled={busy} onClick={()=>{resetModalLink();setModalError(null);setModal({kind:"link",quote:q});void loadTenders();}}><Link2 size={16}/> Vincular à licitação</Button>}
      {!q.editable&&<small>Registro protegido: consulta disponível.</small>}
     </div>
    </article>)}</div>
@@ -394,13 +411,13 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
      Carregar mais cotações</Button>}
   </Card>
   <dialog ref={dialogRef} className="f9-quote-dialog" aria-labelledby="f9-quote-dialog-title"
-   onCancel={e=>{e.preventDefault();if(!modalBusy)setModal(null);}}>
+   onCancel={e=>{e.preventDefault();if(!modalBusy)closeModal();}}>
    {modal&&<><div className="f9-quote-dialog-head"><h2 id="f9-quote-dialog-title">{({view:"Visualizar cotação",history:"Histórico da cotação",delete:"Excluir cotação",restore:"Restaurar cotação",link:"Vincular à licitação",commercial:"Gerar compra"})[modal.kind]}</h2>
-    <Button variant="ghost" disabled={modalBusy} onClick={()=>setModal(null)}>Fechar</Button></div>
+    <Button variant="ghost" disabled={modalBusy} onClick={closeModal}>Fechar</Button></div>
     <p><strong>{modal.quote.descricao}</strong></p>
     {modalError&&<p role="alert" className="f4-error">{modalError}</p>}
     {modal.kind==="view"&&<QuoteDetails q={modal.quote}/>}
-    {modal.kind==="link"&&<><p>Escolha a licitação e o item. O vínculo preserva o cálculo original e suas revisões. Confira antes de confirmar; não pode ser trocado nesta versão.</p>{linkPicker()}<Button disabled={modalBusy||linkBusy||!tenderId||!itemId} onClick={()=>void confirmLink()}>Confirmar vínculo</Button></>}
+    {modal.kind==="link"&&<><p>Escolha a licitação e o item. O vínculo preserva o cálculo original e suas revisões. Confira antes de confirmar; não pode ser trocado nesta versão.</p>{linkPicker(true)}<Button disabled={modalBusy||modalLinkBusy||tenderListBusy||!modalTenderId||!modalItemId} onClick={()=>void confirmLink()}>Confirmar vínculo</Button></>}
     {modal.kind==="commercial"&&<>{modalBusy&&<Skeleton lines={2}/>} {commercial&&<><p>Somente empenhos confirmados e saldo disponível permitem registrar compra.</p>{commercial.commitments.filter(e=>e.remaining_mil>0).length===0&&<p>Nenhum empenho com saldo disponível sob suas permissões. Aguarde o empenho ou confira compras anteriores.</p>}{commercial.commitments.filter(e=>e.remaining_mil>0).map(e=><div key={e.empenho_item_id} className="f9-memory"><strong>{e.numero}</strong><p>Saldo: {formatQuantity(e.remaining_mil)} · Venda formalizada: {formatMoney(e.valor_unit_cent)}/un.</p>{canSave&&onGeneratePurchase&&<Button onClick={()=>onGeneratePurchase({companyId:company!.id,quoteId:commercial.quote.id,commitmentId:e.id})}>Preencher compra</Button>}</div>)}{commercial.purchases.length>0&&<><h3>Compras vinculadas</h3>{commercial.purchases.map((p,i)=><p key={p.id+":"+i}>{p.numero||"Sem número"} · {formatQuantity(p.quantidade_mil)} un. · Revisão {p.revisao} · {p.situacao}</p>)}</>}</>}</>}
 
     {modal.kind==="history"&&<>{versions.map(v=><details key={v.revision} className="f9-memory"><summary>Revisão {v.revision} — {({ORIGINAL:"Original",REVISAR:"Editada",EXCLUIR:"Excluída",RESTAURAR:"Restaurada"} as Record<string,string>)[v.action]||v.action} · {formatMoney(v.item.preco_minimo_unit_cent)}</summary>
