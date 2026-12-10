@@ -1,7 +1,7 @@
 // F4: testes de ponta a ponta Workerd+D1 sintético e R7. Nenhum dado remoto.
 import test,{before,after} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {generateKeyPairSync,sign,webcrypto} from "node:crypto";
 import {Miniflare} from "miniflare";
@@ -11,12 +11,7 @@ const issuer="https://f4-local.cloudflareaccess.com",aud="f4-local-audience";
 const origin="https://licita.local.test";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 const jwk={...publicKey.export({format:"jwk"}),kid:"f4-test-rsa",alg:"RS256",use:"sig"};
-const files=["0001_ddl_v1.sql","0002_ddl_v1r_r4.sql","0003_ddl_v1r_r5.sql",
- "0004_ddl_v1r_r6.sql","0005_ddl_v1r_r7_w1.sql","0006_ddl_v1r_r7_quantidades.sql",
- "0007_ddl_v1r_r7_etapa1.sql","0008_ddl_v1r_r7_etapa2_guardas.sql",
- "0009_ddl_v1r_r7_etapa2_retificacoes.sql","0010_ddl_v1r_r7_etapa2_retencao_strict.sql",
- "0011_ddl_v1r_r7_etapa2_ciclos_workerd.sql","0012_ddl_v1r_r7_etapa3_iam.sql",
- "0013_ddl_v1r_r7_etapa4_backup_ledger.sql"];
+const files=readdirSync("migrations").filter(n=>/^\d{4}_.*\.sql$/.test(n)).sort();
 let mf,db,licitacaoId,item1,item2;
 function jwt(sub="operator-a",claims={},valid=true){
  const now=Math.floor(Date.now()/1000);

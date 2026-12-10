@@ -96,3 +96,44 @@ BEGIN SELECT RAISE(ABORT,'compra: origem imutavel'); END;
 CREATE TRIGGER trg_cotacao_revisoes_proteger_compra BEFORE INSERT ON cotacao_revisoes
 WHEN NEW.acao='EXCLUIR' AND EXISTS(SELECT 1 FROM compra_cotacao_origens x WHERE x.empresa_id=NEW.empresa_id AND x.cotacao_id=NEW.cotacao_id)
 BEGIN SELECT RAISE(ABORT,'cotacao: origem de compra protegida'); END;
+
+-- Amplia somente cotações F4 nativas reconhecidas, preservando as demais proteções M021.
+DROP TRIGGER trg_cotacao_revisoes_insert;
+CREATE TRIGGER trg_cotacao_revisoes_insert BEFORE INSERT ON cotacao_revisoes
+BEGIN
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM cotacao_revisoes WHERE operacao_id=NEW.operacao_id)
+ THEN RAISE(ABORT,'cotacao_revisoes: operacao ja registrada') END;
+ SELECT CASE WHEN NOT EXISTS (
+  SELECT 1 FROM cotacoes_precos q WHERE q.id=NEW.cotacao_id AND q.empresa_id=NEW.empresa_id
+  AND q.origem_dado='NATIVO' AND q.conferencia='VALIDADO'
+  AND ((q.licitacao_id IS NULL AND q.item_licitacao_id IS NULL) OR (q.objetivo='PRECIFICACAO_ITEM_F4' AND q.licitacao_id IS NOT NULL AND q.item_licitacao_id IS NOT NULL)) AND q.cotacao_origem_id IS NULL
+  AND NOT EXISTS(SELECT 1 FROM cotacoes_precos d WHERE d.empresa_id=q.empresa_id AND d.cotacao_origem_id=q.id)
+  AND NOT EXISTS(SELECT 1 FROM documento_vinculos d WHERE d.empresa_id=q.empresa_id AND d.cotacao_id=q.id)
+  AND NOT EXISTS(SELECT 1 FROM documento_vinculos_extensao d WHERE d.empresa_id=q.empresa_id AND d.cotacao_id=q.id)
+ ) THEN RAISE(ABORT,'cotacao_revisoes: cotacao protegida') END;
+ SELECT CASE WHEN NEW.revisao != COALESCE((SELECT max(revisao) FROM cotacao_revisoes
+  WHERE empresa_id=NEW.empresa_id AND cotacao_id=NEW.cotacao_id),1)+1
+ THEN RAISE(ABORT,'cotacao_revisoes: conflito de versao') END;
+ SELECT CASE WHEN (NEW.acao='RESTAURAR') != COALESCE((SELECT acao='EXCLUIR' FROM cotacao_revisoes
+  WHERE empresa_id=NEW.empresa_id AND cotacao_id=NEW.cotacao_id ORDER BY revisao DESC LIMIT 1),0)
+ THEN RAISE(ABORT,'cotacao_revisoes: transicao invalida') END;
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM operacoes o WHERE o.id=NEW.operacao_id
+  AND o.empresa_id=NEW.empresa_id AND o.ator_id=NEW.ator_id AND o.estado='CONCLUIDA'
+  AND o.tipo='F9_COTACAO_'||NEW.acao)
+ THEN RAISE(ABORT,'cotacao_revisoes: operacao invalida') END;
+END;
+CREATE TRIGGER trg_r161d_documento_vinculos_insert BEFORE INSERT ON documento_vinculos
+WHEN NEW.cotacao_id IS NOT NULL AND EXISTS(SELECT 1 FROM cotacao_licitacao_vinculos v WHERE v.empresa_id=NEW.empresa_id AND v.cotacao_id=NEW.cotacao_id)
+BEGIN SELECT RAISE(ABORT,'cotacao: documento exige contrato de heranca comercial'); END;
+CREATE TRIGGER trg_r161d_documento_vinculos_update BEFORE UPDATE OF cotacao_id,empresa_id ON documento_vinculos
+WHEN NEW.cotacao_id IS NOT NULL AND EXISTS(SELECT 1 FROM cotacao_licitacao_vinculos v WHERE v.empresa_id=NEW.empresa_id AND v.cotacao_id=NEW.cotacao_id)
+BEGIN SELECT RAISE(ABORT,'cotacao: documento exige contrato de heranca comercial'); END;
+CREATE TRIGGER trg_r161d_documento_vinculos_extensao_insert BEFORE INSERT ON documento_vinculos_extensao
+WHEN NEW.cotacao_id IS NOT NULL AND EXISTS(SELECT 1 FROM cotacao_licitacao_vinculos v WHERE v.empresa_id=NEW.empresa_id AND v.cotacao_id=NEW.cotacao_id)
+BEGIN SELECT RAISE(ABORT,'cotacao: documento exige contrato de heranca comercial'); END;
+CREATE TRIGGER trg_r161d_documento_vinculos_extensao_update BEFORE UPDATE OF cotacao_id,empresa_id ON documento_vinculos_extensao
+WHEN NEW.cotacao_id IS NOT NULL AND EXISTS(SELECT 1 FROM cotacao_licitacao_vinculos v WHERE v.empresa_id=NEW.empresa_id AND v.cotacao_id=NEW.cotacao_id)
+BEGIN SELECT RAISE(ABORT,'cotacao: documento exige contrato de heranca comercial'); END;
+CREATE TRIGGER trg_r161d_cotacao_derivada BEFORE INSERT ON cotacoes_precos
+WHEN NEW.cotacao_origem_id IS NOT NULL AND EXISTS(SELECT 1 FROM cotacao_licitacao_vinculos v WHERE v.empresa_id=NEW.empresa_id AND v.cotacao_id=NEW.cotacao_origem_id)
+BEGIN SELECT RAISE(ABORT,'cotacao: derivacao exige contrato de revisao'); END;

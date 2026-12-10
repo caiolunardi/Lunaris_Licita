@@ -4,7 +4,7 @@ import {requireCompanyRole,SecurityError} from "./security.mjs";
 import {DomainError,identifier,strictlyObject,hashIntent,replayOrConflict,requireBatch} from "./domain.mjs";
 import {priceQuote} from "../../ui/worker/f9-price-math.mjs";
 export const QUOTE_COLS="id,descricao,fornecedor_texto,referencia_texto,quantidade_mil,custo_unit_cent,custo_efetivo_total_cent,preco_minimo_unit_cent,preco_venda_unit_cent,receita_total_cent,custos_venda_total_cent,lucro_total_cent,margem_percentual_escala,lucro_sobre_custo_escala,entrada_json,resultado_json,versao_calculo,origem_dado,conferencia,criado_em,licitacao_id,item_licitacao_id,cotacao_origem_id";
-const EDITABLE="q.origem_dado='NATIVO' AND q.conferencia='VALIDADO' AND q.licitacao_id IS NULL AND q.item_licitacao_id IS NULL AND q.cotacao_origem_id IS NULL "+
+const EDITABLE="q.origem_dado='NATIVO' AND q.conferencia='VALIDADO' AND ((q.licitacao_id IS NULL AND q.item_licitacao_id IS NULL) OR (q.objetivo='PRECIFICACAO_ITEM_F4' AND q.licitacao_id IS NOT NULL AND q.item_licitacao_id IS NOT NULL)) AND q.cotacao_origem_id IS NULL "+
  "AND NOT EXISTS(SELECT 1 FROM cotacoes_precos d WHERE d.empresa_id=q.empresa_id AND d.cotacao_origem_id=q.id) "+
  "AND NOT EXISTS(SELECT 1 FROM documento_vinculos d WHERE d.empresa_id=q.empresa_id AND d.cotacao_id=q.id) "+
  "AND NOT EXISTS(SELECT 1 FROM documento_vinculos_extensao d WHERE d.empresa_id=q.empresa_id AND d.cotacao_id=q.id)";

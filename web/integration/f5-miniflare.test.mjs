@@ -1,7 +1,7 @@
 // F5 regression: Workerd, migrations 0001-0013, JWT RS256 and synthetic tenant data.
 import test,{before,after} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {generateKeyPairSync,sign,webcrypto} from "node:crypto";
 import {Miniflare} from "miniflare";
@@ -10,12 +10,7 @@ if(!globalThis.crypto)globalThis.crypto=webcrypto;
 const origin="https://licita.local.test",issuer="https://f5-local.cloudflareaccess.com",aud="f5-workerd-local-only";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 const jwk={...publicKey.export({format:"jwk"}),kid:"f5-local-rs256",alg:"RS256",use:"sig"};
-const migrations=Array.from({length:13},(_,i)=>["0001_ddl_v1.sql","0002_ddl_v1r_r4.sql",
-"0003_ddl_v1r_r5.sql","0004_ddl_v1r_r6.sql","0005_ddl_v1r_r7_w1.sql",
-"0006_ddl_v1r_r7_quantidades.sql","0007_ddl_v1r_r7_etapa1.sql",
-"0008_ddl_v1r_r7_etapa2_guardas.sql","0009_ddl_v1r_r7_etapa2_retificacoes.sql",
-"0010_ddl_v1r_r7_etapa2_retencao_strict.sql","0011_ddl_v1r_r7_etapa2_ciclos_workerd.sql",
-"0012_ddl_v1r_r7_etapa3_iam.sql","0013_ddl_v1r_r7_etapa4_backup_ledger.sql"][i]);
+const migrations=readdirSync("migrations").filter(n=>/^\d{4}_.*\.sql$/.test(n)).sort();
 const split=sql=>{
  const py=["import sys,sqlite3,json","s='';result=[]","for l in sys.stdin:",
  "  if l.lstrip().startswith('--'):continue","  s+=l",

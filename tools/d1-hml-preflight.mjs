@@ -39,7 +39,8 @@ export const LATER_REVIEWED_MIGRATIONS=Object.freeze([
  // R161: M020 sessões do radar (revisada; não aplicada em produção sem preflight e autorização)
  Object.freeze({name:"0020_busca_sessoes.sql",sha256:"94b0fffad08a18799052b0c0aa087f192b20b6e7c63306789b6f0e5dcd9439ed"}),
  // R161C: M021 revisões imutáveis de cotações
- Object.freeze({name:"0021_cotacao_revisoes.sql",sha256:"d7b78cd6f186e762bc4a615749f30fd041cafa6677784deeace3f9c7b38d7a12"})
+ Object.freeze({name:"0021_cotacao_revisoes.sql",sha256:"d7b78cd6f186e762bc4a615749f30fd041cafa6677784deeace3f9c7b38d7a12"}),
+ Object.freeze({name:"0022_cotacao_compra.sql",sha256:"a7760051147ac58169f1d5c000edee53252fc79890b04695cabf64aea6031083"})
 ]);
 export const INVENTORY_SQL=
  "SELECT type,name FROM sqlite_master "+

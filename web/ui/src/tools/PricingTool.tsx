@@ -385,8 +385,8 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
      {canDelete(q)&&<Button variant="secondary" className={q.archived?"":"f9-quote-delete"} disabled={busy} onClick={()=>openModal(q.archived?"restore":"delete",q)}>{q.archived?<History size={16}/>:<Trash2 size={16}/>} {q.archived?"Restaurar":"Excluir"}</Button>}
      <Button variant="ghost" disabled={busy} onClick={()=>openModal("history",q)}><History size={16}/> Histórico</Button>
      {q.deletable===false&&q.editable&&<small>Origem de compra · histórico preservado</small>}
-     {verified&&!q.archived&&q.licitacao_id&&q.item_licitacao_id&&q.versao_calculo===3&&q.origem_dado==="NATIVO"&&q.conferencia==="VALIDADO"&&<Button className="f9-quote-primary" disabled={busy} onClick={()=>void openCommercial(q)}><ShoppingCart size={16}/> Gerar compra</Button>}
-     {verified&&!q.archived&&!q.licitacao_id&&canEdit(q)&&<Button className="f9-quote-primary" variant="secondary" disabled={busy} onClick={()=>{resetLink();setModalError(null);setModal({kind:"link",quote:q});}}><Link2 size={16}/> Vincular à licitação</Button>}
+     {verified&&!q.archived&&q.licitacao_id&&q.item_licitacao_id&&q.versao_calculo===3&&q.origem_dado==="NATIVO"&&q.conferencia==="VALIDADO"&&<Button className="f9-quote-primary" disabled={busy} onClick={()=>void openCommercial(q)}><ShoppingCart size={16}/> {q.deletable===false&&q.editable?"Ver compras / gerar nova":"Gerar compra"}</Button>}
+     {verified&&!q.archived&&!q.licitacao_id&&canEdit(q)&&<Button className="f9-quote-primary" variant="secondary" disabled={busy} onClick={()=>{resetLink();setModalError(null);setModal({kind:"link",quote:q});void loadTenders();}}><Link2 size={16}/> Vincular à licitação</Button>}
      {!q.editable&&<small>Registro protegido: consulta disponível.</small>}
     </div>
    </article>)}</div>

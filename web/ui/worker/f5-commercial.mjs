@@ -5,7 +5,7 @@ import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/
 import {assertSessionActive,requireEntityPermission,assertEntityNotBlocked} from "../../src/r7/iam.mjs";
 import {DomainError,identifier,strictlyObject,positiveInt,money,dateCivil,hashIntent,replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
 import {createCommitment,createPurchase} from "../../src/r7/commercial-steps.mjs";
-import {loadQuote,publicQuote} from "../../src/r7/quote-commerce.mjs";
+import {loadQuote} from "../../src/r7/quote-commerce.mjs";
 
 const LOCAL=new Set(["licita.local.test","localhost","127.0.0.1"]);
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/commercial\/(commitments|purchases|tenders)(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/(available))?$/;
@@ -139,8 +139,8 @@ async function detail(db,principal,company,kind,id){
  }
  const quoteOrigins=[];
  if(kind==="purchases"){
-  const origins=(await db.prepare("SELECT x.compra_item_id,x.cotacao_id,x.revisao,x.calculo_compra_json FROM compra_cotacao_origens x JOIN compra_itens ci ON ci.id=x.compra_item_id AND ci.empresa_id=x.empresa_id WHERE x.empresa_id=? AND ci.compra_id=? ORDER BY x.compra_item_id").bind(company,id).all()).results||[];
-  for(const o of origins){try{const q=publicQuote(await loadQuote(db,principal,company,o.cotacao_id));quoteOrigins.push({compra_item_id:o.compra_item_id,cotacao_id:o.cotacao_id,revisao:o.revisao,descricao:q.descricao,calculation:JSON.parse(o.calculo_compra_json)});}catch(e){if((e instanceof SecurityError||e instanceof DomainError)&&e.status===404)continue;throw e;}}
+  const origins=(await db.prepare("SELECT x.compra_item_id,x.cotacao_id,x.revisao,x.calculo_compra_json,CASE WHEN x.revisao=1 THEN q.descricao ELSE json_extract(r.snapshot_json,'$.descricao') END AS descricao FROM compra_cotacao_origens x JOIN compra_itens ci ON ci.id=x.compra_item_id AND ci.empresa_id=x.empresa_id JOIN cotacoes_precos q ON q.id=x.cotacao_id AND q.empresa_id=x.empresa_id LEFT JOIN cotacao_revisoes r ON r.empresa_id=x.empresa_id AND r.cotacao_id=x.cotacao_id AND r.revisao=x.revisao WHERE x.empresa_id=? AND ci.compra_id=? ORDER BY x.compra_item_id").bind(company,id).all()).results||[];
+  for(const o of origins){try{await loadQuote(db,principal,company,o.cotacao_id);quoteOrigins.push({compra_item_id:o.compra_item_id,cotacao_id:o.cotacao_id,revisao:o.revisao,descricao:o.descricao??"Cotação de origem",calculation:JSON.parse(o.calculo_compra_json)});}catch(e){if((e instanceof SecurityError||e instanceof DomainError)&&e.status===404)continue;throw e;}}
  }
  return {item,items:lines,...(kind==="purchases"?{quoteOrigins}:{})};
 }

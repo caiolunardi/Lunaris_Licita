@@ -182,8 +182,8 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
  }
  async function selectParent(id:string,initialQuote?:Quote,initialSuppliers?:Supplier[]){
   parentSeq.current++;
-  setParentId(id);setAvailable(null);setDraft([]);reset();setImported(null);setImportExtra("");setConfirmLoss(false);setQuoteOptions([]);setQuoteNotice(null);
-  if(!id)return;
+  setParentId(id);setAvailable(null);setDraft([]);reset();setImported(null);setImportExtra("");setConfirmLoss(false);setQuoteOptions([]);setQuoteNotice(null);setQuotesBusy(false);
+  if(!id){setLoading(false);return;}
   if(demo){
    const a=demoAvailable(company!.id,kind,id,demoState);
    setAvailable(a);setDraft(a?.items.map(item=>blankLine(item,kind))||[]);return;
@@ -213,7 +213,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
   }catch(e){if(generation===parentSeq.current)setError(errors((e as {status?:number}).status));}
   finally{if(generation===parentSeq.current)setLoading(false);}
  }
- const update=(id:string,k:"quantity"|"price",value:string)=>{setConfirmLoss(false);setDraft(xs=>xs.map(x=>x.id===id?{...x,[k]:value}:x));};
+ const update=(id:string,k:"quantity"|"price",value:string)=>{setConfirmLoss(false);if(k==="quantity"&&imported?.rowId===id)setImportExtra("");setDraft(xs=>xs.map(x=>x.id===id?{...x,[k]:value}:x));};
  const rows=available?.items||[];
  const selectedLines=rows.flatMap(row=>{
   const value=draft.find(x=>x.id===row.id);
