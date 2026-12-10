@@ -6,7 +6,7 @@
 - **Estado da rodada:** `EM_EXECUCAO`
 - **Detalhe operacional do estado:** `R161C_TARGETED_CI_PASS_GENERAL_E2E_PARTIAL`
 - **Branch:** `feat/r161c-cotacoes-20261209` (baseline `feb37be`)
-- **Autoridade:** gestor autorizou implementação em branch e homologação CI; não autorizou operação produtiva.
+- **Autoridade:** gestor autorizou implementação, homologação CI e publicação produtiva em 09/12/2026.
 
 ## Contrato
 
@@ -34,7 +34,7 @@ Decisão conservadora: somente cotações avulsas NATIVO/VALIDADO e sem vínculo
 | F9 Worker/Miniflare e motor | PASS — 20/20 + 11/11 |
 | UI/typecheck/build | PASS — 131/131, TypeScript e build |
 | Chromium | F9 4/4 PASS; geral 13/44 (31 falhas preexistentes) |
-| Regressões gerais e Context | Pendentes |
+| Regressões gerais | PASS — 380 unitários, 31 suítes/447 integrações; Context global não revalidado |
 | Revisão de backup/restore e implantação M021 | Pendente |
 | Produção | Inalterada nesta rodada |
 
@@ -57,3 +57,7 @@ Comparação por identidade de testes: F0/F1/F2–F8 (27 casos) e F10 (4 casos) 
 ## Preparação da publicação — autorização do gestor
 
 Em 09/12/2026 o gestor autorizou a publicação da R161C e confirmou uso da R161B pela operadora. A M021 é nova, não confundir com M001–M020. Identificadas quatro suítes com lista de migrations fixada em 20 e o manifesto HML offline sem o hash M021. Atualizados sem alterar as 20 migrations anteriores. A suíte F9 passa a aplicar a sequência completa e o workflow F9 inclui regressões gerais e ensaio de backup. Aguardam evidências de execução; não houve operação remota.
+
+## CI final, integração e recuperação de build Windows
+
+CI [48450418528](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48450418528), SHA `1304e57`: todos os passos PASS; 380 unitários, 447 testes em 31 suítes de integração, M021 e restauração sintética preservaram as tabelas existentes (62→63 no inventário sintético). F9 já incluído no total de integração; não somar as execuções repetidas. Main integrada por fast-forward ao SHA homologado. Na tentativa de publicação na Oliver em 09/12 (10/12 UTC), o `npm ci` da UI falhou por dependências opcionais multiplataforma ausentes do lockfile. Log termina durante build; nenhuma aplicação remota ou publicação comprovada. Lockfile regenerado pelo gestor em diretório temporário sem scripts: 150→231 entradas (incluindo raiz), 81 opcionais adicionadas, nenhuma entrada anterior removida ou modificada, versões e integridades anteriores intactas. A correção não modifica código funcional nem migrations. Instalação e build Windows ainda precisam confirmar sucesso; ledger remoto e backup restaurável continuam obrigatórios antes da M021. Não repetir se houver dúvida sobre resultado remoto.
