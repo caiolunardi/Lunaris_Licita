@@ -75,7 +75,7 @@ async function run(db,principal,companyId,body,kind,fields,prepare){
  statements.push(...afterOperation);
  let results;
  try{results=await db.batch(statements);}
- catch{throw new DomainError("commercial_"+kind.toLowerCase()+"_conflict",409);}
+ catch{const raced=await replayOrConflict(db,companyId,intent,hash,"CRIAR_"+kind);if(raced)return raced;throw new DomainError("commercial_"+kind.toLowerCase()+"_conflict",409);}
  if(!Array.isArray(results)||results.length!==statements.length||
    results.some(x=>!Number.isInteger(x?.meta?.changes)||x.meta.changes<1)){
   const raced=await replayOrConflict(db,companyId,intent,hash,"CRIAR_"+kind);

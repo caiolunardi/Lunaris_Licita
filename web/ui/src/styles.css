@@ -1096,4 +1096,4 @@ td .legacy-review-panel{margin:4px 0;min-width:260px}
 .f9-quote-detail>div{display:contents}
 .f9-quote-detail dt{font-weight:600}
 .f9-quote-detail dd{margin:0}
-@media(max-width:500px){.f9-quote-actions .f9-quote-delete{margin-left:0}.f9-quote-dialog{padding:.75rem}}
+@media(max-width:500px){.f9-quote-actions .f9-quote-delete,.f9-quote-actions .f9-quote-primary{margin-left:0}.f9-quote-dialog{padding:.75rem}}

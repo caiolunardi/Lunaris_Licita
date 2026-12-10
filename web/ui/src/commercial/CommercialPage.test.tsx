@@ -27,7 +27,7 @@ it.each([false,true])("R161D formulário único de compra (atalho da cotação=%
   const select=await screen.findByLabelText("Empenho de origem *");
   await waitFor(()=>expect(select.querySelector('option[value="ep"]')).toBeTruthy());
   fireEvent.change(select,{target:{value:"ep"}});
-  const quotes=await screen.findByLabelText("Importar cotação");
+  const quotes=await screen.findByRole("combobox",{name:"Importar cotação"});
   await waitFor(()=>expect(quotes.querySelector('option[value="q"]')).toBeTruthy());
   fireEvent.change(quotes,{target:{value:"q"}});
  }
