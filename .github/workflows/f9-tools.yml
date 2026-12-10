@@ -68,3 +68,9 @@ jobs:
         run: npm ci --no-audit --no-fund --include=optional
       - name: TypeScript, testes de ambos os caminhos, build e budgets
         run: npm run check
+      - name: Instalar Chromium local para regressão F9
+        if: matrix.os == 'ubuntu-latest'
+        run: npx playwright install --with-deps chromium
+      - name: Regressão Chromium F9 em três resoluções (sem bindings reais)
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run test:e2e -- tests/e2e/f9.spec.ts

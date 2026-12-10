@@ -392,6 +392,8 @@ test("R161D: cotar antes do empenho, vincular, negociar, comprar em parcelas e c
  assert.equal(r.status,201,await r.clone().text());const id=(await r.json()).cotacaoId,u=path("quotes/"+id);
  const raw=await db.prepare("SELECT entrada_json,resultado_json,licitacao_id FROM cotacoes_precos WHERE id=?").bind(id).first();assert.equal(raw.licitacao_id,null);
  let q=(await (await call(u)).json()).item;assert.equal(q.licitacao_id,tender);assert.equal(q.item_licitacao_id,item);assert.equal(q.editable,true);
+ const originalHistory=(await (await call(u+"/history")).json()).items;
+ assert.equal(originalHistory[0].revision,1);assert.equal(originalHistory[0].item.licitacao_id,tender);assert.equal(originalHistory[0].item.item_licitacao_id,item);
  let ctx=(await (await call(u+"/commercial")).json());assert.deepEqual(ctx.commitments,[]);assert.deepEqual(ctx.purchases,[]);
  assert.equal((await call(path("quotes/"+id+"/commercial","e2"),"GET",null,{sub:"operator-b"})).status,404);
  const alt=await call(path("quotes"),"POST",{...body,intentId:"r161d-alt",descricao:"Cotação alternativa"});assert.equal(alt.status,201,await alt.clone().text());const altId=(await alt.json()).cotacaoId;

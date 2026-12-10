@@ -103,6 +103,7 @@ async function main(){
  note("DEPLOY_INICIADO");
  const deployed=await guard("deploy",["--confirmar","PUBLICAR "+policy.worker+" "+commit.slice(0,7),"--mensagem","R161D cotacoes vinculadas e compras"]);
  require(deployed.resultado==="DEPLOY_APROVADO","DEPLOY_NAO_CONFIRMADO_"+(deployed.erro?.codigo||"UNKNOWN"));
+ note("DEPLOY_VERIFICADO",{commit,versaoAnterior:deployed.versaoAnterior,versaoNova:deployed.versaoNova,ledger:22});
  require(deployed.versaoAnterior===dry.versaoAnterior,"WORKER_ANTERIOR_MUDOU");
  require(same(ledger(),names)&&stable(migrated,snapshot()),"DADOS_MUDARAM_DURANTE_DEPLOY");
  note("R161D_PUBLICADA",{commit,versaoAnterior:deployed.versaoAnterior,versaoNova:deployed.versaoNova,ledger:22,backupRestauravel:true});
