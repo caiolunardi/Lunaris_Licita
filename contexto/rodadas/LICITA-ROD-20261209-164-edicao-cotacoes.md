@@ -3,8 +3,8 @@
 - **ID:** `LICITA-ROD-20261209-164`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `EM_EXECUCAO`
-- **Detalhe operacional do estado:** `R161C_TARGETED_CI_PASS_GENERAL_E2E_PARTIAL`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+- **Detalhe operacional do estado:** `R161C_DEPLOY_CONFIRMED_BY_MANAGER_PENDING_OPERATOR_SMOKE`
 - **Branch:** `feat/r161c-cotacoes-20261209` (baseline `feb37be`)
 - **Autoridade:** gestor autorizou implementação, homologação CI e publicação produtiva em 09/12/2026.
 
@@ -35,8 +35,8 @@ Decisão conservadora: somente cotações avulsas NATIVO/VALIDADO e sem vínculo
 | UI/typecheck/build | PASS — 131/131, TypeScript e build |
 | Chromium | F9 4/4 PASS; geral 13/44 (31 falhas preexistentes) |
 | Regressões gerais | PASS — 380 unitários, 31 suítes/447 integrações; Context global não revalidado |
-| Revisão de backup/restore e implantação M021 | Pendente |
-| Produção | Inalterada nesta rodada |
+| Backup/restore produtivo e M021 | PASS (log gestor) |
+| Produção | PUBLICADA (log gestor); smoke autenticado pendente |
 
 Executar manualmente, selecionando a branch da R161C, os workflows [F9](https://github.com/caiolunardi/Lunaris_Licita/actions/workflows/f9-tools.yml) e [F0 UI](https://github.com/caiolunardi/Lunaris_Licita/actions/workflows/f0-ui.yml). Não executar workflows de publicação. Não declarar PASS até conferir os logs. A supervisão não possui acionamento direto de novos workflows neste ambiente.
 
@@ -61,3 +61,9 @@ Em 09/12/2026 o gestor autorizou a publicação da R161C e confirmou uso da R161
 ## CI final, integração e recuperação de build Windows
 
 CI [48450418528](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48450418528), SHA `1304e57`: todos os passos PASS; 380 unitários, 447 testes em 31 suítes de integração, M021 e restauração sintética preservaram as tabelas existentes (62→63 no inventário sintético). F9 já incluído no total de integração; não somar as execuções repetidas. Main integrada por fast-forward ao SHA homologado. Na tentativa de publicação na Oliver em 09/12 (10/12 UTC), o `npm ci` da UI falhou por dependências opcionais multiplataforma ausentes do lockfile. Log termina durante build; nenhuma aplicação remota ou publicação comprovada. Lockfile regenerado pelo gestor em diretório temporário sem scripts: 150→231 entradas (incluindo raiz), 81 opcionais adicionadas, nenhuma entrada anterior removida ou modificada, versões e integridades anteriores intactas. A correção não modifica código funcional nem migrations. Instalação e build Windows ainda precisam confirmar sucesso; ledger remoto e backup restaurável continuam obrigatórios antes da M021. Não repetir se houver dúvida sobre resultado remoto.
+
+## Publicação confirmada — evidência operacional
+
+**09/12/2026 — R161C PUBLICADA (log do gestor, 23:25:53 BRT / 10/12 02:25:53 UTC):** commit produtivo `3d7ff5e7e3506fdb502b99f1872135fd620361a6`; Worker `7d70497a-c2a4-45d9-9dc7-795d0d786016` → `5be9bebe-a756-4503-acc8-c110dc60cc3c`. Deploy protegido G1–G12, G5b e G5c PASS; backup produtivo restaurável, SHA-256 `2ba9531bff8e280ca89f18ff94adacbc65d6e08f4cfc348f1a3bd712f5d640a9`; inventário 62→63 tabelas, dados anteriores preservados pelo script, ledger M001–M021, revisões inicialmente 0. Windows: instalação corrigida, 131/131 testes UI, TypeScript/build/budgets/proveniência PASS; Miniflare local instalado na versão do CI `4.20260730.0`. CI geral `48450418528`: 380 unitários e 447 integrações PASS. E2E F9 4/4; 31 falhas gerais preexistentes continuam pendentes (LUX), Context global não revalidado. Evidência produtiva fornecida pelo gestor, não consultada diretamente nesta sessão. Pendente homologação humana de edição/exclusão/restauração de cotação avulsa; não repetir M021 ou deploy. Próxima rodada funcional R162 conforme pré-requisitos do plano. Gabi congelada.
+
+Correção definitiva do lockfile em `3d7ff5e`; o erro inicial de importação Miniflare foi resolvido instalando a dependência local, sem modificar código funcional. A custódia do backup fica na máquina do gestor, fora do Git. Não anexar dump ou credenciais. Não declarar homologação humana concluída sem confirmação da operadora.
