@@ -53,3 +53,7 @@ M021 precisa de preflight, backup verificável, ensaio de restauração e autori
 - [F0 baseline](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48435751883), job 148773978424.
 
 Comparação por identidade de testes: F0/F1/F2–F8 (27 casos) e F10 (4 casos) falham em ambas as execuções; as três falhas F9 por resolução no baseline passaram na R161C. A correção da suíte antiga completa não integra o escopo funcional da R161C e permanece dívida de homologação. O teste F9 Chromium é de demonstração sintética; integração Worker/D1 é local com JWT e M021, não smoke autenticado em produção. Não reclassificar a suíte geral como PASS e não remover testes para ocultar falhas.
+
+## Preparação da publicação — autorização do gestor
+
+Em 09/12/2026 o gestor autorizou a publicação da R161C e confirmou uso da R161B pela operadora. A M021 é nova, não confundir com M001–M020. Identificadas quatro suítes com lista de migrations fixada em 20 e o manifesto HML offline sem o hash M021. Atualizados sem alterar as 20 migrations anteriores. A suíte F9 passa a aplicar a sequência completa e o workflow F9 inclui regressões gerais e ensaio de backup. Aguardam evidências de execução; não houve operação remota.

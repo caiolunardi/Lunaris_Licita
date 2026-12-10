@@ -52,7 +52,7 @@ before(async()=>{
    ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin}});
  db=await mf.getD1Database("DB");
  const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
- assert.equal(names.length,20);assert.ok(names.includes("0020_busca_sessoes.sql"),"R161 M020");assert.ok(names.includes("0019_pncp_cache.sql"),"R160 M019");
+ assert.equal(names.length,21);assert.ok(names.includes("0020_busca_sessoes.sql"),"R161 M020");assert.ok(names.includes("0019_pncp_cache.sql"),"R160 M019");
  for(const name of names){let k=0;
   for(const sql of splitSQL(readFileSync("migrations/"+name,"utf8"))){
    try{await db.prepare(sql).run();}catch(e){throw Error(name+" #"+k+" "+e);}k++;}}

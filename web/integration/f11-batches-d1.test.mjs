@@ -37,7 +37,7 @@ before(async()=>{
   d1Databases:{DB:"10000000-0000-4000-8000-000000000117"}});
  db=await mf.getD1Database("DB");
  const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
- assert.equal(names.length,20);assert.ok(names.includes("0020_busca_sessoes.sql"),"R161 M020");assert.ok(names.includes("0019_pncp_cache.sql"),"R160 M019");
+ assert.equal(names.length,21);assert.ok(names.includes("0020_busca_sessoes.sql"),"R161 M020");assert.ok(names.includes("0019_pncp_cache.sql"),"R160 M019");
  assert.ok(names.includes("0016_f11_legado_staging.sql"));
  assert.ok(names.includes("0017_f11_lotes_retomaveis.sql"));
  assert.ok(names.includes("0018_f11d_intencoes_pendentes.sql"));

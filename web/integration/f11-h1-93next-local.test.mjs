@@ -95,8 +95,8 @@ test("H1A: 486 registros fictícios, 93 NEXT reais em D1 Miniflare e FINISH fech
   });
   const db=await mf.getD1Database("DB");
   const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
-  assert.equal(names.length,20,"M001–M020 devem estar disponíveis apenas no D1 local (M019/M020 = R160/R161)");
-  assert.equal(names.at(-1),"0020_busca_sessoes.sql");assert.equal(names.at(-3),"0018_f11d_intencoes_pendentes.sql");
+  assert.equal(names.length,21,"M001–M021 devem estar disponíveis apenas no D1 local (M019/M020 = R160/R161)");
+  assert.equal(names.at(-1),"0021_cotacao_revisoes.sql");assert.equal(names.at(-2),"0020_busca_sessoes.sql");assert.equal(names.at(-4),"0018_f11d_intencoes_pendentes.sql");
   for(const name of names){
    let i=0;
    for(const sql of splitSQL(readFileSync("migrations/"+name,"utf8"))){

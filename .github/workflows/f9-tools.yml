@@ -18,6 +18,18 @@ jobs:
         run: node --test web/integration/f9-price-math.test.mjs
       - name: Workerd JWT, D1, calculadora, IAM, avisos e auditoria
         run: node --test web/integration/f9-miniflare.test.mjs
+      - name: R161C — manifesto de migrations e regressões gerais Node
+        run: |
+          node tools/d1-hml-preflight.mjs
+          node --test web/tests/*.test.mjs
+      - name: R161C — regressões de integração em D1 local
+        run: |
+          for suite in web/integration/*.test.mjs; do
+            echo "=== $suite ==="
+            node --test "$suite" || exit 1
+          done
+      - name: R161C — ensaio de backup, M021 e preservação da base
+        run: python3 tools/deploy/r161c-verify-backup.py --self-test
       - name: Provar que não há email externo nem bindings/flags F9 remotos
         run: |
           node --input-type=module <<'NODE'
