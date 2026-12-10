@@ -4,10 +4,11 @@ import {ArrowLeft,ArrowRight,Box,Building2,ClipboardList,
  Plus,RefreshCcw,Search,ShieldAlert,ShoppingCart,Truck} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {parseMoneyBRL} from "../finance/types";
+import {validatedQuoteList,type Quote,type QuoteCommercialContext} from "../tools/types";
 import {integerMil,milToText} from "../tenders/types";
 import {blankLine,moneyText,sumValue,parseParentOption,type CommercialProps,type Kind,
  type Detail,type RecordRow,type ParentAvailable,type ParentOption,
- type Supplier,type DraftLine} from "./types";
+ type Supplier,type DraftLine,importableQuote,importedDraft,importedPurchaseEstimate,matchSupplier} from "./types";
 import {demoCommercial,demoSuppliers,demoParents,demoAvailable,type DemoState} from "./fixtures";
 
 const isRecord=(x:unknown):x is RecordRow=>{
@@ -53,10 +54,10 @@ const costValue=(v:string):number|null=>{
  return !x||/^0+(?:,0{1,2})?$/.test(x)?0:parseCents(x);
 };
 const displayName=(row:RecordRow)=>row.numero||row.numero_pedido||"Registro sem número";
-const isWriteable=(kind:Kind,a:ParentAvailable)=>a.parent.origem_dado==="NATIVO"&&
+const isWriteable=(kind:Kind,a:ParentAvailable)=>(a.parent.origem_dado==="NATIVO"||(kind==="purchases"&&a.parent.conferencia==="VALIDADO"))&&
  (kind==="commitments"?!a.parent.encerrada_em&&a.parent.situacao_participacao!=="CANCELADA":
  a.parent.situacao==="CONFIRMADO");
-export default function CommercialPage({kind,identity,onIdentity,onNavigate}:CommercialProps){
+export default function CommercialPage({kind,identity,onIdentity,onNavigate,purchasePrefill}:CommercialProps){
  const company=identity.active,verified=identity.stage==="verified"&&identity.source==="server"&&!!company;
  const demo=identity.stage==="preview"&&identity.source==="fixture"&&!!company;
  const ready=verified||demo,canWrite=!!company?.permissions.canWrite;
@@ -74,6 +75,9 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
  const [parentId,setParentId]=useState(""),[available,setAvailable]=useState<ParentAvailable|null>(null);
  const [draft,setDraft]=useState<DraftLine[]>([]),[numero,setNumero]=useState("");
  const [supplierId,setSupplierId]=useState("");
+ const [quoteOptions,setQuoteOptions]=useState<Quote[]>([]),[imported,setImported]=useState<{quote:Quote;rowId:string}|null>(null);
+ const [importExtra,setImportExtra]=useState(""),[confirmLoss,setConfirmLoss]=useState(false),[quoteNotice,setQuoteNotice]=useState<string|null>(null);
+ const [quotesBusy,setQuotesBusy]=useState(false),prefillHandled=useRef(false);
  const [costs,setCosts]=useState<CostForm>(blankCosts);
  const [loading,setLoading]=useState(false),[pending,setPending]=useState(false);
  const [error,setError]=useState<string|null>(null),[notice,setNotice]=useState<string|null>(null);
@@ -122,47 +126,63 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
  useEffect(()=>{if(verified&&screen==="detail"&&selected)void loadDetail(selected);return()=>{seq.current++;};},
   [verified,screen,selected,loadDetail,refresh]);
  const reset=()=>{intent.current=null;setError(null);setNotice(null);};
- const back=()=>{selectedNow.current=null;setSelected(null);setDetail(null);setScreen("list");reset();};
+ const back=()=>{parentSeq.current++;setImported(null);setQuoteOptions([]);setQuoteNotice(null);selectedNow.current=null;setSelected(null);setDetail(null);setScreen("list");reset();};
  function open(id:string){
   reset();selectedNow.current=id;setSelected(id);setScreen("detail");
   if(demo)setDetail(demoState[kind].find(x=>x.item.id===id)||null);
  }
- async function start(){
+ async function start(initial?:typeof purchasePrefill){
   if(!canWrite)return;
   reset();setNumero("");setParentId("");setAvailable(null);setDraft([]);
-  setSupplierId("");setParents([]);setSupplierList([]);setScreen("new");
+  setSupplierId("");setParents([]);setSupplierList([]);setScreen("new");setImported(null);setImportExtra("");setConfirmLoss(false);setQuoteOptions([]);setQuoteNotice(null);
   if(demo){
    setParents(demoParents(company!.id,kind,demoState));
    setSupplierList(demoSuppliers(company!.id));return;
   }
   setLoading(true);
   try{
+   const context=initial&&kind==="purchases"?await fetchJSON<QuoteCommercialContext>(root+"/tools/quotes/"+encodeURIComponent(initial.quoteId)+"/commercial"):null;
    const parentURL=kind==="commitments"?root+"/licitacoes?limit=50&state=active":
      root+"/commercial/commitments?limit=50";
-   const options=await fetchJSON<{items:unknown[]}>(parentURL);
-   if(!Array.isArray(options.items)||options.items.length>50)
+   const options=context?{items:context.commitments.filter(x=>x.remaining_mil>0).map(x=>({...x,situacao:"CONFIRMADO"}))}:await fetchJSON<{items:unknown[]}>(parentURL);
+   if(!Array.isArray(options.items)||options.items.length>(context?100:50))
     throw new Error("invalid_options");
    const list:ParentOption[]=options.items.map(raw=>{
     const option=parseParentOption(raw,kind);
     if(!option)throw new Error("invalid_option");
     return option;
    });
-   setParents(list);
+   setParents(list.filter((x,i)=>list.findIndex(y=>y.id===x.id)===i));
    if(kind==="purchases"){
-    const suppliers=await fetchJSON<{items:unknown[]}>(root+"/fornecedores?state=active&limit=50");
-    if(!Array.isArray(suppliers.items)||suppliers.items.length>50)throw new Error("invalid_suppliers");
-    setSupplierList(suppliers.items.map(raw=>{
-     const s=raw as Supplier;
-     if(typeof s?.id!=="string"||typeof s?.nome!=="string")throw new Error("invalid_supplier");
-     return {id:s.id,nome:s.nome,ativo:s.ativo};
-    }));
+    const all:Supplier[]=[];let after:string|null=null;
+    do{const p=new URLSearchParams({state:"active",limit:"50"});if(after)p.set("after",after);
+     const suppliers=await fetchJSON<{items:unknown[];nextCursor:string|null}>(root+"/fornecedores?"+p);
+     if(!Array.isArray(suppliers.items)||suppliers.items.length>50)throw Error("invalid_suppliers");
+     all.push(...suppliers.items.map(raw=>{const s=raw as Supplier;if(typeof s?.id!=="string"||typeof s?.nome!=="string")throw Error("invalid_supplier");return {id:s.id,nome:s.nome,ativo:s.ativo};}));
+     after=suppliers.nextCursor;if(all.length>5000)throw Error("invalid_suppliers");
+    }while(after);
+    setSupplierList(all);
+    if(context&&initial){
+     if(!importableQuote(context.quote)||list.length===0){setQuoteNotice("A cotação não possui empenho confirmado com saldo disponível.");return;}
+     const chosen=list.find(x=>x.id===initial.commitmentId)??(list.length===1?list[0]:null);
+     if(chosen)await selectParent(chosen.id,context.quote,all);
+     else {setQuoteOptions([context.quote]);setQuoteNotice("Selecione o empenho e importe a cotação compatível.");}
+    }
    }
   }catch(e){setError(errors((e as {status?:number}).status));}
   finally{setLoading(false);}
  }
- async function selectParent(id:string){
+ useEffect(()=>{if(verified&&canWrite&&kind==="purchases"&&purchasePrefill?.companyId===company?.id&&!prefillHandled.current){prefillHandled.current=true;void start(purchasePrefill);}},[verified,canWrite,kind,purchasePrefill,company?.id]);
+ function applyQuote(q:Quote,a:ParentAvailable,existing:DraftLine[],suppliers:Supplier[]){
+  const matches=a.items.filter(x=>x.licitacao_item_id===q.item_licitacao_id&&x.remaining_mil>0);
+  if(matches.length!==1||q.licitacao_id!==a.parent.licitacao_id)throw Error("Selecione um empenho compatível com esta cotação.");
+  const row=matches[0];if(existing.some(x=>x.id!==row.id&&x.quantity.trim()))throw Error("Limpe as quantidades dos outros itens antes de importar uma cotação.");
+  const next=importedDraft(q,row);setDraft(xs=>xs.map(x=>x.id===row.id?next.line:x));setImported({quote:q,rowId:row.id});setImportExtra(next.extra);setConfirmLoss(false);
+  const supplier=matchSupplier(q.fornecedor_texto,suppliers);setSupplierId(supplier);setQuoteNotice(supplier?"Cotação importada. Confira fornecedor, quantidade e custos.":"Cotação importada. Selecione o fornecedor ativo e confira os custos.");
+ }
+ async function selectParent(id:string,initialQuote?:Quote,initialSuppliers?:Supplier[]){
   parentSeq.current++;
-  setParentId(id);setAvailable(null);setDraft([]);reset();
+  setParentId(id);setAvailable(null);setDraft([]);reset();setImported(null);setImportExtra("");setConfirmLoss(false);setQuoteOptions([]);setQuoteNotice(null);
   if(!id)return;
   if(demo){
    const a=demoAvailable(company!.id,kind,id,demoState);
@@ -175,12 +195,25 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
   try{
    const a=await fetchJSON<unknown>(location);
    if(!isAvailable(a))throw new Error("invalid_available");
-   if(generation===parentSeq.current){setAvailable(a);setDraft(a.items.map(item=>blankLine(item,kind)));}
+   if(generation===parentSeq.current){
+    const blanks=a.items.map(item=>blankLine(item,kind));setAvailable(a);setDraft(blanks);
+    if(kind==="purchases"&&a.parent.licitacao_id){
+     if(initialQuote)try{applyQuote(initialQuote,a,blanks,initialSuppliers??supplierList);}catch(e){setQuoteNotice(e instanceof Error?e.message:"Cotação não importada.");}
+     setQuotesBusy(true);try{
+      const list:Quote[]=[];let after:string|null=null;
+      do{const p=new URLSearchParams({limit:"50",tenderId:a.parent.licitacao_id});if(after)p.set("after",after);
+       const data=await fetchJSON<unknown>(root+"/tools/quotes?"+p);if(!validatedQuoteList(data))throw Error("Lista de cotações incompleta.");
+       list.push(...data.items);after=data.nextCursor;if(list.length>5000)throw Error("Muitas cotações; não foi possível listar todas.");
+      }while(after);
+      if(generation===parentSeq.current)setQuoteOptions(list.filter(q=>importableQuote(q)&&a.items.some(x=>x.licitacao_item_id===q.item_licitacao_id&&x.remaining_mil>0)));
+     }catch(e){if(generation===parentSeq.current)setQuoteNotice("Não foi possível consultar as cotações. O preenchimento manual continua disponível.");}
+     finally{if(generation===parentSeq.current)setQuotesBusy(false);}
+    }
+   }
   }catch(e){if(generation===parentSeq.current)setError(errors((e as {status?:number}).status));}
   finally{if(generation===parentSeq.current)setLoading(false);}
  }
- const update=(id:string,k:"quantity"|"price",value:string)=>setDraft(xs=>
-  xs.map(x=>x.id===id?{...x,[k]:value}:x));
+ const update=(id:string,k:"quantity"|"price",value:string)=>{setConfirmLoss(false);setDraft(xs=>xs.map(x=>x.id===id?{...x,[k]:value}:x));};
  const rows=available?.items||[];
  const selectedLines=rows.flatMap(row=>{
   const value=draft.find(x=>x.id===row.id);
@@ -189,6 +222,10 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
   return q!==null&&price!==null?[{parentItemId:row.id,quantidadeMil:q,valorUnitCent:price}]:[];
  });
  const total=sumValue(selectedLines.map(x=>({quantidade_mil:x.quantidadeMil,valor_unit_cent:x.valorUnitCent})));
+ const importedLine=imported?selectedLines.find(x=>x.parentItemId===imported.rowId):null;
+ const importedRow=imported?rows.find(x=>x.id===imported.rowId):null;
+ const extra=importExtra.trim()?costValue(importExtra):null;
+ const estimate=(()=>{try{return imported&&importedLine&&importedRow&&extra!==null&&typeof importedRow.valor_unit_cent==="number"?importedPurchaseEstimate(imported.quote,importedLine.quantidadeMil,importedLine.valorUnitCent,extra,importedRow.valor_unit_cent):null;}catch{return null;}})();
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(pending||!canWrite||!available||!isWriteable(kind,available))return;
   if(!numero.trim()||!parentId||(kind==="purchases"&&!supplierId)){
@@ -206,9 +243,10 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
    lines.push({parentItemId:row.id,quantidadeMil:q,valorUnitCent:price});
   }
   if(lines.length===0||lines.length>20){setError("Selecione entre 1 e 20 itens com quantidade.");return;}
+  if(imported&&(!estimate||extra===null||lines.length!==1||lines[0].parentItemId!==imported.rowId||(estimate.profitCent<0&&!confirmLoss))){setError("Confira a cotação importada, custos adicionais e eventual confirmação de prejuízo.");return;}
   const id=intent.current||a2SyntheticIntent(crypto.randomUUID());intent.current=id;
   const payload={intentId:id,parentId,expectedParentVersion:available.parent.versao,
-   numero:numero.trim(),items:lines,...(kind==="purchases"?{fornecedorId:supplierId}:{})};
+   numero:numero.trim(),items:lines,...(kind==="purchases"?{fornecedorId:supplierId,...(imported&&extra!==null?{quoteImport:{quoteId:imported.quote.id,expectedRevision:imported.quote.revision??1,extraCostCent:extra,confirmLoss}}:{})}:{})};
   setPending(true);setError(null);setNotice(null);
   if(demo){
    const idNew="f5-demo-new-"+demoId(),supplier=demoSuppliers(company!.id).find(x=>x.id===supplierId);
@@ -380,6 +418,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
       <td>{moneyText(item.valor_unit_cent)}</td>
       <td>{moneyText(sumValue([item]))}</td>
      </tr>)}</tbody></table></div>
+     {kind==="purchases"&&!!detail.quoteOrigins?.length&&<section className="f9-memory"><h3>Cotação de origem</h3>{detail.quoteOrigins.map(o=><div key={o.compra_item_id}><strong>{o.descricao} · revisão {o.revisao}</strong><p>Venda formalizada: {moneyText(o.calculation.saleUnitCent)}/un. · Lucro estimado na criação: {moneyText(o.calculation.profitCent)}. Estimativa histórica, não resultado financeiro realizado.</p></div>)}</section>}
      {kind==="purchases"&&<p className="f4-note">O custo unitário exibido é o valor gravado nesta compra. Análises de precificação em Licitações são estimativas independentes e não alteram compras confirmadas. Confira os valores com o fornecedor antes de utilizá-los nos relatórios financeiros.</p>}
      {kind==="purchases"&&<section className="f5-cost-summary" aria-label="Custos da compra">
       <div className="f4-detail-grid">
@@ -441,6 +480,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
       </div></div>
       {!isWriteable(kind,available)&&<p className="f4-error">Origem histórica, encerrada ou não confirmada. Não é possível criar novos compromissos.</p>}
       {kind==="purchases"&&<p className="f4-note">O valor unitário do empenho é o preço de venda ao órgão, não o custo da compra. Informe o custo unitário efetivamente cobrado pelo fornecedor.</p>}
+      {kind==="purchases"&&verified&&<section className="f9-memory" aria-label="Importar cotação"><h3>Importar cotação</h3><label className="f4-field"><span>Cotações compatíveis com o empenho</span><select aria-label="Importar cotação" disabled={pending||quotesBusy} value={imported?.quote.id??""} onChange={e=>{if(!e.target.value){setImported(null);setConfirmLoss(false);setQuoteNotice("Importação removida. Confira os valores preenchidos antes de registrar manualmente.");return;}const q=quoteOptions.find(x=>x.id===e.target.value);if(q&&available)try{applyQuote(q,available,draft,supplierList);}catch(err){setQuoteNotice(err instanceof Error?err.message:"Não foi possível importar.");}}}><option value="">{quotesBusy?"Consultando…":"Preenchimento manual"}</option>{quoteOptions.map(q=><option key={q.id} value={q.id}>{q.descricao} · {q.fornecedor_texto||"Sem fornecedor"} · {moneyText(q.custo_unit_cent)}/un. · rev. {q.revision??1}</option>)}{imported&&!quoteOptions.some(x=>x.id===imported.quote.id)&&<option value={imported.quote.id}>{imported.quote.descricao} · revisão {imported.quote.revision??1}</option>}</select></label>{quoteNotice&&<p role="status">{quoteNotice}</p>}{!quotesBusy&&!quoteOptions.length&&!imported&&<p className="f4-note">Nenhuma cotação v3 ativa vinculada aos itens com saldo.</p>}{imported&&<><p><strong>{imported.quote.descricao}</strong> · Revisão {imported.quote.revision??1}</p><p>Fornecedor cotado: {imported.quote.fornecedor_texto||"Não informado"}. Uma cotação por compra importada; compras manuais continuam aceitando vários itens.</p><label className="f4-field"><span>Frete e outros custos desta compra, sem DIFAL (R$) *</span><input aria-label="Custos adicionais da cotação importada" value={importExtra} onChange={e=>{setImportExtra(e.target.value);setConfirmLoss(false);}} disabled={pending} placeholder="0,00" required/></label>{!importExtra.trim()&&<p className="f4-note">Quantidade parcial: informe o custo adicional deste pedido, sem copiar automaticamente o total da cotação.</p>}{estimate&&<div className="f4-detail-grid"><div><small>Venda simulada na cotação/un.</small><strong>{moneyText(imported.quote.preco_venda_unit_cent)}</strong></div><div><small>Venda formalizada no empenho/un.</small><strong>{moneyText(estimate.saleUnitCent)}</strong></div><div><small>Tributos sobre aquisição</small><strong>{moneyText(estimate.purchaseTaxCent)}</strong></div><div><small>Custo total estimado da compra</small><strong>{moneyText(estimate.totalCostCent)}</strong></div><div><small>Lucro estimado</small><strong>{moneyText(estimate.profitCent)}</strong></div><div><small>Margem efetiva</small><strong>{estimate.actualMarginBps===null?"—":(estimate.actualMarginBps/100).toFixed(2).replace(".",",")+"%"}</strong></div></div>}{estimate?.belowTargetMargin&&<p className="f4-warning">Preço formalizado abaixo da margem desejada.</p>}{estimate&&estimate.profitCent<0&&<label><input type="checkbox" checked={confirmLoss} onChange={e=>setConfirmLoss(e.target.checked)} disabled={pending}/> Confirmo que aceito a compra com prejuízo estimado.</label>}<p className="f4-note">Os tributos e custos adicionais conferidos serão registrados em outros custos da compra. O valor de venda vem do empenho; ajuste a proposta na cotação antes da formalização. Não gera boleto ou pagamento.</p></>}</section>}
       <div className="table-scroll"><table className="f4-table f5-balance-table"><thead><tr>
        <th>Item</th><th>Descrição</th><th>{kind==="commitments"?"Ganho":"Empenhado"}</th>
        <th>{kind==="commitments"?"Já empenhado":"Já comprado"}</th><th>Disponível</th>
@@ -454,10 +494,10 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
         <td className="f4-num">{milToText(item.allocated_mil)}</td>
         <td className="f4-num"><strong>{milToText(item.remaining_mil)}</strong></td>
         <td><input className="f5-cell-input" aria-label={"Nova quantidade item "+item.numero_item}
-         value={line.quantity} disabled={!canWrite||item.remaining_mil===0||pending}
+         value={line.quantity} disabled={!canWrite||item.remaining_mil===0||pending||!!(imported&&item.id!==imported.rowId)}
          onChange={e=>update(item.id,"quantity",e.target.value)} placeholder="0,000"/></td>
         <td><input className="f5-cell-input" aria-label={(kind==="purchases"?"Custo unitário item ":"Preço unitário item ")+item.numero_item}
-         value={line.price} disabled={!canWrite||item.remaining_mil===0||pending}
+         value={line.price} disabled={!canWrite||item.remaining_mil===0||pending||!!(imported&&item.id!==imported.rowId)}
          onChange={e=>update(item.id,"price",e.target.value)} placeholder="0,00"/></td>
        </tr>;
       })}</tbody></table></div>
@@ -468,7 +508,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate}:Com
        <p className="f4-note">Estimativa calculada a partir das linhas. Não é saldo bancário, pagamento nem título a pagar.</p>
       </div>
       <Button type="submit" disabled={!canWrite||pending||loading||!available||
-       !isWriteable(kind,available)||selectedLines.length===0||selectedLines.length>20}>
+       !isWriteable(kind,available)||selectedLines.length===0||selectedLines.length>20||!!(imported&&(!estimate||selectedLines.length!==1||(estimate.profitCent<0&&!confirmLoss)))}>
        {pending?"Confirmando…":label.action} <ArrowRight size={16}/></Button>
      </div>
     </form>

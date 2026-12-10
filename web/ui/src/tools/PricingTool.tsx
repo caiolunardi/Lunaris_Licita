@@ -159,7 +159,7 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
  },[modal]);
  useEffect(()=>{listSeq.current++;setQuotes([]);setCursor(null);setDemoVersions({});setArchived(false);
   setModal(null);setModalBusy(false);setBusy(false);cancelEdit();setMessage(null);setTenders([]);},[scope]);
- useEffect(()=>{if(verified&&canSave){void loadTenders();if(initialQuote?.companyId===company?.id){setDesc(initialQuote.description.slice(0,150));setFields({...defaults,qty:String(initialQuote.quantityMil/1000).replace(".",","),sale:initialQuote.saleUnitCent===null?"":(initialQuote.saleUnitCent/100).toFixed(2).replace(".",",")});void chooseTender(initialQuote.tenderId,initialQuote.itemId);}}},[scope,verified,initialQuote]);
+ useEffect(()=>{if(verified&&canSave){void loadTenders();if(initialQuote&&initialQuote.companyId===company?.id){setDesc(initialQuote.description.slice(0,150));setFields({...defaults,qty:String(initialQuote.quantityMil/1000).replace(".",","),sale:initialQuote.saleUnitCent===null?"":(initialQuote.saleUnitCent/100).toFixed(2).replace(".",",")});void chooseTender(initialQuote.tenderId,initialQuote.itemId);}}},[scope,verified,initialQuote]);
  async function loadHistory(q:Quote,before:number|null=null){
   setModalBusy(true);setModalError(null);const ownScope=scope;
   try{

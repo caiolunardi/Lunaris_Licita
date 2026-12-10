@@ -1,6 +1,8 @@
+import type {PurchasePrefill,Quote} from "../tools/types";
+import {simulateItemPricing,type ItemPricingCalculation} from "../tenders/pricing";
 import type {IdentityState} from "../identity/session";
 export type Kind="commitments"|"purchases";
-export type CommercialProps={kind:Kind;identity:IdentityState;onIdentity:()=>void;onNavigate:(kind:Kind)=>void};
+export type CommercialProps={kind:Kind;identity:IdentityState;onIdentity:()=>void;onNavigate:(kind:Kind)=>void;purchasePrefill?:PurchasePrefill|null};
 export type RecordRow={
  id:string;numero:string|null;numero_pedido?:string|null;situacao:string;
  licitacao_id?:string;licitacao_numero?:string;orgao_nome?:string;
@@ -16,15 +18,16 @@ export type CommitmentLine={id:string;empenho_id:string;licitacao_item_id:string
 export type PurchaseLine={id:string;compra_id:string;empenho_item_id:string;quantidade_mil:number;
  valor_unit_cent:number;versao:number;origem_dado:string;licitacao_item_id:string;
  numero_item:string;descricao_exigida:string;unidade:string};
-export type Detail={item:RecordRow;items:(CommitmentLine|PurchaseLine)[]};
+export type QuotePurchaseOrigin={compra_item_id:string;cotacao_id:string;revisao:number;descricao:string;calculation:ItemPricingCalculation};
+export type Detail={item:RecordRow;items:(CommitmentLine|PurchaseLine)[];quoteOrigins?:QuotePurchaseOrigin[]};
 export type AvailableLine={
- id:string;numero_item:string;descricao_exigida:string;unidade:string;
+ id:string;numero_item:string;descricao_exigida:string;unidade:string;licitacao_item_id?:string;
  quantidade_ganha_mil?:number;valor_final_unit_cent?:number;
  quantidade_mil?:number;valor_unit_cent?:number;
  allocated_mil:number;remaining_mil:number;
 };
 export type ParentAvailable={parent:{id:string;numero:string;versao:number;origem_dado:string;
- situacao?:string;encerrada_em?:string|null;situacao_participacao?:string};
+ situacao?:string;encerrada_em?:string|null;situacao_participacao?:string;licitacao_id?:string;conferencia?:string};
  items:AvailableLine[]};
 export type ParentOption={id:string;numero:string;versao:number;label:string;};
 /** F4 publica situacao_participacao; F5 publica situacao. */
@@ -67,4 +70,23 @@ export function sumValue(lines:{quantidade_mil:number;valor_unit_cent:number}[])
   sum+=(BigInt(l.quantidade_mil)*BigInt(l.valor_unit_cent)+500n)/1000n;
  }
  return sum>BigInt(Number.MAX_SAFE_INTEGER)?null:Number(sum);
+}
+
+export const importableQuote=(q:Quote)=>!!q.licitacao_id&&!!q.item_licitacao_id&&!q.archived&&q.origem_dado==="NATIVO"&&q.conferencia==="VALIDADO"&&q.versao_calculo===3&&Number.isSafeInteger(q.quantidade_mil)&&q.quantidade_mil>0&&Number.isSafeInteger(q.custo_unit_cent)&&q.custo_unit_cent>0;
+export function importedPurchaseEstimate(q:Quote,quantityMil:number,costUnitCent:number,extraCostCent:number,saleUnitCent:number):ItemPricingCalculation{
+ if(!importableQuote(q))throw Error("Cotação não compatível.");
+ const entry=JSON.parse(q.entrada_json);
+ return simulateItemPricing({quantityMil,costUnitCent,extraCostCent,saleUnitCent,purchaseTaxPpm:entry.purchaseTaxPpm,taxBps:entry.taxBps,otherFeeBps:entry.otherFeeBps,targetMarginBps:entry.targetMarginBps});
+}
+export function matchSupplier(text:string|null,suppliers:Supplier[]):string{
+ const normalize=(x:string)=>x.normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR").replace(/\s+/g," ").trim();
+ if(!text?.trim())return "";
+ const matches=suppliers.filter(s=>s.ativo!==0&&normalize(s.nome)===normalize(text));
+ return matches.length===1?matches[0].id:"";
+}
+export function importedDraft(q:Quote,row:AvailableLine){
+ if(!importableQuote(q)||q.item_licitacao_id!==row.licitacao_item_id||row.remaining_mil<=0)throw Error("Cotação incompatível com o saldo do empenho.");
+ const quantity=Math.min(q.quantidade_mil,row.remaining_mil),entry=JSON.parse(q.entrada_json);
+ if(!Number.isSafeInteger(entry.extraCostCent)||entry.extraCostCent<0)throw Error("Custos da cotação inválidos.");
+ return {line:{id:row.id,quantity:String(quantity/1000).replace(".",","),price:(q.custo_unit_cent/100).toFixed(2).replace(".",",")},extra:quantity===q.quantidade_mil?(entry.extraCostCent/100).toFixed(2).replace(".",","):""};
 }

@@ -5,6 +5,7 @@ import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/
 import {assertSessionActive,requireEntityPermission,assertEntityNotBlocked} from "../../src/r7/iam.mjs";
 import {DomainError,identifier,strictlyObject,positiveInt,money,dateCivil,hashIntent,replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
 import {createCommitment,createPurchase} from "../../src/r7/commercial-steps.mjs";
+import {loadQuote,publicQuote} from "../../src/r7/quote-commerce.mjs";
 
 const LOCAL=new Set(["licita.local.test","localhost","127.0.0.1"]);
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/commercial\/(commitments|purchases|tenders)(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/(available))?$/;
@@ -136,7 +137,12 @@ async function detail(db,principal,company,kind,id){
   await requireEntityPermission(db,principal,company,"LICITACAO_ITEM",line.licitacao_item_id,"READ");
   if(kind==="purchases")await requireEntityPermission(db,principal,company,"EMPENHO_ITEM",line.empenho_item_id,"READ");
  }
- return {item,items:lines};
+ const quoteOrigins=[];
+ if(kind==="purchases"){
+  const origins=(await db.prepare("SELECT x.compra_item_id,x.cotacao_id,x.revisao,x.calculo_compra_json FROM compra_cotacao_origens x JOIN compra_itens ci ON ci.id=x.compra_item_id AND ci.empresa_id=x.empresa_id WHERE x.empresa_id=? AND ci.compra_id=? ORDER BY x.compra_item_id").bind(company,id).all()).results||[];
+  for(const o of origins){try{const q=publicQuote(await loadQuote(db,principal,company,o.cotacao_id));quoteOrigins.push({compra_item_id:o.compra_item_id,cotacao_id:o.cotacao_id,revisao:o.revisao,descricao:q.descricao,calculation:JSON.parse(o.calculo_compra_json)});}catch(e){if((e instanceof SecurityError||e instanceof DomainError)&&e.status===404)continue;throw e;}}
+ }
+ return {item,items:lines,...(kind==="purchases"?{quoteOrigins}:{})};
 }
 async function tenderAvailable(db,principal,company,id){
  const tender=await requireEntityPermission(db,principal,company,"LICITACAO",id,"READ");
