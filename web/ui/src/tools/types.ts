@@ -1,7 +1,9 @@
 import type {IdentityState} from "../identity/session";
 import {simulateItemPricing,type ItemPricingCalculation,type ItemPricingInput} from "../tenders/pricing";
 export type Mode="pricing"|"notifications"|"settings"|"team"|"audit"|"help";
-export type ToolsProps={identity:IdentityState;mode:Mode;onIdentity:()=>void};
+export type QuotePrefill={companyId:string;tenderId:string;itemId:string;description:string;quantityMil:number;saleUnitCent:number|null};
+export type PurchasePrefill={companyId:string;quoteId:string;commitmentId?:string};
+export type ToolsProps={identity:IdentityState;mode:Mode;onIdentity:()=>void;initialQuote?:QuotePrefill|null;onGeneratePurchase?:(source:PurchasePrefill)=>void};
 // Desde a R161B a calculadora avulsa usa a fórmula v3 da licitação, como a calculadora do
 // sistema antigo: linhas nomeadas de impostos sobre a COMPRA (ex.: DIFAL, base = quantidade x
 // custo) e sobre a VENDA (ex.: Simples Nacional, base = receita). O motor recebe as somas:
@@ -21,7 +23,8 @@ export type Quote={id:string;descricao:string;fornecedor_texto:string|null;
  lucro_sobre_custo_escala:number|null;entrada_json:string;
  resultado_json:string;versao_calculo:number;origem_dado:string;
  conferencia:string;criado_em:string|null;licitacao_id:string|null;
- item_licitacao_id?:string|null;revision?:number;archived?:boolean;editable?:boolean};
+ item_licitacao_id?:string|null;revision?:number;archived?:boolean;editable?:boolean;deletable?:boolean};
+export type QuoteCommercialContext={quote:Quote;commitments:Array<{id:string;numero:string;versao:number;empenho_item_id:string;remaining_mil:number;valor_unit_cent:number}>;purchases:Array<{id:string;numero:string|null;situacao:string;quantidade_mil:number;revisao:number}>};
 export type QuoteVersion={revision:number;action:string;actor:string|null;date:string|null;item:Quote};
 export type Schedule={id:string;ativo:number;dias_semana_json:string|null;
  horarios_json:string|null;quantidade_proximos:number;remetente:string|null;

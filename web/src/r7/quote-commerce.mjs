@@ -1,6 +1,6 @@
 // R161D — vínculo comercial independente da raiz e cálculo de compra pelo motor oficial.
 import {requireEntityPermission} from "./iam.mjs";
-import {requireCompanyRole} from "./security.mjs";
+import {requireCompanyRole,SecurityError} from "./security.mjs";
 import {DomainError,identifier,strictlyObject,hashIntent,replayOrConflict,requireBatch} from "./domain.mjs";
 import {priceQuote} from "../../ui/worker/f9-price-math.mjs";
 export const QUOTE_COLS="id,descricao,fornecedor_texto,referencia_texto,quantidade_mil,custo_unit_cent,custo_efetivo_total_cent,preco_minimo_unit_cent,preco_venda_unit_cent,receita_total_cent,custos_venda_total_cent,lucro_total_cent,margem_percentual_escala,lucro_sobre_custo_escala,entrada_json,resultado_json,versao_calculo,origem_dado,conferencia,criado_em,licitacao_id,item_licitacao_id,cotacao_origem_id";
@@ -89,4 +89,31 @@ export function purchaseSourceStatement(db,company,itemId,prepared,intent,actor)
  const {q,calc,source}=prepared;
  return db.prepare("INSERT INTO compra_cotacao_origens(empresa_id,compra_item_id,cotacao_id,revisao,operacao_id,ator_id,entrada_cotacao_json,calculo_compra_json,prejuizo_confirmado,criado_em) VALUES(?,?,?,?,?,?,?,?,?,?)")
  .bind(company,itemId,q.id,q.revision,intent,actor,q.entrada_json,JSON.stringify(calc),source.confirmLoss?1:0,new Date().toISOString());
+}
+
+export async function quotePurchaseContext(db,p,company,id){
+ const q=publicQuote(await loadQuote(db,p,company,id));
+ if(!q.licitacao_id||!q.item_licitacao_id||q.archived||q.versao_calculo!==3||q.origem_dado!=="NATIVO"||q.conferencia!=="VALIDADO")
+  return {quote:q,commitments:[],purchases:[]};
+ const rows=(await db.prepare("SELECT e.id,e.numero,e.versao,e.origem_dado,e.conferencia,ei.id AS empenho_item_id,ei.quantidade_mil,ei.valor_unit_cent,"+
+ "coalesce((SELECT SUM(ci.quantidade_mil) FROM compra_itens ci JOIN compras c ON c.id=ci.compra_id AND c.empresa_id=ci.empresa_id WHERE ci.empresa_id=ei.empresa_id AND ci.empenho_item_id=ei.id AND c.situacao='CONFIRMADA'),0) AS allocated_mil "+
+ "FROM empenho_itens ei JOIN empenhos e ON e.id=ei.empenho_id AND e.empresa_id=ei.empresa_id "+
+ "WHERE ei.empresa_id=? AND e.licitacao_id=? AND ei.licitacao_item_id=? AND e.situacao='CONFIRMADO' AND (e.origem_dado='NATIVO' OR e.conferencia='VALIDADO') ORDER BY e.numero,e.id,ei.id LIMIT 101").bind(company,q.licitacao_id,q.item_licitacao_id).all()).results||[];
+ if(rows.length>100)throw new DomainError("invalid_list",409);
+ const commitments=[];
+ for(const r of rows){
+  try{await requireEntityPermission(db,p,company,"EMPENHO",r.id,"READ");await requireEntityPermission(db,p,company,"EMPENHO_ITEM",r.empenho_item_id,"READ");}
+  catch(e){if(e instanceof SecurityError&&e.status===404)continue;throw e;}
+  if(!Number.isSafeInteger(r.allocated_mil)||r.allocated_mil>r.quantidade_mil)throw new DomainError("quote_purchase_conflict",409);
+  commitments.push({...r,remaining_mil:r.quantidade_mil-r.allocated_mil});
+ }
+ const sourceRows=(await db.prepare("SELECT c.id,c.numero_pedido,c.situacao,ci.id AS item_id,ci.quantidade_mil,ci.empenho_item_id,c.empenho_id,x.revisao FROM compra_cotacao_origens x JOIN compra_itens ci ON ci.id=x.compra_item_id AND ci.empresa_id=x.empresa_id JOIN compras c ON c.id=ci.compra_id AND c.empresa_id=ci.empresa_id WHERE x.empresa_id=? AND x.cotacao_id=? ORDER BY c.id,ci.id LIMIT 101").bind(company,q.id).all()).results||[];
+ if(sourceRows.length>100)throw new DomainError("invalid_list",409);
+ const purchases=[];
+ for(const r of sourceRows){
+  try{for(const [type,id] of [["COMPRA",r.id],["COMPRA_ITEM",r.item_id],["EMPENHO",r.empenho_id],["EMPENHO_ITEM",r.empenho_item_id]])await requireEntityPermission(db,p,company,type,id,"READ");}
+  catch(e){if(e instanceof SecurityError&&e.status===404)continue;throw e;}
+  purchases.push({id:r.id,numero:r.numero_pedido,situacao:r.situacao,quantidade_mil:r.quantidade_mil,revisao:r.revisao});
+ }
+ return {quote:q,commitments,purchases};
 }

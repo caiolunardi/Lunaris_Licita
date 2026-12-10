@@ -1,3 +1,4 @@
+import type {QuotePrefill,PurchasePrefill} from "./tools/types";
 import { lazy, Suspense, useDeferredValue, useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import {
   ArrowRight, BarChart3, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown,
@@ -189,6 +190,7 @@ function Performance() {
 
 export default function App() {
   const [page, setPage] = useState<Page>(() => getPage(window.location.pathname));
+  const [initialQuote,setInitialQuote]=useState<QuotePrefill|null>(null),[purchasePrefill,setPurchasePrefill]=useState<PurchasePrefill|null>(null);
   const [theme, setTheme] = useState<Theme>(getTheme);
   const [isMenuOpen, setMenuOpen] = useState(false);
   // Padrão GRADIP: somente um grupo aberto e a rota ativa sempre revelada.
@@ -197,7 +199,7 @@ export default function App() {
   useEffect(() => {
     if (["orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"].includes(page) && identity.state.stage === "idle") void identity.load();
   }, [page, identity.state.stage, identity.load]);
-  useEffect(() => { const callback = () => setPage(getPage(window.location.pathname)); window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
+  useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setPage(getPage(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
   useEffect(()=>{setExpandedGroup(groupForPage(page));},[page]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -207,6 +209,7 @@ export default function App() {
     page === "notifications" ? "Avisos" : page === "settings" ? "Configurações" :
     page === "team" ? "Equipe" : page === "audit" ? "Auditoria" : page === "help" ? "Central de ajuda" : page === "finance" ? "Fluxo mensal" : page === "titles" ? "Contas a pagar" : page === "recurrences" ? "Recorrências" : page === "components" ? "Componentes" : "Desempenho"} · Lunaris Licita`; }, [page]);
   function goTo(destination: Page) {
+    setInitialQuote(null);setPurchasePrefill(null);
     if (window.location.pathname !== links[destination]) window.history.pushState(null, "", links[destination]);
     setPage(destination); setMenuOpen(false);
     window.scrollTo(0, 0);
@@ -307,19 +310,20 @@ export default function App() {
           page === "tenders" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <TenderPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
-                identity={identity.state} onIdentity={()=>goTo("identity")}/>
+                identity={identity.state} onIdentity={()=>goTo("identity")} onNewQuote={source=>{goTo("pricing");setInitialQuote(source);}}/>
             </Suspense> :
           page === "commitments" || page === "purchases" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <CommercialPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 kind={page} identity={identity.state} onIdentity={()=>goTo("identity")}
-                onNavigate={goTo}/>
+                onNavigate={goTo} purchasePrefill={purchasePrefill}/>
             </Suspense> :
           ["pricing","notifications","settings","team","audit","help"].includes(page) ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <ToolsPage key={"tools:"+page+":"+(identity.state.active?.id??"none")+":"+identity.state.source}
                 mode={page as "pricing"|"notifications"|"settings"|"team"|"audit"|"help"}
-                identity={identity.state} onIdentity={()=>goTo("identity")}/>
+                identity={identity.state} onIdentity={()=>goTo("identity")} initialQuote={initialQuote}
+                onGeneratePurchase={source=>{goTo("purchases");setPurchasePrefill(source);}}/>
             </Suspense> :
           page === "documents" ?
             <Suspense fallback={<Skeleton lines={3}/>}>

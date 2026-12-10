@@ -6,7 +6,7 @@ import {assertSessionActive,assertAggregateAccess,requireEntityPermission,
 import {DomainError,strictlyObject,identifier,hashIntent,
   replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
 import {priceQuote} from "./f9-price-math.mjs";
-import {QUOTE_COLS,QUOTE_SELECT,snapshotOf,publicQuote,loadQuote,quoteAncestors,linkQuote,linkStatement,validateQuoteTarget} from "../../src/r7/quote-commerce.mjs";
+import {QUOTE_COLS,QUOTE_SELECT,snapshotOf,publicQuote,loadQuote,quoteAncestors,linkQuote,linkStatement,validateQuoteTarget,quotePurchaseContext} from "../../src/r7/quote-commerce.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 import {mailServiceReady} from "./f9-email-sender.mjs";
@@ -23,7 +23,7 @@ const ERROR_CODES=new Set(["f9_not_enabled","access_token_required","invalid_tok
  "session_revoked","invalid_session","forbidden","entity_unavailable","invalid_origin",
  "app_origin_not_configured","invalid_list","invalid_fields","invalid_id",
  "invalid_json","payload_too_large","json_content_type_required","invalid_pricing",
- "margin_unachievable","price_overflow","quote_conflict","quote_not_found","quote_protected","quote_link_conflict",
+ "margin_unachievable","price_overflow","quote_conflict","quote_not_found","quote_protected","quote_link_conflict","quote_purchase_conflict",
  "settings_conflict","invalid_setting","notification_configuration_conflict",
  "invalid_notification_schedule","recipient_conflict","invalid_recipient",
  "recipient_version_conflict","no_verifiable_upcoming_obligations",
@@ -70,6 +70,7 @@ function route(parts,method){
  if(r==="quotes"&&!id&&get)return {kind:"quotes",company};
  if(r==="quotes"&&!id&&post)return {kind:"saveQuote",company};
  if(r==="quotes"&&id&&!verb&&get)return {kind:"quote",company,id};
+ if(r==="quotes"&&id&&verb==="commercial"&&get)return {kind:"quoteCommercial",company,id};
  if(r==="quotes"&&id&&verb==="link"&&post)return {kind:"quoteLink",company,id};
  if(r==="quotes"&&id&&verb==="history"&&get)return {kind:"quoteHistory",company,id};
  if(r==="quotes"&&id&&["revise","delete","restore"].includes(verb)&&post)return {kind:"quoteMutation",company,id,verb};
@@ -689,7 +690,7 @@ export function createF9Handler({fetchKeys}={}){
      "approve":"read";
    await requireCompanyRole(env.DB,principal,r.company,action);
    const db=env.DB,company=r.company;
-   if(!["quotes","quote","quoteHistory","saveQuote","quoteMutation","quoteLink","pricing"].includes(r.kind))
+   if(!["quotes","quote","quoteHistory","saveQuote","quoteMutation","quoteLink","quoteCommercial","pricing"].includes(r.kind))
     await requireCompanyRole(db,principal,company,"approve");
    let result;
    if(r.kind==="pricing"){
@@ -699,6 +700,7 @@ export function createF9Handler({fetchKeys}={}){
    else if(r.kind==="quote")result=await quoteDetail(db,principal,company,r.id);
    else if(r.kind==="saveQuote")result=await saveQuote(db,principal,company,await body(request));
    else if(r.kind==="quoteHistory")result=await quoteHistory(db,principal,company,r.id,url);
+   else if(r.kind==="quoteCommercial")result=await quotePurchaseContext(db,principal,company,r.id);
    else if(r.kind==="quoteLink")result=await linkQuote(db,principal,company,r.id,await body(request));
    else if(r.kind==="quoteMutation")result=await mutateQuote(db,principal,company,r.id,r.verb,await body(request));
    else if(r.kind==="settings")result=await readSettings(db,company);

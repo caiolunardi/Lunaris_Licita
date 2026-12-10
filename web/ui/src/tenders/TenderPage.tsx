@@ -91,7 +91,7 @@ const fieldItem=(i:TenderItem):TenderItemForm=>({
  produtoOfertado:i.produto_ofertado||"",marcaOfertada:i.marca_ofertada||"",
  modeloOfertado:i.modelo_ofertado||"",observacoes:i.observacoes||""
 });
-export default function TenderPage({identity,onIdentity}:TenderProps){
+export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps){
  const company=identity.active;
  const verified=identity.source==="server"&&identity.stage==="verified"&&!!company;
  const demo=identity.source==="fixture"&&identity.stage==="preview"&&!!company;
@@ -581,6 +581,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
          <>
           {it.resultado==="PENDENTE"&&<Button variant="ghost" onClick={()=>editItem(it)}>Editar</Button>}
           <Button variant="secondary" onClick={()=>beginPricing(it)}><Calculator size={14}/> Precificar</Button>
+          {verified&&canWrite&&onNewQuote&&<Button variant="secondary" onClick={()=>onNewQuote({companyId:company!.id,tenderId:it.licitacao_id,itemId:it.id,description:it.descricao_exigida,quantityMil:it.quantidade_ganha_mil??it.quantidade_prevista_mil,saleUnitCent:it.valor_final_unit_cent??it.valor_proposta_unit_cent})}>Nova cotação</Button>}
           <Button variant="secondary" onClick={()=>award(it)}>Resultado</Button>
          </>}
        </td>
@@ -836,7 +837,7 @@ export default function TenderPage({identity,onIdentity}:TenderProps){
         <div><strong>{q.descricao}</strong><small>{q.criado_em?
          new Date(q.criado_em).toLocaleString("pt-BR"):"Data não informada"}
          {q.fornecedor_texto?" · "+q.fornecedor_texto:""}</small></div>
-        <div><small>Custo total</small><strong>{formatMoney(q.custo_efetivo_total_cent)}</strong></div>
+        <div><small>Custo por unidade</small><strong>{formatMoney(q.custo_unit_cent)}</strong><small>Total: {formatMoney(q.custo_efetivo_total_cent)}</small></div>
         <div><small>Preço mínimo</small><strong>{formatMoney(q.preco_minimo_unit_cent)}</strong></div>
         <div><small>Preço considerado</small><strong>{formatMoney(q.preco_venda_unit_cent)}</strong></div>
         <div><small>Lucro estimado</small><strong>{formatMoney(q.lucro_total_cent)}</strong></div>
