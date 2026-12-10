@@ -1,6 +1,6 @@
 # R161D — Publicação protegida M022
 
-Estado: PREPARADA, NÃO AUTORIZADA. CI de revisão `48465876126` deve estar PASS antes da integração. Não executar comandos abaixo apenas pela existência deste documento.
+Estado: CI FINAL PASS, PUBLICAÇÃO PROTEGIDA AUTORIZADA em 10/12/2026. Executar somente no SHA efetivamente integrado e comunicado ao gestor, com todos os gates e pausa de operações.
 
 ## Alvo e restrições
 - Worker `lunaris-licita`, versão anterior esperada `5be9bebe-a756-4503-acc8-c110dc60cc3c`.
@@ -13,7 +13,7 @@ Estado: PREPARADA, NÃO AUTORIZADA. CI de revisão `48465876126` deve estar PASS
 No PowerShell 5.1, no repositório local main, sincronizar com origin/main e conferir SHA exato da release autorizado. Instalar dependências de raiz (Miniflare fixo `4.20260730.0`, utilizado no CI) e UI via lockfile multiplataforma; rodar `npm --prefix web/ui run check` e exigir sucesso, proveniência do build e árvore limpa. Usar confirmação explícita:
 
 ```powershell
-# Modelo: substituir pelo SHA efetivamente autorizado; não executar agora.
+# Substituir pelo SHA efetivamente integrado e autorizado; usar bloco PowerShell comunicado ao gestor.
 $sha = "<SHA_COMPLETO_AUTORIZADO>"
 node tools/deploy/r161d-release.mjs --commit $sha --confirmar ("PUBLICAR R161D " + $sha.Substring(0,7))
 ```
@@ -28,6 +28,9 @@ Em cotação/licitacao de teste isoladas ou operação real autorizada pela oper
 
 ## Evidências e decisão
 - CI anterior: 48462960799 (380 unitários, 448 integrações, UI 136/136 por SO).
-- Novo CI: 48465876126, SHA de código c136446ef19c05324f23c9c0aae45715c6a605a7; resultado pendente.
+- Novo CI: 48465876126, SHA de código c136446ef19c05324f23c9c0aae45715c6a605a7; resultado PASS (3/3 jobs; UI 138/138 por SO, 4/4 Chromium F9, 380 unitários e 448 integrações; ambos ensaios M022 PASS).
 - Revisão própria, não independente. Suite Chromium F9 incluída no reteste; regressões gerais Chromium antigas fora deste workflow.
 - Não houve leitura ou alteração direta de Cloudflare nesta revisão.
+
+**10/12/2026 — R161D CI FINAL PASS, PUBLICAÇÃO PROTEGIDA AUTORIZADA PELO GESTOR:** execução `48465876126`, código `c136446ef19c05324f23c9c0aae45715c6a605a7`, 3/3 jobs; 380/380 unitários, 31 suítes e 448/448 integrações, 138/138 UI em Linux e Windows, 4/4 Chromium F9. TypeScript/build/budgets PASS. Ensaio M022 e verificador real em modo sintético `R161D_BACKUP_RESTORE_PASS` (63→65 tabelas, revisões preservadas, rejeição de evidência divergente). Sem alteração funcional posterior ao SHA testado; commits posteriores apenas documentação. Gestor autorizou prosseguir se CI integralmente aprovado, condição satisfeita. Integração por fast-forward autorizada e publicação condicionada a todos os gates locais, backup real restaurável, M022 e verificação do Worker. Produção ainda R161C/M021 até confirmação do log. Auditoria independente e Chromium geral permanecem pendentes; não repetir execução se houver falha após início remoto.
+

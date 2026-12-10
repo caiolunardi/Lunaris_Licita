@@ -4,11 +4,11 @@
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
 - **Estado da rodada:** `RELATORIO_RECEBIDO`
-- **Detalhe operacional do estado:** `R161D_RELEASE_PREPARED_RETEST_PENDING`
+- **Detalhe operacional do estado:** `R161D_CI_FINAL_PASS_RELEASE_AUTHORIZED`
 - **Branch:** `feat/r161d-cotacao-compra-20261209`
 - **Baseline:** `dcdba8df999484e53b10d35b11eb9064d01dd9e8`
 - **SHA de código:** `c6bf957cb745c72ee1d5ed926fb03b09c910b6d4`
-- **Autoridade:** gestor ratificou fluxo e autorizou implementação; publicação não autorizada.
+- **Autoridade:** gestor ratificou fluxo e autorizou implementação; em 10/12 autorizou publicação protegida condicionada ao CI integral, condição satisfeita.
 
 ## Contrato de negócio
 Licitação → cotação (opcionalmente vinculada ao item, ou vínculo posterior) → resultado/negociação → empenho confirmado → compra. Várias cotações por item; comparação F4; nova cotação pré-preenchida sem inventar custo de fornecedor. F9 Gerar compra e F5 Importar cotação usam o mesmo formulário e POST comercial; o usuário confirma antes da gravação. A compra respeita o saldo do empenho e permite compras parciais sucessivas. A cotação não é uma compra nem título financeiro. Venda da compra vem do empenho; custo da aquisição e impostos são recalculados pelo motor; perda exige confirmação. A negociação no resultado pode ser revista antes do empenho confirmado, sem sobrescrever o valor formalizado.
@@ -47,3 +47,8 @@ Revisão técnica, preparar procedimento próprio M022 e obter autorização esp
 
 
 A revisão técnica é própria, não independente. A M022 original não foi modificada. Os novos testes devem passar antes de qualquer merge. Não efetuar rollback do Worker para R161C após uso das novas associações: ele desconhece o vínculo comercial e o modelo de origem; qualquer incidente exige pausa e análise do estado real. Ver [runbook](../../docs/operations/R161D_PUBLICACAO_PROTEGIDA.md).
+
+## Autorização de publicação e CI final
+
+**10/12/2026 — R161D CI FINAL PASS, PUBLICAÇÃO PROTEGIDA AUTORIZADA PELO GESTOR:** execução `48465876126`, código `c136446ef19c05324f23c9c0aae45715c6a605a7`, 3/3 jobs; 380/380 unitários, 31 suítes e 448/448 integrações, 138/138 UI em Linux e Windows, 4/4 Chromium F9. TypeScript/build/budgets PASS. Ensaio M022 e verificador real em modo sintético `R161D_BACKUP_RESTORE_PASS` (63→65 tabelas, revisões preservadas, rejeição de evidência divergente). Sem alteração funcional posterior ao SHA testado; commits posteriores apenas documentação. Gestor autorizou prosseguir se CI integralmente aprovado, condição satisfeita. Integração por fast-forward autorizada e publicação condicionada a todos os gates locais, backup real restaurável, M022 e verificação do Worker. Produção ainda R161C/M021 até confirmação do log. Auditoria independente e Chromium geral permanecem pendentes; não repetir execução se houver falha após início remoto.
+
