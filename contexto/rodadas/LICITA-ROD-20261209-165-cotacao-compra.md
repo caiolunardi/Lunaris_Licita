@@ -3,8 +3,8 @@
 - **ID:** `LICITA-ROD-20261209-165`
 - **Sistema:** `licita`
 - **Protocolo:** `context/v1`
-- **Estado da rodada:** `EM_EXECUCAO`
-- **Detalhe operacional do estado:** `R161D_IMPLEMENTED_CI_PENDING`
+- **Estado da rodada:** `RELATORIO_RECEBIDO`
+- **Detalhe operacional do estado:** `R161D_CI_PASS_RELEASE_NOT_AUTHORIZED`
 - **Branch:** `feat/r161d-cotacao-compra-20261209`
 - **Baseline:** `dcdba8df999484e53b10d35b11eb9064d01dd9e8`
 - **SHA de código:** `c6bf957cb745c72ee1d5ed926fb03b09c910b6d4`
@@ -31,7 +31,12 @@ Licitação → cotação (opcionalmente vinculada ao item, ou vínculo posterio
 - `33519b6`: testes completos sintéticos, testes UI dos dois caminhos, matriz Linux/Windows e ensaio de restauração M022.
 - `c6bf957`: seletor de teste corrigido; custo inicial vazio, replay concorrente.
 - Primeiro CI `48462319145`: 135/136 testes UI em ambos os sistemas; seletor ambíguo identificado. Backend em execução na última consulta. Nova execução automática na branch.
-- Não declarar homologação aprovada sem resultados. Produção R161C, M021, Worker `5be9bebe`. Não aplicar M022 nem publicar. Preparar script próprio de publicação/restore (script R161C exige M021 e não serve para M022). Revisão e smoke humano pendentes.
+- CI aprovado conforme evidência abaixo; não equivale a autorização de publicação. Produção R161C, M021, Worker `5be9bebe`. Não aplicar M022 nem publicar. Preparar script próprio de publicação/restore (script R161C exige M021 e não serve para M022). Revisão e smoke humano pendentes.
 
 ## Próxima ação
-Conferir CI de código, corrigir eventuais falhas, revisão técnica e autorização específica para publicação protegida após backup e ensaio de restauração. Depois, homologação autenticada dos dois caminhos antes de avançar à R162.
+Revisão técnica, preparar procedimento próprio M022 e obter autorização específica para publicação protegida após backup e ensaio de restauração. Depois, homologação autenticada dos dois caminhos antes de avançar à R162.
+
+## Resultado confirmado em 10/12/2026
+
+**10/12/2026 — R161D CI APROVADO:** execução GitHub Actions `48462960799` (SHA `707ceb5d1d1710cf12381834936071f4ff823aae`), 3/3 jobs PASS. Regressões gerais Node 380/380; integrações 31/31 suítes, 448/448 testes (incluem motor 11/11 e F9 21/21); UI 136/136 em cada sistema Linux e Windows, TypeScript/build/budgets PASS. Ensaio sintético M022 PASS: restauração M021, 63→65 tabelas, inventários anteriores idênticos, duas novas tabelas vazias, integrity_check OK, foreign_key_check sem violações; único objeto anterior modificado: trigger `trg_cotacao_revisoes_insert`. F9 remoto/e-mail desabilitados por padrão. Execução anterior `48462813666` também PASS; seletor ambíguo corrigido em `c6bf957`. Sem falha restante no CI executado. Não inclui Playwright/Chromium, revisão independente, Context global ou restauração de backup real; 31 falhas E2E históricas seguem pendentes, não reavaliadas nesta rodada. Produção preservada R161C/M021. Próximo gate: revisão e preparação de publicação protegida própria para M022, backup real/restauração e autorização específica. Não repetir deploy R161C.
+

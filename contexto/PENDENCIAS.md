@@ -1,4 +1,4 @@
-- **LICITA-P336 — R161D EM HOMOLOGAÇÃO:** revisar CI do SHA de código `c6bf957`, validar os dois caminhos e M022 sobre M021, conferir regressões e preparar novo deploy protegido somente após autorização. [rodada R161D](rodadas/LICITA-ROD-20261209-165-cotacao-compra.md).
+- **LICITA-P336 — R161D CI APROVADO, PUBLICAÇÃO NÃO AUTORIZADA:** execução `48462960799` 3/3 jobs, 380 unitários, 448 integrações e 136 UI em cada SO; ensaio sintético M022 PASS. Pendem revisão, preflight/backup real restaurável, procedimento protegido M022 e autorização; Chromium/Context global não reexecutados. [rodada R161D](rodadas/LICITA-ROD-20261209-165-cotacao-compra.md).
 
 - **LICITA-P335 — R161C PUBLICADA:** deploy protegido confirmado pelo gestor, Worker `5be9bebe`, M021 aplicada e backup restaurável. Pendem smoke humano de cotação avulsa (editar, histórico, excluir, restaurar), 31 E2E antigos e Context global. Não repetir migration/deploy. [rodada R161C](rodadas/LICITA-ROD-20261209-164-edicao-cotacoes.md).
 
