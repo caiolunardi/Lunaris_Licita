@@ -7,6 +7,7 @@ import {DomainError,strictlyObject,identifier,positiveInt,money,hashIntent,repla
 import {decideAwardItem} from "../../src/r7/business-commands.mjs";
 import {closeCommercialCycle,reopenCommercialCycle} from "../../src/r7/commercial-cycles.mjs";
 import {priceQuote} from "./f9-price-math.mjs";
+import {QUOTE_SELECT,publicQuote,quoteAncestors} from "../../src/r7/quote-commerce.mjs";
 import {reviewLegacyRecord} from "../../src/r7/legacy-record-review.mjs";
 
 const LOCAL=new Set(["licita.local.test","localhost","127.0.0.1"]);
@@ -163,14 +164,9 @@ async function assertItemParent(db,company,tenderId,itemId){
 }
 async function listItemPricing(db,principal,company,tenderId,itemId){
  await assertItemParent(db,company,tenderId,itemId);
- const rows=(await db.prepare("SELECT "+PRICING_COLUMNS+" FROM cotacoes_precos "+
-  "WHERE empresa_id=? AND licitacao_id=? AND item_licitacao_id=? "+
-  "AND objetivo='PRECIFICACAO_ITEM_F4' "+
-  "ORDER BY coalesce(criado_em,'') DESC,id DESC LIMIT 51")
-  .bind(company,tenderId,itemId).all())?.results||[];
- for(const row of rows)
-  await requireEntityPermission(db,principal,company,"COTACAO",row.id,"READ");
- return {items:rows.slice(0,50),hasMore:rows.length>50};
+ const rows=(await db.prepare(QUOTE_SELECT+" WHERE q.empresa_id=? AND coalesce(v.licitacao_id,q.licitacao_id)=? AND coalesce(v.item_licitacao_id,q.item_licitacao_id)=? AND (q.objetivo='PRECIFICACAO_ITEM_F4' OR v.cotacao_id IS NOT NULL) AND coalesce(r.acao,'ORIGINAL')<>'EXCLUIR' ORDER BY coalesce(q.criado_em,'') DESC,q.id DESC LIMIT 51").bind(company,tenderId,itemId).all())?.results||[];
+ for(const row of rows)await quoteAncestors(db,principal,company,row,"READ");
+ return {items:rows.slice(0,50).map(publicQuote),hasMore:rows.length>50};
 }
 async function saveItemPricing(db,principal,company,actor,tenderId,itemId,body){
  requireBatch(db);

@@ -6,6 +6,7 @@ import {assertSessionActive,assertAggregateAccess,requireEntityPermission,
 import {DomainError,strictlyObject,identifier,hashIntent,
   replayOrConflict,requireBatch} from "../../src/r7/domain.mjs";
 import {priceQuote} from "./f9-price-math.mjs";
+import {QUOTE_COLS,QUOTE_SELECT,snapshotOf,publicQuote,loadQuote,quoteAncestors,linkQuote,linkStatement,validateQuoteTarget} from "../../src/r7/quote-commerce.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 import {a2RuntimeMode} from "./a2-runtime-gate.mjs";
 import {mailServiceReady} from "./f9-email-sender.mjs";
@@ -22,7 +23,7 @@ const ERROR_CODES=new Set(["f9_not_enabled","access_token_required","invalid_tok
  "session_revoked","invalid_session","forbidden","entity_unavailable","invalid_origin",
  "app_origin_not_configured","invalid_list","invalid_fields","invalid_id",
  "invalid_json","payload_too_large","json_content_type_required","invalid_pricing",
- "margin_unachievable","price_overflow","quote_conflict","quote_not_found","quote_protected",
+ "margin_unachievable","price_overflow","quote_conflict","quote_not_found","quote_protected","quote_link_conflict",
  "settings_conflict","invalid_setting","notification_configuration_conflict",
  "invalid_notification_schedule","recipient_conflict","invalid_recipient",
  "recipient_version_conflict","no_verifiable_upcoming_obligations",
@@ -69,6 +70,7 @@ function route(parts,method){
  if(r==="quotes"&&!id&&get)return {kind:"quotes",company};
  if(r==="quotes"&&!id&&post)return {kind:"saveQuote",company};
  if(r==="quotes"&&id&&!verb&&get)return {kind:"quote",company,id};
+ if(r==="quotes"&&id&&verb==="link"&&post)return {kind:"quoteLink",company,id};
  if(r==="quotes"&&id&&verb==="history"&&get)return {kind:"quoteHistory",company,id};
  if(r==="quotes"&&id&&["revise","delete","restore"].includes(verb)&&post)return {kind:"quoteMutation",company,id,verb};
  if(r==="settings"&&!id&&get)return {kind:"settings",company};
@@ -135,50 +137,18 @@ function cleanText(v,max=250,required=false){
   throw new DomainError("invalid_fields");
  return v;
 }
-async function quoteAncestors(db,p,company,row,action){
- await requireEntityPermission(db,p,company,"COTACAO",row.id,action);
- if(row.licitacao_id)
-  await requireEntityPermission(db,p,company,"LICITACAO",row.licitacao_id,action);
- if(row.item_licitacao_id)
-  await requireEntityPermission(db,p,company,"LICITACAO_ITEM",row.item_licitacao_id,action);
-}
-const QUOTE_COLS="id,descricao,fornecedor_texto,referencia_texto,quantidade_mil,"+
- "custo_unit_cent,custo_efetivo_total_cent,preco_minimo_unit_cent,preco_venda_unit_cent,"+
- "receita_total_cent,custos_venda_total_cent,lucro_total_cent,margem_percentual_escala,"+
- "lucro_sobre_custo_escala,entrada_json,resultado_json,versao_calculo,origem_dado,"+
- "conferencia,criado_em,licitacao_id,item_licitacao_id,cotacao_origem_id";
-const QUOTE_EDITABLE="q.origem_dado='NATIVO' AND q.conferencia='VALIDADO' "+
- "AND q.licitacao_id IS NULL AND q.item_licitacao_id IS NULL AND q.cotacao_origem_id IS NULL "+
- "AND NOT EXISTS(SELECT 1 FROM cotacoes_precos d WHERE d.empresa_id=q.empresa_id AND d.cotacao_origem_id=q.id) "+
- "AND NOT EXISTS(SELECT 1 FROM documento_vinculos d WHERE d.empresa_id=q.empresa_id AND d.cotacao_id=q.id) "+
- "AND NOT EXISTS(SELECT 1 FROM documento_vinculos_extensao d WHERE d.empresa_id=q.empresa_id AND d.cotacao_id=q.id)";
-const SNAPSHOT_KEYS=QUOTE_COLS.split(",").filter(k=>!["id","origem_dado","conferencia","criado_em","licitacao_id","item_licitacao_id","cotacao_origem_id"].includes(k));
-const snapshotOf=q=>Object.fromEntries(SNAPSHOT_KEYS.map(k=>[k,q[k]]));
-const QUOTE_SELECT="SELECT "+QUOTE_COLS.split(",").map(k=>"q."+k).join(",")+
- ",q.operacao_id AS original_op,COALESCE(r.revisao,1) AS revision,"+
- "COALESCE(r.acao='EXCLUIR',0) AS archived,("+QUOTE_EDITABLE+") AS editable,r.snapshot_json "+
- "FROM cotacoes_precos q LEFT JOIN cotacao_revisoes r ON r.empresa_id=q.empresa_id AND r.cotacao_id=q.id "+
- "AND r.revisao=(SELECT max(x.revisao) FROM cotacao_revisoes x WHERE x.empresa_id=q.empresa_id AND x.cotacao_id=q.id)";
-function publicQuote(row){
- const {snapshot_json,original_op,...q}=row;
- const snapshot=snapshot_json?JSON.parse(snapshot_json):null;
- return {...q,...(snapshot?Object.fromEntries(SNAPSHOT_KEYS.map(k=>[k,snapshot[k]])):{}),
-  archived:!!q.archived,editable:!!q.editable};
-}
-async function loadQuote(db,p,company,id,action="READ"){
- const r=await db.prepare(QUOTE_SELECT+" WHERE q.id=? AND q.empresa_id=?").bind(id,company).first();
- if(!r)throw new DomainError("quote_not_found",404);
- await quoteAncestors(db,p,company,r,action);
- return r;
-}
 async function listQuotes(db,p,company,url){
- query(url,["limit","after","archived"]);
+ query(url,["limit","after","archived","tenderId","itemId"]);
+ const tender=url.searchParams.get("tenderId"),item=url.searchParams.get("itemId");
+ if(item&&!tender)throw new DomainError("invalid_list");
+ if(tender)await requireEntityPermission(db,p,company,"LICITACAO",identifier(tender),"READ");
+ if(item)await requireEntityPermission(db,p,company,"LICITACAO_ITEM",identifier(item),"READ");
  const limit=asLimit(url),after=url.searchParams.get("after"),archived=url.searchParams.get("archived");
  if(after!==null)identifier(after);
  if(archived!==null&&!["0","1"].includes(archived))throw new DomainError("invalid_list");
  const arr=(await db.prepare(QUOTE_SELECT+
-  " WHERE q.empresa_id=? AND COALESCE(r.acao='EXCLUIR',0)=?"+(after?" AND q.id>?":"")+" ORDER BY q.id LIMIT 5001")
-  .bind(company,archived==="1"?1:0,...(after?[after]:[])).all())?.results||[];
+  " WHERE q.empresa_id=? AND COALESCE(r.acao='EXCLUIR',0)=?"+(after?" AND q.id>?":"")+(tender?" AND coalesce(v.licitacao_id,q.licitacao_id)=?":"")+(item?" AND coalesce(v.item_licitacao_id,q.item_licitacao_id)=?":"")+" ORDER BY q.id LIMIT 5001")
+  .bind(company,archived==="1"?1:0,...(after?[after]:[]),...(tender?[tender]:[]),...(item?[item]:[])).all())?.results||[];
  if(arr.length>5000)throw new DomainError("invalid_list",409);
  const visible=[];
  for(const q of arr){
@@ -237,7 +207,7 @@ async function mutateQuote(db,p,company,id,verb,data){
  const type="F9_COTACAO_"+action,hash=await hashIntent(type,[id,expected,revised]);
  const previous=await replayOrConflict(db,company,intent,hash,type);
  if(previous)return {...previous,cotacaoId:id,revision:expected+1};
- if(!row.editable)throw new DomainError("quote_protected",409);
+ if(!row.editable||(verb==="delete"&&!row.deletable))throw new DomainError("quote_protected",409);
  if(row.revision!==expected||!!row.archived!==(verb==="restore"))throw new DomainError("quote_conflict",409);
  const snapshot=revised??snapshotOf(publicQuote(row));
  const now=new Date().toISOString(),revision=expected+1;
@@ -257,7 +227,9 @@ async function mutateQuote(db,p,company,id,verb,data){
  return {replayed:false,intentId:intent,cotacaoId:id,revision};
 }
 async function saveQuote(db,p,company,data){
- requireBatch(db);strictlyObject(data,QUOTE_FIELDS);
+ requireBatch(db);strictlyObject(data,new Set([...QUOTE_FIELDS,"tenderId","itemId"]));
+ const linked=data.tenderId!=null||data.itemId!=null;
+ if(linked)await validateQuoteTarget(db,p,company,data.tenderId,data.itemId);
  const intent=identifier(data.intentId);
  const desc=cleanText(data.descricao,150,true),
   vendor=cleanText(data.fornecedorTexto,120),
@@ -267,7 +239,7 @@ async function saveQuote(db,p,company,data){
  entry.saleUnitCent=data.saleUnitCent??null;
  const result=withBreakEven(priceQuote(entry),entry),lines=quoteLines(data.linhas,entry);
  const actor=await requireCompanyRole(db,p,company,"write");
- const hash=await hashIntent("F9_SALVAR_COTACAO",lines?[desc,vendor,ref,entry,lines]:[desc,vendor,ref,entry]);
+ const hash=await hashIntent("F9_SALVAR_COTACAO",[...(lines?[desc,vendor,ref,entry,lines]:[desc,vendor,ref,entry]),...(linked?[data.tenderId,data.itemId]:[])]);
  const replay=await replayOrConflict(db,company,intent,hash,"F9_SALVAR_COTACAO");
  if(replay)return replay;
  const id=crypto.randomUUID(),uuid=crypto.randomUUID();
@@ -290,9 +262,10 @@ async function saveQuote(db,p,company,data){
   "origem_dado,conferencia) VALUES(?,?,'COTACAO',?,'SALVAR_COTACAO',?,"+
   "'Cotação F9 local, sem venda real',?,'NATIVO','VALIDADO')")
   .bind(uuid,company,id,actor.userId,intent);
- let res;try{res=await db.batch([op,insert,audit]);}
+ const statements=[op,insert,...(linked?[linkStatement(db,company,id,data.tenderId,data.itemId,1,intent,actor.userId,new Date().toISOString())]:[]),audit];
+ let res;try{res=await db.batch(statements);}
  catch{throw new DomainError("quote_conflict",409);}
- if(res?.length!==3||res.some(x=>!Number.isInteger(x?.meta?.changes)||x.meta.changes<1))
+ if(res?.length!==statements.length||res.some(x=>!Number.isInteger(x?.meta?.changes)||x.meta.changes<1))
   throw new DomainError("quote_conflict",409);
  return {replayed:false,intentId:intent,cotacaoId:id,calculation:result,
   saleConfirmed:false};
@@ -711,12 +684,12 @@ export function createF9Handler({fetchKeys}={}){
    if(["POST","PATCH"].includes(method))requireOrigin(request,env);
    const principal=await authenticateAccess(request,env,fetchKeys||fetch);
    await assertSessionActive(env.DB,principal);
-   const action=["saveQuote","quoteMutation"].includes(r.kind)?"write":
+   const action=["saveQuote","quoteMutation","quoteLink"].includes(r.kind)?"write":
      ["settingSave","notifSchedule","notifPreviewDraft","recipientAdd","recipientDisable","revoke","restrict"].includes(r.kind)?
      "approve":"read";
    await requireCompanyRole(env.DB,principal,r.company,action);
    const db=env.DB,company=r.company;
-   if(!["quotes","quote","quoteHistory","saveQuote","quoteMutation","pricing"].includes(r.kind))
+   if(!["quotes","quote","quoteHistory","saveQuote","quoteMutation","quoteLink","pricing"].includes(r.kind))
     await requireCompanyRole(db,principal,company,"approve");
    let result;
    if(r.kind==="pricing"){
@@ -726,6 +699,7 @@ export function createF9Handler({fetchKeys}={}){
    else if(r.kind==="quote")result=await quoteDetail(db,principal,company,r.id);
    else if(r.kind==="saveQuote")result=await saveQuote(db,principal,company,await body(request));
    else if(r.kind==="quoteHistory")result=await quoteHistory(db,principal,company,r.id,url);
+   else if(r.kind==="quoteLink")result=await linkQuote(db,principal,company,r.id,await body(request));
    else if(r.kind==="quoteMutation")result=await mutateQuote(db,principal,company,r.id,r.verb,await body(request));
    else if(r.kind==="settings")result=await readSettings(db,company);
    else if(r.kind==="settingSave")result=await patchSetting(db,principal,company,await body(request));

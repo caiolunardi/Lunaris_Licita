@@ -6,10 +6,11 @@
 import {requireCompanyRole} from "./security.mjs";
 import {DomainError,strictlyObject,identifier,positiveInt,money,
   hashIntent,replayOrConflict,requireBatch} from "./domain.mjs";
+import {decodeQuoteImport,prepareQuotePurchase,purchaseSourceStatement,loadQuote} from "./quote-commerce.mjs";
 const LIMIT=BigInt(Number.MAX_SAFE_INTEGER);
 const BASE=new Set(["intentId","parentId","expectedParentVersion","numero","items"]);
 const ITEM=new Set(["parentItemId","quantidadeMil","valorUnitCent"]);
-const PURCHASE_FIELDS=new Set([...BASE,"fornecedorId"]);
+const PURCHASE_FIELDS=new Set([...BASE,"fornecedorId","quoteImport"]);
 const SHIP_FIELDS=new Set(["intentId","parentId","expectedParentVersion","items"]);
 const SHIP_ITEM=new Set(["parentItemId","quantidadeMil"]);
 const INVOICE_FIELDS=new Set(["intentId","parentId","expectedParentVersion","items","parcelasCent"]);
@@ -55,20 +56,23 @@ async function run(db,principal,companyId,body,kind,fields,prepare){
  }
  // Inclui fornecedor no hash de PURCHASE: a identidade do fornecedor nao
  // pode ser omitida mesmo depois de uma revisao sobrescrever operacao_id.
+ const source=kind==="PURCHASE"&&body.quoteImport!==undefined?decodeQuoteImport(body.quoteImport):null;
+ if(source)await loadQuote(db,principal,companyId,source.quoteId,"READ");
  const hash=await hashIntent("CRIAR_"+kind,[
   parentId,version,number??null,lines,installments,
-  ...(kind==="PURCHASE"?[body.fornecedorId??null]:[])
+  ...(kind==="PURCHASE"?[body.fornecedorId??null,...(source?[source]:[])]:[])
  ]);
  const prior=await replayOrConflict(db,companyId,intent,hash,"CRIAR_"+kind);
  if(prior)return prior;
- const statements=[], ids={};
+ const statements=[], afterOperation=[], ids={};
  const add=(sql,...args)=>statements.push(db.prepare(sql).bind(...args));
  const context={db,body,companyId,intent,parentId,version,lines,number,
-  installments,amount:Number(total),ids,add};
+  installments,amount:Number(total),ids,add,afterOperation,source,actor:actor.userId};
  await prepare(context);
  add("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
   "origem_dado,conferencia) VALUES(?,?,?, ?,?,'CONCLUIDA','NATIVO','VALIDADO')",
   intent,companyId,"CRIAR_"+kind,hash,actor.userId);
+ statements.push(...afterOperation);
  let results;
  try{results=await db.batch(statements);}
  catch{throw new DomainError("commercial_"+kind.toLowerCase()+"_conflict",409);}
@@ -117,19 +121,21 @@ export async function createPurchase(db,principal,companyId,body){
   const f=await db.prepare("SELECT id FROM fornecedores WHERE id=? AND empresa_id=?")
     .bind(supplier,companyId).first();
   if(!f)throw new DomainError("invalid_supplier",409);
+  const prepared=c.source?await prepareQuotePurchase(db,principal,companyId,c.parentId,c.lines,c.source):null;
   const id=crypto.randomUUID();c.ids.compraId=id;c.ids.itens=[];
   c.add("INSERT INTO compras(id,empresa_id,empenho_id,fornecedor_id,"+
-   "numero_pedido,situacao,operacao_id,conferencia) "+
-   "SELECT ?,e.empresa_id,e.id,? ,?,'CONFIRMADA',?,'VALIDADO' "+
+   "numero_pedido,situacao,operacao_id,conferencia,outros_custos_cent) "+
+   "SELECT ?,e.empresa_id,e.id,? ,?,'CONFIRMADA',?,'VALIDADO',? "+
    "FROM empenhos e WHERE e.id=? AND e.empresa_id=? "+
    "AND e.versao=? AND e.situacao='CONFIRMADO'",
-   id,supplier,c.number,c.intent,c.parentId,companyId,c.version);
+   id,supplier,c.number,c.intent,prepared?.extra??null,c.parentId,companyId,c.version);
   for(const x of c.lines){
    const line=crypto.randomUUID();c.ids.itens.push({id:line,parentItemId:x.id});
    c.add("INSERT INTO compra_itens(id,empresa_id,compra_id,empenho_item_id,"+
     "empenho_id_escopo,quantidade_mil,valor_unit_cent,operacao_id,conferencia) "+
     "VALUES (?,?,?,?,?,?,?,?,'VALIDADO')",
     line,companyId,id,x.id,c.parentId,x.q,x.price,c.intent);
+   if(prepared)c.afterOperation.push(purchaseSourceStatement(db,companyId,line,prepared,c.intent,c.actor));
   }
  });
 }

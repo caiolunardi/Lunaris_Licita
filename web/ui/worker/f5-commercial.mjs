@@ -19,7 +19,7 @@ const known=new Set(["f5_not_enabled","invalid_list","invalid_cursor","invalid_f
  "invalid_session","session_revoked","invalid_token","invalid_origin","app_origin_not_configured",
  "json_content_type_required","payload_too_large","invalid_json","record_not_found",
  "aggregate_too_large","supplier_mismatch","commercial_read_unavailable",
- "invalid_purchase_costs","purchase_cost_conflict"]);
+ "invalid_purchase_costs","purchase_cost_conflict","quote_purchase_conflict","quote_purchase_single_item","quote_loss_confirmation_required","quote_not_found","invalid_pricing","margin_unachievable","price_overflow"]);
 const json=(data,status=200,method="GET")=>new Response(method==="HEAD"?null:JSON.stringify(data),
  {status,headers:HEADERS});
 function sameSite(request,env){
@@ -249,7 +249,7 @@ async function commit(db,principal,company,body){
  return createCommitment(db,principal,company,body);
 }
 async function purchase(db,principal,company,body){
- strictlyObject(body,new Set(["intentId","parentId","expectedParentVersion","numero","fornecedorId","items"]));
+ strictlyObject(body,new Set(["intentId","parentId","expectedParentVersion","numero","fornecedorId","items","quoteImport"]));
  const parent=identifier(body.parentId),supplier=identifier(body.fornecedorId),intent=identifier(body.intentId);
  if(!Array.isArray(body.items)||body.items.length<1||body.items.length>20)
   throw new DomainError("invalid_commercial_items");
