@@ -1,4 +1,4 @@
-- **LICITA-P336 — R161D CI APROVADO, PUBLICAÇÃO NÃO AUTORIZADA:** execução `48462960799` 3/3 jobs, 380 unitários, 448 integrações e 136 UI em cada SO; ensaio sintético M022 PASS. Pendem revisão, preflight/backup real restaurável, procedimento protegido M022 e autorização; Chromium/Context global não reexecutados. [rodada R161D](rodadas/LICITA-ROD-20261209-165-cotacao-compra.md).
+- **LICITA-P336 — R161D revisão própria e release preparados:** CI de revisão `48465876126` ainda pendente. Depois de PASS: autorização específica, integração main, backup real restaurável, M022, deploy protegido, smoke autenticado. Não repetir após fase remota incerta; produção R161C. [rodada R161D](rodadas/LICITA-ROD-20261209-165-cotacao-compra.md).
 
 - **LICITA-P335 — R161C PUBLICADA:** deploy protegido confirmado pelo gestor, Worker `5be9bebe`, M021 aplicada e backup restaurável. Pendem smoke humano de cotação avulsa (editar, histórico, excluir, restaurar), 31 E2E antigos e Context global. Não repetir migration/deploy. [rodada R161C](rodadas/LICITA-ROD-20261209-164-edicao-cotacoes.md).
 
