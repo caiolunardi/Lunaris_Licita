@@ -64,7 +64,7 @@ O resumo anterior dizia "seis tabelas e duas colunas"; a matriz enumerava **sete
 
 ### 4.4 Sequência de migrations
 
-Separar por maturidade, sem antecipar estrutura sujeita a mudança. Realizado: M019 (cache PNCP), M020 (sessões do Radar). R161C propõe M021 (revisões de cotações), ainda não publicada. As próximas migrations (R162, R163, R165, R166) serão numeradas a partir da próxima posição disponível após a confirmação do ledger, sem reservar números antecipadamente. Antes de qualquer migration remota: ledger, schema físico, duplicidades, dependências, integridade referencial, ensaio em D1 local, backup verificável, recuperação definida e autorização específica. Não alterar registros históricos para viabilizar índices.
+Separar por maturidade, sem antecipar estrutura sujeita a mudança. Realizado: M019 (cache PNCP), M020 (sessões do Radar). R161C publicou M021 (revisões de cotações). R161D implementa M022 (vínculos cotação/item e origem de compra por revisão), ainda em homologação; R162 usa a próxima posição efetivamente disponível após sua publicação. As próximas migrations (R162, R163, R165, R166) serão numeradas a partir da próxima posição disponível após a confirmação do ledger, sem reservar números antecipadamente. Antes de qualquer migration remota: ledger, schema físico, duplicidades, dependências, integridade referencial, ensaio em D1 local, backup verificável, recuperação definida e autorização específica. Não alterar registros históricos para viabilizar índices.
 
 ### 4.5 Órgãos e unidades compradoras
 
@@ -79,6 +79,10 @@ Adaptador com identidade canônica, parser, consulta oficial, detalhes, itens, l
 ### R161 — Radar de licitações
 
 Busca interna com termos positivos e negativos, modalidades, período, UF e faixa de valor. Relevância determinística (acentos, palavras completas, termos genéricos, objeto e itens, prazo, explicação do resultado). Cobertura explícita: completa no recorte, parcial, limite atingido, fonte indisponível, fallback, nenhum resultado. Ausência de resultado com cobertura parcial nunca é prova de que não há oportunidade. Sessões com 20 resultados iniciais, paginação local, expansão até 50, ordem estável, expiração e limite em bytes. Homologar a busca somente leitura antes de qualquer escrita comercial.
+
+### R161D — Integração comercial de cotações
+
+Incremento ratificado em 09/12/2026, anterior à R162: [registro da rodada](../../contexto/rodadas/LICITA-ROD-20261209-165-cotacao-compra.md).
 
 ### R162 — Importação comercial e documental
 

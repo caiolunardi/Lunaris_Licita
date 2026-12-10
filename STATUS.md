@@ -1,3 +1,7 @@
+## 09/12/2026 — R161D em homologação
+
+**09/12/2026 — R161D IMPLEMENTADA EM BRANCH, CI PENDENTE:** gestor ratificou integração licitação → cotação → resultado → empenho → compra. Cotações vinculadas ao item, comparação na F4 e entrada pré-preenchida; F9 Gerar compra e F5 Importar cotação convergem no mesmo formulário e serviço. M022 cria vínculos comerciais e origem imutável de compra por revisão; não reescreve valores históricos. Venda formalizada no empenho não é modificada pela compra; aquisição recalculada, perdas exigem confirmação, saldo respeitado. Branch `feat/r161d-cotacao-compra-20261209`, SHA de código `c6bf957cb745c72ee1d5ed926fb03b09c910b6d4`. Primeiro CI `48462319145`: UI 135/136 em Linux e Windows, um seletor ambíguo corrigido em `c6bf957`; nova execução necessária, backend sem resultado confirmado. Produção permanece R161C/M021; não executar script R161C para M022. Pendente CI integral, revisão, ensaio de restauração M022 e autorização de publicação. Gabi congelada.
+
 ## 09/12/2026 — R161C publicada
 
 **09/12/2026 — R161C PUBLICADA (log do gestor, 23:25:53 BRT / 10/12 02:25:53 UTC):** commit produtivo `3d7ff5e7e3506fdb502b99f1872135fd620361a6`; Worker `7d70497a-c2a4-45d9-9dc7-795d0d786016` → `5be9bebe-a756-4503-acc8-c110dc60cc3c`. Deploy protegido G1–G12, G5b e G5c PASS; backup produtivo restaurável, SHA-256 `2ba9531bff8e280ca89f18ff94adacbc65d6e08f4cfc348f1a3bd712f5d640a9`; inventário 62→63 tabelas, dados anteriores preservados pelo script, ledger M001–M021, revisões inicialmente 0. Windows: instalação corrigida, 131/131 testes UI, TypeScript/build/budgets/proveniência PASS; Miniflare local instalado na versão do CI `4.20260730.0`. CI geral `48450418528`: 380 unitários e 447 integrações PASS. E2E F9 4/4; 31 falhas gerais preexistentes continuam pendentes (LUX), Context global não revalidado. Evidência produtiva fornecida pelo gestor, não consultada diretamente nesta sessão. Pendente homologação humana de edição/exclusão/restauração de cotação avulsa; não repetir M021 ou deploy. Próxima rodada funcional R162 conforme pré-requisitos do plano. Gabi congelada.
@@ -1111,7 +1115,7 @@ Captura do responsável comprova que `0002_ddl_v1r_r4.sql` foi aplicada no D1 re
 - **Fuso do corte:** America/Sao_Paulo
 - **Código-base referenciado:** `8718e719cef6dfd03f64708be9e55cb03568ae24` (clone local validado em Vitest/build/Miniflare; commits documentais posteriores não foram implantados).
 - **Estado editorial:** `PARCIAL` — implantação inicial e controle positivo/negativo de login observados por capturas do responsável em 06/11/2026; CI anterior verde. Responsável confirmou **substituição do Client Secret OAuth**; revogação da chave anterior não comprovada. Versão exata implantada não comprovada; retornos JSON de `/health` e `/api/boletos` observados em capturas do responsável, mas códigos HTTP não exibidos.
-- **Última rodada reconhecida:** `LICITA-ROD-20261209-164`
+- **Última rodada reconhecida:** `LICITA-ROD-20261209-165`
 - **Marco Zero:** [rodada de bootstrap](contexto/rodadas/LICITA-ROD-20261106-001-bootstrap.md); estado real do Apps Script Google não revalidado.
 - **Estado de produção:** `VERIFICADO` somente quanto à disponibilidade visual HTTPS protegida por Access, conforme evidências anteriores; APIs financeiras remotas, E5/E6, backup/restore e migração permanecem bloqueados ou não homologados.
 
