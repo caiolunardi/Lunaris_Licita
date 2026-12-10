@@ -34,6 +34,8 @@ jobs:
         run: |
           node --check web/src/r7/quote-commerce.mjs
           python3 tools/deploy/r161d-verify-migration.py
+          node --check tools/deploy/r161d-release.mjs
+          python3 tools/deploy/r161d-verify-backup.py --self-test
       - name: Provar que não há email externo nem bindings/flags F9 remotos
         run: |
           node --input-type=module <<'NODE'
