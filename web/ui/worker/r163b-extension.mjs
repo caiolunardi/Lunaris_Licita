@@ -5,6 +5,7 @@ import {issueCode,exchangeCode,authenticateExtension,revokeExtension} from "../.
 import {prepareConsent,limitExtension} from "../../src/extension/consent.mjs";
 import {authorizationRequest,ID} from "../../src/extension/crypto.mjs";
 import {statusPncp,previewPncp,parsePncpId} from "../../src/extension/pncp.mjs";
+import {canImportDocuments,importOneDocument} from "./r164b2-document-import.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 const headers={"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","x-frame-options":"DENY","content-security-policy":"default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{...headers,"content-type":"application/json; charset=utf-8"}});
@@ -24,15 +25,15 @@ async function body(r,type,maxBytes=4096){
  const p=new URLSearchParams(raw);if(new Set(p.keys()).size!==[...p.keys()].length)throw bad();return Object.fromEntries(p);
 }
 const webRoutes=new Set(["/extensao/autorizar","/extensao/receber","/extensao/conectados","/extensao/revogar"]);
-const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me","/api/v1/extension/auth/revoke","/api/v1/extension/pncp/status","/api/v1/extension/pncp/preview","/api/v1/extension/pncp/import"]);
+const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me","/api/v1/extension/auth/revoke","/api/v1/extension/pncp/status","/api/v1/extension/pncp/preview","/api/v1/extension/pncp/import","/api/v1/extension/pncp/documents-import"]);
 function params(u){if(new Set(u.searchParams.keys()).size!==[...u.searchParams.keys()].length)throw bad();return Object.fromEntries(u.searchParams);}
 function hidden(o){return Object.entries(o).map(([k,v])=>'<input type="hidden" name="'+escape(k)+'" value="'+escape(v)+'">').join("");}
-export function createExtensionHandler({fetchKeys,pncpFetch}={}){
+export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch}={}){
  return async(request,env)=>{
   const u=new URL(request.url),path=u.pathname,method=request.method;
   if(!webRoutes.has(path)&&!apiRoutes.has(path))return null;
   try{
-   if(a1RuntimeMode(request,env,"F1")!=="local"||env.EXTENSION_RUNTIME_ENABLED!=="test_local_only"||u.origin!==env.APP_ORIGIN)throw bad("extension_disabled",503);
+   if(a1RuntimeMode(request,env,"F1")!=="local"||env.EXTENSION_RUNTIME_ENABLED!=="test_local_only"||u.origin!=="https://licita.local.test"||u.origin!==env.APP_ORIGIN)throw bad("extension_disabled",503);
    const allowlist=String(env.EXTENSION_REDIRECT_URIS||"").split(",").filter(Boolean);
    if(webRoutes.has(path)){
     const principal=await authenticateAccess(request,env,fetchKeys||fetch);
@@ -79,6 +80,12 @@ export function createExtensionHandler({fetchKeys,pncpFetch}={}){
     if(path==="/api/v1/extension/me"&&method==="GET"){
      const a=await authenticateExtension(env.DB,bearer(request),"extension:identify",allowlist);return json({userId:a.userId,companyId:a.companyId,role:a.role});
     }
+    if(path==="/api/v1/extension/pncp/documents-import"&&method==="POST"){
+     if(env.EXTENSION_DOCUMENT_IMPORT_ENABLED!=="test_local_only"||typeof documentDriveFetch!=="function"||typeof pncpFetch!=="function")throw bad("document_import_disabled",503);
+     const token=bearer(request),authorize=()=>authenticateExtension(env.DB,token,"pncp:import",allowlist),actor=await authorize();
+     await limitExtension(env.DB,"documents-import",[actor.userId,actor.companyId],12);
+     return json(await importOneDocument(env.DB,env,await body(request,"application/json"),{authorize,pncpFetch,driveFetch:documentDriveFetch}));
+    }
     if(path.startsWith("/api/v1/extension/pncp/")&&method==="POST"){
      const scope=path.endsWith("/status")?"pncp:status":path.endsWith("/preview")?"pncp:preview":"pncp:import";
      const token=bearer(request),actor=await authenticateExtension(env.DB,token,scope,allowlist);
@@ -88,6 +95,10 @@ export function createExtensionHandler({fetchKeys,pncpFetch}={}){
      const result=scope==="pncp:status"?await statusPncp(env.DB,actor,input):await previewPncp(input,{pncpFetch});
      // Não entregar resultados a uma credencial revogada durante a operação.
      await authenticateExtension(env.DB,token,scope,allowlist);
+     if(scope==="pncp:preview"&&env.EXTENSION_DOCUMENT_IMPORT_ENABLED==="test_local_only"&&typeof documentDriveFetch==="function"&&typeof pncpFetch==="function"){
+      let allowed=false;try{const writer=await authenticateExtension(env.DB,token,"pncp:import",allowlist);allowed=await canImportDocuments(env.DB,writer,input.pncpId);}catch{}
+      result.documentImportAvailable=allowed;
+     }
      return json(result);
     }
     if(path==="/api/v1/extension/auth/revoke"&&method==="POST")return json(await revokeExtension(env.DB,bearer(request)));
