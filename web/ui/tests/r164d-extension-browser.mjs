@@ -75,6 +75,10 @@ try{
  await other.getByText("Anexo 1: Nova versão",{exact:true}).waitFor({timeout:30000});
  assert.equal(lab.state().uploads,3);assert.equal((await lab.db.prepare("SELECT count(*) AS n FROM documento_versoes").first()).n,3);
  await other.close();
+ // Published institutional links also enter via /public/landing; synthetic DOM only.
+ await page.goto("https://"+hosts[2]+"/comprasnet-web/public/landing?destino=acompanhamento-compra&compra="+lab.buy);
+ await cm.getByRole("button",{name:"Verificar vínculo"}).click();
+ await cm.getByText("Vínculo confirmado",{exact:true}).waitFor();
  // Access-protected navigation, using the same PNCP key.
  const [app]=await Promise.all([ctx.waitForEvent("page"),cm.getByRole("button",{name:"Conferir no Licita"}).click()]);
  await app.getByText(lab.ctl,{exact:true}).waitFor();assert.equal(new URL(app.url()).origin,"https://licita.local.test");assert.ok(!app.url().includes(lab.token));await app.close();

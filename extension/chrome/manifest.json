@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Lunaris Licita — Laboratório",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Integração local PNCP e Compras.gov.br; importação documental em laboratório.",
   "permissions": [
     "identity",
@@ -34,7 +34,8 @@
     },
     {
       "matches": [
-        "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras*"
+        "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras*",
+        "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing*"
       ],
       "js": [
         "compras-content.js"

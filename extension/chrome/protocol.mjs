@@ -94,14 +94,17 @@ export function selectedDocuments(catalog,keys){
 }
 
 export const COMPRAS_ORIGIN="https://cnetmobile.estaleiro.serpro.gov.br";
-const COMPRAS_LIST="/comprasnet-web/public/compras";
+const COMPRAS_LIST="/comprasnet-web/public/compras",COMPRAS_LANDING="/comprasnet-web/public/landing";
 export function compraId(raw){
  const m=typeof raw==="string"&&/^(\d{6})(\d{2})(\d{5})(\d{4})$/.exec(raw);
  if(!m||Number(m[1])===0||Number(m[2])===0||Number(m[3])===0||Number(m[4])<2000||Number(m[4])>2100)throw fail("invalid_request");
  return raw;
 }
 export function compraFromUrl(raw){
- try{const u=new URL(raw);if(u.origin!==COMPRAS_ORIGIN||u.username||u.password||u.hash||u.pathname!==COMPRAS_LIST+"/acompanhamento-compra"||[...u.searchParams.keys()].join(",")!=="compra")return null;return compraId(u.searchParams.get("compra"));}catch{return null;}
+ try{const u=new URL(raw);if(u.origin!==COMPRAS_ORIGIN||u.username||u.password||u.hash)return null;
+  const keys=[...u.searchParams.keys()].sort().join(",");
+  if(!(u.pathname===COMPRAS_LIST+"/acompanhamento-compra"&&keys==="compra")&&!(u.pathname===COMPRAS_LANDING&&keys==="compra,destino"&&u.searchParams.get("destino")==="acompanhamento-compra"))return null;
+  return compraId(u.searchParams.get("compra"));}catch{return null;}
 }
 export function comprasMessage(m,sender,id){
  if(!m||typeof m!=="object"||Array.isArray(m)||sender?.id!==id||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||Object.keys(m).sort().join(",")!=="compraId,type"||!["compras-status","compras-open","compras-documents"].includes(m.type))return false;

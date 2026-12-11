@@ -1,0 +1,128 @@
+name: R164D.2 — Rotas públicas e regressões locais
+on:
+  push:
+    branches: [feat/r164d2-fontes-oficiais-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: r164d2-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  chrome-client:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          for f in extension/chrome/*.mjs; do node --check "$f" || exit 1; done
+          node --check extension/chrome/pncp-content.js
+          node --check extension/chrome/compras-content.js
+          node --test web/tests/r164a-chrome.test.mjs web/tests/r164b-pncp.test.mjs web/tests/r164b1-documents.test.mjs web/tests/r164b2-document-preflight.test.mjs web/tests/r164c-compras.test.mjs web/tests/r164d2-public-routes.test.mjs
+  extension-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar Miniflare local
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Sintaxe dos módulos R163B
+        run: |
+          node --check web/src/extension/crypto.mjs
+          node --check web/src/extension/consent.mjs
+          node --check web/src/extension/auth.mjs
+          node --check web/src/extension/pncp.mjs
+          node --check web/src/extension/compras.mjs
+          node --check web/ui/worker/r163b-extension.mjs
+          node --check web/ui/worker/r164b2-document-import.mjs
+          node --check web/ui/worker/index.mjs
+      - name: PKCE, D1 local, concorrência, isolamento e revogação
+        run: node --test web/integration/r163b-extension-auth.test.mjs web/integration/r163c-extension-pncp.test.mjs
+  backend-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Manifesto de migrations e regressões unitárias
+        run: |
+          node tools/d1-hml-preflight.mjs
+          node --test web/tests/*.test.mjs
+      - name: Integrações existentes em D1 descartável
+        run: |
+          result=0
+          for suite in web/integration/*.test.mjs; do
+            if [[ "$suite" == web/integration/r163b-extension-auth.test.mjs || "$suite" == web/integration/r163c-extension-pncp.test.mjs ]]; then continue; fi
+            echo "=== $suite ==="
+            node --test "$suite" || result=1
+          done
+          exit "$result"
+      - name: Preservação da M022
+        if: always()
+        run: |
+          python3 tools/deploy/r161d-verify-migration.py
+          python3 tools/deploy/r161d-verify-backup.py --self-test
+  frontend-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web/ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund --include=optional
+      - run: npm run check
+      - name: Instalar Chromium
+        if: matrix.os == 'ubuntu-latest'
+        run: npx playwright install --with-deps chromium
+      - name: Regressão Chromium F9
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run test:e2e -- tests/e2e/f9.spec.ts
+  extension-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - run: npm ci --prefix web/ui --no-audit --no-fund --include=optional
+      - run: cd web/ui && npx playwright install --with-deps chromium
+      - name: Chromium real com extensão MV3 e serviços externos sintéticos
+        run: node web/ui/tests/r164d-extension-browser.mjs
+      - name: Pacote reproduzível de laboratório
+        run: python3 tools/extension/package-lab.py --out "$RUNNER_TEMP/licita-extension"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lunaris-licita-extension-lab
+          path: ${{ runner.temp }}/licita-extension/
+          if-no-files-found: error
+          retention-days: 14

@@ -9,7 +9,7 @@ const sender={id,url:detail,frameId:0,tab:{id:1}};
 test("R164C: manifesto limita integração à superfície pública e sem novas permissões privilegiadas",()=>{
  const m=JSON.parse(readFileSync("extension/chrome/manifest.json","utf8"));
  assert.deepEqual(m.permissions,["identity","storage"]);assert.deepEqual(m.host_permissions,["https://licita.local.test/*"]);
- assert.deepEqual(m.content_scripts,[{matches:["https://pncp.gov.br/app/*"],js:["pncp-content.js"],run_at:"document_idle",all_frames:false},{matches:["https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras*"],js:["compras-content.js"],run_at:"document_idle",all_frames:false}]);
+ assert.deepEqual(m.content_scripts,[{matches:["https://pncp.gov.br/app/*"],js:["pncp-content.js"],run_at:"document_idle",all_frames:false},{matches:["https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras*","https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing*"],js:["compras-content.js"],run_at:"document_idle",all_frames:false}]);
  assert.equal(m.externally_connectable,undefined);
 });
 test("R164C: paridade da identidade Compras no cliente e backend; não é identidade PNCP",()=>{
