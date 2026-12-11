@@ -24,6 +24,7 @@ jobs:
       - name: Sintaxe dos módulos R163B
         run: |
           node --check web/src/extension/crypto.mjs
+          node --check web/src/extension/consent.mjs
           node --check web/src/extension/auth.mjs
           node --check web/src/extension/pncp.mjs
           node --check web/ui/worker/r163b-extension.mjs
