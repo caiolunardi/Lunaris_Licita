@@ -12,6 +12,8 @@ import {openProdLocal,fakeGoogle,localKey,sealLocal,LOCAL_REFRESH,PROD_ORIGIN} f
 
 const id=createIdentity(),key=localKey();
 const google=fakeGoogle({jwks:id.jwks});
+const originalGoogleHandler=google.handler;let afterReadback=null;
+google.handler=async request=>{const r=await originalGoogleHandler(request);const u=new URL(request.url);if(afterReadback&&r.ok&&u.host==="www.googleapis.com"&&u.searchParams.get("alt")==="media")await afterReadback();return r;};
 let local;
 const sha=b=>createHash("sha256").update(b).digest("hex");
 const tok=(sub="s-admin",o={})=>id.token({email:sub+"@invalid.test",subject:sub,...o});
@@ -129,4 +131,54 @@ test("F11 ENCERRADA e F1-F7 de leitura funcionam com a flag F8 ligada",async()=>
  assert.equal((await get("/api/v1/companies/e1/licitacoes")).status,200);
  assert.equal((await get("/api/v1/companies/e1/orgaos")).status,200);
  assert.equal((await get("/api/v1/companies/e1/finance/titles")).status,200);
+});
+
+async function graph(){
+ const out={};for(const name of ["operacoes","documentos","documento_versoes","documento_localizacoes","documento_vinculos"]){
+  out[name]=(await local.db.prepare("SELECT * FROM "+name+" ORDER BY id").all()).results;
+ }return out;
+}
+test("HF01: CAS invalidado durante readback real no workerd; lote inteiro reverte, replay não mente",async()=>{
+ const initial=await graph(),d=initial.documentos.find(x=>x.id===doc),raw=pdf("HF01 stale");
+ const filesBefore=google.files.size;let fired=false;
+ afterReadback=async()=>{if(fired)return;fired=true;await local.db.prepare("UPDATE documentos SET versao=versao+1 WHERE id=? AND empresa_id='e1'").bind(doc).run();};
+ let r;try{r=await ver(raw,doc,d.versao,{intent:"hf01-stale"});}finally{afterReadback=null;}
+ assert.equal(fired,true);assert.equal(r.status,409,await r.clone().text());
+ assert.equal((await r.json()).error,"drive_db_conflict_requires_reconciliation");
+ const after=await graph();initial.documentos.find(x=>x.id===doc).versao++;
+ assert.deepEqual(after,initial,"nenhum journal, versão ou localização do perdedor deve sobreviver");
+ assert.equal(google.files.size,filesBefore+1,"objeto externo preservado para reconciliação, não apagado");
+ const replay=await ver(raw,doc,d.versao-1,{intent:"hf01-stale"});assert.equal(replay.status,409,await replay.clone().text());
+ assert.deepEqual(await graph(),after);assert.equal(google.files.size,filesBefore+1);
+});
+test("HF01: concorrência entre duas novas versões no Worker, vencedor único e replay correto",async()=>{
+ const before=await graph(),d=before.documentos.find(x=>x.id===doc),raws=[pdf("HF01 race A"),pdf("HF01 race B")],intents=["hf01-race-a","hf01-race-b"];
+ let arrived=0,release;const barrier=new Promise(r=>{release=r;});
+ const timeout=setTimeout(()=>release(),10000);
+ afterReadback=async()=>{if(++arrived===2)release();await barrier;};
+ let pair;try{pair=await Promise.all(raws.map((b,i)=>ver(b,doc,d.versao,{intent:intents[i]})));}finally{clearTimeout(timeout);afterReadback=null;}
+ assert.equal(arrived,2,"ambas chegaram ao readback antes do commit");
+ assert.deepEqual(pair.map(r=>r.status).sort(),[201,409]);
+ const winner=pair.findIndex(r=>r.status===201),loser=1-winner,after=await graph();
+ for(const k of ["operacoes","documento_versoes","documento_localizacoes"])assert.equal(after[k].length,before[k].length+1,k);
+ assert.equal(after.documentos.find(x=>x.id===doc).versao,d.versao+1);
+ assert.ok(!after.operacoes.some(x=>x.id===intents[loser]));
+ assert.equal((await ver(raws[loser],doc,d.versao,{intent:intents[loser]})).status,409);
+ const again=await ver(raws[winner],doc,d.versao,{intent:intents[winner]});assert.equal(again.status,200);assert.equal((await again.json()).replayed,true);
+ assert.deepEqual(await graph(),after);
+ const current=await get(path(doc+"/content"));assert.equal(sha(new Uint8Array(await current.arrayBuffer())),sha(raws[winner]));
+});
+test("HF01: journal CONCLUIDA legado com versão além da corrente não pode retornar replay falso",async()=>{
+ const initial=await graph(),d=initial.documentos.find(x=>x.id===doc),raw=pdf("HF01 legacy orphan");
+ const r=await ver(raw,doc,d.versao,{intent:"hf01-legacy-orphan"});assert.equal(r.status,201,await r.clone().text());
+ // Reconstruct only the legacy observable defect state in this disposable DB.
+ // Preserve every row; move the pointer back to the previous valid version.
+ await local.db.prepare("UPDATE documentos SET versao_corrente_id=?,versao=versao+1 WHERE id=? AND empresa_id='e1'").bind(d.versao_corrente_id,doc).run();
+ const before=await graph(),n=google.files.size;
+ const replay=await ver(raw,doc,d.versao,{intent:"hf01-legacy-orphan"});
+ assert.equal(replay.status,409,await replay.clone().text());
+ assert.equal((await replay.json()).error,"drive_db_conflict_requires_reconciliation");
+ assert.deepEqual(await graph(),before);assert.equal(google.files.size,n);
+ // A genuine historical replay (version 1) is still allowed.
+ const valid=await up(A);assert.equal(valid.status,200);assert.equal((await valid.json()).replayed,true);
 });
