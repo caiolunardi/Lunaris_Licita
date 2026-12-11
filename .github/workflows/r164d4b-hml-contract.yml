@@ -1,0 +1,28 @@
+name: R164D.4B — Contrato de isolamento HML (sem deploy)
+on:
+  push:
+    branches: [feat/r164d4b-hml-auditoria-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: r164d4b-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  hml-boundary-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Contrato isolado e testes negativos
+        run: node --test web/tests/r164d4b-hml-boundary.test.mjs
+      - name: Comprovar que o código operacional permanece congelado
+        run: |
+          git diff --exit-code 13f1456ce519f842a0ad832b6d7ef4608891d635 HEAD -- extension/chrome web/src web/ui/worker web/ui/src migrations tests/fixtures tools/deploy
+        # checkout fetch-depth: 0 below is necessary for comparing the pinned baseline.

@@ -1,3 +1,7 @@
+## 11/12/2026 — R164D.4B preparação, auditoria independente pendente
+
+R164D.4A 13f1456 CI 48798607037 PASS 7/7, 1.207 execuções. Objeto congelado para auditoria independente. Branch feat/r164d4b-hml-auditoria-20261211: [mandato](docs/extension/R164D4B_AUD_01.md), [plano HML](docs/extension/R164D4B_HML_PLANO.md), classificador de fronteira exclusivamente experimental e CI dedicado; nenhum runtime alterado. HML real não provisionado, auditoria não executada. R162 adiada, sem deploy.
+
 ## 11/12/2026 — R164D.4 remediações candidatas
 
 R164D.3 3946872 CI 48796226027 PASS 7/7, 65 tabelas preservadas e rollback aprovado. R164D.4 v0.5.4: ACL antes de agrupamento, fence durável, recuperação de pasta, guarda final do vínculo, rótulos de leitura. CI pendente; auditoria independente, Access/Drive reais, preparação HML e publicação não autorizada/realizada. [Relatório e protocolo](docs/extension/R164D4_AUDITORIA.md). R162 adiada.

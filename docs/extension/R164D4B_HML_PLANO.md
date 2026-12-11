@@ -1,0 +1,39 @@
+# R164D.4B — Plano de homologação isolada (proposta, NÃO ativado)
+
+Baseline congelado: 13f1456ce519f842a0ad832b6d7ef4608891d635; CI 48798607037 PASS 7/7, 1.207 execuções de testes e jornada Chromium. O pacote 0.5.4 continua local-only. Auditoria independente ainda não executada: mandato R164D4B_AUD_01.md. R162 adiada. Nenhuma alteração de Worker, D1, Access, Drive, DNS, OAuth ou produção.
+
+## Decisão arquitetural candidata, sujeita à auditoria e aprovação
+O cliente atual faz fetch com credentials:omit e Authorization Bearer próprio; proteger toda a API pelo Access interativo pode devolver redirect/login antes da validação do bearer. Não distribuir Access service token no MV3, não reaproveitar cookie de sessão, não desativar Access de produção. Cloudflare documenta aplicações e caminhos públicos; um override público pula TODA a autenticação Access. Assim, NÃO usar bypass/override amplo no Worker comercial. Proposta: dois hosts e Workers exclusivos HML, ambos sem workers.dev/preview, sem assets, R2, serviços financeiros, cron, e-mail, Gabi ou bindings produtivos. Não reutilizar o D1 HML anterior sem prova de isolamento; criar novo somente após autorização.
+
+| Superfície | Proposta |
+|---|---|
+| licita-ext-auth-hml.lunaris.dev.br | Worker lunaris-licita-ext-auth-hml; Access obrigatório em todo o host, apenas contas de teste autorizadas, valida JWT/issuer/aud no Worker. Rotas /extensao/autorizar, receber, conectados, revogar. |
+| licita-ext-api-hml.lunaris.dev.br | Worker lunaris-licita-ext-api-hml; sem login Access interativo, API estritamente allowlist; exchange autenticado por código único+PKCE, todas as demais rotas por bearer próprio, escopo, sessão, tenant e ACL. WAF/rate limit conforme revisão; nega demais paths. |
+| D1 | Um D1 novo dedicado aos dois Workers HML; somente dados sintéticos e identidades de teste; M001–M022 e candidato revisado; sem binding PROD. |
+| Drive | Projeto OAuth/conta e raiz exclusivas de teste, drive.file, sem pasta da empresa, sem reutilizar credenciais produtivas. Segredos só no Worker. |
+
+Os nomes são propostos, não verificados no painel. O classificador tools/extension/r164d4b-hml-boundary.mjs testa somente a separação de rotas/métodos, formato de credencial e origem; NÃO valida criptografia, NÃO é Worker, NÃO autoriza nem implanta. JWT e bearer sintéticos que passam formato ainda devem ser recusados pelos handlers reais. A API comercial /pncp/import permanece fora da allowlist. A política de CORS deve ser específica; Origin não é autenticador e não se deve depender dele. Verificar no Chrome real a permissão de host e a presença/ausência de Origin, além de caminhos normalizados pelo proxy. A navegação /extensao/receber tem link relativo ao Radar no baseline; a futura HML precisa resolver esse destino explicitamente ou exibir indisponibilidade, sem apontar para produção.
+
+### Antes de escrever runtime HML
+- Receber parecer independente do SHA congelado, corrigir achados bloqueantes e retestar; revisar topologia. Definir validade máxima do bearer e vínculo com expiração/revogação do Access, inclusive commit atômico.
+- Fixar ID da extensão HML e callback exato chromiumapp.org; separar AUTH_ORIGIN/API_ORIGIN por build revisado (sem edição manual do ZIP, sem host variável pelo usuário). Manifest só hosts HML previstos; sem service tokens. Verificar Google login dentro de launchWebAuthFlow, state/PKCE, cancelamento e troca de conta. Se IdP recusar user-agent, tratar como bloqueio e revisar fluxo; não contornar controles do Google.
+- Privacidade: recomendação neutralizar indicadores empresariais no DOM público, mostrar resultado apenas em UI controlada pela extensão. Preservar botões de navegação/anexos; não usar Shadow DOM como fronteira de segurança. Decisão e implementação depois do parecer.
+- Recuperação: avaliar generateIds e POST resumable contra ID persistido, compare-and-set, colisão/409, GET verificado; não reemitir upload após resultado incerto sem prova. Tratar timeout fim a fim e revogação. Não aumentar timeout indiscriminadamente sem medir.
+
+## Gates de execução real, após autorização específica
+H0: inventário dos recursos, IDs distintos, políticas Access exatas, conta/raiz Drive de teste, callback allowlist, backup e plano de retirada. Relatório sanitizado, nenhum segredo em Git/log.
+H1: publicar somente Workers HML candidatos com trava de escrita; testar ausência de cookie/bearer, callback, exchange, PKCE incorreto, replay, expiração, scopes e revogação; endpoints errados 404/405, sem redirects inesperados. Access real permitido/negado; testar ausência de JWT válido no handler, sem serviço privilegiado no cliente.
+H2: confirmar as páginas reais de PNCP e Compras (dois casos D.2), seleção e privacidade; testar navegação SPA/identidade. Não efetuar lance, proposta ou importação comercial.
+H3: autorização separada de escrita no Drive exclusivamente de teste; PDFs públicos escolhidos, um ignorado, readback SHA, versão, deduplicação, pasta, ficha e central. Não gravar na empresa.
+H4: interrupções antes/depois do fence, recuperação, ACL/revogação e troca da conexão. Nenhum reenvio cego, sem excluir automaticamente objetos. Testar IDs, pais, MIME/size/hash, concorrência, tempos e orçamento.
+H5: inventário anterior/posterior, rollback, preservar produção, revogar token de teste, suspender HML conforme autorização. Registrar evidências com SHA do candidato e resultado por gate.
+
+Não há comando de deploy nesta rodada. Preparar runtime, config, migration e script de provisão apenas após deliberação do parecer e aprovação do ambiente; o guard produtivo vigente não deve ser relaxado.
+
+## Referências primárias verificadas em 11/12/2026
+- https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/ — separação de apps/paths e precedência; public override não autentica.
+- https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/self-hosted-public-app/ — validação JWT na origem.
+- https://developer.chrome.com/docs/extensions/reference/api/identity — launchWebAuthFlow e callback.
+- https://developers.google.com/workspace/drive/api/guides/api-specific-auth — drive.file.
+- https://developers.google.com/workspace/drive/api/reference/rest/v3/files/generateIds — IDs pré-gerados (proposta, não implementada).
+- https://developers.google.com/workspace/drive/api/guides/manage-uploads — upload resumable.
