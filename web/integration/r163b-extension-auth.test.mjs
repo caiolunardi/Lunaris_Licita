@@ -7,6 +7,7 @@ import {Miniflare} from "miniflare";
 import {createExtensionHandler} from "../ui/worker/r163b-extension.mjs";
 import {challenge,randomSecret,sha256} from "../src/extension/crypto.mjs";
 import {authenticateExtension} from "../src/extension/auth.mjs";
+import {revokeCurrentSession} from "../src/r7/iam.mjs";
 import {limitExtension} from "../src/extension/consent.mjs";
 const origin="https://licita.local.test",issuer="https://r163-local.cloudflareaccess.com",aud="local";
 const redirect="https://"+"a".repeat(32)+".chromiumapp.org/";
@@ -65,4 +66,36 @@ test("R163D: consentimento perde validade após mudança de papel/versão",async
  const form=await prepare("a",(await input()).form);
  await db.prepare("UPDATE usuarios_empresas SET papel='CONSULTA',versao=versao+1 WHERE usuario_id='u1' AND empresa_id='e1'").run();
  assert.equal((await call("/extensao/autorizar",{method:"POST",sub:"a",form})).status,403);
+});
+
+test("FINAL: consentimento expirado rejeitado sem emitir código",async()=>{
+ const form=await prepare("a",(await input()).form);
+ const original=Date.now;
+ try{Date.now=()=>original()+301000;assert.equal((await call("/extensao/autorizar",{method:"POST",sub:"a",form})).status,403);}
+ finally{Date.now=original;}
+});
+test("FINAL: código expirado não consumido",async()=>{
+ const x=await issue(),hash=await sha256(x.code),original=Date.now;
+ try{Date.now=()=>original()+91000;assert.equal((await exchange(x)).status,401);}
+ finally{Date.now=original;}
+ assert.equal((await db.prepare("SELECT consumo_id FROM extensao_autorizacoes WHERE code_hash=?").bind(hash).first()).consumo_id,null);
+});
+test("FINAL: rollback de consumo quando emissão falha",async()=>{
+ const x=await issue(),hash=await sha256(x.code),n=await count("extensao_credenciais"),events=await count("extensao_eventos");
+ await db.prepare("CREATE TRIGGER test_fail_issue BEFORE INSERT ON extensao_credenciais BEGIN SELECT RAISE(ABORT,'synthetic_failure'); END").run();
+ try{assert.equal((await exchange(x)).status,503);}finally{await db.prepare("DROP TRIGGER test_fail_issue").run();}
+ assert.equal((await db.prepare("SELECT consumo_id FROM extensao_autorizacoes WHERE code_hash=?").bind(hash).first()).consumo_id,null);
+ assert.equal(await count("extensao_credenciais"),n);assert.equal(await count("extensao_eventos"),events);
+ assert.equal((await exchange(x)).status,200);
+});
+test("FINAL: credencial expirada, revogação de sessão e estado conectado",async()=>{
+ const x=await issue(),pending=await issue(),v=await(await exchange(x)).json(),original=Date.now;
+ try{Date.now=()=>original()+28801000;assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);}
+ finally{Date.now=original;}
+ assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,200);
+ const token=jwt("a"),claims=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString());
+ await revokeCurrentSession(db,{issuer,subject:"a",tokenSha256:await sha256(token),expiresAt:claims.exp},"e1",{intentId:"final-revoke-session"});
+ assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);
+ assert.equal((await exchange(pending)).status,401);
+ assert.equal((await call("/extensao/conectados?companyId=e1",{sub:"a"})).status,401);
 });
