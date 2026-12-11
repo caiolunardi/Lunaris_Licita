@@ -86,6 +86,8 @@ Incremento ratificado em 09/12/2026, anterior à R162: [registro da rodada](../.
 
 ### R162 — Importação comercial e documental
 
+**Estado em 10/12/2026: R162 CONCLUÍDA POR ACEITE DO GESTOR.** Caio Lunardi informou que a importação foi concluída com Claude e determinou o encerramento da etapa. Próxima etapa de desenvolvimento: R163. Este é um aceite declaratório, não uma certificação técnica: a implementação PNCP, o SHA, o ledger, os testes, a homologação e a publicação específicos da R162 não foram comprovados no GitHub nesta revisão. Não confundir a importação histórica F11E com a importação comercial/documental PNCP. Preservar os contratos abaixo como referência e verificar a disponibilidade real dos serviços necessários antes de integrar a extensão; eventuais lacunas devem ser registradas e tratadas sem presumir que foram implementadas. Nenhuma migration ou publicação é autorizada por este registro.
+
 Fluxo de identidade (§6), capturas auditáveis (triggers da R6, sem `REPLACE`, sem apagar capturas), órgão e unidade corretos, todos os itens importados, participação separada, lotes integrais respeitados (sem inventar agrupamento; quando a regra não é comprovada, pedir conferência), seleção explícita de documentos (descobrir, listar, pré-visualizar, escolher, importar só os escolhidos, vincular, mostrar na ficha e na central), diário retomável por etapa e por documento, sem duplicar licitação, documento, versão, pasta ou vínculo e sem apagar arquivo externo válido como falso rollback. Reimportação nunca destrói precificação, decisão, resultado, empenho, compra ou documento interno; alterações materiais vão para revisão humana. Importar não é enviar proposta. Download seguro adaptado ao Workers Runtime: allowlist de hosts oficiais, HTTPS, validação de URL e redirects, proteção SSRF, timeouts, limites de tamanho, memória e concorrência, validação de conteúdo, SHA-256 e nomes saneados; a URL nunca vem da extensão, sempre da fonte oficial confirmada. Os limites atuais da F8 (8 MiB, MIME em lista) são reavaliados com cuidado; documento que não puder ser processado mostra a limitação e o link oficial. Homologação com contratação real exige autorização e oportunidade legítima.
 
 ### R163 — Autenticação da extensão
@@ -121,7 +123,7 @@ Dados oficiais (número, descrição, unidade, quantidade, valor de referência,
 | R159C | Continuidade operacional integral do legado | **Máxima** (pronta para revisão independente) |
 | R160 | Núcleo PNCP | Alta; pode avançar em paralelo |
 | R161 | Radar de licitações | Alta |
-| R162 | Importação comercial e documental | Após R159C publicada |
+| R162 | Importação comercial e documental — concluída por aceite do gestor | Evidências técnicas a reconciliar |
 | R163 | Autenticação da extensão | Incremental |
 | R164 | Cliente Chromium | PNCP e Compras.gov.br |
 | R165 | Buscas salvas | Monitoramento comercial |
