@@ -38,6 +38,8 @@ CREATE TABLE pncp_document_jobs (
  connection_version INTEGER NOT NULL,
  expected_doc_version INTEGER,
  previous_version_id TEXT,
+ source_size INTEGER NOT NULL CHECK(source_size BETWEEN 5 AND 8388608),
+ source_name TEXT NOT NULL CHECK(length(source_name) BETWEEN 1 AND 255),
  referencia_raw TEXT NOT NULL,
  referencia_canonica TEXT NOT NULL,
  estado TEXT NOT NULL CHECK(estado IN ('PREPARACAO','INCERTA','VERIFICADA','CANCELADA_SEM_ENVIO')),
@@ -45,7 +47,7 @@ CREATE TABLE pncp_document_jobs (
  FOREIGN KEY(licitacao_id,empresa_id) REFERENCES licitacoes(id,empresa_id)
 ) STRICT;
 CREATE UNIQUE INDEX uq_pncp_job_uncertain ON pncp_document_jobs(empresa_id,identidade,sequencial) WHERE estado IN ('PREPARACAO','INCERTA');
-CREATE UNIQUE INDEX uq_pncp_job_hash_active ON pncp_document_jobs(empresa_id,identidade,sequencial,sha256) WHERE estado<>'CANCELADA_SEM_ENVIO';
+CREATE INDEX idx_pncp_job_hash_history ON pncp_document_jobs(empresa_id,identidade,sequencial,sha256);
 CREATE TRIGGER trg_pncp_identity_no_update BEFORE UPDATE ON pncp_document_identities
 BEGIN SELECT RAISE(ABORT,'PNCP identity immutable'); END;
 CREATE TRIGGER trg_pncp_identity_no_delete BEFORE DELETE ON pncp_document_identities
@@ -58,7 +60,7 @@ BEGIN SELECT RAISE(ABORT,'PNCP job must be prepared'); END;
 CREATE TRIGGER trg_pncp_job_finalize BEFORE UPDATE ON pncp_document_jobs
 WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identidade IS OLD.identidade
  AND NEW.sequencial IS OLD.sequencial AND NEW.licitacao_id IS OLD.licitacao_id
- AND NEW.sha256 IS OLD.sha256 AND NEW.documento_id IS OLD.documento_id
+ AND NEW.source_size IS OLD.source_size AND NEW.source_name IS OLD.source_name AND NEW.sha256 IS OLD.sha256 AND NEW.documento_id IS OLD.documento_id
  AND NEW.versao_id IS OLD.versao_id AND NEW.ator_id IS OLD.ator_id AND NEW.credencial_id IS OLD.credencial_id
  AND OLD.recovery_credential_id IS NULL
  AND NEW.root_id IS OLD.root_id AND NEW.account_id IS OLD.account_id AND NEW.connection_version IS OLD.connection_version
@@ -68,16 +70,16 @@ WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identida
  OR (OLD.estado='INCERTA' AND NEW.estado='VERIFICADA'
  AND (SELECT COUNT(DISTINCT r.licitacao_id) FROM licitacao_referencias_externas r WHERE r.empresa_id=OLD.empresa_id AND r.provedor='PNCP' AND r.referencia_externa IN (OLD.identidade,OLD.referencia_raw,OLD.referencia_canonica) AND r.licitacao_id IS NOT NULL)=1
  AND EXISTS (SELECT 1 FROM licitacao_referencias_externas r WHERE r.empresa_id=OLD.empresa_id AND r.provedor='PNCP' AND r.referencia_externa IN (OLD.identidade,OLD.referencia_raw,OLD.referencia_canonica) AND r.licitacao_id=OLD.licitacao_id)
- AND EXISTS (SELECT 1 FROM pncp_document_folders f JOIN f8_drive_conexoes c ON c.empresa_id=f.empresa_id WHERE f.empresa_id=OLD.empresa_id AND f.licitacao_id=OLD.licitacao_id AND f.estado='VERIFICADA' AND f.root_id=OLD.root_id AND f.account_id=OLD.account_id AND f.connection_version=OLD.connection_version AND c.pasta_id=OLD.root_id AND c.drive_user_permission_id=OLD.account_id AND c.versao=OLD.connection_version)
+ AND EXISTS (SELECT 1 FROM pncp_document_folders f JOIN f8_drive_conexoes c ON c.empresa_id=f.empresa_id WHERE f.empresa_id=OLD.empresa_id AND f.licitacao_id=OLD.licitacao_id AND f.estado='VERIFICADA' AND f.root_id=OLD.root_id AND f.account_id=OLD.account_id AND (f.connection_version=OLD.connection_version OR (NEW.recovery_credential_id IS NOT NULL AND f.connection_version>=OLD.connection_version)) AND c.pasta_id=OLD.root_id AND c.drive_user_permission_id=OLD.account_id AND c.versao=f.connection_version)
  AND EXISTS (SELECT 1 FROM extensao_credenciais c JOIN extensao_autorizacoes a ON a.id=c.autorizacao_id
  JOIN usuarios u ON u.id=a.usuario_id AND u.ativo=1
  JOIN empresas e ON e.id=a.empresa_id AND e.ativo=1
  JOIN usuarios_empresas m ON m.usuario_id=u.id AND m.empresa_id=e.id AND m.ativo=1 AND m.versao=a.membership_version AND m.papel=a.papel
- WHERE c.id=coalesce(NEW.recovery_credential_id,OLD.credencial_id) AND a.usuario_id=OLD.ator_id AND a.empresa_id=OLD.empresa_id
+ WHERE c.id=coalesce(NEW.recovery_credential_id,OLD.credencial_id) AND (a.usuario_id=OLD.ator_id OR (NEW.recovery_credential_id IS NOT NULL AND a.papel='ADMIN')) AND a.empresa_id=OLD.empresa_id
  AND c.revogado IS NULL AND c.emitido<=unixepoch() AND c.expira>unixepoch() AND a.session_expira>unixepoch() AND a.papel IN ('ADMIN','OPERADOR')
  AND EXISTS (SELECT 1 FROM json_each(a.scopes_json) WHERE value='pncp:import')
  AND NOT EXISTS (SELECT 1 FROM r7_sessoes_revogadas s WHERE s.token_sha256=a.session_hash))
- AND NOT EXISTS (SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=OLD.empresa_id AND b.usuario_id=OLD.ator_id
+ AND NOT EXISTS (SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=OLD.empresa_id AND b.usuario_id=(SELECT a.usuario_id FROM extensao_credenciais c JOIN extensao_autorizacoes a ON a.id=c.autorizacao_id WHERE c.id=coalesce(NEW.recovery_credential_id,OLD.credencial_id))
  AND b.acao IN ('READ','WRITE','ALL') AND ((b.tipo_entidade='LICITACAO' AND b.entidade_id=OLD.licitacao_id)
  OR (b.tipo_entidade='DOCUMENTO' AND b.entidade_id=OLD.documento_id)
  OR (b.tipo_entidade='DOCUMENTO_VERSAO' AND b.entidade_id IN (OLD.versao_id,OLD.previous_version_id))))
@@ -86,6 +88,6 @@ WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identida
  JOIN documento_vinculos k ON k.documento_id=d.id AND k.empresa_id=d.empresa_id AND k.ativo=1 AND k.papel='ANEXO_PNCP' AND k.licitacao_id=OLD.licitacao_id
  JOIN documento_localizacoes l ON l.versao_id=v.id AND l.empresa_id=v.empresa_id
  WHERE i.empresa_id=OLD.empresa_id AND i.identidade=OLD.identidade AND i.sequencial=OLD.sequencial AND i.licitacao_id=OLD.licitacao_id
- AND d.id=OLD.documento_id AND d.versao_corrente_id=v.id AND v.estado_integridade='VERIFICADO' AND v.sha256=OLD.sha256
+ AND d.id=OLD.documento_id AND d.versao_corrente_id=v.id AND v.estado_integridade='VERIFICADO' AND v.sha256=OLD.sha256 AND v.tamanho_bytes=OLD.source_size AND v.nome_original=OLD.source_name
  AND l.provedor='DRIVE' AND l.status='VERIFICADO' AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes))))
 BEGIN SELECT RAISE(ABORT,'PNCP commit guard'); END;
