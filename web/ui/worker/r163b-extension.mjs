@@ -3,8 +3,7 @@ import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/
 import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {issueCode,exchangeCode,authenticateExtension,revokeExtension} from "../../src/extension/auth.mjs";
 import {authorizationRequest,ID} from "../../src/extension/crypto.mjs";
-import {canonicalIdentity} from "../../src/pncp/endpoints.mjs";
-import {statusPncp,previewPncp} from "../../src/extension/pncp.mjs";
+import {statusPncp,previewPncp,parsePncpId} from "../../src/extension/pncp.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 const headers={"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","x-frame-options":"DENY","content-security-policy":"default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{...headers,"content-type":"application/json; charset=utf-8"}});
@@ -19,7 +18,7 @@ async function body(r,type,maxBytes=4096){
  try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw bad("payload_too_large",413);}chunks.push(value);}}
  finally{reader.releaseLock();}
  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
- const raw=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+ let raw;try{raw=new TextDecoder("utf-8",{fatal:true}).decode(bytes);}catch{throw bad();}
  if(type==="application/json"){try{return JSON.parse(raw);}catch{throw bad();}}
  const p=new URLSearchParams(raw);if(new Set(p.keys()).size!==[...p.keys()].length)throw bad();return Object.fromEntries(p);
 }
@@ -53,7 +52,7 @@ export function createExtensionHandler({fetchKeys,pncpFetch}={}){
     if(path==="/extensao/receber"&&method==="GET"){
      const p=params(u);if(Object.keys(p).sort().join(",")!=="companyId,pncpId")throw bad();
      const actor=await requireCompanyRole(env.DB,principal,p.companyId,"read");
-     const id=canonicalIdentity({numeroControlePncp:p.pncpId});
+     const id=parsePncpId(p.pncpId);
      return html("<h1>Contratação PNCP</h1><p>"+escape(id.numeroControlePncp)+"</p><p>Identidade recebida. Confira os dados oficiais no Radar. Nenhuma licitação foi criada.</p><a href='/api/v1/companies/"+encodeURIComponent(actor.companyId)+"/radar/contratacoes/"+id.cnpj+"/"+id.ano+"/"+id.sequencial+"'>Consultar ficha oficial</a>");
     }
     if(path==="/extensao/conectados"&&method==="GET"){
