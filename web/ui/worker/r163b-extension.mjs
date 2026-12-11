@@ -83,7 +83,7 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch}=
     if(path==="/api/v1/extension/pncp/documents-import"&&method==="POST"){
      if(env.EXTENSION_DOCUMENT_IMPORT_ENABLED!=="test_local_only"||typeof documentDriveFetch!=="function"||typeof pncpFetch!=="function")throw bad("document_import_disabled",503);
      const token=bearer(request),authorize=()=>authenticateExtension(env.DB,token,"pncp:import",allowlist),actor=await authorize();
-     await limitExtension(env.DB,"documents-import",[actor.userId,actor.companyId],12);
+     await limitExtension(env.DB,"documents-import",[actor.userId,actor.companyId],20);
      return json(await importOneDocument(env.DB,env,await body(request,"application/json"),{authorize,pncpFetch,driveFetch:documentDriveFetch}));
     }
     if(path.startsWith("/api/v1/extension/pncp/")&&method==="POST"){
