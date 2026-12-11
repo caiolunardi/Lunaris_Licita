@@ -1,0 +1,21 @@
+# R163D — Revisão estática e remediação candidata
+Baseline 9c4813f2f190ca9944848814cba095e154860110; CI 48687948381: 4/4 jobs, 12/12 extensão, 380 unitários, 448 integrações anteriores, 138 UI por SO, 4 Chromium F9, M022 sintética e restore PASS. Total 1120 execuções. Revisão própria, não independente. Sem acesso ao Cloudflare, sem execução de scanner externo ou testes de ataque em produção.
+ 
+## Achados
+| ID | Gravidade pré-produção | Evidência e tratamento |
+|---|---|---|
+| D01 | Alta | Consentimento GET mostra papel, POST recalcula sem vínculo criptográfico ao consentimento exibido; mudança de conta/papel pode ampliar escopo. Exigir intenção de autorização vinculada à sessão, empresa, parâmetros e papel antes da emissão. |
+| D02 | Alta | Ausência de rate limiting persistente para emissão/exchange/status/preview. Limite por request não impede abuso repetido; implementar e testar antes de ativação. |
+| D03 | Alta | Status executa até 50 consultas de referência e 150 de IAM, potencialmente acima de orçamento Worker; consulta em lote com filtro de ACL, sem oráculo de existência, validar limites. |
+| D04 | Média | Prévia agrega até 20 páginas de 2 MB; impor orçamento agregado de bytes e resposta, sem truncamento silencioso. |
+| D05 | Média | Escopos derivados de papel, não persistidos explicitamente; allowlist removida não invalida credencial ativa. Fixar grants versionados e rever revogação antes de ativar. |
+| D06 | Média | Emissão/revogação sem eventos de auditoria integrados, retenção não definida. Resolver antes de migration produtiva. |
+| D07 | Média | Parser de navegação distinto de status/preview; unificar tipo de contratação. |
+| D08 | Média | Falta teste de ACL real com referência vinculada, usuário/empresa distintos, expiração, sessão revogada e rollback concorrente. CI verde não cobre esses casos. |
+| D09 | Bloqueador | Topologia Access, precedência, CORS/MV3 e cliente real não homologados; rotas permanecem exclusivamente locais. |
+| D10 | Bloqueador funcional | R162 importador não localizado, escrita retorna 503. Não substituir por motor paralelo. |
+| D11 | Média | Status de aplicativos conectados mostra emitida mesmo quando membership/sessão revogados; corrigir antes de UI final. |
+| D12 | Média | Token Bearer opaco não vinculado criptograficamente à instalação; proteger armazenamento MV3, escopos, TTL e revogação. |
+ 
+## Decisão
+NÃO APTO para publicação ou ativação remota. Pode preparar cliente local exclusivamente leitura após remediação e CI. Nenhuma migration numerada ou deploy autorizado. Auditoria independente e homologação Access permanecem gates. Não afirmar fechamento da R163D somente pelo CI anterior. A extensão não deve importar nem abrir exceções no Access antes de autorização específica.
