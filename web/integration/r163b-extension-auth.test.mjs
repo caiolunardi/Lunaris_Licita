@@ -7,6 +7,7 @@ import {Miniflare} from "miniflare";
 import {createExtensionHandler} from "../ui/worker/r163b-extension.mjs";
 import {challenge,randomSecret,sha256} from "../src/extension/crypto.mjs";
 import {authenticateExtension} from "../src/extension/auth.mjs";
+import {limitExtension} from "../src/extension/consent.mjs";
 const origin="https://licita.local.test",issuer="https://r163-local.cloudflareaccess.com",aud="local";
 const redirect="https://"+"a".repeat(32)+".chromiumapp.org/";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
@@ -52,4 +53,16 @@ test("R163D: allowlist removida e eventos de emissão e revogação",async()=>{
  await call("/api/v1/extension/auth/revoke",{method:"POST",token:v.access_token});
  const rows=await db.prepare("SELECT acao FROM extensao_eventos WHERE credential_id=? ORDER BY id").bind(a.credentialId).all();
  assert.deepEqual(rows.results.map(r=>r.acao),["EMITIDA","REVOGADA"]);
+});
+
+test("R163D: limite persistente concorrente",async()=>{
+ const key=randomSecret();
+ const outcomes=await Promise.allSettled(Array.from({length:8},()=>limitExtension(db,"audit-test",key,3)));
+ assert.equal(outcomes.filter(x=>x.status==="fulfilled").length,3);
+ assert.ok(outcomes.filter(x=>x.status==="rejected").every(x=>x.reason.status===429));
+});
+test("R163D: consentimento perde validade após mudança de papel/versão",async()=>{
+ const form=await prepare("a",(await input()).form);
+ await db.prepare("UPDATE usuarios_empresas SET papel='CONSULTA',versao=versao+1 WHERE usuario_id='u1' AND empresa_id='e1'").run();
+ assert.equal((await call("/extensao/autorizar",{method:"POST",sub:"a",form})).status,403);
 });
