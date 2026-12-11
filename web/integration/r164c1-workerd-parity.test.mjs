@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {readFileSync,readdirSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {generateKeyPairSync,sign} from "node:crypto";
-import {Miniflare} from "miniflare";
+import {makeParityMiniflare} from "./helpers/r164c1-parity-miniflare.mjs";
 import {challenge,randomSecret,sha256} from "../src/extension/crypto.mjs";
 import {candidateMigration} from "./helpers/r164b2-candidate-schema.mjs";
 import {seal} from "../ui/worker/f8-drive-service.mjs";
@@ -87,7 +87,7 @@ const split=s=>JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platf
 before(async()=>{
  env={F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,EXTENSION_CONSENT_SECRET:randomSecret(),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin,EXTENSION_DOCUMENT_IMPORT_ENABLED:"test_local_only",EXTENSION_COMPRAS_ENABLED:"test_local_only",EXTENSION_NATIVE_FETCH_ENABLED:"workerd_lab_only",GOOGLE_DRIVE_CLIENT_ID:"synthetic",GOOGLE_DRIVE_CLIENT_SECRET:"synthetic",DRIVE_TOKEN_ENCRYPTION_KEY:randomSecret()};
  const compatibilityDate=(process.env.LICITA_PARITY_DEPLOY_DATE==="1"?JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date:"2026-08-06");
- mf=new Miniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate,cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c01"},bindings:env,outboundService:outbound});
+ mf=makeParityMiniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate,cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c01"},bindings:env,outboundService:outbound});
  db=await mf.getD1Database("DB");
  for(const p of [...readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort().map(x=>"migrations/"+x),"tests/fixtures/r163b-extension-schema.sql","tests/fixtures/r164b2-pncp-documents.sql"])for(const s of split(candidateMigration(p.split("/").at(-1),readFileSync(p,"utf8"))))await db.prepare(s).run();
  for(const s of ["INSERT INTO empresas(id,nome) VALUES('e1','Teste A'),('e2','Teste B')","INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('u1','"+issuer+"','a','a@invalid.test'),('u2','"+issuer+"','b','b@invalid.test')","INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('u1','e1','OPERADOR'),('u2','e2','CONSULTA')"])await db.prepare(s).run();
@@ -183,16 +183,20 @@ test("R164D.3: recuperação positiva com nova credencial sem reenvio; ausência
 test("R164B.2: negativa ACL antes de baixar e sem efeito externo",async()=>{
  await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('admin',?,'admin','admin@invalid.test')").bind(issuer).run();
  await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('admin','e1','ADMIN')").run();
+ // Independent actor/bucket: the previous scenario intentionally made many imports.
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('acl-test',?,'acl-test','acl-test@invalid.test')").bind(issuer).run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('acl-test','e1','OPERADOR')").run();
+ const aclToken=(await(await exchange(await issue("acl-test","e1"))).json()).access_token;assert.ok(aclToken);
  await db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) VALUES('acl1','e1','R7_BLOQUEAR_ACL',?,'admin','CONCLUIDA','NATIVO','VALIDADO')").bind("b".repeat(64)).run();
- await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) VALUES('block1','e1','u1','LICITACAO','lic1','WRITE','Teste negativo ACL','admin','acl1')").run();
- const n=downloaded.length;const r=await imp(5);assert.equal(r.status,404);assert.equal(downloaded.length,n);assert.equal(uploads,5);
+ await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) VALUES('block1','e1','acl-test','LICITACAO','lic1','WRITE','Teste negativo ACL','admin','acl1')").run();
+ const n=downloaded.length;const r=await api("documents-import",aclToken,{pncpId:ctl,sequencial:5});assert.equal(r.status,404);assert.equal(downloaded.length,n);assert.equal(uploads,5);
 });
 
-test("R164C1: no outbound outside synthetic allowlist",()=>{assert.equal(unexpected,0);assert.ok(externalCalls>0);console.log(JSON.stringify({result:"R164C1_WORKERD_PARITY_PASS",entry:"web/ui/worker/index.mjs",externalServices:"synthetic",externalCalls,unexpected,uploads}));});
+test("R164C1: no outbound outside synthetic allowlist",()=>{assert.equal(unexpected,0);assert.ok(externalCalls>0);console.log(JSON.stringify({result:"R164C1_WORKERD_OUTBOUND_CHECK",entry:"web/ui/worker/index.mjs",externalServices:"synthetic",externalCalls,unexpected,uploads}));});
 
 test("R164C1: native Drive remains disabled without explicit local opt-in",async()=>{
  const bindings={...env};delete bindings.EXTENSION_NATIVE_FETCH_ENABLED;
- const m=new Miniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate:(process.env.LICITA_PARITY_DEPLOY_DATE==="1"?JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date:"2026-08-06"),cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c02"},bindings,outboundService:()=>{throw Error("unexpected outbound");}});
+ const m=makeParityMiniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate:(process.env.LICITA_PARITY_DEPLOY_DATE==="1"?JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date:"2026-08-06"),cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c02"},bindings,outboundService:()=>{throw Error("unexpected outbound");}});
  try{
   const r=await m.dispatchFetch(origin+"/api/v1/extension/pncp/documents-import",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({pncpId:ctl,sequencial:1})});
   assert.equal(r.status,503);assert.equal((await r.json()).error,"document_import_disabled");
