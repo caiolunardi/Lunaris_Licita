@@ -1,0 +1,18 @@
+name: R164B.2-REC — Verificador local de recuperação
+on:
+  push:
+    branches: [audit/r164b2-rec-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  discovery-selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -B tools/r162/test_r162_discover.py

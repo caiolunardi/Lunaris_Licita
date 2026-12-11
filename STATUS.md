@@ -1,3 +1,7 @@
+## 11/12/2026 — R164B.2-REC: recuperação R162 bloqueada
+
+Candidata preflight 5813b68, CI 48696941728 PASS (5/5, 1179 execuções). R162: cinco commits documentais, código não localizado na main ou buscas. Contrato de reconciliação e verificador local somente leitura em [R164B2_REC_CONTRATO](docs/extension/R164B2_REC_CONTRATO.md). Não ativar escrita, não alterar índices/guards ou migrations até localizar fonte ou autorização expressa para reconstrução. Verificador precisa de execução no checkout local; CI sintético valida apenas ferramenta. Sem alteração produtiva.
+
 ## 10/12/2026 — R162: aceite do gestor
 
 **10/12/2026 — R162 CONCLUÍDA POR ACEITE DO GESTOR; PRÓXIMA R163:** Caio Lunardi informou que a importação foi concluída com Claude e autorizou marcar R162 como concluída. Aceite declaratório, não certificação técnica: SHA, implementação PNCP (distinta da migração histórica F11E), ledger, testes, homologação e publicação específicos da R162 não verificados nesta revisão. Antes da integração R163, conferir os serviços de importação e registrar/remediar eventuais lacunas. Nenhuma alteração funcional, migration ou deploy nesta rodada. Plano: R160_R166_PNCP_RADAR_EXTENSAO.md.
