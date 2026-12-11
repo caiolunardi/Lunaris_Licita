@@ -19,6 +19,7 @@ const driveFetch=async(raw,opts={})=>{
  const u=new URL(raw),method=opts.method||"GET";
  if(u.hostname==="oauth2.googleapis.com")return Response.json({access_token:"synthetic",expires_in:3600});
  assert.equal(u.hostname,"www.googleapis.com");
+ if(u.pathname==="/drive/v3/about")return Response.json({user:{permissionId:"perm-local-a"}});
  if(u.pathname==="/drive/v3/files"&&method==="POST"){
   folderCreates++;const data=JSON.parse(opts.body),id="folder-synthetic-"+folderCreates;
   folders.set(id,{...data,id,trashed:false,capabilities:{canAddChildren:true}});
@@ -105,6 +106,6 @@ export async function createBrowserLab(extensionId){
   dispatch:async(req)=>mf.dispatchFetch(req.url,{method:req.method,headers:Object.fromEntries(req.headers),...(req.body?{body:await req.arrayBuffer()}:{}),redirect:"manual"}),jwt:()=>jwt("a"),
   unexpectedOutbound:()=>unexpected,
   state:()=>({downloaded:[...downloaded],uploads,folderCreates,files:files.size}),
-  changeVersion:()=>revision++,dispose:()=>mf.dispose()};
+  changeVersion:(delta=1)=>revision+=delta,dispose:()=>mf.dispose()};
  }catch(e){await mf?.dispose();throw e;}
 }

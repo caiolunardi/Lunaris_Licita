@@ -95,6 +95,12 @@ try{
  lab.changeVersion();await other.getByLabel("Anexo 1",{exact:true}).check();other.once("dialog",d=>d.accept());await other.locator("#import").click();
  await other.getByText("Anexo 1: Nova versão",{exact:true}).waitFor({timeout:30000});
  assert.equal(lab.state().uploads,3);assert.equal((await lab.db.prepare("SELECT count(*) AS n FROM documento_versoes").first()).n,3);
+ // Historical source hash reappears, not a replay of the current version.
+ lab.changeVersion(-1);
+ await other.getByLabel("Anexo 1",{exact:true}).check();other.once("dialog",d=>d.accept());await other.locator("#import").click();
+ await other.getByText("Anexo 1: Nova versão",{exact:true}).waitFor({timeout:30000});
+ assert.equal(lab.state().uploads,4);
+ assert.equal((await lab.db.prepare("SELECT count(*) AS n FROM documento_versoes").first()).n,4);
  await other.close();await privateCompra.close();
  await page.goto("https://"+hosts[2]+"/comprasnet-web/public/landing?destino=acompanhamento-compra&compra="+lab.buy);
  const landing=await review(cm);await landing.getByRole("button",{name:"Verificar vínculo"}).click();await landing.getByText("Vínculo confirmado",{exact:true}).waitFor();
@@ -107,5 +113,5 @@ try{
  await landing.close();
  assert.ok(events.includes("/api/v1/extension/compras/resolve"));assert.ok(events.includes("/api/v1/extension/pncp/documents-import"));
  assert.equal(lab.unexpectedOutbound(),0);
- console.log(JSON.stringify({result:"R164D_BROWSER_LOCAL_PASS",browser:"Chromium MV3",runtime:"workerd/index.mjs",unexpectedOutbound:0,externalServices:"synthetic",selected:[1,3],uploads:3,documents:2,versions:3,revocation:true,privateStatus:true,automaticStatusRequests:0}));
+ console.log(JSON.stringify({result:"R164D_BROWSER_LOCAL_PASS",browser:"Chromium MV3",runtime:"workerd/index.mjs",unexpectedOutbound:0,externalServices:"synthetic",selected:[1,3],uploads:4,documents:2,versions:4,revocation:true,privateStatus:true,automaticStatusRequests:0}));
 }finally{await ctx?.close();await lab?.dispose();if(server)await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}

@@ -221,3 +221,46 @@ test("F03 workerd: code and bearer expire with signed Access JWT",async()=>{
  assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);
  assert.equal((await exchange(pending)).status,401);
 });
+
+test("F05: A → B → A creates version 3; only current verified hash is replay",async()=>{
+ const admin=(await(await exchange(await issue("admin","e1"))).json()).access_token;assert.ok(admin);
+ const run=()=>api("documents-import",admin,{pncpId:ctl,sequencial:1});
+ const before=uploads;revision=1;
+ const r=await run();assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"NOVA_VERSAO");
+ assert.equal(uploads,before+1);
+ const versions=(await db.prepare("SELECT v.id,v.numero_versao,v.sha256,d.versao_corrente_id FROM pncp_document_identities i JOIN documentos d ON d.id=i.documento_id JOIN documento_versoes v ON v.documento_id=d.id WHERE i.sequencial=1 ORDER BY v.numero_versao").all()).results;
+ assert.deepEqual(versions.map(x=>x.numero_versao),[1,2,3]);assert.equal(versions[0].sha256,versions[2].sha256);assert.notEqual(versions[1].sha256,versions[2].sha256);assert.equal(versions[2].versao_corrente_id,versions[2].id);
+ assert.equal((await(await run()).json()).estado,"JA_IMPORTADO");assert.equal(uploads,before+1);
+ assert.equal((await db.prepare("SELECT count(*) n FROM pncp_document_jobs WHERE sequencial=1 AND estado='VERIFICADA'").first()).n,3);
+});
+test("F04: original uncertain version recovered by another ADMIN after PNCP changes and same-account reconnect",async()=>{
+ for(const [uid,role] of [["source-op","OPERADOR"],["other-op","OPERADOR"]]){
+  await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES(?,?,?,?)").bind(uid,issuer,uid,uid+"@invalid.test").run();
+  await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES(?,'e1',?)").bind(uid,role).run();
+ }
+ const source=(await(await exchange(await issue("source-op","e1"))).json()).access_token;
+ const other=(await(await exchange(await issue("other-op","e1"))).json()).access_token;
+ const admin=(await(await exchange(await issue("admin","e1"))).json()).access_token;
+ assert.ok(source&&other&&admin);
+ const payload={pncpId:ctl,sequencial:1},before=uploads;
+ revision=3;failUpload=true;let r;try{r=await api("documents-import",source,payload);}finally{failUpload=false;}
+ assert.equal(r.status,409,await r.clone().text());assert.equal(uploads,before+1);
+ const pending=await db.prepare("SELECT * FROM pncp_document_jobs WHERE sequencial=1 AND estado='INCERTA'").first();assert.equal(pending.ator_id,"source-op");
+ const previousFolder=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id='e1' AND licitacao_id='lic1'").first();
+ await db.prepare("UPDATE f8_drive_conexoes SET versao=versao+1 WHERE empresa_id='e1'").run();
+ revision=4;mode="missing";const downloads=downloaded.length,pncpCalls=calls;
+ try{
+  assert.equal((await api("documents-reconcile",other,payload)).status,409);
+  assert.equal((await api("documents-import",admin,payload)).status,409);
+  r=await api("documents-reconcile",admin,payload);
+  assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");
+  assert.equal(downloaded.length,downloads);assert.equal(calls,pncpCalls);assert.equal(uploads,before+1);
+ }finally{mode="ok";}
+ const job=await db.prepare("SELECT j.estado,j.ator_id,j.sha256,a.usuario_id AS recovered_by FROM pncp_document_jobs j JOIN extensao_credenciais c ON c.id=j.recovery_credential_id JOIN extensao_autorizacoes a ON a.id=c.autorizacao_id WHERE j.id=?").bind(pending.id).first();
+ assert.deepEqual(job,{estado:"VERIFICADA",ator_id:"source-op",sha256:pending.sha256,recovered_by:"admin"});
+ const folder=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id='e1' AND licitacao_id='lic1'").first();assert.equal(folder.folder_id,previousFolder.folder_id);assert.equal(folder.connection_version,previousFolder.connection_version+1);
+ const current=await db.prepare("SELECT v.sha256,v.numero_versao FROM pncp_document_identities i JOIN documentos d ON d.id=i.documento_id JOIN documento_versoes v ON v.id=d.versao_corrente_id WHERE i.sequencial=1").first();
+ assert.equal(current.sha256,pending.sha256);assert.equal(current.numero_versao,4);
+ r=await api("documents-import",admin,payload);assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"NOVA_VERSAO");assert.equal(uploads,before+2);
+ assert.equal(folderCreates,1);
+});

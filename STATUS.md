@@ -1,3 +1,7 @@
+## 11/12/2026 — R164D.4C.3A candidata
+
+4C.2 6fdb2c6 CI 48850821827 PASS 8/8. F05 replay corrente e F04 recuperação de intento original, ADMIN e reconexão mesma conta/raiz; 0.5.6 lab. CI pendente; [relatório](docs/extension/R164D4C3A_RECUPERACAO.md). F04 parcial; próxima 4C.3B IDs pré-gerados e gerações de destino. HML/PROD bloqueados, HF01 não publicada, R162 adiada.
+
 ## 11/12/2026 — R164D.4C.2 candidata (F-02/F-03/F-07)
 
 R164D.4C.1 4928162 CI 48826885622 PASS 8/8; paridade dupla e Chromium. Branch fix/r164d4c2-privacidade-auth-20261211; extensão 0.5.5 lab, UI privada, expiração vinculada a Access e quota de código conhecido. CI pendente; [relatório](docs/extension/R164D4C2_PRIVACIDADE_AUTH.md). HML/PROD bloqueados, HF01 não publicada, R162 adiada.

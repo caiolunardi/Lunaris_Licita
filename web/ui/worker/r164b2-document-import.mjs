@@ -90,6 +90,7 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
   if(!reconcile)throw bad("document_upload_uncertain");
   if(pending.licitacao_id!==lid||(pending.ator_id!==a.userId&&a.role!=="ADMIN"))throw bad("document_reconciliation_required");
   if(pending.estado==="PREPARACAO"){
+   if(pending.ator_id!==a.userId)throw bad("document_reconciliation_required");
    await assertLive();
    const cancelled=await db.prepare("UPDATE pncp_document_jobs SET estado='CANCELADA_SEM_ENVIO' WHERE id=? AND estado='PREPARACAO' RETURNING id").bind(pending.id).first();
    if(cancelled?.id!==pending.id)throw bad("document_reconciliation_required");
@@ -185,7 +186,7 @@ async function recoverDocument(db,env,{a,company,id,lid,n,mapping,file,job,asser
   await assertLive();
   await db.prepare("UPDATE pncp_document_folders SET folder_id=?,estado='VERIFICADA',connection_version=? WHERE empresa_id=? AND licitacao_id=? AND connection_version=? AND EXISTS(SELECT 1 FROM f8_drive_conexoes c WHERE c.empresa_id=? AND c.pasta_id=? AND c.versao=? AND c.drive_user_permission_id=?)").bind(meta.id,c.versao,company,lid,folder.connection_version,company,job.root_id,c.versao,job.account_id).run();
   folder=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id=? AND licitacao_id=?").bind(company,lid).first();
-  if(folder?.folder_id!==meta.id||folder.estado!=="VERIFICADA")throw bad("document_reconciliation_required");
+  if(folder?.folder_id!==meta.id||folder.estado!=="VERIFICADA"||folder.connection_version!==c.versao)throw bad("document_reconciliation_required");
  }
  const fileProps={licita_company:company,licita_document:job.documento_id,licita_version:job.versao_id};
  const found=await uniqueDriveObject(fresh.token,folder.folder_id,fileProps,driveFetch);
