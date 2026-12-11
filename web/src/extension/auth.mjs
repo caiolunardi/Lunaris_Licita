@@ -13,9 +13,9 @@ export async function issueCode(db,principal,input,allowlist,ticket,secret){
  const actor=await requireCompanyRole(db,principal,req.companyId,"read");
  await limitExtension(db,"issue",[actor.userId,actor.companyId],12);
  const code=randomSecret(),id=crypto.randomUUID(),hash=await sha256(code),t=now();
- const result=await db.prepare("INSERT INTO extensao_autorizacoes(id,code_hash,usuario_id,empresa_id,membership_version,papel,scopes_json,consent_hash,redirect_uri,challenge,session_hash,emitido,expira) SELECT ?,?,u.id,m.empresa_id,m.versao,m.papel,?,?,?,?,?, ?,? FROM usuarios u JOIN usuarios_empresas m ON m.usuario_id=u.id JOIN empresas e ON e.id=m.empresa_id WHERE u.id=? AND u.ativo=1 AND u.access_issuer=? AND u.access_subject=? AND m.empresa_id=? AND m.ativo=1 AND e.ativo=1 AND m.papel=? AND m.versao=? AND NOT EXISTS(SELECT 1 FROM r7_sessoes_revogadas WHERE token_sha256=?) AND ? > ? AND NOT EXISTS(SELECT 1 FROM extensao_autorizacoes WHERE consent_hash=?)")
- .bind(id,hash,JSON.stringify(consent.scopes),consent.consentHash,req.redirectUri,req.challenge,principal.tokenSha256,t,t+90,actor.userId,principal.issuer,principal.subject,req.companyId,consent.role,consent.version,principal.tokenSha256,principal.expiresAt,t,consent.consentHash).run();
- if(result.meta.changes!==1)throw deny();
+ const result=await db.prepare("INSERT INTO extensao_autorizacoes(id,code_hash,usuario_id,empresa_id,membership_version,papel,scopes_json,consent_hash,redirect_uri,challenge,session_hash,emitido,expira) SELECT ?,?,u.id,m.empresa_id,m.versao,m.papel,?,?,?,?,?, ?,? FROM usuarios u JOIN usuarios_empresas m ON m.usuario_id=u.id JOIN empresas e ON e.id=m.empresa_id WHERE u.id=? AND u.ativo=1 AND u.access_issuer=? AND u.access_subject=? AND m.empresa_id=? AND m.ativo=1 AND e.ativo=1 AND m.papel=? AND m.versao=? AND NOT EXISTS(SELECT 1 FROM r7_sessoes_revogadas WHERE token_sha256=?) AND ? > ? AND NOT EXISTS(SELECT 1 FROM extensao_autorizacoes WHERE consent_hash=?) RETURNING id")
+ .bind(id,hash,JSON.stringify(consent.scopes),consent.consentHash,req.redirectUri,req.challenge,principal.tokenSha256,t,t+90,actor.userId,principal.issuer,principal.subject,req.companyId,consent.role,consent.version,principal.tokenSha256,principal.expiresAt,t,consent.consentHash).first();
+ if(result?.id!==id)throw deny();
  const url=new URL(req.redirectUri);url.searchParams.set("code",code);url.searchParams.set("state",req.state);
  return {callback:url.toString()};
 }
@@ -24,10 +24,10 @@ export async function exchangeCode(db,input,allowlist){
  const redirect=redirectUri(input.redirect_uri,allowlist),proof=await challenge(input.code_verifier),hash=await sha256(input.code);
  const token=randomSecret(),tokenHash=await sha256(token),id=crypto.randomUUID(),t=now();
  const out=await db.batch([
- db.prepare("UPDATE extensao_autorizacoes AS a SET consumo_id=?,consumido=? WHERE code_hash=? AND redirect_uri=? AND challenge=? AND consumo_id IS NULL AND emitido<=? AND expira>? AND EXISTS(SELECT 1 FROM extensao_autorizacoes z"+ACTIVE.replaceAll("a.","z.")+" WHERE z.id=a.id) AND"+NOT_REVOKED).bind(id,t,hash,redirect,proof,t,t),
- db.prepare("INSERT INTO extensao_credenciais(id,token_hash,autorizacao_id,emitido,expira) SELECT ?,?,id,?,? FROM extensao_autorizacoes WHERE consumo_id=?").bind(id,tokenHash,t,t+28800,id)
+ db.prepare("UPDATE extensao_autorizacoes AS a SET consumo_id=?,consumido=? WHERE code_hash=? AND redirect_uri=? AND challenge=? AND consumo_id IS NULL AND emitido<=? AND expira>? AND EXISTS(SELECT 1 FROM extensao_autorizacoes z"+ACTIVE.replaceAll("a.","z.")+" WHERE z.id=a.id) AND"+NOT_REVOKED+" RETURNING consumo_id").bind(id,t,hash,redirect,proof,t,t),
+ db.prepare("INSERT INTO extensao_credenciais(id,token_hash,autorizacao_id,emitido,expira) SELECT ?,?,id,?,? FROM extensao_autorizacoes WHERE consumo_id=? RETURNING id").bind(id,tokenHash,t,t+28800,id)
  ]);
- if(out[0].meta.changes!==1||out[1].meta.changes!==1)throw deny();
+ if(out[0].results?.length!==1||out[0].results[0].consumo_id!==id||out[1].results?.length!==1||out[1].results[0].id!==id)throw deny();
  const row=await db.prepare("SELECT scopes_json FROM extensao_autorizacoes WHERE consumo_id=?").bind(id).first();
  if(!row)throw deny();
  return {access_token:token,token_type:"Bearer",expires_in:28800,scopes:JSON.parse(row.scopes_json)};
