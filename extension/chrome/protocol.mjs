@@ -34,3 +34,30 @@ export function allowedMessage(m,sender,extensionId){
  const keys=Object.keys(m).sort().join(",");
  return m.type==="connect"?keys==="companyId,type"&&typeof m.companyId==="string"&&ID.test(m.companyId):["state","disconnect"].includes(m.type)&&keys==="type";
 }
+
+export function pncpId(raw){
+ if(typeof raw!=="string")throw fail("invalid_request");
+ const m=/^(\d{14})-1-(\d{1,10})\/(\d{4})$/.exec(raw);
+ if(!m||Number(m[3])<2000||Number(m[3])>2100||Number(m[2])<1||Number(m[2])>99999999)throw fail("invalid_request");
+ return m[1]+"-1-"+String(Number(m[2])).padStart(6,"0")+"/"+m[3];
+}
+export function pncpMessage(m,sender,extensionId){
+ if(!m||typeof m!=="object"||Array.isArray(m)||sender?.id!==extensionId||sender.frameId!==0||!Number.isInteger(sender.tab?.id))return false;
+ let u;try{u=new URL(sender.url); }catch{return false;}
+ if(u.origin!=="https://pncp.gov.br"||!u.pathname.startsWith("/app/")||u.username||u.password)return false;
+ if(m.type==="pncp-status"&&Object.keys(m).sort().join(",")==="pncpIds,type"&&Array.isArray(m.pncpIds)&&m.pncpIds.length<=50){
+  try{m.pncpIds.forEach(pncpId);return true;}catch{return false;}
+ }
+ if(m.type==="pncp-open"&&Object.keys(m).sort().join(",")==="pncpId,type"){try{pncpId(m.pncpId);return true;}catch{return false;}}
+ return false;
+}
+export function publicStatus(v,ids){
+ if(!v||v.importacaoDisponivel!==false||!Array.isArray(v.items)||v.items.length!==ids.length)throw fail("invalid_response");
+ const found=new Map();
+ for(const item of v.items){
+  const id=pncpId(item.pncpId);
+  if(!ids.includes(id)||found.has(id)||!["VINCULADA","NAO_CONFIRMADA"].includes(item.estado))throw fail("invalid_response");
+  found.set(id,{pncpId:id,estado:item.estado});
+ }
+ return ids.map(id=>found.get(id));
+}

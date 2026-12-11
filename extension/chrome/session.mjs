@@ -1,4 +1,4 @@
-import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,fail} from "./protocol.mjs";
+import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,fail} from "./protocol.mjs";
 const KEY="licita.session";
 export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
  let busy=false;
@@ -46,11 +46,27 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   try{return {connected:true,actor:identity(await me(s),s.companyId),expires:s.expires};}
   catch(e){if(e.code==="unauthorized"){await clear();return {connected:false};}throw e;}
  }
+ async function portal(m){
+  const s=await read();if(!s)throw fail("unauthorized");
+  try{
+   if(m.type==="pncp-open"){
+    const actor=identity(await me(s),s.companyId);
+    const u=new URL("/extensao/receber",ORIGIN);
+    u.search=new URLSearchParams({companyId:actor.companyId,pncpId:pncpId(m.pncpId)});
+    await chrome.tabs.create({url:u.href});
+    return {opened:true};
+   }
+   const ids=[...new Set(m.pncpIds.map(pncpId))];
+   const v=await api("/api/v1/extension/pncp/status",{token:s.token,body:{pncpIds:ids}});
+   return {items:publicStatus(v,ids)};
+  }catch(e){if(e.code==="unauthorized")await clear();throw e;}
+ }
  return async function dispatch(m,sender){
-  if(!allowedMessage(m,sender,chrome.runtime.id))return {ok:false,error:"forbidden"};
+  const isPortal=pncpMessage(m,sender,chrome.runtime.id);
+  if(!isPortal&&!allowedMessage(m,sender,chrome.runtime.id))return {ok:false,error:"forbidden"};
   if(busy)return {ok:false,error:"busy"};
   busy=true;
-  try{await ready;return {ok:true,...await(m.type==="connect"?connect(m.companyId):m.type==="disconnect"?disconnect():state())};}
+  try{await ready;return {ok:true,...await(isPortal?portal(m):m.type==="connect"?connect(m.companyId):m.type==="disconnect"?disconnect():state())};}
   catch(e){const code=["invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","disconnect_first"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
   finally{busy=false;}
  };
