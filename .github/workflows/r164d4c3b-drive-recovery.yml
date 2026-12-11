@@ -171,14 +171,20 @@ jobs:
           bad=[str(p) for p in paths if re.search(r"""redirect\s*:\s*['"]error['"]""",p.read_text())]
           assert not bad,bad
           PY
-      - name: RED — restaurar apenas opções HTTP defeituosas no checkout descartável
+      - name: RED F01 — reintroduzir redirect:error no Compras, sem trocar contratos de módulos
         shell: bash
         run: |
           set -euo pipefail
-          paths=(web/src/extension/document-preflight.mjs web/src/extension/compras.mjs web/ui/worker/r164b2-document-import.mjs)
-          restore(){ for p in "${paths[@]}"; do git show HEAD:"$p" > "$p"; done; }
-          trap restore EXIT
-          for p in "${paths[@]}"; do git show 0f9dd4bd17c3fd997a783920cc93fd8ffa385adc:"$p" > "$p"; done
+          # Restore the actual original HTTP option, not obsolete module exports.
+          p=web/src/extension/compras.mjs
+          trap 'git show HEAD:"$p" > "$p"' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("web/src/extension/compras.mjs")
+          s=p.read_text()
+          assert s.count('redirect:"manual"')==1
+          p.write_text(s.replace('redirect:"manual"','redirect:"error"'))
+          PY
           set +e
           node --test --test-name-pattern='gate, papel|Compras resolves' web/integration/r164c1-workerd-parity.test.mjs > "$RUNNER_TEMP/r164c1-red.log" 2>&1
           rc=$?
@@ -187,6 +193,8 @@ jobs:
           test "$rc" -ne 0
           grep -E '^ok [0-9]+ - R164B.2: gate, papel' "$RUNNER_TEMP/r164c1-red.log"
           grep -E '^not ok [0-9]+ - R164C1 runtime parity: Compras resolves' "$RUNNER_TEMP/r164c1-red.log"
+          grep -F '503 !== 200' "$RUNNER_TEMP/r164c1-red.log"
+          grep -F '# fail 1' "$RUNNER_TEMP/r164c1-red.log"
       - name: RED F05 — reintroduzir replay por hash histórico no checkout descartável
         shell: bash
         run: |

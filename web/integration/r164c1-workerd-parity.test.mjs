@@ -315,7 +315,13 @@ test("Drive Recovery: failed before file create; reconcile same ID; old-root pos
  const pend=await run("documents-pending");assert.equal(pend.status,200,await pend.clone().text());assert.equal((await pend.json()).jobId,stuck.id);
  const ack={acknowledge:"PRESERVAR_EFEITO_INCERTO"};
  assert.equal((await run("documents-abandon",{...ack,jobId:old.id})).status,409);
- assert.equal((await api("documents-abandon",a,{...payload,...ack,jobId:stuck.id})).status,403);
+ // Use a fresh identity, not the earlier high-volume import actor whose
+ // quota can legitimately be exhausted. Keep the production quota unchanged.
+ const denied=(await(await exchange(await issue("other-op","e1"))).json()).access_token;assert.ok(denied);
+ const deniedResponse=await api("documents-abandon",denied,{...payload,...ack,jobId:stuck.id});
+ assert.equal(deniedResponse.status,403,await deniedResponse.clone().text());
+ assert.equal((await deniedResponse.json()).error,"forbidden");
+ assert.equal((await currentJob()).id,stuck.id);
  assert.equal((await run("documents-abandon",{jobId:stuck.id})).status,400);
  r=await run("documents-abandon",{...ack,jobId:stuck.id});assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"ABANDONADA_ADMIN");
  const archived=await db.prepare("SELECT * FROM pncp_document_jobs WHERE id=?").bind(stuck.id).first();

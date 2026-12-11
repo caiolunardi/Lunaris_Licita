@@ -45,7 +45,7 @@ async function perform(event,reconcile=false){
   for(const seq of ids){
    const line=document.createElement("p");line.textContent="Anexo "+seq+": processando…";results.append(line);
    let r;try{r=await chrome.runtime.sendMessage({type:reconcile?"documents-reconcile":"documents-import",pncpId:catalog.pncpId,sequencial:seq});}catch{}
-   if(r?.ok){const labels={IMPORTADO:"Importado",JA_IMPORTADO:"Já importado",NOVA_VERSAO:"Nova versão",RECUPERADO:"Recuperado sem novo upload",SEM_ENVIO_CONFIRMADO:"Nenhum envio de arquivo iniciado; confira a conexão e a pasta do Drive antes de repetir"};line.textContent="Anexo "+seq+": "+labels[r.result.estado];if(r.result.estado==="SEM_ENVIO_CONFIRMADO")break;const d=catalog.documents.find(d=>d.sequencialDocumento===seq);selection.delete(d.key);}
+   if(r?.ok){const labels={IMPORTADO:"Importado",JA_IMPORTADO:"Já importado",NOVA_VERSAO:"Nova versão",RECUPERADO:"Recuperado e verificado",SEM_ENVIO_CONFIRMADO:"Nenhum envio de arquivo iniciado; confira a conexão e a pasta do Drive antes de repetir"};line.textContent="Anexo "+seq+": "+labels[r.result.estado];if(r.result.estado==="SEM_ENVIO_CONFIRMADO")break;const d=catalog.documents.find(d=>d.sequencialDocumento===seq);selection.delete(d.key);}
    else{line.textContent="Anexo "+seq+": resultado não confirmado — use Conferir importações incertas; se a conexão mudou, solicite revisão administrativa.";break;}
   }
  }finally{importing=false;reload.disabled=false;render();}
