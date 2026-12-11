@@ -1,3 +1,7 @@
+## 11/12/2026 — R164-HF01 candidata (F-06)
+
+Auditoria Grok R164D.4B-AUD-01 bloqueou extensão 0.5.4. Correção prioritária F8 na branch fix/r164-hf01-f8-atomicidade-20261211 a partir de main 860f870, sem código da extensão. Guarda atômica D1 e replay, red/green no workerd, diagnóstico opcional local somente leitura. CI pendente. [Relatório](docs/extension/R164_HF01_F8_ATOMICIDADE.md). Nenhuma ação produtiva. Demais achados em rodadas R164D.4C. R162 adiada.
+
 ## 10/12/2026 — R162: aceite do gestor
 
 **10/12/2026 — R162 CONCLUÍDA POR ACEITE DO GESTOR; PRÓXIMA R163:** Caio Lunardi informou que a importação foi concluída com Claude e autorizou marcar R162 como concluída. Aceite declaratório, não certificação técnica: SHA, implementação PNCP (distinta da migração histórica F11E), ledger, testes, homologação e publicação específicos da R162 não verificados nesta revisão. Antes da integração R163, conferir os serviços de importação e registrar/remediar eventuais lacunas. Nenhuma alteração funcional, migration ou deploy nesta rodada. Plano: R160_R166_PNCP_RADAR_EXTENSAO.md.

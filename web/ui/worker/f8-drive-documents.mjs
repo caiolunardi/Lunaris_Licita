@@ -77,8 +77,9 @@ async function verifyDriveReplay(db,company,m,doc=null){
   "AND v.nome_original=? AND v.mime_type=? AND v.sha256=? AND v.tamanho_bytes=? "+
   "AND l.provedor='DRIVE' AND l.status='VERIFICADO' AND l.operacao_id=v.operacao_id "+
   "AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes "+
-  "AND EXISTS(SELECT 1 FROM documento_vinculos k WHERE k.documento_id=d.id AND k.empresa_id=d.empresa_id AND k.ativo=1) LIMIT 1")
-  .bind(company,m.intentId,doc,doc,m.name,m.mime,m.digest,m.size).first();
+  "AND EXISTS(SELECT 1 FROM documento_vinculos k WHERE k.documento_id=d.id AND k.empresa_id=d.empresa_id AND k.ativo=1"+
+  (doc===null?" AND k."+m.spec.column+"=? AND k.papel=?":"")+") LIMIT 1")
+  .bind(company,m.intentId,doc,doc,m.name,m.mime,m.digest,m.size,...(doc===null?[m.ownerId,m.role]:[])).first();
  if(!row)throw new DomainError("drive_db_conflict_requires_reconciliation",409);
 }
 function location(statements,db,company,version,fileId,intent,digest,size){

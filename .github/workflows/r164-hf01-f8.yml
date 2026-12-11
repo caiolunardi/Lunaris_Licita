@@ -1,0 +1,103 @@
+name: R164-HF01 — Atomicidade F8 e regressões
+on:
+  push:
+    branches: [fix/r164-hf01-f8-atomicidade-20261211]
+permissions:
+  contents: read
+concurrency:
+  group: hf01-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  f8-runtime-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Reproduzir no baseline (red gate)
+        shell: bash
+        run: |
+          set -euo pipefail
+          file=web/ui/worker/f8-drive-documents.mjs
+          cp "$file" "$RUNNER_TEMP/hf01-candidate.mjs"
+          trap 'cp "$RUNNER_TEMP/hf01-candidate.mjs" "$file"' EXIT
+          git show 860f870cc89c0e356f6cc46f1354ca457ec261f0:$file > "$file"
+          set +e
+          node --test web/integration/f8-drive-prod-miniflare.test.mjs > "$RUNNER_TEMP/hf01-baseline.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/hf01-baseline.log"
+          test "$rc" -ne 0
+          grep -E 'not ok [0-9]+ - HF01: CAS invalidado durante readback real no workerd' "$RUNNER_TEMP/hf01-baseline.log"
+          grep -F 'nenhum journal, versão ou localização do perdedor deve sobreviver' "$RUNNER_TEMP/hf01-baseline.log"
+      - name: Retestar correção no Worker real (green gate)
+        run: |
+          git diff --exit-code -- web/ui/worker/f8-drive-documents.mjs
+          node --test web/integration/f8-drive-prod-miniflare.test.mjs web/integration/f8-miniflare.test.mjs
+      - name: Preservar prova do baseline
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hf01-baseline-local
+          path: ${{ runner.temp }}/hf01-baseline.log
+          if-no-files-found: error
+          retention-days: 14
+  backend-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Manifesto de migrations e regressões unitárias
+        run: |
+          node tools/d1-hml-preflight.mjs
+          node --test web/tests/*.test.mjs
+      - name: Integrações existentes em D1 descartável
+        run: |
+          result=0
+          for suite in web/integration/*.test.mjs; do
+            echo "=== $suite ==="
+            node --test "$suite" || result=1
+          done
+          exit "$result"
+      - name: Preservação da M022
+        if: always()
+        run: |
+          python3 tools/deploy/r161d-verify-migration.py
+          python3 tools/deploy/r161d-verify-backup.py --self-test
+  frontend-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web/ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund --include=optional
+      - run: npm run check
+      - name: Instalar Chromium
+        if: matrix.os == 'ubuntu-latest'
+        run: npx playwright install --with-deps chromium
+      - name: Regressão Chromium F9
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run test:e2e -- tests/e2e/f9.spec.ts
