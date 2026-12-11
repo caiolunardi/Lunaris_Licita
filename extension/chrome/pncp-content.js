@@ -25,7 +25,14 @@
    try{const r=await chrome.runtime.sendMessage({type:"pncp-open",pncpId:id});if(!r?.ok)text.textContent=r?.error==="unauthorized"?"Conecte a extensão":"Não foi possível abrir";}
    catch{text.textContent="Licita indisponível";}finally{button.disabled=false;}
   });
-  host.append(text,button);return {host,text,id};
+  const docs=button.cloneNode(true);docs.textContent="Anexos";
+  docs.addEventListener("click",async e=>{
+   e.preventDefault();e.stopPropagation();if(!e.isTrusted||docs.disabled)return;
+   docs.disabled=true;
+   try{const r=await chrome.runtime.sendMessage({type:"pncp-documents",pncpId:id});if(!r?.ok)text.textContent=r?.error==="unauthorized"?"Conecte a extensão":"Não foi possível abrir anexos";}
+   catch{text.textContent="Licita indisponível";}finally{docs.disabled=false;}
+  });
+  host.append(text,button,docs);return {host,text,id};
  }
  async function scan(){
   if(scanning)return;

@@ -48,7 +48,7 @@ export function pncpMessage(m,sender,extensionId){
  if(m.type==="pncp-status"&&Object.keys(m).sort().join(",")==="pncpIds,type"&&Array.isArray(m.pncpIds)&&m.pncpIds.length<=50){
   try{m.pncpIds.forEach(pncpId);return true;}catch{return false;}
  }
- if(m.type==="pncp-open"&&Object.keys(m).sort().join(",")==="pncpId,type"){try{pncpId(m.pncpId);return true;}catch{return false;}}
+ if(["pncp-open","pncp-documents"].includes(m.type)&&Object.keys(m).sort().join(",")==="pncpId,type"){try{pncpId(m.pncpId);return true;}catch{return false;}}
  return false;
 }
 export function publicStatus(v,ids){
@@ -60,4 +60,35 @@ export function publicStatus(v,ids){
   found.set(id,{pncpId:id,estado:item.estado});
  }
  return ids.map(id=>found.get(id));
+}
+
+export function documentMessage(m,sender,id){
+ if(sender?.id!==id||sender.frameId!==0||!m||typeof m!=="object"||Array.isArray(m))return false;
+ let u;try{u=new URL(sender.url);}catch{return false;}
+ if(u.protocol!=="chrome-extension:"||u.hostname!==id||u.pathname!=="/documents.html"||u.hash||u.username||u.password)return false;
+ if([...u.searchParams.keys()].join(",")!=="pncpId"||Object.keys(m).sort().join(",")!=="pncpId,type"||m.type!=="documents-list")return false;
+ try{return pncpId(u.searchParams.get("pncpId"))===pncpId(m.pncpId);}catch{return false;}
+}
+export function projectDocuments(v,requested){
+ const id=pncpId(requested);
+ if(!v||v.importacaoDisponivel!==false||pncpId(v.contratacao?.identidade?.numeroControlePncp)!==id||!Array.isArray(v.contratacao.documentos)||v.contratacao.documentos.length>500)throw fail("invalid_response");
+ const [cnpj,,seqYear]=id.split("-"),[seq,year]=seqYear.split("/");
+ const prefix="/pncp-api/v1/orgaos/"+cnpj+"/compras/"+year+"/"+Number(seq)+"/arquivos/";
+ const alternate="/api/pncp/v1/orgaos/"+cnpj+"/compras/"+year+"/"+Number(seq)+"/arquivos/";
+ const counts=new Map();
+ for(const d of v.contratacao.documentos){const n=d?.sequencialDocumento;counts.set(n,(counts.get(n)||0)+1);}
+ const documents=v.contratacao.documentos.map((d,i)=>{
+  const n=d?.sequencialDocumento,valid=Number.isSafeInteger(n)&&n>0&&counts.get(n)===1;
+  let url=null;
+  if(valid&&typeof d.urlOficial==="string")try{
+   const u=new URL(d.urlOficial);
+   if(u.origin==="https://pncp.gov.br"&&!u.username&&!u.password&&!u.search&&!u.hash&&[prefix+n,alternate+n].includes(u.pathname))url=u.href;
+  }catch{}
+  return {key:"row-"+i,sequencialDocumento:valid?n:null,titulo:typeof d?.titulo==="string"?d.titulo.slice(0,500):"Documento sem título",tipo:typeof d?.tipo==="string"?d.tipo.slice(0,100):null,ativo:d?.ativo===true,urlOficial:url,selecionavel:valid&&d?.ativo===true&&!!url,estadoImportacao:"NAO_VERIFICADO"};
+ });
+ return {pncpId:id,documents,cobertura:v.cobertura?.arquivos==="completa"?"completa":"parcial",importacaoDisponivel:false};
+}
+export function selectedDocuments(catalog,keys){
+ if(!Array.isArray(keys)||new Set(keys).size!==keys.length)throw fail("invalid_request");
+ return keys.map(key=>{const d=catalog.documents.find(x=>x.key===key);if(!d?.selecionavel)throw fail("invalid_request");return d.sequencialDocumento;});
 }

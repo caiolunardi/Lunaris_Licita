@@ -132,3 +132,6 @@ Dados oficiais (número, descrição, unidade, quantidade, valor de referência,
 | R166 | Acompanhamento | Retificações, prazos e documentos |
 | LUX | Reformulação integral do frontend | Após consolidação funcional |
 | Gabi | IA | Congelada |
+
+### Incremento ratificado R164B.1 / R164B.2
+R164B.1: lista oficial, abertura do original, seleção individual/todos/nenhum, estado documental não verificado até comprovação da R162. R164B.2: importar somente escolhidos, independentemente da importação comercial quando vínculo autorizado existente; F8/Drive, deduplicação e versionamento, resultado por documento, retomada seletiva. Não conceder acesso Drive à extensão. Escrita bloqueada até reconciliar serviço R162, IAM/ACL, idempotência e homologação. Sem deploy nesta rodada.

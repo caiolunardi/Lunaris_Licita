@@ -1,4 +1,4 @@
-import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,fail} from "./protocol.mjs";
+import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,documentMessage,projectDocuments,fail} from "./protocol.mjs";
 const KEY="licita.session";
 export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
  let busy=false;
@@ -10,14 +10,14 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   if(!s||typeof s.token!=="string"||!Number.isFinite(s.expires)||s.expires<=now()){await clear();return null;}
   return s;
  }
- async function api(path,{token,body,method="POST"}={}){
+ async function api(path,{token,body,method="POST",maxBytes=16384}={}){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
   try{
    const r=await fetchFn(ORIGIN+path,{method,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
    if(!r.ok)throw fail(r.status===401?"unauthorized":r.status===429?"rate_limited":"unavailable");
    const reader=r.body?.getReader();if(!reader)throw fail("invalid_response");
    let size=0,parts=[];
-   try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16384){await reader.cancel();throw fail("invalid_response");}parts.push(value);}}finally{reader.releaseLock();}
+   try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw fail("invalid_response");}parts.push(value);}}finally{reader.releaseLock();}
    const bytes=new Uint8Array(size);let at=0;for(const p of parts){bytes.set(p,at);at+=p.byteLength;}
    return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
   }finally{clearTimeout(timer);}
@@ -49,6 +49,16 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
  async function portal(m){
   const s=await read();if(!s)throw fail("unauthorized");
   try{
+   if(m.type==="pncp-documents"){
+    await me(s);
+    const url=chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:pncpId(m.pncpId)});
+    await chrome.tabs.create({url});return {opened:true};
+   }
+   if(m.type==="documents-list"){
+    const id=pncpId(m.pncpId);
+    const v=await api("/api/v1/extension/pncp/preview",{token:s.token,body:{pncpId:id},maxBytes:2000000});
+    return {catalog:projectDocuments(v,id)};
+   }
    if(m.type==="pncp-open"){
     const actor=identity(await me(s),s.companyId);
     const u=new URL("/extensao/receber",ORIGIN);
@@ -62,7 +72,7 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   }catch(e){if(e.code==="unauthorized")await clear();throw e;}
  }
  return async function dispatch(m,sender){
-  const isPortal=pncpMessage(m,sender,chrome.runtime.id);
+  const isPortal=pncpMessage(m,sender,chrome.runtime.id)||documentMessage(m,sender,chrome.runtime.id);
   if(!isPortal&&!allowedMessage(m,sender,chrome.runtime.id))return {ok:false,error:"forbidden"};
   if(busy)return {ok:false,error:"busy"};
   busy=true;
