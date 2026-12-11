@@ -1,6 +1,8 @@
-## 11/12/2026 — Performance (F08) em validação
+## 11/12/2026 — Performance (F08) aprovada em laboratório. Próxima etapa é a reauditoria do Grok
 
-Drive Recovery 0.5.7 encerrada em laboratório no SHA `697a21e` ([CI 48884294467, 8/8](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48884294467)). F04 segue sujeito a reauditoria e Drive real. A candidata 0.5.8 em `fix/r164-performance-20261211` separa consultas e importações, limita transferências e reduz buffers de PDF. [Medições e testes](docs/extension/R164_PERFORMANCE.md). CI completo pendente. Próxima etapa após aprovação do CI é a reauditoria independente do Grok. R162 adiada, HF01 sem publicação, HML e produção bloqueadas.
+Candidata 0.5.8 LAB_ONLY na branch `fix/r164-performance-20261211`. Revisar o SHA de código [29dee7723ae9048fc2a721ac0cf33d3c8cf47370](https://github.com/caiolunardi/Lunaris_Licita/commit/29dee7723ae9048fc2a721ac0cf33d3c8cf47370). [CI 48892159532 aprovado em 8/8 jobs](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48892159532). A consulta privada lenta deixou de bloquear a importação. Uma transferência por usuário, até duas por instância do Worker. Teste de 8 MiB aprovado em ambos os runtimes, 17/17 em cada um. Backend 424/424 unitários e 485/485 integrações. Chromium MV3 nos dois ambientes, UI 138/138 em cada sistema, preservação das 65 tabelas e rollback aprovados. [Relatório e ponto de retomada](docs/extension/R164_PERFORMANCE.md).
+
+Drive Recovery 0.5.7 encerrada em laboratório no SHA `697a21e` ([CI 48884294467, 8/8](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48884294467)). Reauditoria independente F01–F08 pendente. F04 requer ainda validação no Drive real. R162 adiada, HF01 sem publicação, HML e produção bloqueadas. Registro de encerramento exclusivamente documental.
 
 ## 11/12/2026 — Drive Recovery (R164D.4C.3B) candidata
 
