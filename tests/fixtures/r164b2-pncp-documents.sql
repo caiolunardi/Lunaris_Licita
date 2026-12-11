@@ -5,12 +5,16 @@ CREATE TABLE pncp_document_folders (
  root_id TEXT NOT NULL,
  account_id TEXT NOT NULL,
  connection_version INTEGER NOT NULL,
- folder_id TEXT UNIQUE,
+ folder_id TEXT NOT NULL UNIQUE CHECK(length(folder_id) BETWEEN 5 AND 200 AND folder_id NOT GLOB '*[^A-Za-z0-9_-]*'),
  estado TEXT NOT NULL CHECK(estado IN ('RESERVADA','VERIFICADA')),
- PRIMARY KEY(empresa_id,licitacao_id),
- FOREIGN KEY(licitacao_id,empresa_id) REFERENCES licitacoes(id,empresa_id),
- CHECK((estado='RESERVADA' AND folder_id IS NULL) OR (estado='VERIFICADA' AND folder_id IS NOT NULL))
+ PRIMARY KEY(empresa_id,licitacao_id,root_id,account_id),
+ FOREIGN KEY(licitacao_id,empresa_id) REFERENCES licitacoes(id,empresa_id)
 ) STRICT;
+CREATE TRIGGER trg_pncp_folder_no_delete BEFORE DELETE ON pncp_document_folders
+BEGIN SELECT RAISE(ABORT,'PNCP destination immutable'); END;
+CREATE TRIGGER trg_pncp_folder_update BEFORE UPDATE ON pncp_document_folders
+WHEN NEW.empresa_id IS NOT OLD.empresa_id OR NEW.licitacao_id IS NOT OLD.licitacao_id OR NEW.root_id IS NOT OLD.root_id OR NEW.account_id IS NOT OLD.account_id OR NEW.folder_id IS NOT OLD.folder_id OR NEW.connection_version<OLD.connection_version OR NEW.estado<>'VERIFICADA'
+BEGIN SELECT RAISE(ABORT,'PNCP destination immutable'); END;
 CREATE TABLE pncp_document_identities (
  empresa_id TEXT NOT NULL,
  identidade TEXT NOT NULL,
@@ -38,6 +42,7 @@ CREATE TABLE pncp_document_jobs (
  connection_version INTEGER NOT NULL,
  expected_doc_version INTEGER,
  previous_version_id TEXT,
+ drive_file_id TEXT NOT NULL UNIQUE CHECK(length(drive_file_id) BETWEEN 5 AND 200 AND drive_file_id NOT GLOB '*[^A-Za-z0-9_-]*'),
  source_size INTEGER NOT NULL CHECK(source_size BETWEEN 5 AND 8388608),
  source_name TEXT NOT NULL CHECK(length(source_name) BETWEEN 1 AND 255),
  referencia_raw TEXT NOT NULL,
@@ -60,7 +65,7 @@ BEGIN SELECT RAISE(ABORT,'PNCP job must be prepared'); END;
 CREATE TRIGGER trg_pncp_job_finalize BEFORE UPDATE ON pncp_document_jobs
 WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identidade IS OLD.identidade
  AND NEW.sequencial IS OLD.sequencial AND NEW.licitacao_id IS OLD.licitacao_id
- AND NEW.source_size IS OLD.source_size AND NEW.source_name IS OLD.source_name AND NEW.sha256 IS OLD.sha256 AND NEW.documento_id IS OLD.documento_id
+ AND NEW.drive_file_id IS OLD.drive_file_id AND NEW.source_size IS OLD.source_size AND NEW.source_name IS OLD.source_name AND NEW.sha256 IS OLD.sha256 AND NEW.documento_id IS OLD.documento_id
  AND NEW.versao_id IS OLD.versao_id AND NEW.ator_id IS OLD.ator_id AND NEW.credencial_id IS OLD.credencial_id
  AND OLD.recovery_credential_id IS NULL
  AND NEW.root_id IS OLD.root_id AND NEW.account_id IS OLD.account_id AND NEW.connection_version IS OLD.connection_version
@@ -70,7 +75,7 @@ WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identida
  OR (OLD.estado='INCERTA' AND NEW.estado='VERIFICADA'
  AND (SELECT COUNT(DISTINCT r.licitacao_id) FROM licitacao_referencias_externas r WHERE r.empresa_id=OLD.empresa_id AND r.provedor='PNCP' AND r.referencia_externa IN (OLD.identidade,OLD.referencia_raw,OLD.referencia_canonica) AND r.licitacao_id IS NOT NULL)=1
  AND EXISTS (SELECT 1 FROM licitacao_referencias_externas r WHERE r.empresa_id=OLD.empresa_id AND r.provedor='PNCP' AND r.referencia_externa IN (OLD.identidade,OLD.referencia_raw,OLD.referencia_canonica) AND r.licitacao_id=OLD.licitacao_id)
- AND EXISTS (SELECT 1 FROM pncp_document_folders f JOIN f8_drive_conexoes c ON c.empresa_id=f.empresa_id WHERE f.empresa_id=OLD.empresa_id AND f.licitacao_id=OLD.licitacao_id AND f.estado='VERIFICADA' AND f.root_id=OLD.root_id AND f.account_id=OLD.account_id AND (f.connection_version=OLD.connection_version OR (NEW.recovery_credential_id IS NOT NULL AND f.connection_version>=OLD.connection_version)) AND c.pasta_id=OLD.root_id AND c.drive_user_permission_id=OLD.account_id AND c.versao=f.connection_version)
+ AND EXISTS (SELECT 1 FROM pncp_document_folders f JOIN f8_drive_conexoes c ON c.empresa_id=f.empresa_id WHERE f.empresa_id=OLD.empresa_id AND f.licitacao_id=OLD.licitacao_id AND f.estado='VERIFICADA' AND f.root_id=OLD.root_id AND f.account_id=OLD.account_id AND (f.connection_version=OLD.connection_version OR (NEW.recovery_credential_id IS NOT NULL AND f.connection_version>=OLD.connection_version)) AND (c.pasta_id=OLD.root_id OR NEW.recovery_credential_id IS NOT NULL) AND c.drive_user_permission_id=OLD.account_id AND c.versao=f.connection_version)
  AND EXISTS (SELECT 1 FROM extensao_credenciais c JOIN extensao_autorizacoes a ON a.id=c.autorizacao_id
  JOIN usuarios u ON u.id=a.usuario_id AND u.ativo=1
  JOIN empresas e ON e.id=a.empresa_id AND e.ativo=1
@@ -89,5 +94,5 @@ WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identida
  JOIN documento_localizacoes l ON l.versao_id=v.id AND l.empresa_id=v.empresa_id
  WHERE i.empresa_id=OLD.empresa_id AND i.identidade=OLD.identidade AND i.sequencial=OLD.sequencial AND i.licitacao_id=OLD.licitacao_id
  AND d.id=OLD.documento_id AND d.versao_corrente_id=v.id AND v.estado_integridade='VERIFICADO' AND v.sha256=OLD.sha256 AND v.tamanho_bytes=OLD.source_size AND v.nome_original=OLD.source_name
- AND l.provedor='DRIVE' AND l.status='VERIFICADO' AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes))))
+ AND l.provedor='DRIVE' AND l.drive_file_id=OLD.drive_file_id AND l.status='VERIFICADO' AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes))))
 BEGIN SELECT RAISE(ABORT,'PNCP commit guard'); END;
