@@ -19,7 +19,7 @@ const handler=createExtensionHandler({fetchKeys:async()=>Response.json({keys:[jw
  calls++;const u=new URL(url);assert.equal(u.hostname,"pncp.gov.br");
  if(mode==="missing")return Response.json({}, {status:404});
  if(u.pathname.endsWith("/itens/quantidade"))return Response.json(1);
- if(u.pathname.endsWith("/itens"))return Response.json([{numeroItem:1,descricao:"Papel",quantidade:10}]);
+ if(u.pathname.endsWith("/itens"))return Response.json(mode==="large"?Array.from({length:50},(_,i)=>({numeroItem:i+1,descricao:"x".repeat(9000)})):[{numeroItem:1,descricao:"Papel",quantidade:10}]);
  if(u.pathname.endsWith("/arquivos"))return Response.json([{sequencialDocumento:1,titulo:"Edital",url:"https://pncp.gov.br/pncp-api/v1/orgaos/11222333000144/compras/2026/1/arquivos/1"}]);
  return Response.json({numeroControlePNCP:mode==="wrong"?"11222333000144-1-000002/2026":ctl,anoCompra:2026,sequencialCompra:1,objetoCompra:"Papel",orgaoEntidade:{cnpj:"11222333000144",razaoSocial:"Teste"},unidadeOrgao:{ufSigla:"SP"}});
 }});
@@ -80,4 +80,27 @@ test("R163D: revogação impede status e prévia sem acessar PNCP",async()=>{
 test("R163D: navegação rejeita identidade que não é contratação",async()=>{
  const r=await call("/extensao/receber?companyId=e1&pncpId=11222333000144-2-000001%2F2026",{sub:"a"});
  assert.equal(r.status,400);
+});
+
+test("FINAL: orçamento agregado PNCP rejeita resposta excessiva",async()=>{
+ mode="large";const n=calls;
+ try{const r=await api("preview",a,{pncpId:ctl});assert.equal(r.status,503,await r.clone().text());assert.equal((await r.json()).error,"pncp_response_budget_exceeded");assert.ok(calls-n<=7);}
+ finally{mode="ok";}
+});
+test("FINAL: vínculo real, ACL negativa e isolamento de empresa",async()=>{
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('admin',?,'admin','admin@invalid.test')").bind(issuer).run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('admin','e1','ADMIN')").run();
+ await db.prepare("INSERT INTO orgaos(id,empresa_id,nome,origem_dado,conferencia) VALUES('org1','e1','Órgão sintético','LEGADO','PENDENTE')").run();
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero,origem_dado,conferencia) VALUES('lic1','e1','org1','001','LEGADO','PENDENTE')").run();
+ await db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) VALUES('link1','e1','VINCULAR_REFERENCIA_EXTERNA',?,'admin','CONCLUIDA','NATIVO','VALIDADO')").bind("a".repeat(64)).run();
+ await db.prepare("INSERT INTO licitacao_referencias_externas(id,empresa_id,provedor,referencia_externa,modo_captura) VALUES('ref1','e1','PNCP',?,'API')").bind(ctl).run();
+ await db.prepare("INSERT INTO licitacao_capturas_externas(id,empresa_id,referencia_id,revisao,chave_idempotencia,payload_bruto_json,hash_bruto_sha256) VALUES('cap1','e1','ref1',1,'final-cap','{}',?)").bind(await sha256("{}")).run();
+ await db.prepare("UPDATE licitacao_referencias_externas SET licitacao_id='lic1',vinculada_por_operacao_id='link1' WHERE id='ref1'").run();
+ const read=async token=>{const r=await api("status",token,{pncpIds:[ctl]});assert.equal(r.status,200,await r.clone().text());return (await r.json()).items[0];};
+ assert.deepEqual(await read(a),{pncpId:ctl,estado:"VINCULADA",licitacaoId:"lic1"});
+ const hidden={pncpId:ctl,estado:"NAO_CONFIRMADA"};
+ assert.deepEqual(await read(b),hidden);
+ await db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) VALUES('acl1','e1','R7_BLOQUEAR_ACL',?,'admin','CONCLUIDA','NATIVO','VALIDADO')").bind("b".repeat(64)).run();
+ await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) VALUES('block1','e1','u1','LICITACAO','lic1','READ','Teste negativo ACL','admin','acl1')").run();
+ assert.deepEqual(await read(a),hidden);
 });
