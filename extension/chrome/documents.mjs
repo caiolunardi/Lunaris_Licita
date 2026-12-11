@@ -31,7 +31,8 @@ async function load(){
 }
 reload.addEventListener("click",load);load();
 
-importButton.addEventListener("click",async()=>{
+importButton.addEventListener("click",async event=>{
+ if(!event.isTrusted)return;
  if(importing||!catalog?.documentImportAvailable||!selection.size||selection.size>20)return;
  const ids=selectedDocuments(catalog,[...selection]);
  if(!confirm("Importar somente os "+ids.length+" documentos selecionados para a pasta da licitação?"))return;
@@ -41,7 +42,7 @@ importButton.addEventListener("click",async()=>{
    const line=document.createElement("p");line.textContent="Anexo "+seq+": processando…";results.append(line);
    let r;try{r=await chrome.runtime.sendMessage({type:"documents-import",pncpId:catalog.pncpId,sequencial:seq});}catch{}
    if(r?.ok){const labels={IMPORTADO:"Importado",JA_IMPORTADO:"Já importado",NOVA_VERSAO:"Nova versão"};line.textContent="Anexo "+seq+": "+labels[r.result.estado];const d=catalog.documents.find(d=>d.sequencialDocumento===seq);selection.delete(d.key);}
-   else{line.textContent="Anexo "+seq+": resultado não confirmado — confira antes de repetir.";if(["unauthorized","reconciliation_required","rate_limited"].includes(r?.error)||!r)break;}
+   else{line.textContent="Anexo "+seq+": resultado não confirmado — confira antes de repetir.";break;}
   }
  }finally{importing=false;reload.disabled=false;render();}
 });

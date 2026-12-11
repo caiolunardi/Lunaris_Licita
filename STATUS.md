@@ -1,3 +1,7 @@
+## 11/12/2026 — R164D candidata de homologação integrada
+
+R164C 4e5d819 CI 48759203369 PASS 5/5. R164D v0.5.1: Chromium MV3 em laboratório, handler real e D1 descartável, APIs simuladas, pacote laboratório com hashes condicionado ao CI. Fonte Compras real inacessível no ambiente de pesquisa; Access/Drive reais, migração banco existente e recuperação INCERTA pendentes. R162 adiada. [Gates R164D](docs/extension/R164D_HOMOLOGACAO.md). Sem deploy.
+
 ## 11/12/2026 — R164C candidata local
 
 R164B.2 0f3297e CI 48757402599 PASS (5/5, 1184 execuções). R162 adiada por decisão do gestor. R164C v0.5.0 em branch feat/r164c-comprasgov-20261211, correspondência oficial Compras/PNCP, leitura e navegação, reaproveita anexos. CI pendente; consulta real/DOM/Chrome/Access/Drive e migration definitiva pendentes. [Contrato R164C](docs/extension/R164C_COMPRAS_GOV.md). Sem publicação.
