@@ -92,6 +92,8 @@ Fluxo de identidade (§6), capturas auditáveis (triggers da R6, sem `REPLACE`, 
 
 ### R163 — Autenticação da extensão
 
+**R163A (10/12/2026):** [contrato candidato de adaptação do Órbita](../extension/R163A_CONTRATOS_EXTENSAO.md). Gestor aceitou granularização R163A–D e R164A–D. R163B autenticação local e navegação; R163C endpoints condicionados à localização do serviço R162; R163D auditoria. Sem deploy, migration ou mudança de Access.
+
 Primeiro a navegação autenticada: a extensão identifica a contratação e abre uma rota do app; Google/Cloudflare Access autentica; o backend confirma a identidade; a operadora revisa e confirma. Abrir a página não escreve nada. PKCE S256 continua como arquitetura-alvo para status no portal, prévia na extensão, importação integrada e revogação individual (state validado, código de uso único com consumo atômico e expiração curta, redirect URI em allowlist, token de escopo limitado guardado como hash, expiração, revogação, usuário, empresa, vínculo ativo, permissões atuais e auditoria). Sem exceção ampla `/api/v1/extension/*` no Access: só endpoints indispensáveis, tela de autorização atrás do Access, precedência de políticas verificada, token próprio validado em toda requisição, rate limiting e testes negativos. Alterar o Access exige autorização específica. Nunca colocar token de serviço Cloudflare na extensão. Não reutilizar credenciais Supabase.
 
 ### R164 — Lunaris Licita Extension (Chromium)
