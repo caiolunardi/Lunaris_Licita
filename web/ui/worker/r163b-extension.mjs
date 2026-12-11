@@ -4,6 +4,7 @@ import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {issueCode,exchangeCode,authenticateExtension,revokeExtension} from "../../src/extension/auth.mjs";
 import {authorizationRequest,ID} from "../../src/extension/crypto.mjs";
 import {canonicalIdentity} from "../../src/pncp/endpoints.mjs";
+import {statusPncp,previewPncp} from "../../src/extension/pncp.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 const headers={"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","x-frame-options":"DENY","content-security-policy":"default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"};
 const json=(v,status=200)=>new Response(JSON.stringify(v),{status,headers:{...headers,"content-type":"application/json; charset=utf-8"}});
@@ -11,11 +12,11 @@ const html=v=>new Response("<!doctype html><html lang='pt-BR'><meta charset='utf
 const escape=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const bad=(code="invalid_extension_request",status=400)=>new SecurityError(code,status);
 const bearer=r=>{const m=/^Bearer ([A-Za-z0-9_-]{43})$/.exec(r.headers.get("authorization")||"");if(!m)throw bad("invalid_extension_credential",401);return m[1];};
-async function body(r,type){
+async function body(r,type,maxBytes=4096){
  if((r.headers.get("content-type")||"").split(";")[0]!==type)throw bad("invalid_content_type",415);
  const reader=r.body?.getReader();if(!reader)throw bad();
  const chunks=[];let size=0;
- try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>4096){await reader.cancel();throw bad("payload_too_large",413);}chunks.push(value);}}
+ try{while(true){const {value,done}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw bad("payload_too_large",413);}chunks.push(value);}}
  finally{reader.releaseLock();}
  const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length;}
  const raw=new TextDecoder("utf-8",{fatal:true}).decode(bytes);
@@ -23,10 +24,10 @@ async function body(r,type){
  const p=new URLSearchParams(raw);if(new Set(p.keys()).size!==[...p.keys()].length)throw bad();return Object.fromEntries(p);
 }
 const webRoutes=new Set(["/extensao/autorizar","/extensao/receber","/extensao/conectados","/extensao/revogar"]);
-const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me","/api/v1/extension/auth/revoke"]);
+const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me","/api/v1/extension/auth/revoke","/api/v1/extension/pncp/status","/api/v1/extension/pncp/preview","/api/v1/extension/pncp/import"]);
 function params(u){if(new Set(u.searchParams.keys()).size!==[...u.searchParams.keys()].length)throw bad();return Object.fromEntries(u.searchParams);}
 function hidden(o){return Object.entries(o).map(([k,v])=>'<input type="hidden" name="'+escape(k)+'" value="'+escape(v)+'">').join("");}
-export function createExtensionHandler({fetchKeys}={}){
+export function createExtensionHandler({fetchKeys,pncpFetch}={}){
  return async(request,env)=>{
   const u=new URL(request.url),path=u.pathname,method=request.method;
   if(!webRoutes.has(path)&&!apiRoutes.has(path))return null;
@@ -72,6 +73,16 @@ export function createExtensionHandler({fetchKeys}={}){
     if(path==="/api/v1/extension/auth/exchange"&&method==="POST")return json(await exchangeCode(env.DB,await body(request,"application/json"),allowlist));
     if(path==="/api/v1/extension/me"&&method==="GET"){
      const a=await authenticateExtension(env.DB,bearer(request));return json({userId:a.userId,companyId:a.companyId,role:a.role});
+    }
+    if(path.startsWith("/api/v1/extension/pncp/")&&method==="POST"){
+     const scope=path.endsWith("/status")?"pncp:status":path.endsWith("/preview")?"pncp:preview":"pncp:import";
+     const token=bearer(request),actor=await authenticateExtension(env.DB,token,scope);
+     if(scope==="pncp:import")return json({error:"r162_import_service_unverified",importacaoDisponivel:false},503);
+     const input=await body(request,"application/json",8192);
+     const result=scope==="pncp:status"?await statusPncp(env.DB,actor,input):await previewPncp(input,{pncpFetch});
+     // Não entregar resultados a uma credencial revogada durante a operação.
+     await authenticateExtension(env.DB,token,scope);
+     return json(result);
     }
     if(path==="/api/v1/extension/auth/revoke"&&method==="POST")return json(await revokeExtension(env.DB,bearer(request)));
    }
