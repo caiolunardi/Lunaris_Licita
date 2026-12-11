@@ -53,7 +53,7 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
     const result=publicCompra(await api("/api/v1/extension/compras/resolve",{token:s.token,body:{compraId:m.compraId}}),m.compraId);
     if(m.type==="compras-status"||result.estado==="IDENTIDADE_NAO_CONFIRMADA")return {compra:result};
     if(m.type==="compras-documents"){
-     await me(s);
+     identity(await me(s),s.companyId);
      await chrome.tabs.create({url:chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:result.pncpId})});
     }else{
      const actor=identity(await me(s),s.companyId),u=new URL("/extensao/receber",ORIGIN);
@@ -63,14 +63,14 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
     return {opened:true,compra:result};
    }
    if(m.type==="pncp-documents"){
-    await me(s);
+    identity(await me(s),s.companyId);
     const url=chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:pncpId(m.pncpId)});
     await chrome.tabs.create({url});return {opened:true};
    }
    if(["documents-import","documents-reconcile"].includes(m.type)){
     const id=pncpId(m.pncpId);
     const v=await api("/api/v1/extension/pncp/"+m.type,{token:s.token,body:{pncpId:id,sequencial:m.sequencial}});
-    if(v?.sequencial!==m.sequencial||!["IMPORTADO","JA_IMPORTADO","NOVA_VERSAO","RECUPERADO"].includes(v.estado))throw fail("invalid_response");
+    if(v?.sequencial!==m.sequencial||!["IMPORTADO","JA_IMPORTADO","NOVA_VERSAO","RECUPERADO","SEM_ENVIO_CONFIRMADO"].includes(v.estado))throw fail("invalid_response");
     return {result:{sequencial:v.sequencial,estado:v.estado}};
    }
    if(m.type==="documents-list"){

@@ -63,7 +63,15 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
  await assertLive();
  const mapping=await db.prepare("SELECT i.documento_id,i.licitacao_id,d.versao,d.versao_corrente_id,v.numero_versao FROM pncp_document_identities i JOIN documentos d ON d.id=i.documento_id AND d.empresa_id=i.empresa_id JOIN documento_versoes v ON v.id=d.versao_corrente_id AND v.documento_id=d.id AND v.empresa_id=d.empresa_id WHERE i.empresa_id=? AND i.identidade=? AND i.sequencial=?").bind(company,id,n).first();
  if(mapping){if(mapping.licitacao_id!==lid)throw bad();await documentRights(db,a,mapping.documento_id,mapping.versao_corrente_id);}
- const prior=await db.prepare("SELECT j.estado,j.documento_id,j.versao_id FROM pncp_document_jobs j WHERE j.empresa_id=? AND j.identidade=? AND j.sequencial=? AND j.sha256=?").bind(company,id,n,file.sha256).first();
+ const prior=await db.prepare("SELECT j.id,j.ator_id,j.estado,j.documento_id,j.versao_id FROM pncp_document_jobs j WHERE j.empresa_id=? AND j.identidade=? AND j.sequencial=? AND j.sha256=? AND j.estado<>\'CANCELADA_SEM_ENVIO\'").bind(company,id,n,file.sha256).first();
+ if(prior?.estado==="PREPARACAO"&&reconcile){
+  // CAS with the original sender: if the send fence has been crossed, cancellation cannot succeed.
+  if(prior.ator_id!==a.userId)throw bad("document_reconciliation_required");
+  await assertLive();
+  const cancelled=await db.prepare("UPDATE pncp_document_jobs SET estado='CANCELADA_SEM_ENVIO' WHERE id=? AND estado='PREPARACAO' RETURNING id").bind(prior.id).first();
+  if(cancelled?.id!==prior.id)throw bad("document_reconciliation_required");
+  return {sequencial:n,estado:"SEM_ENVIO_CONFIRMADO"};
+ }
  if(prior?.estado==="INCERTA"&&reconcile){
   return recoverDocument(db,env,{a,company,id,lid,n,mapping,file,assertLive,driveFetch});
  }
@@ -78,18 +86,29 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
  // Reserve before any external side effect. A concurrent or uncertain operation cannot be retried blindly.
  const job=now(),doc=mapping?.documento_id||now(),version=now();
  const initial=await getConnection(db,company);if(!initial?.pasta_id)throw bad("drive_folder_required",503);
- const reservation=await db.prepare("INSERT INTO pncp_document_jobs(id,empresa_id,identidade,sequencial,licitacao_id,sha256,documento_id,versao_id,ator_id,credencial_id,root_id,account_id,connection_version,expected_doc_version,previous_version_id,estado) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'INCERTA') ON CONFLICT DO NOTHING RETURNING id").bind(job,company,id,n,lid,file.sha256,doc,version,a.userId,a.credentialId,initial.pasta_id,initial.drive_user_permission_id,initial.versao,mapping?.versao??null,mapping?.versao_corrente_id??null).first();
+ const parsed=parsePncpId(input.pncpId),canonical=parsed.cnpj+"-1-"+String(parsed.sequencial).padStart(6,"0")+"/"+parsed.ano;
+ const reservation=await db.prepare("INSERT INTO pncp_document_jobs(id,empresa_id,identidade,sequencial,licitacao_id,sha256,documento_id,versao_id,ator_id,credencial_id,root_id,account_id,connection_version,expected_doc_version,previous_version_id,referencia_raw,referencia_canonica,estado) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PREPARACAO') ON CONFLICT DO NOTHING RETURNING id").bind(job,company,id,n,lid,file.sha256,doc,version,a.userId,a.credentialId,initial.pasta_id,initial.drive_user_permission_id,initial.versao,mapping?.versao??null,mapping?.versao_corrente_id??null,parsed.numeroControlePncp,canonical).first();
  if(reservation?.id!==job)throw bad("document_upload_uncertain");
  try{
   const dest=await destination(db,env,a,lid,driveFetch,assertLive);
   if(dest.root!==initial.pasta_id||dest.account!==initial.drive_user_permission_id||dest.connectionVersion!==initial.versao)throw bad();
   await assertLive();if(mapping)await documentRights(db,a,doc,mapping.versao_corrente_id);
   const req=new Request("https://licita.local.test/internal",{method:"POST",body:file.bytes});
+  // Durable fence BEFORE requesting a resumable upload session. No Drive file request before this CAS.
+  const fenced=await db.prepare("UPDATE pncp_document_jobs SET estado='INCERTA' WHERE id=? AND estado='PREPARACAO' RETURNING id").bind(job).first();
+  if(fenced?.id!==job)throw bad("document_reconciliation_required");
   const driveId=await driveUpload(db,env,company,req,file.name,file.mime,file.size,doc,version,file.sha256,driveFetch,dest);
   const fresh=await assertLive();if(mapping)await documentRights(db,fresh,doc,mapping.versao_corrente_id);
   const conn=await getConnection(db,company);if(conn?.pasta_id!==dest.root||conn?.versao!==dest.connectionVersion||conn?.drive_user_permission_id!==dest.account)throw bad();
   return await commitDocument(db,{company,id,lid,n,file,mapping,job,doc,version,driveId,fresh});
- }catch{throw bad("document_upload_uncertain");}
+ }catch{
+  // Only a persisted PREPARACAO state proves that no upload session was requested.
+  // An ambiguous DB response leaves INCERTA untouched, never allows blind retry.
+  try{const cancelled=await db.prepare("UPDATE pncp_document_jobs SET estado='CANCELADA_SEM_ENVIO' WHERE id=? AND estado='PREPARACAO' RETURNING id").bind(job).first();
+   if(cancelled?.id===job)return {sequencial:n,estado:"SEM_ENVIO_CONFIRMADO"};
+  }catch{}
+  throw bad("document_upload_uncertain");
+ }
 }
 
 async function commitDocument(db,{company,id,lid,n,file,mapping,job,doc,version,driveId,fresh,recoveryCredential=null}){

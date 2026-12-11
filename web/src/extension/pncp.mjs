@@ -21,13 +21,14 @@ export async function statusPncp(db,actor,body){
  }
  const items=[];
  // Batches of 20 identities keep bind count below D1's 100-variable limit.
- // Resolve ambiguity before ACL filtering: hidden duplicates must never become visible.
+ // Read status is based solely on ACL-visible rows; hidden duplicates cannot change it.
+ // The write service separately rejects ambiguous references across the whole tenant.
  const entries=[...unique];
  for(let offset=0;offset<entries.length;offset+=20){
   const chunk=entries.slice(offset,offset+20);
   const candidates=chunk.map(([key,id])=>[key,id.numeroControlePncp,id.cnpj+"-1-"+String(id.sequencial).padStart(6,"0")+"/"+id.ano]);
   const values=candidates.map(()=>"(?,?,?)").join(",");
-  const rows=await db.prepare("WITH requested(k,raw,canonical) AS (VALUES "+values+"), matches AS (SELECT q.k,MIN(r.licitacao_id) AS lid,COUNT(DISTINCT r.licitacao_id) AS n FROM requested q JOIN licitacao_referencias_externas r ON r.referencia_externa IN(q.k,q.raw,q.canonical) WHERE r.empresa_id=? AND r.provedor='PNCP' AND r.licitacao_id IS NOT NULL GROUP BY q.k) SELECT m.k,m.lid FROM matches m JOIN licitacoes l ON l.id=m.lid AND l.empresa_id=? JOIN usuarios u ON u.id=? AND u.ativo=1 AND u.access_issuer=? AND u.access_subject=? JOIN usuarios_empresas ue ON ue.usuario_id=u.id AND ue.empresa_id=l.empresa_id AND ue.ativo=1 JOIN empresas e ON e.id=l.empresa_id AND e.ativo=1 WHERE m.n=1 AND ue.papel IN ('ADMIN','OPERADOR','CONSULTA') AND NOT EXISTS(SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=l.empresa_id AND b.usuario_id=u.id AND b.tipo_entidade='LICITACAO' AND b.entidade_id=l.id AND b.acao IN ('READ','ALL'))").bind(...candidates.flat(),actor.companyId,actor.companyId,actor.userId,actor.issuer,actor.subject).all();
+  const rows=await db.prepare("WITH requested(k,raw,canonical) AS (VALUES "+values+"), visible AS (SELECT q.k,l.id AS lid FROM requested q JOIN licitacao_referencias_externas r ON r.referencia_externa IN(q.k,q.raw,q.canonical) JOIN licitacoes l ON l.id=r.licitacao_id AND l.empresa_id=r.empresa_id JOIN usuarios u ON u.id=? AND u.ativo=1 AND u.access_issuer=? AND u.access_subject=? JOIN usuarios_empresas ue ON ue.usuario_id=u.id AND ue.empresa_id=l.empresa_id AND ue.ativo=1 JOIN empresas e ON e.id=l.empresa_id AND e.ativo=1 WHERE r.empresa_id=? AND r.provedor='PNCP' AND ue.papel IN ('ADMIN','OPERADOR','CONSULTA') AND NOT EXISTS(SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=l.empresa_id AND b.usuario_id=u.id AND b.tipo_entidade='LICITACAO' AND b.entidade_id=l.id AND b.acao IN ('READ','ALL'))) SELECT k,MIN(lid) AS lid FROM visible GROUP BY k HAVING COUNT(DISTINCT lid)=1").bind(...candidates.flat(),actor.userId,actor.issuer,actor.subject,actor.companyId).all();
   const visible=new Map(rows.results.map(r=>[r.k,r.lid]));
   for(const [key,id] of chunk){
    const lid=visible.get(key);
