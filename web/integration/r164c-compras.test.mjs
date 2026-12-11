@@ -16,7 +16,7 @@ const jwt=sub=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor
 let calls=0,mode="ok",comprasCalls=0,comprasMode="ok";
 const buy="11320505003142026";
 const compraRow=()=>({idCompra:buy,numeroControlePNCP:ctl,orgaoEntidadeCnpj:"11222333000144",anoCompraPncp:2026,sequencialCompraPncp:1,unidadeOrgaoCodigoUnidade:"113205",codigoModalidade:5,numeroCompra:"00314",contratacaoExcluida:false});
-const comprasFetch=async(raw,o)=>{comprasCalls++;const u=new URL(raw);assert.equal(u.origin,"https://dadosabertos.compras.gov.br");assert.equal(u.pathname,"/modulo-contratacoes/1.1_consultarContratacoes_PNCP_14133_Id");assert.equal(u.searchParams.get("tipo"),"idCompra");assert.equal(u.searchParams.get("codigo"),buy);assert.equal(o.redirect,"error");assert.equal(o.credentials,"omit");
+const comprasFetch=async(raw,o)=>{comprasCalls++;const u=new URL(raw);assert.equal(u.origin,"https://dadosabertos.compras.gov.br");assert.equal(u.pathname,"/modulo-contratacoes/1.1_consultarContratacoes_PNCP_14133_Id");assert.equal(u.searchParams.get("tipo"),"idCompra");assert.equal(u.searchParams.get("codigo"),buy);assert.equal(o.redirect,"manual");assert.equal(o.credentials,"omit");
  if(comprasMode==="outage")return new Response("",{status:503});
  if(comprasMode==="redirect")return new Response("",{status:302,headers:{location:"https://evil.invalid"}});
  if(comprasMode==="large")return Response.json({blob:"x".repeat(262145)});

@@ -86,7 +86,7 @@ let mf,db,env;
 const split=s=>JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3"),["-c","import sqlite3,json,sys\ns='';a=[]\nfor l in sys.stdin:\n if l.lstrip().startswith('--'):continue\n s+=l\n if sqlite3.complete_statement(s.strip()):a.append(s.strip());s=''\nprint(json.dumps(a))"],{input:s,encoding:"utf8",maxBuffer:12e6}));
 before(async()=>{
  env={F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,EXTENSION_CONSENT_SECRET:randomSecret(),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin,EXTENSION_DOCUMENT_IMPORT_ENABLED:"test_local_only",EXTENSION_COMPRAS_ENABLED:"test_local_only",EXTENSION_NATIVE_FETCH_ENABLED:"workerd_lab_only",GOOGLE_DRIVE_CLIENT_ID:"synthetic",GOOGLE_DRIVE_CLIENT_SECRET:"synthetic",DRIVE_TOKEN_ENCRYPTION_KEY:randomSecret()};
- const compatibilityDate=JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date;
+ const compatibilityDate=(process.env.LICITA_PARITY_DEPLOY_DATE==="1"?JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date:"2026-08-06");
  mf=new Miniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate,cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c01"},bindings:env,outboundService:outbound});
  db=await mf.getD1Database("DB");
  for(const p of [...readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort().map(x=>"migrations/"+x),"tests/fixtures/r163b-extension-schema.sql","tests/fixtures/r164b2-pncp-documents.sql"])for(const s of split(candidateMigration(p.split("/").at(-1),readFileSync(p,"utf8"))))await db.prepare(s).run();
@@ -192,7 +192,7 @@ test("R164C1: no outbound outside synthetic allowlist",()=>{assert.equal(unexpec
 
 test("R164C1: native Drive remains disabled without explicit local opt-in",async()=>{
  const bindings={...env};delete bindings.EXTENSION_NATIVE_FETCH_ENABLED;
- const m=new Miniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate:JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date,cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c02"},bindings,outboundService:()=>{throw Error("unexpected outbound");}});
+ const m=new Miniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate:(process.env.LICITA_PARITY_DEPLOY_DATE==="1"?JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date:"2026-08-06"),cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c02"},bindings,outboundService:()=>{throw Error("unexpected outbound");}});
  try{
   const r=await m.dispatchFetch(origin+"/api/v1/extension/pncp/documents-import",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({pncpId:ctl,sequencial:1})});
   assert.equal(r.status,503);assert.equal((await r.json()).error,"document_import_disabled");

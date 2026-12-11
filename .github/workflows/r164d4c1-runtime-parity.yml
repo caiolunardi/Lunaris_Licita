@@ -118,6 +118,13 @@ jobs:
       - run: cd web/ui && npx playwright install --with-deps chromium
       - name: Chromium MV3 → index.mjs/workerd → D1 e APIs sintéticas
         run: node web/ui/tests/r164d-extension-browser.mjs
+      - name: Chromium → workerd com data exata de deploy
+        env:
+          LICITA_PARITY_DEPLOY_DATE: '1'
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund miniflare@5.20261208.1
+          npm ls miniflare workerd
+          node web/ui/tests/r164d-extension-browser.mjs
       - name: Pacote reproduzível de laboratório
         run: python3 tools/extension/package-lab.py --out "$RUNNER_TEMP/licita-extension"
       - uses: actions/upload-artifact@v4
@@ -183,6 +190,13 @@ jobs:
       - name: GREEN — Worker real com data de compatibilidade da configuração
         run: |
           git diff --exit-code
+          node --test web/integration/r164c1-workerd-parity.test.mjs
+      - name: GREEN adicional — runtime recente, data exata de deploy
+        env:
+          LICITA_PARITY_DEPLOY_DATE: '1'
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund miniflare@5.20261208.1
+          npm ls miniflare workerd
           node --test web/integration/r164c1-workerd-parity.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
