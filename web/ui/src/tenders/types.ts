@@ -22,7 +22,7 @@ export type TenderItem={
 };
 export type TenderCycle={id:string;encerrada_em:string;reaberta_em:string|null;
  motivo:string;motivo_reabertura:string|null;versao:number};
-export type TenderDocument={vinculo_id:string;papel:"EDITAL"|"PROPOSTA";
+export type TenderDocument={vinculo_id:string;papel:"EDITAL"|"PROPOSTA"|"ANEXO_PNCP";
  documento_id:string;titulo:string|null;nome_original:string|null;
  estado_integridade:string|null;numero_versao:number|null;origem_dado:string};
 export type TenderCommitment={id:string;numero:string;situacao:string|null;versao:number};

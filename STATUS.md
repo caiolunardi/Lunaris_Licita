@@ -1,3 +1,7 @@
+## 11/12/2026 — R164D.4 remediações candidatas
+
+R164D.3 3946872 CI 48796226027 PASS 7/7, 65 tabelas preservadas e rollback aprovado. R164D.4 v0.5.4: ACL antes de agrupamento, fence durável, recuperação de pasta, guarda final do vínculo, rótulos de leitura. CI pendente; auditoria independente, Access/Drive reais, preparação HML e publicação não autorizada/realizada. [Relatório e protocolo](docs/extension/R164D4_AUDITORIA.md). R162 adiada.
+
 ## 11/12/2026 — R164D.3 candidata de persistência
 
 R164D.2 9b9226e CI 48768980456 PASS 7/7, PUBLIC_SOURCE_PASS (6 GET, 2 correspondências, 2 catálogos). R164D.3 v0.5.3: plano de upgrade não numerado M022 e recuperação positiva de arquivo existente; CI pendente. [Contrato](docs/extension/R164D3_PERSISTENCIA.md). R162 adiada. Sem publicação.
