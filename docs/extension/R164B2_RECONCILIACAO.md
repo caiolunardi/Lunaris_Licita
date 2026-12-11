@@ -1,0 +1,13 @@
+# R164B.2 — reconciliação e preflight documental
+Baseline 967f542; CI 48695934265, 5/5, 1169 execuções. Estado PARCIAL / BLOQUEADO_POR_CONTRATO_R162. A árvore da baseline termina M022 e não contém serviço compartilhado PNCP de importação nem identidade documental externa. Aceite declaratório R162 preservado; requer SHA/branch ou entrega local do Claude, não reconstruir engine paralela.
+## Evidências
+- web/src/r7/document-service.mjs OWNER_ROLES: licitacao somente EDITAL/PROPOSTA; uploadDriveDocument em web/ui/worker/f8-drive-documents.mjs rejeita segundo vínculo ativo do mesmo papel, usa MIME restritos e 8 MiB, cria IDs aleatórios, revalida papel/ACL após upload, batch de grafo documental.
+- web/ui/worker/f8-drive-service.mjs driveUpload usa parents:[connection.pasta_id], pasta da empresa, e metadados doc/version; não fornece pasta por licitação. driveDownload confirma bytes e SHA. Falha de upload/commit é incerta; não repetir automaticamente.
+- F11 commit é específico da migração histórica e empresa inativa; não reaproveitar como importador comercial.
+## Entregável parcial
+Módulo não roteado document-preflight.mjs: input estrito pncpId + sequenciais (1–20), catálogo oficial completo e fresco exigido do futuro chamador, identidade e sequencial sem ambiguidade, URL exata da contratação, PDF apenas, limite 8 MiB, sem redirect/cookies, timeout 15s, verificação básica de assinatura e SHA-256. Não é antivírus nem validação estrutural PDF. Testes sintéticos; nenhuma chamada externa real, gravação D1/Drive ou alteração do cliente. Não montar rota até contrato R162 reconciliado.
+## Gates para implementação restante
+1. Localizar R162 real e reconciliar schema/ledger, contrato de múltiplos anexos, identidade externa estável e versões; verificar ACL inclusive de documento e owner. Não ampliar papéis/índices sem teste de regressão dos documentos comerciais.
+2. Definir subpasta por licitação sob raiz autorizada, identidade de pasta e prevenção de criação concorrente; preservar pasta atual. Sem mudança silenciosa de destino.
+3. Diário durável com intentId por documento/versão, reserva antes de upload, readback D1/Drive, estados confirmado/falha/incerto, reconciliação antes de retry; nenhum DELETE compensatório. Revalidar credencial, papel, ACL, vínculo, conexão e pasta antes do efeito e no commit.
+4. Integrar F8 e R162 no mesmo serviço; cliente recebe estado por arquivo, nunca IDs Drive/segredos; habilitar botão apenas quando escrita autorizada. Formatos além de PDF ficam pendentes de contrato e verificação. Sem deploy, migration numerada ou alteração de Access. Homologação real e auditoria independente pendentes.

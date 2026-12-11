@@ -1,0 +1,50 @@
+// R164B.2 candidate: prepare only. Not mounted on any route. No D1/Drive writes.
+// Caller must provide a freshly verified server-side PNCP envelope, never browser metadata.
+import {parsePncpId} from "./pncp.mjs";
+import {identityKey} from "../pncp/endpoints.mjs";
+import {SecurityError} from "../r7/security.mjs";
+const bad=(code="invalid_document_selection",status=400)=>new SecurityError(code,status);
+const MAX=8*1024*1024;
+export function prepareSelectedDocuments(envelope,input){
+ if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).sort().join(",")!=="pncpId,sequenciais")throw bad();
+ const id=parsePncpId(input.pncpId),ids=input.sequenciais;
+ if(!Array.isArray(ids)||ids.length<1||ids.length>20||new Set(ids).size!==ids.length||ids.some(n=>!Number.isSafeInteger(n)||n<1))throw bad();
+ if(!envelope||envelope.importacaoDisponivel!==false||envelope.cobertura?.arquivos!=="completa")throw bad("document_catalog_unconfirmed",409);
+ let official;try{official=parsePncpId(envelope.contratacao?.identidade?.numeroControlePncp);}catch{throw bad("document_catalog_unconfirmed",409);}
+ if(identityKey(id)!==identityKey(official))throw bad("document_catalog_unconfirmed",409);
+ const docs=envelope.contratacao.documentos;
+ if(!Array.isArray(docs)||docs.length>500)throw bad("document_catalog_unconfirmed",409);
+ const prefix="/pncp-api/v1/orgaos/"+id.cnpj+"/compras/"+id.ano+"/"+id.sequencial+"/arquivos/";
+ const alternate="/api/pncp/v1/orgaos/"+id.cnpj+"/compras/"+id.ano+"/"+id.sequencial+"/arquivos/";
+ return ids.map(n=>{
+  const found=docs.filter(d=>d?.sequencialDocumento===n);
+  if(found.length!==1||found[0].ativo!==true)throw bad("document_selection_stale",409);
+  let u;try{u=new URL(found[0].urlOficial);}catch{throw bad("document_source_unconfirmed",409);}
+  if(u.origin!=="https://pncp.gov.br"||u.username||u.password||u.search||u.hash||![prefix+n,alternate+n].includes(u.pathname))throw bad("document_source_unconfirmed",409);
+  return Object.freeze({identity:identityKey(id),sequencial:n,url:"https://pncp.gov.br"+u.pathname});
+ });
+}
+// Fetch only an already prepared entry, independently revalidate exact identity/path.
+export async function readSelectedPdf(entry,{fetchFn=fetch}={}){
+ const m=/^pncp:(\d{14}):(\d{4}):(\d{1,8})$/.exec(entry?.identity||"");
+ const n=entry?.sequencial;
+ if(!m||!Number.isSafeInteger(n)||n<1||Number(m[2])<2000||Number(m[2])>2100||Number(m[3])<1)throw bad();
+ const tail="/orgaos/"+m[1]+"/compras/"+m[2]+"/"+Number(m[3])+"/arquivos/"+n;
+ if(!["https://pncp.gov.br/pncp-api/v1"+tail,"https://pncp.gov.br/api/pncp/v1"+tail].includes(entry.url))throw bad("document_source_unconfirmed",409);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
+ let reader;
+ try{
+  const r=await fetchFn(entry.url,{method:"GET",redirect:"error",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal,headers:{accept:"application/pdf"}});
+  if(!r.ok||r.redirected)throw bad("document_source_unavailable",503);
+  if((r.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/pdf")throw bad("document_format_not_supported",415);
+  const raw=r.headers.get("content-length");
+  if(raw!==null&&(!/^\d+$/.test(raw)||Number(raw)<5||Number(raw)>MAX))throw bad("document_size_not_supported",413);
+  reader=r.body?.getReader();if(!reader)throw bad("document_source_unavailable",503);
+  const buffer=new Uint8Array(MAX);let size=0;
+  while(true){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array)||size+value.byteLength>MAX)throw bad("document_size_not_supported",413);buffer.set(value,size);size+=value.byteLength;}
+  if(size<5||(raw!==null&&Number(raw)!==size)||new TextDecoder().decode(buffer.subarray(0,5))!=="%PDF-")throw bad("document_integrity_unconfirmed",409);
+  const bytes=buffer.slice(0,size),digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+  return {bytes,size,mime:"application/pdf",sha256:Array.from(digest,x=>x.toString(16).padStart(2,"0")).join(""),name:"PNCP-"+m[1]+"-"+m[2]+"-"+Number(m[3])+"-anexo-"+n+".pdf"};
+ }catch(e){if(reader)try{await reader.cancel();}catch{}if(e instanceof SecurityError)throw e;throw bad("document_source_unavailable",503);}
+ finally{clearTimeout(timer);reader?.releaseLock();}
+}
