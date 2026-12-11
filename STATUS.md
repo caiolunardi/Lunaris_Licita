@@ -1,3 +1,7 @@
+## 11/12/2026 — R164D.2 fontes oficiais e landing
+
+R164D.1 fa844e0 CI 48767205790 PASS 6/6, Chromium MV3 laboratório, pacote 0.5.1 (artifact 16512049258). R164D.2 candidata v0.5.2: suporte a landing pública confirmado em links MAPA/PF, teste unitário/Chromium, probe público limitado no CI. API real não confirmada no ambiente de pesquisa; gate público independente pendente. [Relatório](docs/extension/R164D2_FONTES_OFICIAIS.md). R162 adiada; sem publicação.
+
 ## 11/12/2026 — R164D candidata de homologação integrada
 
 R164C 4e5d819 CI 48759203369 PASS 5/5. R164D v0.5.1: Chromium MV3 em laboratório, handler real e D1 descartável, APIs simuladas, pacote laboratório com hashes condicionado ao CI. Fonte Compras real inacessível no ambiente de pesquisa; Access/Drive reais, migração banco existente e recuperação INCERTA pendentes. R162 adiada. [Gates R164D](docs/extension/R164D_HOMOLOGACAO.md). Sem deploy.

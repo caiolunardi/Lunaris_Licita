@@ -1,4 +1,4 @@
-name: R164D.2 — Rotas públicas e regressões locais
+name: R164D.2 — Rotas públicas, regressões e verificação oficial
 on:
   push:
     branches: [feat/r164d2-fontes-oficiais-20261211]
@@ -124,5 +124,26 @@ jobs:
         with:
           name: lunaris-licita-extension-lab
           path: ${{ runner.temp }}/licita-extension/
+          if-no-files-found: error
+          retention-days: 14
+  public-source-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Dois casos institucionais, até seis GET públicos sem retry
+        run: node tools/extension/probe-r164d2-public.mjs "$RUNNER_TEMP/r164d2-public-evidence.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r164d2-public-evidence
+          path: ${{ runner.temp }}/r164d2-public-evidence.json
           if-no-files-found: error
           retention-days: 14
