@@ -6,6 +6,7 @@ import {prepareConsent,limitExtension} from "../../src/extension/consent.mjs";
 import {authorizationRequest,ID} from "../../src/extension/crypto.mjs";
 import {statusPncp,previewPncp,parsePncpId} from "../../src/extension/pncp.mjs";
 import {canImportDocuments,importOneDocument,adminPendingDocument} from "./r164b2-document-import.mjs";
+import {createDocumentLimiter} from "../../src/extension/document-capacity.mjs";
 import {resolveCompra} from "../../src/extension/compras.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
 const headers={"cache-control":"no-store","referrer-policy":"no-referrer","x-content-type-options":"nosniff","x-frame-options":"DENY","content-security-policy":"default-src 'none'; frame-ancestors 'none'; form-action 'self'; base-uri 'none'"};
@@ -30,6 +31,7 @@ const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me
 function params(u){if(new Set(u.searchParams.keys()).size!==[...u.searchParams.keys()].length)throw bad();return Object.fromEntries(u.searchParams);}
 function hidden(o){return Object.entries(o).map(([k,v])=>'<input type="hidden" name="'+escape(k)+'" value="'+escape(v)+'">').join("");}
 export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,comprasFetch}={}){
+ const withDocumentCapacity=createDocumentLimiter();
  return async(request,env)=>{
   const u=new URL(request.url),path=u.pathname,method=request.method;
   if(!webRoutes.has(path)&&!apiRoutes.has(path))return null;
@@ -100,7 +102,17 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,c
      const token=bearer(request),authorize=()=>authenticateExtension(env.DB,token,"pncp:import",allowlist),actor=await authorize();
      await limitExtension(env.DB,"documents-import",[actor.userId,actor.companyId],20);
      if(path.endsWith("/documents-pending")||path.endsWith("/documents-abandon"))return json(await adminPendingDocument(env.DB,await body(request,"application/json"),{authorize,abandon:path.endsWith("/documents-abandon")}));
-     return json(await importOneDocument(env.DB,env,await body(request,"application/json"),{authorize,pncpFetch:sourceFetch,driveFetch,reconcile:path.endsWith("/documents-reconcile")}));
+     const input=await body(request,"application/json");
+     const result=await withDocumentCapacity(env.DB,actor.userId,(checkDeadline,signal)=>
+      importOneDocument(env.DB,env,input,{
+       // Retain PNCP's shorter per-request timeout. Bound Drive I/O as well.
+       authorize:()=>{checkDeadline();return authorize();},
+       pncpFetch:(url,options)=>{checkDeadline();return sourceFetch(url,options);},
+       driveFetch:(url,options)=>{checkDeadline();return driveFetch(url,{...options,signal});},
+       reconcile:path.endsWith("/documents-reconcile")
+      })
+     );
+     return json(result);
     }
     if(path.startsWith("/api/v1/extension/pncp/")&&method==="POST"){
      const scope=path.endsWith("/status")?"pncp:status":path.endsWith("/preview")?"pncp:preview":"pncp:import";

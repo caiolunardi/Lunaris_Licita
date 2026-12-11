@@ -35,6 +35,7 @@ async function load(){
 }
 reload.addEventListener("click",load);load();
 
+const busyMessage="Esta solicitação não foi iniciada. Aguarde a operação em andamento e tente novamente.";
 async function perform(event,reconcile=false){
  if(!event.isTrusted)return;
  if(importing||!catalog?.documentImportAvailable||!selection.size||selection.size>20)return;
@@ -46,6 +47,7 @@ async function perform(event,reconcile=false){
    const line=document.createElement("p");line.textContent="Anexo "+seq+": processando…";results.append(line);
    let r;try{r=await chrome.runtime.sendMessage({type:reconcile?"documents-reconcile":"documents-import",pncpId:catalog.pncpId,sequencial:seq});}catch{}
    if(r?.ok){const labels={IMPORTADO:"Importado",JA_IMPORTADO:"Já importado",NOVA_VERSAO:"Nova versão",RECUPERADO:"Recuperado e verificado",SEM_ENVIO_CONFIRMADO:"Nenhum envio de arquivo iniciado; confira a conexão e a pasta do Drive antes de repetir"};line.textContent="Anexo "+seq+": "+labels[r.result.estado];if(r.result.estado==="SEM_ENVIO_CONFIRMADO")break;const d=catalog.documents.find(d=>d.sequencialDocumento===seq);selection.delete(d.key);}
+   else if(r?.error==="busy"){line.textContent="Anexo "+seq+": "+busyMessage;break;}
    else{line.textContent="Anexo "+seq+": resultado não confirmado — use Conferir importações incertas; se a conexão mudou, solicite revisão administrativa.";break;}
   }
  }finally{importing=false;reload.disabled=false;render();}
@@ -70,6 +72,6 @@ recoverSeq.addEventListener("click",async e=>{
  const seq=pendingSequence();if(!e.isTrusted||importing||loading||!identity||!seq)return;
  if(!confirm("Conferir a pendência do anexo "+seq+"? Apenas o mesmo identificador reservado e os mesmos bytes podem ser reenviados."))return;
  importing=true;update();reload.disabled=true;
- try{const r=await chrome.runtime.sendMessage({type:"documents-reconcile",pncpId:identity,sequencial:seq});status.textContent=r?.ok?"Pendência: "+r.result.estado:"Pendência não confirmada. Não repita uma importação sem revisão.";}
+ try{const r=await chrome.runtime.sendMessage({type:"documents-reconcile",pncpId:identity,sequencial:seq});status.textContent=r?.ok?"Pendência: "+r.result.estado:r?.error==="busy"?busyMessage:"Pendência não confirmada. Não repita uma importação sem revisão.";}
  catch{status.textContent="Pendência não confirmada.";}finally{importing=false;reload.disabled=false;if(catalog)render();else update();}
 });

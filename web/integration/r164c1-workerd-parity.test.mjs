@@ -73,7 +73,7 @@ const pncpFetch=async url=>{
  return Response.json({numeroControlePNCP:mode==="wrong"?"11222333000144-1-000002/2026":ctl,anoCompra:2026,sequencialCompra:1,objetoCompra:"Papel",orgaoEntidade:{cnpj:"11222333000144",razaoSocial:"Teste"},numeroCompra:"314",unidadeOrgao:{ufSigla:"SP",codigoUnidade:"113205"}});
 };
 const buy="11320505003142026";
-let redirectTarget=null,unexpected=0,externalCalls=0;
+let redirectTarget=null,unexpected=0,externalCalls=0,heldPdf=null;
 async function outbound(req){
  const u=new URL(req.url);externalCalls++;
  if(u.hostname===new URL(issuer).hostname&&u.pathname==="/cdn-cgi/access/certs")return Response.json({keys:[jwk]});
@@ -83,6 +83,7 @@ async function outbound(req){
   return Response.json({resultado:[{idCompra:buy,numeroControlePNCP:ctl,orgaoEntidadeCnpj:"11222333000144",anoCompraPncp:2026,sequencialCompraPncp:1,unidadeOrgaoCodigoUnidade:"113205",codigoModalidade:5,numeroCompra:"00314",contratacaoExcluida:false}],totalRegistros:1,totalPaginas:1,paginasRestantes:0});
  }
  if(u.hostname==="pncp.gov.br"){
+  if(heldPdf&&u.pathname.endsWith("/arquivos/5"))return heldPdf();
   if(redirectTarget==="pdf"&&/\/arquivos\/\d+$/.test(u.pathname))return new Response(null,{status:302,headers:{location:"https://evil.invalid/never"}});
   return pncpFetch(u.href);
  }
@@ -329,4 +330,61 @@ test("Drive Recovery: failed before file create; reconcile same ID; old-root pos
  await assert.rejects(()=>db.prepare("UPDATE pncp_document_jobs SET estado='INCERTA' WHERE id=?").bind(stuck.id).run());
  r=await run("documents-import");assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"NOVA_VERSAO");
  assert.equal(uploads,u+1);assert.ok(files.has(old.drive_file_id));assert.equal((await db.prepare("SELECT count(*) n FROM pncp_document_folders WHERE empresa_id='e1' AND licitacao_id='lic1'").first()).n,2);
+});
+
+test("F08 workerd: duas credenciais, uma transferência de 8 MiB, sem bloqueio de leitura",async()=>{
+ const user="f08-operator";
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES(?,?,?,?)")
+  .bind(user,issuer,user,user+"@invalid.test").run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES(?,'e1','OPERADOR')").bind(user).run();
+ const token=async()=>(await(await exchange(await issue(user,"e1"))).json()).access_token;
+ const one=await token(),two=await token();
+ assert.ok(one&&two&&one!==two);
+ const entered=Promise.withResolvers(),release=Promise.withResolvers();
+ const before=uploads,size=8*1024*1024;
+ let reads=0;
+ heldPdf=async()=>{
+  reads++;
+  if(reads!==1)return new Response(null,{status:503});
+  entered.resolve();
+  await release.promise;
+  const bytes=new Uint8Array(size);
+  bytes.set(new TextEncoder().encode("%PDF-1.7\n"));
+  return new Response(bytes,{headers:{"content-type":"application/pdf","content-length":String(size)}});
+ };
+ const first=api("documents-import",one,{pncpId:ctl,sequencial:5});
+ const safety=setTimeout(()=>release.resolve(),8000);
+ try{
+  const early=await Promise.race([entered.promise,first]);
+  if(early)assert.fail("unexpected early result "+early.status+" "+await early.clone().text());
+  const prior=calls;
+  assert.equal(await count("pncp_document_slots"),1);
+  for(const route of ["documents-import","documents-reconcile"]){
+   const response=await api(route,two,{pncpId:ctl,sequencial:1});
+   assert.equal(response.status,409,await response.clone().text());
+   assert.equal((await response.json()).error,"document_import_busy");
+  }
+  assert.equal(calls,prior);
+  assert.equal(uploads,before);
+  assert.equal((await api("status",two,{pncpIds:[ctl]})).status,200);
+ }finally{
+  clearTimeout(safety);
+  release.resolve();
+  await first;
+  heldPdf=null;
+ }
+ const result=await first;
+ assert.equal(result.status,200,await result.clone().text());
+ assert.equal((await result.json()).estado,"IMPORTADO");
+ assert.equal(reads,1);
+ assert.equal(uploads,before+1);
+ assert.equal(await count("pncp_document_slots"),0);
+ const job=await db.prepare("SELECT source_size, drive_file_id FROM pncp_document_jobs WHERE sequencial=5 AND estado='VERIFICADA'").first();
+ assert.equal(job.source_size,size);
+ assert.equal(files.get(job.drive_file_id).bytes.byteLength,size);
+ const retry=await api("documents-reconcile",two,{pncpId:ctl,sequencial:5});
+ assert.equal((await retry.json()).error,"document_reconciliation_required");
+ assert.equal(await count("pncp_document_slots"),0);
+ assert.equal(unexpected,0);
+ console.log(JSON.stringify({result:"F08_WORKERD_PASS",size,reads,uploads:uploads-before,unexpected}));
 });

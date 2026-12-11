@@ -1,3 +1,7 @@
+## 11/12/2026 — Performance (F08) em validação
+
+Drive Recovery 0.5.7 encerrada em laboratório no SHA `697a21e` ([CI 48884294467, 8/8](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48884294467)). F04 segue sujeito a reauditoria e Drive real. A candidata 0.5.8 em `fix/r164-performance-20261211` separa consultas e importações, limita transferências e reduz buffers de PDF. [Medições e testes](docs/extension/R164_PERFORMANCE.md). CI completo pendente. Próxima etapa após aprovação do CI é a reauditoria independente do Grok. R162 adiada, HF01 sem publicação, HML e produção bloqueadas.
+
 ## 11/12/2026 — Drive Recovery (R164D.4C.3B) candidata
 
 4C.3A 3e0067c CI 48854375000 PASS 8/8. IDs pré-gerados, destinos por raiz/conta, reconciliação por ID e disposição administrativa explícita; 0.5.7 lab. CI pendente; [relatório](docs/extension/R164D4C3B_DRIVE_RECOVERY.md). F04 aguardando CI, reauditoria e prova real Drive. F08 seguinte. HML/PROD bloqueados, HF01 não publicada, R162 adiada.

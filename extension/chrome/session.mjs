@@ -1,7 +1,34 @@
 import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,documentMessage,projectDocuments,comprasMessage,reviewMessage,publicCompra,fail} from "./protocol.mjs";
 const KEY="licita.session";
 export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
- let busy=false;
+ // Isolate private reads by type. Queue at most one additional read. Never
+ // buffer a write or a tab-opening gesture for later execution.
+ const lanes=new Map();
+ let changingSession=false;
+ async function schedule(type,run){
+  if(changingSession)throw fail("busy");
+  if(type==="connect"||type==="disconnect"){
+   if(type==="connect"&&lanes.size)throw fail("busy");
+   changingSession=true;
+   try{
+    // Drain already started requests before clearing the token. No new work
+    // crosses this boundary and a late 401 cannot erase a new connection.
+    await Promise.allSettled([...lanes.values()].map(lane=>lane.tail));
+    return await run();
+   }finally{changingSession=false;}
+  }
+  const read=["state","pncp-status","compras-status","documents-list","documents-pending"].includes(type);
+  const navigation=type.endsWith("-open")||type.endsWith("-documents");
+  const key=read?type:navigation?"navigation":"document-write";
+  const lane=lanes.get(key)||{count:0,tail:Promise.resolve()};
+  if(lane.count>=(read?2:1))throw fail("busy");
+  lane.count++;
+  lanes.set(key,lane);
+  const result=lane.tail.then(run);
+  lane.tail=result.catch(()=>{});
+  try{return await result;}
+  finally{if(--lane.count===0)lanes.delete(key);}
+ }
  const storage=chrome.storage.session;
  const ready=storage.setAccessLevel({accessLevel:"TRUSTED_CONTEXTS"});
  const clear=()=>storage.remove(KEY);
@@ -14,12 +41,15 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
   try{
    const r=await fetchFn(ORIGIN+path,{method,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
-   if(!r.ok)throw fail(r.status===401?"unauthorized":r.status===429?"rate_limited":r.status===409?"reconciliation_required":"unavailable");
+   if(!r.ok&&r.status!==409)throw fail(r.status===401?"unauthorized":r.status===429?"rate_limited":"unavailable");
+   if(r.status===409)maxBytes=1024;
    const reader=r.body?.getReader();if(!reader)throw fail("invalid_response");
    let size=0,parts=[];
    try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw fail("invalid_response");}parts.push(value);}}finally{reader.releaseLock();}
    const bytes=new Uint8Array(size);let at=0;for(const p of parts){bytes.set(p,at);at+=p.byteLength;}
-   return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+   const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+   if(r.status===409)throw fail(data?.error==="document_import_busy"?"busy":"reconciliation_required");
+   return data;
   }finally{clearTimeout(timer);}
  }
  const me=s=>api("/api/v1/extension/me",{method:"GET",token:s.token});
@@ -112,10 +142,15 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   }
   const isPortal=reviewMessage(m,sender,chrome.runtime.id)||documentMessage(m,sender,chrome.runtime.id);
   if(!isPortal&&!allowedMessage(m,sender,chrome.runtime.id))return {ok:false,error:"forbidden"};
-  if(busy)return {ok:false,error:"busy"};
-  busy=true;
-  try{await ready;return {ok:true,...await(isPortal?portal(m):m.type==="connect"?connect(m.companyId):m.type==="disconnect"?disconnect():state())};}
-  catch(e){const code=["invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","reconciliation_required","disconnect_first","forbidden"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
-  finally{busy=false;}
+  try{
+   const result=await schedule(m.type,async()=>{
+    await ready;
+    if(isPortal)return portal(m);
+    if(m.type==="connect")return connect(m.companyId);
+    return m.type==="disconnect"?disconnect():state();
+   });
+   return {ok:true,...result};
+  }
+  catch(e){const code=["busy","invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","reconciliation_required","disconnect_first","forbidden"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
  };
 }

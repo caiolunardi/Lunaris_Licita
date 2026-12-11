@@ -120,3 +120,10 @@ BEGIN SELECT RAISE(ABORT,'PNCP Drive id already reserved'); END;
 CREATE TRIGGER trg_pncp_job_id_collision BEFORE INSERT ON pncp_document_jobs
 WHEN EXISTS(SELECT 1 FROM pncp_document_folders WHERE folder_id=NEW.drive_file_id)
 BEGIN SELECT RAISE(ABORT,'PNCP Drive id already reserved'); END;
+
+-- F08. Admission only. A stale ticket cannot delete its successor.
+CREATE TABLE pncp_document_slots (
+ usuario_id TEXT PRIMARY KEY NOT NULL REFERENCES usuarios(id),
+ ticket TEXT NOT NULL CHECK(length(ticket)=36),
+ expira INTEGER NOT NULL CHECK(expira>0)
+) STRICT;

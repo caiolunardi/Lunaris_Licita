@@ -1,10 +1,11 @@
-// R164B.2 candidate: prepare only. Not mounted on any route. No D1/Drive writes.
+// Laboratory PNCP selection and bounded PDF reader. No D1/Drive writes.
 // Caller must provide a freshly verified server-side PNCP envelope, never browser metadata.
 import {parsePncpId} from "./pncp.mjs";
 import {identityKey} from "../pncp/endpoints.mjs";
 import {SecurityError} from "../r7/security.mjs";
 const bad=(code="invalid_document_selection",status=400)=>new SecurityError(code,status);
 const MAX=8*1024*1024;
+const PDF_CAPACITIES=[32*1024,256*1024,2*1024*1024,MAX];
 export function prepareSelectedDocuments(envelope,input){
  if(!input||typeof input!=="object"||Array.isArray(input)||Object.keys(input).sort().join(",")!=="pncpId,sequenciais")throw bad();
  const id=parsePncpId(input.pncpId),ids=input.sequenciais;
@@ -40,11 +41,28 @@ export async function readSelectedPdf(entry,{fetchFn=fetch}={}){
   const raw=r.headers.get("content-length");
   if(raw!==null&&(!/^\d+$/.test(raw)||Number(raw)<5||Number(raw)>MAX))throw bad("document_size_not_supported",413);
   reader=r.body?.getReader();if(!reader)throw bad("document_source_unavailable",503);
-  const buffer=new Uint8Array(MAX);let size=0;
-  while(true){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array)||size+value.byteLength>MAX)throw bad("document_size_not_supported",413);buffer.set(value,size);size+=value.byteLength;}
-  if(size<5||(raw!==null&&Number(raw)!==size)||new TextDecoder().decode(buffer.subarray(0,5))!=="%PDF-")throw bad("document_integrity_unconfirmed",409);
-  const bytes=buffer.slice(0,size),digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
+  // Content-Length is a bound, never proof. With no length, allocate only
+  // on demand. The four capacity tiers cap reallocation even for tiny chunks.
+  const declared=raw===null?null:Number(raw);
+  let buffer=new Uint8Array(declared??0),size=0;
+  while(true){
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(!(value instanceof Uint8Array)||value.byteLength>MAX-size)throw bad("document_size_not_supported",413);
+   const end=size+value.byteLength;
+   if(declared!==null&&end>declared)throw bad("document_integrity_unconfirmed",409);
+   if(end>buffer.length){
+    const capacity=PDF_CAPACITIES.find(limit=>limit>=end);
+    const next=new Uint8Array(capacity);
+    next.set(buffer.subarray(0,size));
+    buffer=next;
+   }
+   buffer.set(value,size);
+   size=end;
+  }
+  if(size<5||(declared!==null&&declared!==size)||new TextDecoder().decode(buffer.subarray(0,5))!=="%PDF-")throw bad("document_integrity_unconfirmed",409);
+  const bytes=buffer.subarray(0,size),digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
   return {bytes,size,mime:"application/pdf",sha256:Array.from(digest,x=>x.toString(16).padStart(2,"0")).join(""),name:"PNCP-"+m[1]+"-"+m[2]+"-"+Number(m[3])+"-anexo-"+n+".pdf"};
- }catch(e){if(reader)try{await reader.cancel();}catch{}if(e instanceof SecurityError)throw e;throw bad("document_source_unavailable",503);}
+ }catch(e){controller.abort();if(reader)try{await reader.cancel();}catch{}if(e instanceof SecurityError)throw e;throw bad("document_source_unavailable",503);}
  finally{clearTimeout(timer);reader?.releaseLock();}
 }
