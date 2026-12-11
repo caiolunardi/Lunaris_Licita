@@ -14,7 +14,7 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
   try{
    const r=await fetchFn(ORIGIN+path,{method,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
-   if(!r.ok)throw fail(r.status===401?"unauthorized":r.status===429?"rate_limited":"unavailable");
+   if(!r.ok)throw fail(r.status===401?"unauthorized":r.status===429?"rate_limited":r.status===409?"reconciliation_required":"unavailable");
    const reader=r.body?.getReader();if(!reader)throw fail("invalid_response");
    let size=0,parts=[];
    try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxBytes){await reader.cancel();throw fail("invalid_response");}parts.push(value);}}finally{reader.releaseLock();}
@@ -54,6 +54,12 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
     const url=chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:pncpId(m.pncpId)});
     await chrome.tabs.create({url});return {opened:true};
    }
+   if(m.type==="documents-import"){
+    const id=pncpId(m.pncpId);
+    const v=await api("/api/v1/extension/pncp/documents-import",{token:s.token,body:{pncpId:id,sequencial:m.sequencial}});
+    if(v?.sequencial!==m.sequencial||!["IMPORTADO","JA_IMPORTADO","NOVA_VERSAO"].includes(v.estado))throw fail("invalid_response");
+    return {result:{sequencial:v.sequencial,estado:v.estado}};
+   }
    if(m.type==="documents-list"){
     const id=pncpId(m.pncpId);
     const v=await api("/api/v1/extension/pncp/preview",{token:s.token,body:{pncpId:id},maxBytes:2000000});
@@ -77,7 +83,7 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   if(busy)return {ok:false,error:"busy"};
   busy=true;
   try{await ready;return {ok:true,...await(isPortal?portal(m):m.type==="connect"?connect(m.companyId):m.type==="disconnect"?disconnect():state())};}
-  catch(e){const code=["invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","disconnect_first"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
+  catch(e){const code=["invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","reconciliation_required","disconnect_first"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
   finally{busy=false;}
  };
 }
