@@ -1,0 +1,44 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {Miniflare} from "miniflare";
+import {execFileSync} from "node:child_process";
+import {applyMigrations} from "../../tools/f11e/lib/local-d1.mjs";
+import {buildDriveAttachment} from "../ui/worker/f8-drive-documents.mjs";
+const quote=s=>'"'+s.replaceAll('"','""')+'"';
+const rows=async(db,sql)=>(await db.prepare(sql).all()).results;
+const inventory=async db=>{
+ const tables=await rows(db,"SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' ORDER BY name"),out={};
+ for(const {name} of tables){const values=await rows(db,"SELECT * FROM "+quote(name));out[name]=values.map(v=>JSON.stringify(v)).sort();}
+ return out;
+};
+test("R164D.3: upgrade populated M022 in atomic D1 batch; preserve graph, guards and all old rows",async()=>{
+ const mf=new Miniflare({modules:true,script:"export default {fetch(){return new Response('ok')}}",compatibilityDate:"2026-08-06",d1Databases:{DB:"16400000-0000-4000-8000-0000000000d3"}});
+ try{
+  const db=await mf.getD1Database("DB");await applyMigrations(db);
+  for(const sql of ["INSERT INTO empresas(id,nome) VALUES('e1','Empresa A'),('e2','Empresa B')","INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('u1','https://local.invalid','sub','test@invalid.test')","INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('u1','e1','ADMIN')","INSERT INTO orgaos(id,empresa_id,nome,nome_normalizado) VALUES('o1','e1','Orgao','orgao'),('o2','e2','Outro','outro')","INSERT INTO licitacoes(id,empresa_id,orgao_id,numero,numero_normalizado,ano,decisao_participacao,situacao_participacao) VALUES('l1','e1','o1','001','001',2026,'PARTICIPAR','EM_ANALISE'),('l2','e2','o2','002','002',2026,'PARTICIPAR','EM_ANALISE')","INSERT INTO cotacoes_precos(id,empresa_id,descricao,conferencia) VALUES('q1','e1','Cotacao preservada','VALIDADO')"])await db.prepare(sql).run();
+  const actor={userId:"u1"},make=(n,role)=>buildDriveAttachment(db,"e1",actor,{intentId:"op-"+n,name:"Teste "+n+".pdf",mime:"application/pdf",digest:"a".repeat(64),size:12,ownerId:"l1",role,kind:role,spec:{column:"licitacao_id"}},"b".repeat(64),"doc-"+n,"ver-"+n,"link-"+n,"file-"+n);
+  await db.batch(make("edital","EDITAL"));await db.batch(make("proposta","PROPOSTA"));
+  const before=await inventory(db);
+  const p=JSON.parse(execFileSync(process.env.LICITA_PYTHON||"python3",["tools/extension/plan-r164d3-upgrade.py"],{encoding:"utf8",maxBuffer:8*1024*1024}));
+  const old=await rows(db,"SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name<>'d1_migrations' ORDER BY type,name");
+  const normalize=s=>s.replace(/;\s*$/,"").replace(/\s+/g," ").trim();
+  assert.deepEqual(old.map(x=>[x.type,x.name,normalize(x.sql)]),p.preflight.map(x=>[x.type,x.name,normalize(x.sql)]));
+  // Failed batch must restore the entire schema and rows.
+  await assert.rejects(()=>db.batch([...p.commands.map(s=>db.prepare(s)),db.prepare("INSERT INTO table_that_does_not_exist VALUES(1)")]));
+  assert.deepEqual(await inventory(db),before);
+  await db.batch(p.commands.map(s=>db.prepare(s)));
+  const after=await inventory(db);
+  for(const [name,values] of Object.entries(before))assert.deepEqual(after[name],values,name);
+  assert.deepEqual(await rows(db,"PRAGMA foreign_key_check"),[]);
+  const names=await rows(db,"SELECT type,name FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type,name");
+  for(const obj of old)assert.ok(names.some(n=>n.type===obj.type&&n.name===obj.name),obj.name);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM v_documento_vinculos_tipados WHERE licitacao_id='l1'").first()).n,2);
+  await db.batch(make("a1","ANEXO_PNCP"));await db.batch(make("a2","ANEXO_PNCP"));
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_vinculos WHERE papel='ANEXO_PNCP'").first()).n,2);
+  await assert.rejects(()=>db.batch(make("duplicate","EDITAL")));
+  await assert.rejects(()=>db.prepare("INSERT OR REPLACE INTO documento_vinculos SELECT * FROM documento_vinculos WHERE id='link-edital'").run());
+  await assert.rejects(()=>db.prepare("DELETE FROM documento_vinculos WHERE id='link-edital'").run());
+  await assert.rejects(()=>db.prepare("UPDATE documento_vinculos SET licitacao_id='l2' WHERE id='link-a1'").run());
+  console.log(JSON.stringify({result:"R164D3_POPULATED_D1_PASS",originalTables:Object.keys(before).length,allRowsPreserved:true,rollback:true,related:p.related,modified:p.modified}));
+ }finally{await mf.dispose();}
+});
