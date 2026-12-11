@@ -60,3 +60,22 @@ test("importação fechada inclusive ADMIN/OPERADOR, CONSULTA sem escopo; produ�
  assert.equal((await api("preview",a,{pncpId:ctl},{host:"https://licita.lunaris.dev.br"})).status,503);
  assert.equal(await count("licitacoes"),0);
 });
+
+test("R163D: lote máximo em três blocos, todos sem confirmação",async()=>{
+ const ids=Array.from({length:50},(_,i)=>"11222333000144-1-"+String(i+1).padStart(6,"0")+"/2026");
+ const r=await api("status",a,{pncpIds:ids});
+ assert.equal(r.status,200,await r.clone().text());
+ const v=await r.json();assert.equal(v.items.length,50);assert.ok(v.items.every(x=>x.estado==="NAO_CONFIRMADA"&&!Object.hasOwn(x,"licitacaoId")));
+});
+test("R163D: revogação impede status e prévia sem acessar PNCP",async()=>{
+ const t=(await(await exchange(await issue())).json()).access_token;
+ assert.equal((await call("/api/v1/extension/auth/revoke",{method:"POST",token:t})).status,200);
+ const n=calls;
+ assert.equal((await api("status",t,{pncpIds:[ctl]})).status,401);
+ assert.equal((await api("preview",t,{pncpId:ctl})).status,401);
+ assert.equal(calls,n);
+});
+test("R163D: navegação rejeita identidade que não é contratação",async()=>{
+ const r=await call("/extensao/receber?companyId=e1&pncpId=11222333000144-2-000001%2F2026",{sub:"a"});
+ assert.equal(r.status,400);
+});
