@@ -1,4 +1,4 @@
-import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,documentMessage,projectDocuments,comprasMessage,publicCompra,fail} from "./protocol.mjs";
+import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,documentMessage,projectDocuments,comprasMessage,reviewMessage,publicCompra,fail} from "./protocol.mjs";
 const KEY="licita.session";
 export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
  let busy=false;
@@ -91,7 +91,14 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   }catch(e){if(e.code==="unauthorized")await clear();throw e;}
  }
  return async function dispatch(m,sender){
-  const isPortal=pncpMessage(m,sender,chrome.runtime.id)||documentMessage(m,sender,chrome.runtime.id)||comprasMessage(m,sender,chrome.runtime.id);
+  // Public content scripts may request ONLY neutral navigation. No session read,
+  // API call, conditional result, or shared busy state on this path.
+  if(pncpMessage(m,sender,chrome.runtime.id)||comprasMessage(m,sender,chrome.runtime.id)){
+   const q=m.type==="pncp-review"?{pncpId:pncpId(m.pncpId)}:{compraId:m.compraId};
+   try{await chrome.tabs.create({url:chrome.runtime.getURL("review.html")+"?"+new URLSearchParams(q)});}catch{}
+   return {ok:true};
+  }
+  const isPortal=reviewMessage(m,sender,chrome.runtime.id)||documentMessage(m,sender,chrome.runtime.id);
   if(!isPortal&&!allowedMessage(m,sender,chrome.runtime.id))return {ok:false,error:"forbidden"};
   if(busy)return {ok:false,error:"busy"};
   busy=true;

@@ -74,7 +74,7 @@ WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identida
  JOIN empresas e ON e.id=a.empresa_id AND e.ativo=1
  JOIN usuarios_empresas m ON m.usuario_id=u.id AND m.empresa_id=e.id AND m.ativo=1 AND m.versao=a.membership_version AND m.papel=a.papel
  WHERE c.id=coalesce(NEW.recovery_credential_id,OLD.credencial_id) AND a.usuario_id=OLD.ator_id AND a.empresa_id=OLD.empresa_id
- AND c.revogado IS NULL AND c.emitido<=unixepoch() AND c.expira>unixepoch() AND a.papel IN ('ADMIN','OPERADOR')
+ AND c.revogado IS NULL AND c.emitido<=unixepoch() AND c.expira>unixepoch() AND a.session_expira>unixepoch() AND a.papel IN ('ADMIN','OPERADOR')
  AND EXISTS (SELECT 1 FROM json_each(a.scopes_json) WHERE value='pncp:import')
  AND NOT EXISTS (SELECT 1 FROM r7_sessoes_revogadas s WHERE s.token_sha256=a.session_hash))
  AND NOT EXISTS (SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=OLD.empresa_id AND b.usuario_id=OLD.ator_id

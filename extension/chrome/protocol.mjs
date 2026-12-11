@@ -21,7 +21,7 @@ export function callback(raw,flow){
  return {code:p.get("code"),code_verifier:flow.verifier,redirect_uri:flow.redirect};
 }
 export function tokenResponse(v,now){
- if(!v||!SECRET.test(v.access_token||"")||v.token_type!=="Bearer"||!Number.isInteger(v.expires_in)||v.expires_in<1||v.expires_in>28800||
+ if(!v||!SECRET.test(v.access_token||"")||v.token_type!=="Bearer"||!Number.isInteger(v.expires_in)||v.expires_in<1||v.expires_in>3600||
  !Array.isArray(v.scopes)||!v.scopes.includes("extension:identify")||v.scopes.some(s=>!["extension:identify","pncp:status","pncp:preview","pncp:import"].includes(s)))throw fail("invalid_response");
  return {token:v.access_token,expires:now+v.expires_in*1000};
 }
@@ -41,15 +41,15 @@ export function pncpId(raw){
  if(!m||Number(m[3])<2000||Number(m[3])>2100||Number(m[2])<1||Number(m[2])>99999999)throw fail("invalid_request");
  return m[1]+"-1-"+String(Number(m[2])).padStart(6,"0")+"/"+m[3];
 }
+export function pncpFromUrl(raw){
+ try{const u=new URL(raw),m=/^\/app\/editais\/(\d{14})\/(\d{4})\/(\d{1,10})\/?$/.exec(u.pathname);
+  if(u.origin!=="https://pncp.gov.br"||u.username||u.password||u.search||u.hash||!m)return null;
+  return pncpId(m[1]+"-1-"+m[3]+"/"+m[2]);
+ }catch{return null;}
+}
 export function pncpMessage(m,sender,extensionId){
- if(!m||typeof m!=="object"||Array.isArray(m)||sender?.id!==extensionId||sender.frameId!==0||!Number.isInteger(sender.tab?.id))return false;
- let u;try{u=new URL(sender.url); }catch{return false;}
- if(u.origin!=="https://pncp.gov.br"||!u.pathname.startsWith("/app/")||u.username||u.password)return false;
- if(m.type==="pncp-status"&&Object.keys(m).sort().join(",")==="pncpIds,type"&&Array.isArray(m.pncpIds)&&m.pncpIds.length<=50){
-  try{m.pncpIds.forEach(pncpId);return true;}catch{return false;}
- }
- if(["pncp-open","pncp-documents"].includes(m.type)&&Object.keys(m).sort().join(",")==="pncpId,type"){try{pncpId(m.pncpId);return true;}catch{return false;}}
- return false;
+ if(!m||typeof m!=="object"||Array.isArray(m)||sender?.id!==extensionId||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||Object.keys(m).sort().join(",")!=="pncpId,type"||m.type!=="pncp-review")return false;
+ try{return pncpFromUrl(sender.url)===pncpId(m.pncpId);}catch{return false;}
 }
 export function publicStatus(v,ids){
  if(!v||v.importacaoDisponivel!==false||!Array.isArray(v.items)||v.items.length!==ids.length)throw fail("invalid_response");
@@ -107,9 +107,24 @@ export function compraFromUrl(raw){
   return compraId(u.searchParams.get("compra"));}catch{return null;}
 }
 export function comprasMessage(m,sender,id){
- if(!m||typeof m!=="object"||Array.isArray(m)||sender?.id!==id||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||Object.keys(m).sort().join(",")!=="compraId,type"||!["compras-status","compras-open","compras-documents"].includes(m.type))return false;
- try{const u=new URL(sender.url);if(u.origin!==COMPRAS_ORIGIN||u.username||u.password)return false;compraId(m.compraId);
- return u.pathname===COMPRAS_LIST||u.pathname===COMPRAS_LIST+"/"||compraFromUrl(u.href)===m.compraId;}catch{return false;}
+ if(!m||typeof m!=="object"||Array.isArray(m)||sender?.id!==id||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||Object.keys(m).sort().join(",")!=="compraId,type"||m.type!=="compras-review")return false;
+ try{return compraFromUrl(sender.url)===compraId(m.compraId);}catch{return false;}
+}
+// Private review is never web_accessible. The identity must match its own URL.
+export function reviewMessage(m,sender,id){
+ if(!m||typeof m!=="object"||Array.isArray(m)||sender?.id!==id||sender.frameId!==0)return false;
+ try{
+  const u=new URL(sender.url);
+  if(u.protocol!=="chrome-extension:"||u.hostname!==id||u.pathname!=="/review.html"||u.hash||u.username||u.password)return false;
+  const keys=[...u.searchParams.keys()].join(",");
+  if(keys==="pncpId"){
+   const target=pncpId(u.searchParams.get("pncpId"));
+   if(m.type==="pncp-status")return Object.keys(m).sort().join(",")==="pncpIds,type"&&Array.isArray(m.pncpIds)&&m.pncpIds.length===1&&pncpId(m.pncpIds[0])===target;
+   return ["pncp-open","pncp-documents"].includes(m.type)&&Object.keys(m).sort().join(",")==="pncpId,type"&&pncpId(m.pncpId)===target;
+  }
+  if(keys==="compraId")return ["compras-status","compras-open","compras-documents"].includes(m.type)&&Object.keys(m).sort().join(",")==="compraId,type"&&compraId(m.compraId)===compraId(u.searchParams.get("compraId"));
+  return false;
+ }catch{return false;}
 }
 export function publicCompra(v,requested){
  if(!v||v.compraId!==requested||v.importacaoDisponivel!==false)throw fail("invalid_response");

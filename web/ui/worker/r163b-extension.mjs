@@ -82,7 +82,6 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,c
    }else if(!u.search){
     // API local separada: não usar cookies ou JWT Access como credencial alternativa.
     if(path==="/api/v1/extension/auth/exchange"&&method==="POST"){
-     await limitExtension(env.DB,"exchange","local-global",120);
      return json(await exchangeCode(env.DB,await body(request,"application/json"),allowlist));
     }
     if(path==="/api/v1/extension/me"&&method==="GET"){

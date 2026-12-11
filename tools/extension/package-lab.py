@@ -13,6 +13,7 @@ FILES = (
     "popup.html", "popup.css", "popup.mjs",
     "pncp-content.js", "compras-content.js",
     "documents.html", "documents.css", "documents.mjs",
+    "review.html", "review.mjs",
 )
 
 def build(out):
