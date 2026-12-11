@@ -1,3 +1,7 @@
+## 11/12/2026 — Drive Recovery (R164D.4C.3B) candidata
+
+4C.3A 3e0067c CI 48854375000 PASS 8/8. IDs pré-gerados, destinos por raiz/conta, reconciliação por ID e disposição administrativa explícita; 0.5.7 lab. CI pendente; [relatório](docs/extension/R164D4C3B_DRIVE_RECOVERY.md). F04 aguardando CI, reauditoria e prova real Drive. F08 seguinte. HML/PROD bloqueados, HF01 não publicada, R162 adiada.
+
 ## 11/12/2026 — R164D.4C.3A candidata
 
 4C.2 6fdb2c6 CI 48850821827 PASS 8/8. F05 replay corrente e F04 recuperação de intento original, ADMIN e reconexão mesma conta/raiz; 0.5.6 lab. CI pendente; [relatório](docs/extension/R164D4C3A_RECUPERACAO.md). F04 parcial; próxima 4C.3B IDs pré-gerados e gerações de destino. HML/PROD bloqueados, HF01 não publicada, R162 adiada.

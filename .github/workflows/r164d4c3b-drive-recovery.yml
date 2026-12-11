@@ -1,0 +1,232 @@
+name: Drive Recovery — R164D.4C.3B
+on:
+  push:
+    branches: [fix/r164d4c3b-drive-recovery-20261211]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: drive-recovery-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  chrome-client:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          for f in extension/chrome/*.mjs; do node --check "$f" || exit 1; done
+          node --check extension/chrome/pncp-content.js
+          node --check extension/chrome/compras-content.js
+          node --test web/tests/r164a-chrome.test.mjs web/tests/r164b-pncp.test.mjs web/tests/r164b1-documents.test.mjs web/tests/r164b2-document-preflight.test.mjs web/tests/r164c-compras.test.mjs web/tests/r164d2-public-routes.test.mjs
+  extension-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Instalar Miniflare local
+        run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Sintaxe dos módulos R163B
+        run: |
+          node --check web/src/extension/crypto.mjs
+          node --check web/src/extension/consent.mjs
+          node --check web/src/extension/auth.mjs
+          node --check web/src/extension/pncp.mjs
+          node --check web/src/extension/compras.mjs
+          node --check web/ui/worker/r163b-extension.mjs
+          node --check web/ui/worker/r164b2-document-import.mjs
+          node --check web/ui/worker/index.mjs
+      - name: PKCE, D1 local, concorrência, isolamento e revogação
+        run: node --test web/integration/r163b-extension-auth.test.mjs web/integration/r163c-extension-pncp.test.mjs
+  backend-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Manifesto de migrations e regressões unitárias
+        run: |
+          node tools/d1-hml-preflight.mjs
+          node --test web/tests/*.test.mjs
+      - name: Integrações existentes em D1 descartável
+        run: |
+          result=0
+          for suite in web/integration/*.test.mjs; do
+            if [[ "$suite" == web/integration/r163b-extension-auth.test.mjs || "$suite" == web/integration/r163c-extension-pncp.test.mjs ]]; then continue; fi
+            echo "=== $suite ==="
+            node --test "$suite" || result=1
+          done
+          exit "$result"
+      - name: Preservação da M022
+        if: always()
+        run: |
+          python3 tools/deploy/r161d-verify-migration.py
+          python3 tools/deploy/r161d-verify-backup.py --self-test
+  frontend-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: web/ui
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund --include=optional
+      - run: npm run check
+      - name: Instalar Chromium
+        if: matrix.os == 'ubuntu-latest'
+        run: npx playwright install --with-deps chromium
+      - name: Regressão Chromium F9
+        if: matrix.os == 'ubuntu-latest'
+        run: npm run test:e2e -- tests/e2e/f9.spec.ts
+  extension-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - run: npm ci --prefix web/ui --no-audit --no-fund --include=optional
+      - run: cd web/ui && npx playwright install --with-deps chromium
+      - name: Chromium MV3 → index.mjs/workerd → D1 e APIs sintéticas
+        run: node web/ui/tests/r164d-extension-browser.mjs
+      - name: Chromium → workerd com data exata de deploy
+        env:
+          LICITA_PARITY_DEPLOY_DATE: '1'
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund miniflare@5.20261208.1
+          npm ls miniflare workerd
+          node web/ui/tests/r164d-extension-browser.mjs
+      - name: Pacote reproduzível de laboratório
+        run: python3 tools/extension/package-lab.py --out "$RUNNER_TEMP/licita-extension"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lunaris-licita-extension-lab
+          path: ${{ runner.temp }}/licita-extension/
+          if-no-files-found: error
+          retention-days: 14
+  populated-upgrade:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - run: node --test web/integration/r164d3-populated-upgrade.test.mjs
+      - run: python3 tools/extension/plan-r164d3-upgrade.py > "$RUNNER_TEMP/r164d3-upgrade-candidate.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: r164d3-upgrade-candidate-local-only
+          path: ${{ runner.temp }}/r164d3-upgrade-candidate.json
+          retention-days: 14
+  extension-runtime-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - name: Guardar contrato Worker (não aplicar a extensão Chrome)
+        run: |
+          python3 - <<'PY'
+          import pathlib,re
+          paths=list(pathlib.Path('web/src/extension').glob('*.mjs'))+[pathlib.Path('web/ui/worker/r164b2-document-import.mjs')]
+          bad=[str(p) for p in paths if re.search(r"""redirect\s*:\s*['"]error['"]""",p.read_text())]
+          assert not bad,bad
+          PY
+      - name: RED — restaurar apenas opções HTTP defeituosas no checkout descartável
+        shell: bash
+        run: |
+          set -euo pipefail
+          paths=(web/src/extension/document-preflight.mjs web/src/extension/compras.mjs web/ui/worker/r164b2-document-import.mjs)
+          restore(){ for p in "${paths[@]}"; do git show HEAD:"$p" > "$p"; done; }
+          trap restore EXIT
+          for p in "${paths[@]}"; do git show 0f9dd4bd17c3fd997a783920cc93fd8ffa385adc:"$p" > "$p"; done
+          set +e
+          node --test --test-name-pattern='gate, papel|Compras resolves' web/integration/r164c1-workerd-parity.test.mjs > "$RUNNER_TEMP/r164c1-red.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/r164c1-red.log"
+          test "$rc" -ne 0
+          grep -E '^ok [0-9]+ - R164B.2: gate, papel' "$RUNNER_TEMP/r164c1-red.log"
+          grep -E '^not ok [0-9]+ - R164C1 runtime parity: Compras resolves' "$RUNNER_TEMP/r164c1-red.log"
+      - name: RED F05 — reintroduzir replay por hash histórico no checkout descartável
+        shell: bash
+        run: |
+          set -euo pipefail
+          p=web/ui/worker/r164b2-document-import.mjs
+          trap 'git show HEAD:"$p" > "$p"' EXIT
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path('web/ui/worker/r164b2-document-import.mjs')
+          s=p.read_text()
+          a='AND j.documento_id=? AND j.versao_id=? AND d.versao_corrente_id=v.id AND d.versao=?'
+          b='AND j.documento_id=? AND (? IS NOT NULL) AND d.versao=?'
+          assert s.count(a)==1
+          p.write_text(s.replace(a,b))
+          PY
+          set +e
+          node --test web/integration/r164c1-workerd-parity.test.mjs > "$RUNNER_TEMP/r164c3a-f05-red.log" 2>&1
+          rc=$?
+          set -e
+          cat "$RUNNER_TEMP/r164c3a-f05-red.log"
+          test "$rc" -ne 0
+          grep -E '^not ok [0-9]+ - F05: A' "$RUNNER_TEMP/r164c3a-f05-red.log"
+          grep -F 'JA_IMPORTADO' "$RUNNER_TEMP/r164c3a-f05-red.log"
+      - name: GREEN — Worker real com data de compatibilidade da configuração
+        run: |
+          git diff --exit-code
+          node --test web/integration/r164c1-workerd-parity.test.mjs
+      - name: GREEN adicional — runtime recente, data exata de deploy
+        env:
+          LICITA_PARITY_DEPLOY_DATE: '1'
+        run: |
+          npm install --no-save --no-package-lock --no-audit --no-fund miniflare@5.20261208.1
+          npm ls miniflare workerd
+          node --test web/integration/r164c1-workerd-parity.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: r164c1-runtime-red
+          path: |
+            ${{ runner.temp }}/r164c1-red.log
+            ${{ runner.temp }}/r164c3a-f05-red.log
+          if-no-files-found: warn
+          retention-days: 14

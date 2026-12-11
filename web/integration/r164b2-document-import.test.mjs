@@ -17,37 +17,49 @@ const jwtCache=new Map();
 const jwt=sub=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+600})).toString("base64url");const token=h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");jwtCache.set(sub,token);return token;};
 let calls=0,mode="ok",revision=1,uploads=0,folderCreates=0,failUpload=false,failFolder=false,searchMode="ok";
 const folders=new Map(),files=new Map(),sessions=new Map(),downloaded=[];
+ let generated=0,failBeforeFolder=false,failBeforeUpload=false;const reservedIds=new Set(),createAttempts=[];
 const driveFetch=async(raw,opts={})=>{
  const u=new URL(raw),method=opts.method||"GET";
  if(u.hostname==="oauth2.googleapis.com")return Response.json({access_token:"synthetic",expires_in:3600});
  assert.equal(u.hostname,"www.googleapis.com");
  if(u.pathname==="/drive/v3/about")return Response.json({user:{permissionId:"perm-local-a"}});
+ if(u.pathname==="/drive/v3/files/generateIds"&&method==="GET"){
+  assert.equal(u.searchParams.get("count"),"1");const id="generated-drive-"+(++generated);reservedIds.add(id);return Response.json({ids:[id],space:"drive"});
+ }
  if(u.pathname==="/drive/v3/files"&&method==="GET"){
   const q=u.searchParams.get("q"),props=[...q.matchAll(/key='([^']+)' and value='([^']+)'/g)],parent=q.match(/'([^']+)' in parents/)?.[1];
   const found=[...folders.values(),...files.values()].filter(f=>f.parents?.includes(parent)&&props.every(([,k,v])=>f.appProperties?.[k]===v));
   return Response.json({incompleteSearch:searchMode==="incomplete",files:searchMode==="missing"?[]:searchMode==="ambiguous"&&found.length?[{id:found[0].id},{id:"duplicate-file"}]:found.map(f=>({id:f.id}))});
  }
  if(u.pathname==="/drive/v3/files"&&method==="POST"){
-  folderCreates++;const data=JSON.parse(opts.body),id="folder-synthetic-"+folderCreates;
+  const data=JSON.parse(opts.body),id=data.id;assert.ok(reservedIds.has(id));createAttempts.push({kind:"folder",id});
+  if(failBeforeFolder)throw Error("before folder creation");
+  if(folders.has(id)||files.has(id))return new Response("",{status:409});
+  folderCreates++;
   folders.set(id,{...data,id,trashed:false,capabilities:{canAddChildren:true}});
   if(failFolder)throw Error("simulated lost response");
   return Response.json(folders.get(id));
  }
  if(u.pathname==="/upload/drive/v3/files"&&method==="POST"){
-  const id="upload-"+(sessions.size+1);sessions.set(id,JSON.parse(opts.body));
+  const data=JSON.parse(opts.body);assert.ok(reservedIds.has(data.id));createAttempts.push({kind:"file",id:data.id});
+  if(failBeforeUpload)throw Error("before upload session");
+  if(files.has(data.id)||folders.has(data.id))return new Response("",{status:409});
+  const id="upload-"+(sessions.size+1);sessions.set(id,data);
   return new Response(null,{headers:{location:"https://www.googleapis.com/upload/drive/v3/files?upload_id="+id}});
  }
  if(u.pathname==="/upload/drive/v3/files"&&method==="PUT"){
   const meta=sessions.get(u.searchParams.get("upload_id"));assert.ok(meta);
-  const bytes=new Uint8Array(await new Response(opts.body).arrayBuffer()),id="file-synthetic-"+(++uploads);
+  const bytes=new Uint8Array(await new Response(opts.body).arrayBuffer()),id=meta.id;
+  if(files.has(id)||folders.has(id))return new Response("",{status:409});
+  uploads++;
   files.set(id,{...meta,id,bytes});
   if(failUpload)throw Error("simulated lost response");
   return Response.json({...meta,id,size:String(bytes.length)});
  }
  if(u.pathname.startsWith("/drive/v3/files/")){
   const id=u.pathname.split("/").at(-1);
-  if(folders.has(id))return Response.json(folders.get(id));
-  if(files.has(id)){const f=files.get(id);if(u.searchParams.has("fields"))return Response.json({...f,bytes:undefined,trashed:false,size:String(f.bytes.length)});return new Response(searchMode==="tampered"?new Uint8Array(f.bytes.length):f.bytes);}
+  if(folders.has(id))return searchMode==="folder-hidden"?new Response("",{status:404}):Response.json(folders.get(id));
+  if(files.has(id)){const f=files.get(id);if(u.searchParams.has("fields")){if(searchMode==="missing")return new Response("",{status:404});if(searchMode==="incomplete")return new Response("",{status:503});return Response.json({...f,id:searchMode==="ambiguous"?"wrong-file-id":id,bytes:undefined,trashed:false,size:String(f.bytes.length)});}return new Response(searchMode==="tampered"?new Uint8Array(f.bytes.length):f.bytes);}
  }
  return new Response("",{status:404});
 };
@@ -106,7 +118,7 @@ test("R164D.4: resposta de pasta perdida, envio não iniciado, recuperação sem
  const job=await db.prepare("SELECT id,estado FROM pncp_document_jobs WHERE sequencial=1").first();assert.equal(job.estado,"CANCELADA_SEM_ENVIO");
  await assert.rejects(()=>db.prepare("UPDATE pncp_document_jobs SET estado='INCERTA' WHERE id=?").bind(job.id).run());
  assert.equal((await db.prepare("SELECT estado FROM pncp_document_folders WHERE licitacao_id='lic1'").first()).estado,"RESERVADA");
- searchMode="missing";r=await imp(1);searchMode="ok";assert.equal((await r.json()).estado,"SEM_ENVIO_CONFIRMADO");assert.equal(folderCreates,1);assert.equal(uploads,0);
+ searchMode="folder-hidden";r=await imp(1);searchMode="ok";assert.equal((await r.json()).estado,"SEM_ENVIO_CONFIRMADO");assert.equal(folderCreates,1);assert.equal(uploads,0);
 });
 test("R164B.2: somente selecionados, subpasta única, grafo F8 e integridade",async()=>{
  for(const n of [1,3]){const r=await imp(n);assert.equal(r.status,200,await r.clone().text());assert.deepEqual(await r.json(),{sequencial:n,estado:"IMPORTADO"});}
@@ -131,7 +143,7 @@ test("R164B.2: corrida e perda de resposta não duplicam upload",async()=>{
  assert.equal((await db.prepare("SELECT count(*) n FROM pncp_document_identities WHERE sequencial=4").first()).n,0);
  await assert.rejects(()=>db.prepare("UPDATE pncp_document_jobs SET estado='CANCELADA_SEM_ENVIO' WHERE sequencial=4").run());
 });
-test("R164D.3: recuperação positiva com nova credencial sem reenvio; ausência/ambiguidade/adulteração bloqueadas",async()=>{
+test("R164D.3: recuperação exata; 404/identidade divergente/503/adulteração bloqueiam falso sucesso",async()=>{
  const reconcile=(token=a)=>api("documents-reconcile",token,{pncpId:ctl,sequencial:4});
  for(const mode of ["missing","ambiguous","incomplete","tampered"]){
   searchMode=mode;const r=await reconcile();assert.ok([409,503].includes(r.status),await r.clone().text());assert.equal(uploads,5);
@@ -198,4 +210,52 @@ test("F04: original uncertain version recovered by another ADMIN after PNCP chan
  assert.equal(current.sha256,pending.sha256);assert.equal(current.numero_versao,4);
  r=await api("documents-import",admin,payload);assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"NOVA_VERSAO");assert.equal(uploads,before+2);
  assert.equal(folderCreates,1);
+});
+
+test("Drive Recovery: folder error before create, exact reserved ID reused; root history preserved",async()=>{
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('drive-admin',?,'drive-admin','drive-admin@invalid.test')").bind(issuer).run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('drive-admin','e1','ADMIN')").run();
+ const token=(await(await exchange(await issue("drive-admin","e1"))).json()).access_token;assert.ok(token);
+ const payload={pncpId:ctl,sequencial:1},run=()=>api("documents-import",token,payload);
+ const previous=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id='e1' AND licitacao_id='lic1' AND root_id='root-local-a'").first(),n=folderCreates,before=uploads;
+ await db.prepare("UPDATE f8_drive_conexoes SET pasta_id='root-local-b',versao=versao+1 WHERE empresa_id='e1'").run();
+ revision=5;failBeforeFolder=true;let r;try{r=await run();}finally{failBeforeFolder=false;}
+ assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"SEM_ENVIO_CONFIRMADO");assert.equal(folderCreates,n);assert.equal(uploads,before);
+ const reservation=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id='e1' AND root_id='root-local-b'").first();assert.equal(reservation.estado,"RESERVADA");
+ assert.ok(reservedIds.has(reservation.folder_id));assert.equal(createAttempts.at(-1).id,reservation.folder_id);
+ r=await run();assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"NOVA_VERSAO");
+ assert.equal(folderCreates,n+1);assert.equal(uploads,before+1);
+ assert.equal((await db.prepare("SELECT estado FROM pncp_document_folders WHERE folder_id=?").bind(reservation.folder_id).first()).estado,"VERIFICADA");
+ assert.ok(folders.has(previous.folder_id)&&folders.has(reservation.folder_id));
+ assert.equal((await db.prepare("SELECT count(*) n FROM pncp_document_folders WHERE empresa_id='e1' AND licitacao_id='lic1'").first()).n,2);
+ assert.equal(createAttempts.filter(x=>x.kind==="folder"&&x.id===reservation.folder_id).length,2);
+});
+test("Drive Recovery: failed before file create; reconcile same ID; old-root positive recovery; admin releases unresolved job",async()=>{
+ const token=(await(await exchange(await issue("drive-admin","e1"))).json()).access_token;
+ const payload={pncpId:ctl,sequencial:1},run=(route,extra={})=>api(route,token,{...payload,...extra});
+ const currentJob=()=>db.prepare("SELECT * FROM pncp_document_jobs WHERE empresa_id='e1' AND sequencial=1 AND estado='INCERTA'").first();
+ revision=6;const before=uploads;failBeforeUpload=true;let r;try{r=await run("documents-import");}finally{failBeforeUpload=false;}
+ assert.equal(r.status,409,await r.clone().text());const reserved=await currentJob();assert.ok(reservedIds.has(reserved.drive_file_id));assert.equal(uploads,before);
+ r=await run("documents-reconcile");assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");assert.equal(uploads,before+1);assert.ok(files.has(reserved.drive_file_id));
+ assert.equal(createAttempts.filter(x=>x.kind==="file"&&x.id===reserved.drive_file_id).length,2);
+ const stored=await db.prepare("SELECT l.drive_file_id FROM documento_localizacoes l WHERE l.versao_id=?").bind(reserved.versao_id).first();assert.equal(stored.drive_file_id,reserved.drive_file_id);
+ revision=7;failUpload=true;try{r=await run("documents-import");}finally{failUpload=false;}
+ assert.equal(r.status,409);const old=await currentJob();assert.ok(files.has(old.drive_file_id));
+ await db.prepare("UPDATE f8_drive_conexoes SET pasta_id='root-local-a',versao=versao+1 WHERE empresa_id='e1'").run();
+ const u=uploads;mode="missing";try{r=await run("documents-reconcile");}finally{mode="ok";}
+ assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");assert.equal(uploads,u);
+ revision=8;failBeforeUpload=true;try{r=await run("documents-import");}finally{failBeforeUpload=false;}
+ assert.equal(r.status,409);const stuck=await currentJob();assert.ok(stuck&&!files.has(stuck.drive_file_id));
+ revision=9;r=await run("documents-reconcile");assert.equal(r.status,409);assert.equal((await r.json()).error,"document_source_changed");
+ const pend=await run("documents-pending");assert.equal(pend.status,200,await pend.clone().text());assert.equal((await pend.json()).jobId,stuck.id);
+ const ack={acknowledge:"PRESERVAR_EFEITO_INCERTO"};
+ assert.equal((await run("documents-abandon",{...ack,jobId:old.id})).status,409);
+ assert.equal((await api("documents-abandon",a,{...payload,...ack,jobId:stuck.id})).status,403);
+ assert.equal((await run("documents-abandon",{jobId:stuck.id})).status,400);
+ r=await run("documents-abandon",{...ack,jobId:stuck.id});assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"ABANDONADA_ADMIN");
+ const archived=await db.prepare("SELECT * FROM pncp_document_jobs WHERE id=?").bind(stuck.id).first();
+ assert.equal(archived.estado,"ABANDONADA_ADMIN");assert.equal(archived.drive_file_id,stuck.drive_file_id);assert.ok(archived.recovery_credential_id);
+ await assert.rejects(()=>db.prepare("UPDATE pncp_document_jobs SET estado='INCERTA' WHERE id=?").bind(stuck.id).run());
+ r=await run("documents-import");assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"NOVA_VERSAO");
+ assert.equal(uploads,u+1);assert.ok(files.has(old.drive_file_id));assert.equal((await db.prepare("SELECT count(*) n FROM pncp_document_folders WHERE empresa_id='e1' AND licitacao_id='lic1'").first()).n,2);
 });

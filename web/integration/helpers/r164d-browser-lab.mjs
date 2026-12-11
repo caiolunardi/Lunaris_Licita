@@ -15,24 +15,36 @@ const jwtCache=new Map();
 const jwt=sub=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+600})).toString("base64url");const token=h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");jwtCache.set(sub,token);return token;};
 let calls=0,mode="ok",revision=1,uploads=0,folderCreates=0,failUpload=false,failFolder=false;
 const folders=new Map(),files=new Map(),sessions=new Map(),downloaded=[];
+ let generated=0,failBeforeFolder=false,failBeforeUpload=false;const reservedIds=new Set(),createAttempts=[];
 const driveFetch=async(raw,opts={})=>{
  const u=new URL(raw),method=opts.method||"GET";
  if(u.hostname==="oauth2.googleapis.com")return Response.json({access_token:"synthetic",expires_in:3600});
  assert.equal(u.hostname,"www.googleapis.com");
  if(u.pathname==="/drive/v3/about")return Response.json({user:{permissionId:"perm-local-a"}});
+ if(u.pathname==="/drive/v3/files/generateIds"&&method==="GET"){
+  assert.equal(u.searchParams.get("count"),"1");const id="generated-drive-"+(++generated);reservedIds.add(id);return Response.json({ids:[id],space:"drive"});
+ }
  if(u.pathname==="/drive/v3/files"&&method==="POST"){
-  folderCreates++;const data=JSON.parse(opts.body),id="folder-synthetic-"+folderCreates;
+  const data=JSON.parse(opts.body),id=data.id;assert.ok(reservedIds.has(id));createAttempts.push({kind:"folder",id});
+  if(failBeforeFolder)throw Error("before folder creation");
+  if(folders.has(id)||files.has(id))return new Response("",{status:409});
+  folderCreates++;
   folders.set(id,{...data,id,trashed:false,capabilities:{canAddChildren:true}});
   if(failFolder)throw Error("simulated lost response");
   return Response.json(folders.get(id));
  }
  if(u.pathname==="/upload/drive/v3/files"&&method==="POST"){
-  const id="upload-"+(sessions.size+1);sessions.set(id,JSON.parse(opts.body));
+  const data=JSON.parse(opts.body);assert.ok(reservedIds.has(data.id));createAttempts.push({kind:"file",id:data.id});
+  if(failBeforeUpload)throw Error("before upload session");
+  if(files.has(data.id)||folders.has(data.id))return new Response("",{status:409});
+  const id="upload-"+(sessions.size+1);sessions.set(id,data);
   return new Response(null,{headers:{location:"https://www.googleapis.com/upload/drive/v3/files?upload_id="+id}});
  }
  if(u.pathname==="/upload/drive/v3/files"&&method==="PUT"){
   const meta=sessions.get(u.searchParams.get("upload_id"));assert.ok(meta);
-  const bytes=new Uint8Array(await new Response(opts.body).arrayBuffer()),id="file-synthetic-"+(++uploads);
+  const bytes=new Uint8Array(await new Response(opts.body).arrayBuffer()),id=meta.id;
+  if(files.has(id)||folders.has(id))return new Response("",{status:409});
+  uploads++;
   files.set(id,{...meta,id,bytes});
   if(failUpload)throw Error("simulated lost response");
   return Response.json({...meta,id,size:String(bytes.length)});
@@ -40,7 +52,7 @@ const driveFetch=async(raw,opts={})=>{
  if(u.pathname.startsWith("/drive/v3/files/")){
   const id=u.pathname.split("/").at(-1);
   if(folders.has(id))return Response.json(folders.get(id));
-  if(files.has(id))return new Response(files.get(id).bytes);
+  if(files.has(id)){const f=files.get(id);if(u.searchParams.has("fields"))return Response.json({...f,bytes:undefined,trashed:false,size:String(f.bytes.length)});return new Response(f.bytes);}
  }
  return new Response("",{status:404});
 };
