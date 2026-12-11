@@ -77,7 +77,13 @@ test("FINAL: consentimento expirado rejeitado sem emitir código",async()=>{
 test("FINAL: código expirado não consumido",async()=>{
  const x=await issue(),hash=await sha256(x.code),original=Date.now;
  try{Date.now=()=>original()+91000;assert.equal((await exchange(x)).status,401);}
- finally{Date.now=original;}
+ finally{
+  Date.now=original;
+  // Restore only the synthetic exchange counter affected by the simulated clock.
+  // Production limiter deliberately rejects a backward clock; do not change it.
+  const key=await sha256(JSON.stringify(["exchange","local-global"]));
+  await db.prepare("DELETE FROM extensao_limites WHERE chave=?").bind(key).run();
+ }
  assert.equal((await db.prepare("SELECT consumo_id FROM extensao_autorizacoes WHERE code_hash=?").bind(hash).first()).consumo_id,null);
 });
 test("FINAL: rollback de consumo quando emissão falha",async()=>{
@@ -89,7 +95,9 @@ test("FINAL: rollback de consumo quando emissão falha",async()=>{
  assert.equal((await exchange(x)).status,200);
 });
 test("FINAL: credencial expirada, revogação de sessão e estado conectado",async()=>{
- const x=await issue(),pending=await issue(),v=await(await exchange(x)).json(),original=Date.now;
+ const x=await issue(),pending=await issue(),issued=await exchange(x);
+ assert.equal(issued.status,200,await issued.clone().text());
+ const v=await issued.json(),original=Date.now;
  try{Date.now=()=>original()+28801000;assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);}
  finally{Date.now=original;}
  assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,200);
