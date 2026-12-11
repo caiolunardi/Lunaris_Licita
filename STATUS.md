@@ -1,3 +1,7 @@
+## 11/12/2026 — R164C candidata local
+
+R164B.2 0f3297e CI 48757402599 PASS (5/5, 1184 execuções). R162 adiada por decisão do gestor. R164C v0.5.0 em branch feat/r164c-comprasgov-20261211, correspondência oficial Compras/PNCP, leitura e navegação, reaproveita anexos. CI pendente; consulta real/DOM/Chrome/Access/Drive e migration definitiva pendentes. [Contrato R164C](docs/extension/R164C_COMPRAS_GOV.md). Sem publicação.
+
 ## 11/12/2026 — R164B.2-REC: recuperação R162 bloqueada
 
 Candidata preflight 5813b68, CI 48696941728 PASS (5/5, 1179 execuções). R162: cinco commits documentais, código não localizado na main ou buscas. Contrato de reconciliação e verificador local somente leitura em [R164B2_REC_CONTRATO](docs/extension/R164B2_REC_CONTRATO.md). Não ativar escrita, não alterar índices/guards ou migrations até localizar fonte ou autorização expressa para reconstrução. Verificador precisa de execução no checkout local; CI sintético valida apenas ferramenta. Sem alteração produtiva.
