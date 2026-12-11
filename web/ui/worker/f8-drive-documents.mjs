@@ -38,13 +38,49 @@ function headerMeta(req,version=false){
  return {intentId,name,mime,digest,size,ownerType,ownerId,role,kind,spec};
 }
 const add=(statements,db,sql,...args)=>statements.push(db.prepare(sql).bind(...args));
-async function batchVerified(db,statements){
- let result;try{result=await db.batch(statements);}catch{
+// A zero-row UPDATE is not an SQL error. The final SELECT must raise INSIDE
+// the atomic D1 batch if the complete intended graph was not materialized.
+// SQLite CASE is lazy; malformed JSON is evaluated only on the failure branch.
+// Do not use meta.changes of the SELECT (D1 may report the previous DML count).
+function commitGuard(db,company,doc,version,intent,digest,size,expectedVersion){
+ return db.prepare("SELECT CASE WHEN EXISTS(SELECT 1 FROM documentos d "+
+  "JOIN documento_versoes v ON v.id=d.versao_corrente_id AND v.documento_id=d.id AND v.empresa_id=d.empresa_id "+
+  "JOIN documento_localizacoes l ON l.versao_id=v.id AND l.empresa_id=v.empresa_id "+
+  "JOIN operacoes o ON o.id=v.operacao_id AND o.empresa_id=v.empresa_id "+
+  "WHERE d.id=? AND d.empresa_id=? AND d.versao=? AND v.id=? AND v.operacao_id=? "+
+  "AND o.estado='CONCLUIDA' AND v.estado_integridade='VERIFICADO' AND v.sha256=? AND v.tamanho_bytes=? "+
+  "AND l.provedor='DRIVE' AND l.status='VERIFICADO' AND l.operacao_id=o.id "+
+  "AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes "+
+  "AND EXISTS(SELECT 1 FROM documento_vinculos k WHERE k.documento_id=d.id AND k.empresa_id=d.empresa_id AND k.ativo=1)) "+
+  "THEN 1 ELSE json('F8_ATOMIC_COMMIT_GUARD') END AS confirmed")
+  .bind(doc,company,expectedVersion,version,intent,digest,size);
+}
+async function batchVerified(db,statements,guard){
+ let result;try{result=await db.batch([...statements,guard]);}catch{
   throw new DomainError("drive_db_conflict_requires_reconciliation",409);
  }
- if(!Array.isArray(result)||result.length!==statements.length||
-  result.some(r=>!Number.isInteger(r?.meta?.changes)||r.meta.changes<1))
+ if(!Array.isArray(result)||result.length!==statements.length+1||
+  result.slice(0,-1).some(r=>!Number.isInteger(r?.meta?.changes)||r.meta.changes<1)||
+  result.at(-1)?.results?.[0]?.confirmed!==1)
   throw new DomainError("drive_db_conflict_requires_reconciliation",409);
+}
+// A legacy CONCLUIDA journal alone is not evidence of a committed version.
+// Historical successful versions remain replayable; a future/orphan version
+// beyond the current pointer, missing graph or inconsistent metadata is not.
+async function verifyDriveReplay(db,company,m,doc=null){
+ const row=await db.prepare("SELECT v.id FROM documento_versoes v "+
+  "JOIN documentos d ON d.id=v.documento_id AND d.empresa_id=v.empresa_id "+
+  "JOIN documento_versoes c ON c.id=d.versao_corrente_id AND c.documento_id=d.id AND c.empresa_id=d.empresa_id "+
+  "JOIN documento_localizacoes l ON l.versao_id=v.id AND l.empresa_id=v.empresa_id "+
+  "WHERE v.empresa_id=? AND v.operacao_id=? AND (? IS NULL OR d.id=?) "+
+  "AND v.numero_versao<=c.numero_versao AND v.estado_integridade='VERIFICADO' "+
+  "AND v.nome_original=? AND v.mime_type=? AND v.sha256=? AND v.tamanho_bytes=? "+
+  "AND l.provedor='DRIVE' AND l.status='VERIFICADO' AND l.operacao_id=v.operacao_id "+
+  "AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes "+
+  "AND EXISTS(SELECT 1 FROM documento_vinculos k WHERE k.documento_id=d.id AND k.empresa_id=d.empresa_id AND k.ativo=1"+
+  (doc===null?" AND k."+m.spec.column+"=? AND k.papel=?":"")+") LIMIT 1")
+  .bind(company,m.intentId,doc,doc,m.name,m.mime,m.digest,m.size,...(doc===null?[m.ownerId,m.role]:[])).first();
+ if(!row)throw new DomainError("drive_db_conflict_requires_reconciliation",409);
 }
 function location(statements,db,company,version,fileId,intent,digest,size){
  const id=crypto.randomUUID();
@@ -65,7 +101,7 @@ export async function uploadDriveDocument(db,env,principal,company,request){
  const h=await hashIntent("ANEXAR_DOCUMENTO_STREAM",[
   m.ownerType,m.ownerId,m.role,m.kind,m.name,m.mime,m.digest,m.size]);
  const old=await replayOrConflict(db,company,m.intentId,h,"ANEXAR_DOCUMENTO_STREAM");
- if(old){await drainPreflightedUpload(request,m.size,"drive_upload_invalid");return old;}
+ if(old){await verifyDriveReplay(db,company,m);await drainPreflightedUpload(request,m.size,"drive_upload_invalid");return old;}
  const owner=await db.prepare("SELECT id FROM "+m.spec.table+" WHERE id=? AND empresa_id=?")
   .bind(m.ownerId,company).first();
  if(!owner)throw new DomainError("document_owner_not_found",409);
@@ -80,7 +116,7 @@ export async function uploadDriveDocument(db,env,principal,company,request){
  if(fresh.userId!==actor.userId)throw new DomainError("drive_actor_changed",409);
  await assertEntityNotBlocked(db,principal,company,TYPES[m.ownerType],m.ownerId,"WRITE");
  const cmds=buildDriveAttachment(db,company,actor,m,h,doc,version,link,driveId);
- await batchVerified(db,cmds);
+ await batchVerified(db,cmds,commitGuard(db,company,doc,version,m.intentId,m.digest,m.size,2));
  return {replayed:false,intentId:m.intentId,documentoId:doc,versaoId:version,
   tamanhoBytes:m.size,sha256:m.digest,r2DeletionAuthorized:false};
 }
@@ -92,7 +128,7 @@ export async function appendDriveVersion(db,env,principal,company,documentId,req
  const h=await hashIntent("NOVA_VERSAO_DOCUMENTO",[
   doc,m.expectedVersion,m.name,m.mime,m.size,m.digest]);
  const old=await replayOrConflict(db,company,m.intentId,h,"NOVA_VERSAO_DOCUMENTO");
- if(old){await drainPreflightedUpload(request,m.size,"drive_upload_invalid");return old;}
+ if(old){await verifyDriveReplay(db,company,m,doc);await drainPreflightedUpload(request,m.size,"drive_upload_invalid");return old;}
  const row=await db.prepare("SELECT d.versao,d.versao_corrente_id,v.numero_versao FROM documentos d "+
   "JOIN documento_versoes v ON v.id=d.versao_corrente_id AND v.documento_id=d.id "+
   "AND v.empresa_id=d.empresa_id WHERE d.empresa_id=? AND d.id=? AND d.versao=? "+
@@ -109,7 +145,7 @@ export async function appendDriveVersion(db,env,principal,company,documentId,req
  await requireDocumentPermission(db,principal,company,doc,"WRITE");
  await requireEntityPermission(db,principal,company,"DOCUMENTO_VERSAO",row.versao_corrente_id,"WRITE");
  const cmds=buildDriveVersion(db,company,actor,m,h,doc,version,no,row,driveId);
- await batchVerified(db,cmds);
+ await batchVerified(db,cmds,commitGuard(db,company,doc,version,m.intentId,m.digest,m.size,m.expectedVersion+1));
  return {replayed:false,intentId:m.intentId,documentoId:doc,versaoId:version,
   numeroVersao:no,tamanhoBytes:m.size,sha256:m.digest,r2DeletionAuthorized:false};
 }

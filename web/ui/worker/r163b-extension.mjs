@@ -35,6 +35,13 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,c
   if(!webRoutes.has(path)&&!apiRoutes.has(path))return null;
   try{
    if(a1RuntimeMode(request,env,"F1")!=="local"||env.EXTENSION_RUNTIME_ENABLED!=="test_local_only"||u.origin!=="https://licita.local.test"||u.origin!==env.APP_ORIGIN)throw bad("extension_disabled",503);
+   // Native Worker fetch is opt-in ONLY inside the existing strict local gate.
+   // The dedicated parity harness intercepts ALL outbound calls; flags alone do
+   // not prove network isolation. Never activate this flag in a remote Worker.
+   const parity=env.EXTENSION_NATIVE_FETCH_ENABLED==="workerd_lab_only";
+   const sourceFetch=pncpFetch||(parity?fetch:undefined);
+   const driveFetch=documentDriveFetch||(parity?fetch:undefined);
+   const purchaseFetch=comprasFetch||(parity?fetch:undefined);
    const allowlist=String(env.EXTENSION_REDIRECT_URIS||"").split(",").filter(Boolean);
    if(webRoutes.has(path)){
     const principal=await authenticateAccess(request,env,fetchKeys||fetch);
@@ -85,15 +92,15 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,c
      if(env.EXTENSION_COMPRAS_ENABLED!=="test_local_only")throw bad("compras_disabled",503);
      const token=bearer(request),actor=await authenticateExtension(env.DB,token,"pncp:status",allowlist);
      await limitExtension(env.DB,"compras:resolve",[actor.userId,actor.companyId],20);
-     const result=await resolveCompra(env.DB,actor,await body(request,"application/json"),{comprasFetch,pncpFetch});
+     const result=await resolveCompra(env.DB,actor,await body(request,"application/json"),{comprasFetch:purchaseFetch,pncpFetch:sourceFetch});
      await authenticateExtension(env.DB,token,"pncp:status",allowlist);
      return json(result);
     }
     if(["/api/v1/extension/pncp/documents-import","/api/v1/extension/pncp/documents-reconcile"].includes(path)&&method==="POST"){
-     if(env.EXTENSION_DOCUMENT_IMPORT_ENABLED!=="test_local_only"||typeof documentDriveFetch!=="function"||typeof pncpFetch!=="function")throw bad("document_import_disabled",503);
+     if(env.EXTENSION_DOCUMENT_IMPORT_ENABLED!=="test_local_only"||typeof driveFetch!=="function"||typeof sourceFetch!=="function")throw bad("document_import_disabled",503);
      const token=bearer(request),authorize=()=>authenticateExtension(env.DB,token,"pncp:import",allowlist),actor=await authorize();
      await limitExtension(env.DB,"documents-import",[actor.userId,actor.companyId],20);
-     return json(await importOneDocument(env.DB,env,await body(request,"application/json"),{authorize,pncpFetch,driveFetch:documentDriveFetch,reconcile:path.endsWith("/documents-reconcile")}));
+     return json(await importOneDocument(env.DB,env,await body(request,"application/json"),{authorize,pncpFetch:sourceFetch,driveFetch,reconcile:path.endsWith("/documents-reconcile")}));
     }
     if(path.startsWith("/api/v1/extension/pncp/")&&method==="POST"){
      const scope=path.endsWith("/status")?"pncp:status":path.endsWith("/preview")?"pncp:preview":"pncp:import";
@@ -101,10 +108,10 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,c
      if(scope==="pncp:import")return json({error:"r162_import_service_unverified",importacaoDisponivel:false},503);
      await limitExtension(env.DB,scope,[actor.userId,actor.companyId],scope==="pncp:preview"?12:60);
      const input=await body(request,"application/json",8192);
-     const result=scope==="pncp:status"?await statusPncp(env.DB,actor,input):await previewPncp(input,{pncpFetch});
+     const result=scope==="pncp:status"?await statusPncp(env.DB,actor,input):await previewPncp(input,{pncpFetch:sourceFetch});
      // Não entregar resultados a uma credencial revogada durante a operação.
      await authenticateExtension(env.DB,token,scope,allowlist);
-     if(scope==="pncp:preview"&&env.EXTENSION_DOCUMENT_IMPORT_ENABLED==="test_local_only"&&typeof documentDriveFetch==="function"&&typeof pncpFetch==="function"){
+     if(scope==="pncp:preview"&&env.EXTENSION_DOCUMENT_IMPORT_ENABLED==="test_local_only"&&typeof driveFetch==="function"&&typeof sourceFetch==="function"){
       let allowed=false;try{const writer=await authenticateExtension(env.DB,token,"pncp:import",allowlist);allowed=await canImportDocuments(env.DB,writer,input.pncpId);}catch{}
       result.documentImportAvailable=allowed;
      }

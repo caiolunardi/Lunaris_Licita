@@ -15,7 +15,7 @@ async function readCompra(id,fetchFn){
  const u=new URL(endpoint);u.search=new URLSearchParams({tipo:"idCompra",codigo:id.compraId});
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),6000);let reader;
  try{
-  const r=await fetchFn(u.href,{method:"GET",redirect:"error",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json"}});
+  const r=await fetchFn(u.href,{method:"GET",redirect:"manual",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json"}});
   if(r.status===404||r.status===204)return null;
   if(!r.ok||r.redirected||!/^application\/json(?:\s*;|$)/i.test(r.headers.get("content-type")||""))throw bad("compras_source_unavailable",503);
   if(Number(r.headers.get("content-length"))>262144)throw bad("compras_source_unavailable",503);

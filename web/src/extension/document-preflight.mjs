@@ -34,7 +34,7 @@ export async function readSelectedPdf(entry,{fetchFn=fetch}={}){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
  let reader;
  try{
-  const r=await fetchFn(entry.url,{method:"GET",redirect:"error",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal,headers:{accept:"application/pdf"}});
+  const r=await fetchFn(entry.url,{method:"GET",redirect:"manual",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal,headers:{accept:"application/pdf"}});
   if(!r.ok||r.redirected)throw bad("document_source_unavailable",503);
   if((r.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/pdf")throw bad("document_format_not_supported",415);
   const raw=r.headers.get("content-length");

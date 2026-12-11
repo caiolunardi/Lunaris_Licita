@@ -34,8 +34,8 @@ async function destination(db,env,a,lid,fetcher,authorize){
   await authorize();
   const fresh=await accessToken(db,env,company,fetcher);
   if(fresh.connection.pasta_id!==base.root||fresh.connection.versao!==base.connectionVersion||fresh.connection.drive_user_permission_id!==base.account)throw bad("drive_connection_conflict");
-  const r=await fetcher("https://www.googleapis.com/drive/v3/files?fields=id,name,mimeType,parents,trashed,appProperties,capabilities(canAddChildren)",{method:"POST",redirect:"error",headers:{authorization:"Bearer "+fresh.token,"content-type":"application/json"},body:JSON.stringify({name:"Licitacao "+lid,mimeType:"application/vnd.google-apps.folder",parents:[base.root],appProperties:{licita_company:company,licita_licitacao:lid}})});
-  if(!r.ok)throw bad("drive_folder_creation_uncertain");
+  const r=await fetcher("https://www.googleapis.com/drive/v3/files?fields=id,name,mimeType,parents,trashed,appProperties,capabilities(canAddChildren)",{method:"POST",redirect:"manual",headers:{authorization:"Bearer "+fresh.token,"content-type":"application/json"},body:JSON.stringify({name:"Licitacao "+lid,mimeType:"application/vnd.google-apps.folder",parents:[base.root],appProperties:{licita_company:company,licita_licitacao:lid}})});
+  if(!r.ok||r.redirected)throw bad("drive_folder_creation_uncertain");
   const made=await r.json();
   const folder=await(await googleGet(fresh.token,made.id,"id,mimeType,trashed,parents,capabilities(canAddChildren),appProperties",fetcher)).json();
   if(folder.id!==made.id||folder.mimeType!=="application/vnd.google-apps.folder"||folder.trashed!==false||folder.capabilities?.canAddChildren!==true||!folder.parents?.includes(base.root)||folder.appProperties?.licita_company!==company||folder.appProperties?.licita_licitacao!==lid)throw bad("drive_folder_creation_uncertain");
@@ -142,7 +142,7 @@ async function uniqueDriveObject(token,parent,properties,fetcher){
  const clauses=["trashed = false",queryValue(parent)+" in parents",...Object.entries(properties).map(([k,v])=>"appProperties has { key="+queryValue(k)+" and value="+queryValue(v)+" }")];
  const u=new URL("https://www.googleapis.com/drive/v3/files");
  u.search=new URLSearchParams({q:clauses.join(" and "),fields:"nextPageToken,incompleteSearch,files(id)",pageSize:"2",supportsAllDrives:"true",includeItemsFromAllDrives:"true"});
- const r=await fetcher(u.href,{method:"GET",redirect:"error",headers:{authorization:"Bearer "+token}});
+ const r=await fetcher(u.href,{method:"GET",redirect:"manual",headers:{authorization:"Bearer "+token}});
  if(!r.ok||r.redirected)throw bad("document_reconciliation_required");
  const v=await r.json();
  if(v?.nextPageToken||v?.incompleteSearch!==false||!Array.isArray(v.files)||v.files.length!==1)throw bad("document_reconciliation_required");

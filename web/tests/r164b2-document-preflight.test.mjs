@@ -19,7 +19,7 @@ test("R164B.2: catálogo parcial, obsoleto, inativo e ambiguo bloqueados",()=>{
 test("R164B.2: leitura PDF limitada, hash e nome determinístico",async()=>{
  const [entry]=select([doc(1),doc(2)],[2]);
  const payload="%PDF-1.7\nsynthetic\n%%EOF";
- const got=await readSelectedPdf(entry,{fetchFn:async(u,o)=>{assert.equal(u,prefix+2);assert.equal(o.redirect,"error");assert.equal(o.credentials,"omit");return new Response(payload,{headers:{"content-type":"application/pdf"}});}});
+ const got=await readSelectedPdf(entry,{fetchFn:async(u,o)=>{assert.equal(u,prefix+2);assert.equal(o.redirect,"manual");assert.equal(o.credentials,"omit");return new Response(payload,{headers:{"content-type":"application/pdf"}});}});
  assert.equal(new TextDecoder().decode(got.bytes),payload);assert.equal(got.size,payload.length);assert.match(got.sha256,/^[0-9a-f]{64}$/);assert.equal(got.name,"PNCP-11222333000144-2026-1-anexo-2.pdf");
 });
 test("R164B.2: bloqueia URL forjada, MIME incompatível, conteúdo falso e tamanho",async()=>{
