@@ -79,25 +79,7 @@ export async function uploadDriveDocument(db,env,principal,company,request){
  const fresh=await requireCompanyRole(db,principal,company,"write");
  if(fresh.userId!==actor.userId)throw new DomainError("drive_actor_changed",409);
  await assertEntityNotBlocked(db,principal,company,TYPES[m.ownerType],m.ownerId,"WRITE");
- const cmds=[];
- add(cmds,db,"INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
-  "origem_dado,conferencia) VALUES(?,?,'ANEXAR_DOCUMENTO_STREAM',?,?,"+
-  "'CONCLUIDA','NATIVO','VALIDADO')",m.intentId,company,h,actor.userId);
- add(cmds,db,"INSERT INTO documentos(id,empresa_id,tipo,titulo,operacao_id,conferencia) "+
-  "VALUES(?,?,?,?,?,'VALIDADO')",doc,company,m.kind,m.name,m.intentId);
- add(cmds,db,"INSERT INTO documento_versoes(id,empresa_id,documento_id,numero_versao,"+
-  "nome_original,mime_type,tamanho_bytes,sha256,enviado_por,estado_integridade,"+
-  "operacao_id,conferencia) VALUES(?,?,?,1,?,?,?,?,?,'PENDENTE',?,'VALIDADO')",
-  version,company,doc,m.name,m.mime,m.size,m.digest,actor.userId,m.intentId);
- location(cmds,db,company,version,driveId,m.intentId,m.digest,m.size);
- add(cmds,db,"UPDATE documento_versoes SET estado_integridade='VERIFICADO',versao=versao+1 "+
-  "WHERE id=? AND empresa_id=? AND documento_id=? AND estado_integridade='PENDENTE'",
-  version,company,doc);
- add(cmds,db,"UPDATE documentos SET versao_corrente_id=?,versao=versao+1 "+
-  "WHERE id=? AND empresa_id=? AND versao_corrente_id IS NULL",version,doc,company);
- add(cmds,db,"INSERT INTO documento_vinculos(id,empresa_id,documento_id,papel,"+
-  m.spec.column+",ativo,operacao_id,conferencia) VALUES(?,?,?,?,?,1,?,'VALIDADO')",
-  link,company,doc,m.role,m.ownerId,m.intentId);
+ const cmds=buildDriveAttachment(db,company,actor,m,h,doc,version,link,driveId);
  await batchVerified(db,cmds);
  return {replayed:false,intentId:m.intentId,documentoId:doc,versaoId:version,
   tamanhoBytes:m.size,sha256:m.digest,r2DeletionAuthorized:false};
@@ -126,24 +108,7 @@ export async function appendDriveVersion(db,env,principal,company,documentId,req
  if(fresh.userId!==actor.userId)throw new DomainError("drive_actor_changed",409);
  await requireDocumentPermission(db,principal,company,doc,"WRITE");
  await requireEntityPermission(db,principal,company,"DOCUMENTO_VERSAO",row.versao_corrente_id,"WRITE");
- const cmds=[];
- add(cmds,db,"INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
-  "origem_dado,conferencia) VALUES(?,?,'NOVA_VERSAO_DOCUMENTO',?,?,"+
-  "'CONCLUIDA','NATIVO','VALIDADO')",m.intentId,company,h,actor.userId);
- add(cmds,db,"INSERT INTO documento_versoes(id,empresa_id,documento_id,numero_versao,"+
-  "nome_original,mime_type,tamanho_bytes,sha256,enviado_por,estado_integridade,"+
-  "operacao_id,conferencia) VALUES(?,?,?,?,?,?,?,?,?,'PENDENTE',?,'VALIDADO')",
-  version,company,doc,no,m.name,m.mime,m.size,m.digest,actor.userId,m.intentId);
- location(cmds,db,company,version,driveId,m.intentId,m.digest,m.size);
- add(cmds,db,"UPDATE documento_versoes SET estado_integridade='VERIFICADO',versao=versao+1 "+
-  "WHERE id=? AND documento_id=? AND empresa_id=? AND estado_integridade='PENDENTE'",
-  version,doc,company);
- add(cmds,db,"UPDATE documentos SET versao_corrente_id=?,versao=versao+1 "+
-  "WHERE id=? AND empresa_id=? AND versao=? AND versao_corrente_id=? "+
-  "AND EXISTS(SELECT 1 FROM documento_versoes v WHERE v.id=? "+
-  "AND v.documento_id=documentos.id AND v.empresa_id=documentos.empresa_id "+
-  "AND v.estado_integridade='VERIFICADO')",
-  version,doc,company,m.expectedVersion,row.versao_corrente_id,version);
+ const cmds=buildDriveVersion(db,company,actor,m,h,doc,version,no,row,driveId);
  await batchVerified(db,cmds);
  return {replayed:false,intentId:m.intentId,documentoId:doc,versaoId:version,
   numeroVersao:no,tamanhoBytes:m.size,sha256:m.digest,r2DeletionAuthorized:false};
@@ -165,4 +130,49 @@ export async function readDriveVersion(db,env,principal,company,docId,versionId)
  const bytes=await driveDownload(db,env,company,row.drive_file_id,
   row.tamanho_bytes,row.sha256);
  return {bytes,mime:row.mime_type,sha256:row.sha256};
+}
+
+// Shared graph construction: callers perform authorization, storage and transactional guards.
+export function buildDriveAttachment(db,company,actor,m,h,doc,version,link,driveId){
+ const cmds=[];
+ add(cmds,db,"INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
+  "origem_dado,conferencia) VALUES(?,?,'ANEXAR_DOCUMENTO_STREAM',?,?,"+
+  "'CONCLUIDA','NATIVO','VALIDADO')",m.intentId,company,h,actor.userId);
+ add(cmds,db,"INSERT INTO documentos(id,empresa_id,tipo,titulo,operacao_id,conferencia) "+
+  "VALUES(?,?,?,?,?,'VALIDADO')",doc,company,m.kind,m.name,m.intentId);
+ add(cmds,db,"INSERT INTO documento_versoes(id,empresa_id,documento_id,numero_versao,"+
+  "nome_original,mime_type,tamanho_bytes,sha256,enviado_por,estado_integridade,"+
+  "operacao_id,conferencia) VALUES(?,?,?,1,?,?,?,?,?,'PENDENTE',?,'VALIDADO')",
+  version,company,doc,m.name,m.mime,m.size,m.digest,actor.userId,m.intentId);
+ location(cmds,db,company,version,driveId,m.intentId,m.digest,m.size);
+ add(cmds,db,"UPDATE documento_versoes SET estado_integridade='VERIFICADO',versao=versao+1 "+
+  "WHERE id=? AND empresa_id=? AND documento_id=? AND estado_integridade='PENDENTE'",
+  version,company,doc);
+ add(cmds,db,"UPDATE documentos SET versao_corrente_id=?,versao=versao+1 "+
+  "WHERE id=? AND empresa_id=? AND versao_corrente_id IS NULL",version,doc,company);
+ add(cmds,db,"INSERT INTO documento_vinculos(id,empresa_id,documento_id,papel,"+
+  m.spec.column+",ativo,operacao_id,conferencia) VALUES(?,?,?,?,?,1,?,'VALIDADO')",
+  link,company,doc,m.role,m.ownerId,m.intentId);
+ return cmds;
+}
+export function buildDriveVersion(db,company,actor,m,h,doc,version,no,row,driveId){
+ const cmds=[];
+ add(cmds,db,"INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,"+
+  "origem_dado,conferencia) VALUES(?,?,'NOVA_VERSAO_DOCUMENTO',?,?,"+
+  "'CONCLUIDA','NATIVO','VALIDADO')",m.intentId,company,h,actor.userId);
+ add(cmds,db,"INSERT INTO documento_versoes(id,empresa_id,documento_id,numero_versao,"+
+  "nome_original,mime_type,tamanho_bytes,sha256,enviado_por,estado_integridade,"+
+  "operacao_id,conferencia) VALUES(?,?,?,?,?,?,?,?,?,'PENDENTE',?,'VALIDADO')",
+  version,company,doc,no,m.name,m.mime,m.size,m.digest,actor.userId,m.intentId);
+ location(cmds,db,company,version,driveId,m.intentId,m.digest,m.size);
+ add(cmds,db,"UPDATE documento_versoes SET estado_integridade='VERIFICADO',versao=versao+1 "+
+  "WHERE id=? AND documento_id=? AND empresa_id=? AND estado_integridade='PENDENTE'",
+  version,doc,company);
+ add(cmds,db,"UPDATE documentos SET versao_corrente_id=?,versao=versao+1 "+
+  "WHERE id=? AND empresa_id=? AND versao=? AND versao_corrente_id=? "+
+  "AND EXISTS(SELECT 1 FROM documento_versoes v WHERE v.id=? "+
+  "AND v.documento_id=documentos.id AND v.empresa_id=documentos.empresa_id "+
+  "AND v.estado_integridade='VERIFICADO')",
+  version,doc,company,m.expectedVersion,row.versao_corrente_id,version);
+ return cmds;
 }

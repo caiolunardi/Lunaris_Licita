@@ -255,10 +255,17 @@ export async function createDriveFolder(db,env,company,user,name,version,fetcher
  }
 }
 
-export async function driveUpload(db,env,company,request,name,mime,size,doc,version,digest,fetcher=fetch){
+export async function driveUpload(db,env,company,request,name,mime,size,doc,version,digest,fetcher=fetch,destination=null){
  const {token,connection}=await accessToken(db,env,company,fetcher);
  if(!connection.pasta_id)throw new DomainError("drive_folder_required",503);
- const metadata={name,mimeType:mime,parents:[connection.pasta_id],
+ let parent=connection.pasta_id;
+ if(destination){
+  if(destination.root!==connection.pasta_id||destination.connectionVersion!==connection.versao||destination.account!==connection.drive_user_permission_id)throw new DomainError("drive_connection_conflict",409);
+  const folder=await (await googleGet(token,destination.folderId,"id,mimeType,trashed,parents,capabilities(canAddChildren),appProperties",fetcher)).json();
+  if(folder.id!==destination.folderId||folder.mimeType!=="application/vnd.google-apps.folder"||folder.trashed!==false||folder.capabilities?.canAddChildren!==true||!folder.parents?.includes(connection.pasta_id)||folder.appProperties?.licita_company!==company||folder.appProperties?.licita_licitacao!==destination.licitacaoId)throw new DomainError("drive_folder_not_writable",409);
+  parent=folder.id;
+ }
+ const metadata={name,mimeType:mime,parents:[parent],
   appProperties:{licita_company:company,licita_document:doc,licita_version:version}};
  let init;
  try{init=await fetcher("https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable"+
@@ -282,6 +289,7 @@ export async function driveUpload(db,env,company,request,name,mime,size,doc,vers
  if(!data?.id||typeof data.id!=="string"||
   (data.size!==undefined&&Number(data.size)!==size))
   throw new DomainError("drive_upload_uncertain",409);
+ if(destination&&(!Array.isArray(data.parents)||data.parents.length!==1||data.parents[0]!==parent))throw new DomainError("drive_upload_uncertain",409);
  const bytes=await driveDownload(db,env,company,data.id,size,digest,fetcher);
  if(bytes.byteLength!==size)throw new DomainError("drive_integrity_conflict",409);
  return data.id;
