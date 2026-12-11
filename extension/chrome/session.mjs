@@ -1,0 +1,57 @@
+import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,fail} from "./protocol.mjs";
+const KEY="licita.session";
+export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
+ let busy=false;
+ const storage=chrome.storage.session;
+ const ready=storage.setAccessLevel({accessLevel:"TRUSTED_CONTEXTS"});
+ const clear=()=>storage.remove(KEY);
+ async function read(){
+  const s=(await storage.get(KEY))[KEY];
+  if(!s||typeof s.token!=="string"||!Number.isFinite(s.expires)||s.expires<=now()){await clear();return null;}
+  return s;
+ }
+ async function api(path,{token,body,method="POST"}={}){
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
+  try{
+   const r=await fetchFn(ORIGIN+path,{method,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   if(!r.ok)throw fail(r.status===401?"unauthorized":r.status===429?"rate_limited":"unavailable");
+   const reader=r.body?.getReader();if(!reader)throw fail("invalid_response");
+   let size=0,parts=[];
+   try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>16384){await reader.cancel();throw fail("invalid_response");}parts.push(value);}}finally{reader.releaseLock();}
+   const bytes=new Uint8Array(size);let at=0;for(const p of parts){bytes.set(p,at);at+=p.byteLength;}
+   return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+  }finally{clearTimeout(timer);}
+ }
+ const me=s=>api("/api/v1/extension/me",{method:"GET",token:s.token});
+ async function disconnect(){
+  const s=await read();await clear();
+  if(!s)return {connected:false,revoked:true};
+  try{const v=await api("/api/v1/extension/auth/revoke",{token:s.token});return {connected:false,revoked:v?.revoked===true};}
+  catch{return {connected:false,revoked:false};}
+ }
+ async function connect(companyId){
+  if(await read())throw fail("disconnect_first");
+  const flow=await authorization(companyId,chrome.identity.getRedirectURL());
+  const raw=await chrome.identity.launchWebAuthFlow({url:flow.url,interactive:true});
+  const payload=callback(raw,flow);
+  const s=tokenResponse(await api("/api/v1/extension/auth/exchange",{body:payload}),now());
+  try{
+   const actor=identity(await me(s),companyId);
+   await storage.set({[KEY]:{...s,companyId}});
+   return {connected:true,actor,expires:s.expires};
+  }catch(e){await clear();try{await api("/api/v1/extension/auth/revoke",{token:s.token});}catch{}throw e;}
+ }
+ async function state(){
+  const s=await read();if(!s)return {connected:false};
+  try{return {connected:true,actor:identity(await me(s),s.companyId),expires:s.expires};}
+  catch(e){if(e.code==="unauthorized"){await clear();return {connected:false};}throw e;}
+ }
+ return async function dispatch(m,sender){
+  if(!allowedMessage(m,sender,chrome.runtime.id))return {ok:false,error:"forbidden"};
+  if(busy)return {ok:false,error:"busy"};
+  busy=true;
+  try{await ready;return {ok:true,...await(m.type==="connect"?connect(m.companyId):m.type==="disconnect"?disconnect():state())};}
+  catch(e){const code=["invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","disconnect_first"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
+  finally{busy=false;}
+ };
+}

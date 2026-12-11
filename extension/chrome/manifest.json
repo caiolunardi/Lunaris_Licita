@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Lunaris Licita — Laboratório",
+  "version": "0.1.0",
+  "description": "Cliente local de leitura. Sem importação ou captura de páginas.",
+  "permissions": [
+    "identity",
+    "storage"
+  ],
+  "host_permissions": [
+    "https://licita.local.test/*"
+  ],
+  "background": {
+    "service_worker": "worker.mjs",
+    "type": "module"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Lunaris Licita"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src https://licita.local.test; base-uri 'none';"
+  }
+}
