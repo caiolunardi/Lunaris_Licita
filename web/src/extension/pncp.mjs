@@ -1,6 +1,5 @@
 // R163C: leitura somente. Reutiliza identidade R160 e ACL R7.
 import {canonicalIdentity,identityKey,createPncpClient,fetchContract,PncpError} from "../pncp/index.mjs";
-import {requireEntityPermission} from "../r7/iam.mjs";
 import {SecurityError} from "../r7/security.mjs";
 const invalid=()=>new SecurityError("invalid_pncp_request",400);
 function exact(body,key){
@@ -21,40 +20,47 @@ export async function statusPncp(db,actor,body){
   if(!unique.has(key))unique.set(key,id);
  }
  const items=[];
- for(const [key,id] of unique){
-  // R162 não está versionada: os dois formatos conhecidos são candidatos,
-  // não uma prova de ausência. Nenhuma conclusão de que é seguro cadastrar.
-  const canonical=id.cnpj+"-1-"+String(id.sequencial).padStart(6,"0")+"/"+id.ano;
-  const rows=await db.prepare("SELECT DISTINCT licitacao_id FROM licitacao_referencias_externas WHERE empresa_id=? AND provedor='PNCP' AND referencia_externa IN (?,?,?) AND licitacao_id IS NOT NULL LIMIT 2").bind(actor.companyId,key,id.numeroControlePncp,canonical).all();
-  let visible=null;
-  if(rows.results.length===1){
-   const candidate=rows.results[0].licitacao_id;
-   try{
-    const member=await requireEntityPermission(db,actor,actor.companyId,"LICITACAO",candidate,"READ");
-    if(member.userId===actor.userId)visible=candidate;
-   }catch(e){
-    if(!(e instanceof SecurityError)||![403,404].includes(e.status))throw e;
-   }
+ // Batches of 20 identities keep bind count below D1's 100-variable limit.
+ // Resolve ambiguity before ACL filtering: hidden duplicates must never become visible.
+ const entries=[...unique];
+ for(let offset=0;offset<entries.length;offset+=20){
+  const chunk=entries.slice(offset,offset+20);
+  const candidates=chunk.map(([key,id])=>[key,id.numeroControlePncp,id.cnpj+"-1-"+String(id.sequencial).padStart(6,"0")+"/"+id.ano]);
+  const values=candidates.map(()=>"(?,?,?)").join(",");
+  const rows=await db.prepare("WITH requested(k,raw,canonical) AS (VALUES "+values+"), matches AS (SELECT q.k,MIN(r.licitacao_id) AS lid,COUNT(DISTINCT r.licitacao_id) AS n FROM requested q JOIN licitacao_referencias_externas r ON r.referencia_externa IN(q.k,q.raw,q.canonical) WHERE r.empresa_id=? AND r.provedor='PNCP' AND r.licitacao_id IS NOT NULL GROUP BY q.k) SELECT m.k,m.lid FROM matches m JOIN licitacoes l ON l.id=m.lid AND l.empresa_id=? JOIN usuarios u ON u.id=? AND u.ativo=1 AND u.access_issuer=? AND u.access_subject=? JOIN usuarios_empresas ue ON ue.usuario_id=u.id AND ue.empresa_id=l.empresa_id AND ue.ativo=1 JOIN empresas e ON e.id=l.empresa_id AND e.ativo=1 WHERE m.n=1 AND ue.papel IN ('ADMIN','OPERADOR','CONSULTA') AND NOT EXISTS(SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=l.empresa_id AND b.usuario_id=u.id AND b.tipo_entidade='LICITACAO' AND b.entidade_id=l.id AND b.acao IN ('READ','ALL'))").bind(...candidates.flat(),actor.companyId,actor.companyId,actor.userId,actor.issuer,actor.subject).all();
+  const visible=new Map(rows.results.map(r=>[r.k,r.lid]));
+  for(const [key,id] of chunk){
+   const lid=visible.get(key);
+   items.push(lid?{pncpId:id.numeroControlePncp,estado:"VINCULADA",licitacaoId:lid}:{pncpId:id.numeroControlePncp,estado:"NAO_CONFIRMADA"});
   }
-  items.push(visible?{pncpId:id.numeroControlePncp,estado:"VINCULADA",licitacaoId:visible}:{pncpId:id.numeroControlePncp,estado:"NAO_CONFIRMADA"});
  }
  return {items,importacaoDisponivel:false};
 }
 export async function previewPncp(body,{pncpFetch=fetch}={}){
  const id=parsePncpId(exact(body,"pncpId"));
  // Não escrever cache, diário, captura ou dados comerciais nesta porta.
- const client=createPncpClient({fetchFn:pncpFetch,limits:{callBudget:28,maxConcurrency:2}});
+ const client=createPncpClient({fetchFn:pncpFetch,limits:{callBudget:28,maxConcurrency:2,maxBytes:512000}});
+ let totalBytes=0, exhausted=false;
+ const bounded={getJson:async args=>{
+  if(exhausted)throw new PncpError({codigo:"resposta_muito_grande"});
+  const response=await client.getJson(args);
+  totalBytes+=response.bytes;
+  if(totalBytes>2000000){exhausted=true;throw new PncpError({codigo:"resposta_muito_grande"});}
+  return response;
+ }};
  let result;
- try{result=await fetchContract(client,id);}catch(e){
+ try{result=await fetchContract(bounded,id);}catch(e){
   if(e instanceof PncpError)throw new SecurityError(e.codigo==="contratacao_nao_encontrada"?"pncp_not_found":"pncp_unavailable",e.codigo==="contratacao_nao_encontrada"?404:503);
   throw e;
  }
+ if(exhausted)throw new SecurityError("pncp_response_budget_exceeded",503);
  const official=parseOfficial(result.contratacao?.identidade?.numeroControlePncp);
  if(identityKey(official)!==identityKey(id))throw new SecurityError("pncp_identity_mismatch",503);
  // Não propagar link arbitrário do sistema de origem para o cliente.
  const {linkSistemaOrigem,...contratacao}=result.contratacao;
- return {contratacao,cobertura:result.cobertura,avisos:result.avisos,fonte:result.fonte,
-  importacaoDisponivel:false};
+ const output={contratacao,cobertura:result.cobertura,avisos:result.avisos,fonte:result.fonte,importacaoDisponivel:false};
+ if(new TextEncoder().encode(JSON.stringify(output)).byteLength>2000000)throw new SecurityError("pncp_response_budget_exceeded",503);
+ return output;
 }
 function parseOfficial(raw){
  try{return parsePncpId(raw);}catch{throw new SecurityError("pncp_identity_mismatch",503);}
