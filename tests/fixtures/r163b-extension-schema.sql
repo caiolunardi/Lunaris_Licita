@@ -35,7 +35,7 @@ WHEN OLD.consumo_id IS NOT NULL OR NEW.consumo_id IS NULL OR
 BEGIN SELECT RAISE(ABORT,'extension_authorization_immutable'); END;
 CREATE TRIGGER trg_ext_credential_insert BEFORE INSERT ON extensao_credenciais
 WHEN NOT EXISTS(SELECT 1 FROM extensao_autorizacoes a WHERE a.id=NEW.autorizacao_id
- AND a.consumo_id=NEW.id AND a.consumido=NEW.emitido AND NEW.expira<=a.session_expira AND NEW.revogado IS NULL)
+ AND a.consumo_id=NEW.id AND a.consumido=NEW.emitido AND NEW.expira<=a.session_expira AND NEW.expira>unixepoch() AND NEW.revogado IS NULL)
 BEGIN SELECT RAISE(ABORT,'extension_consumption_required'); END;
 CREATE TRIGGER trg_ext_credential_update BEFORE UPDATE ON extensao_credenciais
 WHEN OLD.revogado IS NOT NULL OR NEW.revogado IS NULL OR NEW.id IS NOT OLD.id OR

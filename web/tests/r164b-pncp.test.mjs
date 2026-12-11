@@ -36,7 +36,7 @@ test("R164B: controlador consulta somente IDs e abre URL local validada",async()
  assert.equal((await dispatch({type:"pncp-open",pncpId:"https://evil.invalid"},sender)).error,"forbidden");assert.equal(opened.length,1);
 });
 test("R164B: sem sessão, navegação pública neutra sem consulta",async()=>{
- const chrome={runtime:{id},storage:{session:{setAccessLevel:async()=>{},get:async()=>({}),remove:async()=>{}}}};
+ const opened=[];const chrome={runtime:{id,getURL:p=>"chrome-extension://"+id+"/"+p},tabs:{create:async x=>opened.push(x.url)},storage:{session:{setAccessLevel:async()=>{},get:async()=>({}),remove:async()=>{}}}};
  const d=createController({chrome,fetchFn:async()=>assert.fail("unexpected fetch")});
  assert.deepEqual(await d({type:"pncp-review",pncpId:ctl},sender),{ok:true});assert.equal(opened.length,1);
  const review={...sender,url:opened[0]};assert.equal((await d({type:"pncp-status",pncpIds:[ctl]},review)).error,"unauthorized");

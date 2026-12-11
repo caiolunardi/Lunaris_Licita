@@ -13,7 +13,7 @@ const redirect="https://"+"a".repeat(32)+".chromiumapp.org/";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 const jwk={...publicKey.export({format:"jwk"}),kid:"r163",alg:"RS256",use:"sig"};
 const jwtCache=new Map();
-const jwt=sub=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+600})).toString("base64url");const token=h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");jwtCache.set(sub,token);return token;};
+const jwt=(sub,ttl=600)=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+ttl})).toString("base64url");const token=h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");jwtCache.set(sub,token);return token;};
 let calls=0,mode="ok",revision=1,uploads=0,folderCreates=0,failUpload=false,failFolder=false,searchMode="ok";
 const folders=new Map(),files=new Map(),sessions=new Map(),downloaded=[];
 const driveFetch=async(raw,opts={})=>{
@@ -201,4 +201,23 @@ test("R164C1: native Drive remains disabled without explicit local opt-in",async
   const r=await m.dispatchFetch(origin+"/api/v1/extension/pncp/documents-import",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({pncpId:ctl,sequencial:1})});
   assert.equal(r.status,503);assert.equal((await r.json()).error,"document_import_disabled");
  }finally{await m.dispose();}
+});
+
+test("F07 workerd: 125 unknown codes do not allocate quota or block a valid exchange",async()=>{
+ const valid=await issue(),before=await count("extensao_limites");
+ for(let i=0;i<125;i++){const r=await exchange({...valid,code:randomSecret()});assert.equal(r.status,401);}
+ assert.equal(await count("extensao_limites"),before);
+ const r=await exchange(valid);assert.equal(r.status,200,await r.clone().text());
+});
+test("F03 workerd: code and bearer expire with signed Access JWT",async()=>{
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('short',?,'short','short@invalid.test')").bind(issuer).run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('short','e1','OPERADOR')").run();
+ jwt("short",8);
+ const pending=await issue("short","e1"),x=await issue("short","e1"),r=await exchange(x);assert.equal(r.status,200,await r.clone().text());
+ const v=await r.json(),claim=JSON.parse(Buffer.from(jwt("short").split(".")[1],"base64url").toString()).exp;
+ assert.ok(v.expires_in>0&&v.expires_in<=8);
+ assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,200);
+ await new Promise(resolve=>setTimeout(resolve,Math.max(0,claim*1000-Date.now()+250)));
+ assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);
+ assert.equal((await exchange(pending)).status,401);
 });

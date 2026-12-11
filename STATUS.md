@@ -1,3 +1,7 @@
+## 11/12/2026 — R164D.4C.2 candidata (F-02/F-03/F-07)
+
+R164D.4C.1 4928162 CI 48826885622 PASS 8/8; paridade dupla e Chromium. Branch fix/r164d4c2-privacidade-auth-20261211; extensão 0.5.5 lab, UI privada, expiração vinculada a Access e quota de código conhecido. CI pendente; [relatório](docs/extension/R164D4C2_PRIVACIDADE_AUTH.md). HML/PROD bloqueados, HF01 não publicada, R162 adiada.
+
 ## 11/12/2026 — R164D.4C.1 candidata Runtime Parity
 
 HF01 b29d33f CI 48813923051 PASS 4/4; porte F8 para extensão. F-01 redirect manual e native fetch somente em gate local explicitamente habilitado, CI workerd/index e Chromium→workerd. CI pendente. [Relatório](docs/extension/R164D4C1_RUNTIME_PARITY.md). F-02/03/04/05/07 e F-08 pendentes, R162 adiada, HML/PROD bloqueados. Nenhum deploy.

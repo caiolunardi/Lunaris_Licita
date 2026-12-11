@@ -28,10 +28,13 @@ export async function exchangeCode(db,input,allowlist){
  // Only a real outstanding authorization can allocate a per-code bucket.
  const known=await db.prepare("SELECT id FROM extensao_autorizacoes WHERE code_hash=? AND consumo_id IS NULL AND emitido<=? AND expira>? AND session_expira>?").bind(hash,t,t,t).first();
  if(!known)throw deny();
- await limitExtension(db,"exchange-code",known.id,12);
+ // Lifetime quota, not a minute window. Never create rows for unknown codes.
+ const bucket=await sha256(JSON.stringify(["exchange-code",known.id]));
+ const limited=await db.prepare("INSERT INTO extensao_limites(chave,janela,total) VALUES(?,0,1) ON CONFLICT(chave) DO UPDATE SET total=extensao_limites.total+1 WHERE extensao_limites.janela=0 AND extensao_limites.total<12").bind(bucket).run();
+ if(limited.meta.changes!==1)throw new SecurityError("extension_rate_limited",429);
  const token=randomSecret(),tokenHash=await sha256(token),id=crypto.randomUUID();
  const out=await db.batch([
- db.prepare("UPDATE extensao_autorizacoes AS a SET consumo_id=?,consumido=? WHERE code_hash=? AND redirect_uri=? AND challenge=? AND consumo_id IS NULL AND emitido<=? AND expira>? AND session_expira>? AND EXISTS(SELECT 1 FROM extensao_autorizacoes z"+ACTIVE.replaceAll("a.","z.")+" WHERE z.id=a.id) AND"+NOT_REVOKED+" RETURNING consumo_id").bind(id,t,hash,redirect,proof,t,t,t),
+ db.prepare("UPDATE extensao_autorizacoes AS a SET consumo_id=?,consumido=? WHERE code_hash=? AND redirect_uri=? AND challenge=? AND consumo_id IS NULL AND emitido<=? AND expira>? AND session_expira>? AND session_expira>unixepoch() AND expira>unixepoch() AND EXISTS(SELECT 1 FROM extensao_autorizacoes z"+ACTIVE.replaceAll("a.","z.")+" WHERE z.id=a.id) AND"+NOT_REVOKED+" RETURNING consumo_id").bind(id,t,hash,redirect,proof,t,t,t),
  db.prepare("INSERT INTO extensao_credenciais(id,token_hash,autorizacao_id,emitido,expira) SELECT ?,?,id,?,min(?,session_expira) FROM extensao_autorizacoes WHERE consumo_id=? RETURNING id,expira").bind(id,tokenHash,t,t+3600,id)
  ]);
  if(out[0].results?.length!==1||out[0].results[0].consumo_id!==id||out[1].results?.length!==1||out[1].results[0].id!==id)throw deny();

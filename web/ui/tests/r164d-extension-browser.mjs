@@ -44,6 +44,11 @@ try{
  // Test-only bridge: actual backend-issued PKCE token, no bypass of backend checks.
  await worker.evaluate(async s=>{await chrome.storage.session.set({"licita.session":s});},{token:lab.token,expires:lab.expires,companyId:"e1"});
  const page=ctx.pages()[0]||await ctx.newPage();
+ await page.goto("https://pncp.gov.br/app/editais");
+ await page.evaluate(()=>{for(let i=1;i<=50;i++){const a=document.createElement("a");a.href="/app/editais/11222333000144/2026/"+i;a.textContent="Fixture "+i;document.body.append(a);}});
+ await page.waitForTimeout(3500);
+ assert.equal(events.filter(x=>x.endsWith("/pncp/status")).length,0);
+ assert.equal(await page.locator("[data-lunaris-licita]").count(),0);
  await page.goto("https://pncp.gov.br/app/editais/11222333000144/2026/1");
  const marker=page.locator("[data-lunaris-licita]");
  const neutral=marker.getByRole("button",{name:"Consultar no Licita"});

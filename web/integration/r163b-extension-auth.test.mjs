@@ -104,6 +104,12 @@ test("F03: Access expiry caps code and bearer, SQL guard disallows longer lifeti
  const row=await db.prepare("SELECT a.session_expira,a.expira AS code_exp,c.expira,c.emitido FROM extensao_autorizacoes a JOIN extensao_credenciais c ON c.autorizacao_id=a.id WHERE a.code_hash=?").bind(await sha256(x.code)).first();
  const claim=JSON.parse(Buffer.from(jwt("short").split(".")[1],"base64url").toString()).exp;
  assert.equal(row.session_expira,claim);assert.equal(row.code_exp,claim);assert.equal(row.expira,claim);
+ const pendingHash=await sha256(pending.code),pendingRow=await db.prepare("SELECT id FROM extensao_autorizacoes WHERE code_hash=?").bind(pendingHash).first(),stamp=Math.floor(Date.now()/1000),fakeId=crypto.randomUUID();
+ await assert.rejects(()=>db.batch([
+  db.prepare("UPDATE extensao_autorizacoes SET consumo_id=?,consumido=? WHERE id=?").bind(fakeId,stamp,pendingRow.id),
+  db.prepare("INSERT INTO extensao_credenciais(id,token_hash,autorizacao_id,emitido,expira) VALUES(?,?,?,?,?)").bind(fakeId,"f".repeat(64),pendingRow.id,stamp,claim+1)
+ ]));
+ assert.equal((await db.prepare("SELECT consumo_id FROM extensao_autorizacoes WHERE id=?").bind(pendingRow.id).first()).consumo_id,null);
  const original=Date.now;
  try{Date.now=()=>Math.max(original(),(claim+1)*1000);assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);assert.equal((await exchange(pending)).status,401);}
  finally{Date.now=original;}
