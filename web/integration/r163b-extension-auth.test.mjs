@@ -11,7 +11,8 @@ const origin="https://licita.local.test",issuer="https://r163-local.cloudflareac
 const redirect="https://"+"a".repeat(32)+".chromiumapp.org/";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 const jwk={...publicKey.export({format:"jwk"}),kid:"r163",alg:"RS256",use:"sig"};
-const jwt=sub=>{const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+600})).toString("base64url");return h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");};
+const jwtCache=new Map();
+const jwt=sub=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+600})).toString("base64url");const token=h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");jwtCache.set(sub,token);return token;};
 const handler=createExtensionHandler({fetchKeys:async()=>Response.json({keys:[jwk]})});
 let mf,db,env;
 const split=s=>JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3"),["-c","import sqlite3,json,sys\ns='';a=[]\nfor l in sys.stdin:\n if l.lstrip().startswith('--'):continue\n s+=l\n if sqlite3.complete_statement(s.strip()):a.append(s.strip());s=''\nprint(json.dumps(a))"],{input:s,encoding:"utf8",maxBuffer:12e6}));
@@ -20,13 +21,14 @@ before(async()=>{
  db=await mf.getD1Database("DB");
  for(const p of [...readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort().map(x=>"migrations/"+x),"tests/fixtures/r163b-extension-schema.sql"])for(const s of split(readFileSync(p,"utf8")))await db.prepare(s).run();
  for(const s of ["INSERT INTO empresas(id,nome) VALUES('e1','Teste A'),('e2','Teste B')","INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('u1','"+issuer+"','a','a@invalid.test'),('u2','"+issuer+"','b','b@invalid.test')","INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('u1','e1','OPERADOR'),('u2','e2','CONSULTA')"])await db.prepare(s).run();
- env={DB:db,F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin};
+ env={DB:db,F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,EXTENSION_CONSENT_SECRET:randomSecret(),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin};
 });
 after(async()=>mf?.dispose());
 const call=(path,{method="GET",sub,token,form,json,from=origin,configuration=env,host=origin}={})=>handler(new Request(host+path,{method,headers:{...(sub?{"cf-access-jwt-assertion":jwt(sub)}:{}),...(token?{authorization:"Bearer "+token}:{}),...(method==="POST"?{origin:from}:{}),...(form?{"content-type":"application/x-www-form-urlencoded"}:json?{"content-type":"application/json"}:{})},...(form?{body:new URLSearchParams(form)}:json?{body:JSON.stringify(json)}:{})}),configuration);
 const count=async(table)=>(await db.prepare("SELECT count(*) AS n FROM "+table).first()).n;
 const input=async(companyId="e1")=>{const verifier=randomSecret();return {verifier,form:{companyId,redirectUri:redirect,state:randomSecret(),challenge:await challenge(verifier),method:"S256",consent:"yes"}};};
-async function issue(sub="a",company="e1"){const x=await input(company);const r=await call("/extensao/autorizar",{method:"POST",sub,form:x.form});assert.equal(r.status,303,await r.clone().text());const u=new URL(r.headers.get("location"));assert.equal(u.searchParams.get("state"),x.form.state);return {code:u.searchParams.get("code"),code_verifier:x.verifier,redirect_uri:redirect};}
+async function prepare(sub,form){const q={...form};delete q.consent;const r=await call("/extensao/autorizar?"+new URLSearchParams(q),{sub});assert.equal(r.status,200,await r.clone().text());const ticket=(await r.text()).match(/name="ticket" value="([^"]+)"/)?.[1];assert.ok(ticket);return {...form,ticket};}
+async function issue(sub="a",company="e1"){const x=await input(company);x.form=await prepare(sub,x.form);const r=await call("/extensao/autorizar",{method:"POST",sub,form:x.form});assert.equal(r.status,303,await r.clone().text());const u=new URL(r.headers.get("location"));assert.equal(u.searchParams.get("state"),x.form.state);return {code:u.searchParams.get("code"),code_verifier:x.verifier,redirect_uri:redirect};}
 const exchange=json=>call("/api/v1/extension/auth/exchange",{method:"POST",json});
 test("PKCE RFC 7636 vector",async()=>assert.equal(await challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"),"E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"));
 test("production and missing flag fail closed",async()=>{assert.equal((await call("/api/v1/extension/me",{host:"https://licita.lunaris.dev.br"})).status,503);assert.equal((await call("/api/v1/extension/me",{configuration:{...env,EXTENSION_RUNTIME_ENABLED:undefined}})).status,503);});
@@ -35,3 +37,19 @@ test("CSRF, consent, cross tenant and redirect blocked",async()=>{const {form}=a
 test("wrong verifier rejected; concurrent exchange only one winner; hashes only",async()=>{const x=await issue();assert.equal((await exchange({...x,code_verifier:randomSecret()})).status,401);const rr=await Promise.all(Array.from({length:6},()=>exchange(x)));assert.equal(rr.filter(r=>r.status===200).length,1);assert.equal(rr.filter(r=>r.status===401).length,5);const v=await rr.find(r=>r.ok).json();assert.equal(await count("extensao_credenciais"),1);const row=await db.prepare("SELECT token_hash FROM extensao_credenciais").first();assert.equal(row.token_hash,await sha256(v.access_token));assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,200);assert.equal((await call("/api/v1/extension/me",{sub:"a"})).status,401);assert.equal((await call("/api/v1/extension/auth/revoke",{method:"POST",token:v.access_token})).status,200);assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);});
 test("CONSULTA has no import; membership change invalidates",async()=>{const r=await exchange(await issue("b","e2"));assert.equal(r.status,200);const v=await r.json();assert.ok(!v.scopes.includes("pncp:import"));await assert.rejects(()=>authenticateExtension(db,v.access_token,"pncp:import"),{status:403});await db.prepare("UPDATE usuarios_empresas SET ativo=0,versao=versao+1 WHERE usuario_id='u2' AND empresa_id='e2'").run();assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);});
 test("connected apps isolated and web revocation scoped",async()=>{const r=await exchange(await issue());const v=await r.json();const a=await authenticateExtension(db,v.access_token);const page=await call("/extensao/conectados?companyId=e1",{sub:"a"});assert.equal(page.status,200);assert.ok((await page.text()).includes(a.credentialId));assert.equal((await call("/extensao/revogar",{method:"POST",sub:"a",form:{companyId:"e1",credentialId:a.credentialId}})).status,303);assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);});
+
+test("R163D: consentimento ausente, adulterado e repetido",async()=>{
+ const x=await input();
+ assert.equal((await call("/extensao/autorizar",{method:"POST",sub:"a",form:x.form})).status,403);
+ const form=await prepare("a",x.form);
+ assert.equal((await call("/extensao/autorizar",{method:"POST",sub:"a",form:{...form,state:randomSecret()}})).status,403);
+ assert.equal((await call("/extensao/autorizar",{method:"POST",sub:"a",form})).status,303);
+ assert.equal((await call("/extensao/autorizar",{method:"POST",sub:"a",form})).status,401);
+});
+test("R163D: allowlist removida e eventos de emissão e revogação",async()=>{
+ const v=await(await exchange(await issue())).json(),a=await authenticateExtension(db,v.access_token);
+ assert.equal((await call("/api/v1/extension/me",{token:v.access_token,configuration:{...env,EXTENSION_REDIRECT_URIS:""}})).status,401);
+ await call("/api/v1/extension/auth/revoke",{method:"POST",token:v.access_token});
+ const rows=await db.prepare("SELECT acao FROM extensao_eventos WHERE credential_id=? ORDER BY id").bind(a.credentialId).all();
+ assert.deepEqual(rows.results.map(r=>r.acao),["EMITIDA","REVOGADA"]);
+});
