@@ -24,7 +24,7 @@ test("R164D.3: upgrade populated M022 in atomic D1 batch; preserve graph, guards
   const normalize=s=>s.replace(/;\s*$/,"").replace(/\s+/g," ").trim();
   assert.deepEqual(old.map(x=>[x.type,x.name,normalize(x.sql)]),p.preflight.map(x=>[x.type,x.name,normalize(x.sql)]));
   // Failed batch must restore the entire schema and rows.
-  await assert.rejects(()=>db.batch([...p.commands.map(s=>db.prepare(s)),db.prepare("INSERT INTO table_that_does_not_exist VALUES(1)")]));
+  await assert.rejects(()=>db.batch([...p.commands.map(s=>db.prepare(s)),db.prepare("INSERT INTO empresas(id,nome) VALUES('e1','duplicate')")]));
   assert.deepEqual(await inventory(db),before);
   await db.batch(p.commands.map(s=>db.prepare(s)));
   const after=await inventory(db);

@@ -36,7 +36,9 @@ def plan():
     # Detect second-level references; these stay intact only if no other view/trigger depends on the view.
     for kind,name,owner,sql in deps:
         if (kind,name,owner,sql) not in related:
-            assert not re.search(r"\bv_documento_vinculos_tipados\b", sql, re.I), name
+            if re.search(r"\bv_documento_vinculos_tipados\b", sql, re.I):
+                assert kind == "trigger", name
+                related.append((kind,name,owner,sql))
     changed = table.replace("(papel IN ('EDITAL','PROPOSTA') AND licitacao_id IS NOT NULL)",
                             "(papel IN ('EDITAL','PROPOSTA','ANEXO_PNCP') AND licitacao_id IS NOT NULL)").replace(
                             "papel NOT IN ('EDITAL','PROPOSTA','EMPENHO'", "papel NOT IN ('EDITAL','PROPOSTA','ANEXO_PNCP','EMPENHO'")

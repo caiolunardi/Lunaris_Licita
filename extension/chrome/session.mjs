@@ -67,10 +67,10 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
     const url=chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:pncpId(m.pncpId)});
     await chrome.tabs.create({url});return {opened:true};
    }
-   if(m.type==="documents-import"){
+   if(["documents-import","documents-reconcile"].includes(m.type)){
     const id=pncpId(m.pncpId);
-    const v=await api("/api/v1/extension/pncp/documents-import",{token:s.token,body:{pncpId:id,sequencial:m.sequencial}});
-    if(v?.sequencial!==m.sequencial||!["IMPORTADO","JA_IMPORTADO","NOVA_VERSAO"].includes(v.estado))throw fail("invalid_response");
+    const v=await api("/api/v1/extension/pncp/"+m.type,{token:s.token,body:{pncpId:id,sequencial:m.sequencial}});
+    if(v?.sequencial!==m.sequencial||!["IMPORTADO","JA_IMPORTADO","NOVA_VERSAO","RECUPERADO"].includes(v.estado))throw fail("invalid_response");
     return {result:{sequencial:v.sequencial,estado:v.estado}};
    }
    if(m.type==="documents-list"){

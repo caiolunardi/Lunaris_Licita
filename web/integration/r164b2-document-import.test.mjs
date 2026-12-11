@@ -15,12 +15,18 @@ const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 const jwk={...publicKey.export({format:"jwk"}),kid:"r163",alg:"RS256",use:"sig"};
 const jwtCache=new Map();
 const jwt=sub=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+600})).toString("base64url");const token=h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");jwtCache.set(sub,token);return token;};
-let calls=0,mode="ok",revision=1,uploads=0,folderCreates=0,failUpload=false,failFolder=false;
+let calls=0,mode="ok",revision=1,uploads=0,folderCreates=0,failUpload=false,failFolder=false,searchMode="ok";
 const folders=new Map(),files=new Map(),sessions=new Map(),downloaded=[];
 const driveFetch=async(raw,opts={})=>{
  const u=new URL(raw),method=opts.method||"GET";
  if(u.hostname==="oauth2.googleapis.com")return Response.json({access_token:"synthetic",expires_in:3600});
  assert.equal(u.hostname,"www.googleapis.com");
+ if(u.pathname==="/drive/v3/about")return Response.json({user:{permissionId:"perm-local-a"}});
+ if(u.pathname==="/drive/v3/files"&&method==="GET"){
+  const q=u.searchParams.get("q"),props=[...q.matchAll(/key='([^']+)' and value='([^']+)'/g)],parent=q.match(/'([^']+)' in parents/)?.[1];
+  const found=[...folders.values(),...files.values()].filter(f=>f.parents?.includes(parent)&&props.every(([,k,v])=>f.appProperties?.[k]===v));
+  return Response.json({incompleteSearch:searchMode==="incomplete",files:searchMode==="missing"?[]:searchMode==="ambiguous"&&found.length?[{id:found[0].id},{id:"duplicate-file"}]:found.map(f=>({id:f.id}))});
+ }
  if(u.pathname==="/drive/v3/files"&&method==="POST"){
   folderCreates++;const data=JSON.parse(opts.body),id="folder-synthetic-"+folderCreates;
   folders.set(id,{...data,id,trashed:false,capabilities:{canAddChildren:true}});
@@ -41,7 +47,7 @@ const driveFetch=async(raw,opts={})=>{
  if(u.pathname.startsWith("/drive/v3/files/")){
   const id=u.pathname.split("/").at(-1);
   if(folders.has(id))return Response.json(folders.get(id));
-  if(files.has(id))return new Response(files.get(id).bytes);
+  if(files.has(id)){const f=files.get(id);if(u.searchParams.has("fields"))return Response.json({...f,bytes:undefined,trashed:false,size:String(f.bytes.length)});return new Response(searchMode==="tampered"?new Uint8Array(f.bytes.length):f.bytes);}
  }
  return new Response("",{status:404});
 };
@@ -114,6 +120,24 @@ test("R164B.2: corrida e perda de resposta não duplicam upload",async()=>{
  failUpload=true;let r=await imp(4);assert.equal(r.status,409,await r.clone().text());failUpload=false;assert.equal(uploads,5);
  r=await imp(4);assert.equal(r.status,409);assert.equal(uploads,5);assert.equal((await db.prepare("SELECT estado FROM pncp_document_jobs WHERE sequencial=4").first()).estado,"INCERTA");
  assert.equal((await db.prepare("SELECT count(*) n FROM pncp_document_identities WHERE sequencial=4").first()).n,0);
+});
+test("R164D.3: recuperação positiva com nova credencial sem reenvio; ausência/ambiguidade/adulteração bloqueadas",async()=>{
+ const reconcile=(token=a)=>api("documents-reconcile",token,{pncpId:ctl,sequencial:4});
+ for(const mode of ["missing","ambiguous","incomplete","tampered"]){
+  searchMode=mode;const r=await reconcile();assert.ok([409,503].includes(r.status),await r.clone().text());assert.equal(uploads,5);
+  assert.equal((await db.prepare("SELECT estado FROM pncp_document_jobs WHERE sequencial=4").first()).estado,"INCERTA");
+ }
+ searchMode="ok";
+ assert.equal((await reconcile(b)).status,403);
+ assert.equal((await call("/api/v1/extension/auth/revoke",{method:"POST",token:a})).status,200);
+ assert.equal((await reconcile()).status,401);
+ a=(await(await exchange(await issue())).json()).access_token;
+ const r=await reconcile();assert.equal(r.status,200,await r.clone().text());assert.deepEqual(await r.json(),{sequencial:4,estado:"RECUPERADO"});
+ const j=await db.prepare("SELECT estado,credencial_id,recovery_credential_id FROM pncp_document_jobs WHERE sequencial=4").first();
+ assert.equal(j.estado,"VERIFICADA");assert.ok(j.recovery_credential_id&&j.credencial_id!==j.recovery_credential_id);
+ assert.equal(uploads,5);assert.equal(folderCreates,1);
+ assert.equal((await(await imp(4)).json()).estado,"JA_IMPORTADO");assert.equal(uploads,5);
+ const none=await api("documents-reconcile",a,{pncpId:ctl,sequencial:5});assert.equal(none.status,409);assert.equal(uploads,5);
 });
 test("R164B.2: negativa ACL antes de baixar e sem efeito externo",async()=>{
  await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('admin',?,'admin','admin@invalid.test')").bind(issuer).run();

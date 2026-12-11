@@ -1,3 +1,7 @@
+## 11/12/2026 — R164D.3 candidata de persistência
+
+R164D.2 9b9226e CI 48768980456 PASS 7/7, PUBLIC_SOURCE_PASS (6 GET, 2 correspondências, 2 catálogos). R164D.3 v0.5.3: plano de upgrade não numerado M022 e recuperação positiva de arquivo existente; CI pendente. [Contrato](docs/extension/R164D3_PERSISTENCIA.md). R162 adiada. Sem publicação.
+
 ## 11/12/2026 — R164D.2 fontes oficiais e landing
 
 R164D.1 fa844e0 CI 48767205790 PASS 6/6, Chromium MV3 laboratório, pacote 0.5.1 (artifact 16512049258). R164D.2 candidata v0.5.2: suporte a landing pública confirmado em links MAPA/PF, teste unitário/Chromium, probe público limitado no CI. API real não confirmada no ambiente de pesquisa; gate público independente pendente. [Relatório](docs/extension/R164D2_FONTES_OFICIAIS.md). R162 adiada; sem publicação.

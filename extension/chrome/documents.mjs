@@ -1,10 +1,10 @@
 import {pncpId,selectedDocuments} from "./protocol.mjs";
 const status=document.querySelector("#status"),list=document.querySelector("#list"),all=document.querySelector("#all"),count=document.querySelector("#count"),reload=document.querySelector("#reload");
-const importButton=document.querySelector("#import"),gate=document.querySelector("#gate"),results=document.querySelector("#results");
+const reconcileButton=document.querySelector("#reconcile"),importButton=document.querySelector("#import"),gate=document.querySelector("#gate"),results=document.querySelector("#results");
 let catalog=null,selection=new Set(),loading=false,importing=false;
 function update(){
  const eligible=catalog?.documents.filter(d=>d.selecionavel)||[];
- all.disabled=importing||!eligible.length;importButton.disabled=importing||!catalog?.documentImportAvailable||!selection.size||selection.size>20;gate.textContent=catalog?.documentImportAvailable?"Até 20 anexos por operação.":"Importação indisponível neste ambiente ou sem vínculo autorizado.";all.checked=eligible.length>0&&selection.size===eligible.length;all.indeterminate=selection.size>0&&selection.size<eligible.length;
+ all.disabled=importing||!eligible.length;importButton.disabled=importing||!catalog?.documentImportAvailable||!selection.size||selection.size>20;reconcileButton.disabled=importButton.disabled;gate.textContent=catalog?.documentImportAvailable?"Até 20 anexos por operação.":"Importação indisponível neste ambiente ou sem vínculo autorizado.";all.checked=eligible.length>0&&selection.size===eligible.length;all.indeterminate=selection.size>0&&selection.size<eligible.length;
  count.textContent=selection.size+" selecionado(s)";
 }
 function render(){
@@ -31,18 +31,20 @@ async function load(){
 }
 reload.addEventListener("click",load);load();
 
-importButton.addEventListener("click",async event=>{
+async function perform(event,reconcile=false){
  if(!event.isTrusted)return;
  if(importing||!catalog?.documentImportAvailable||!selection.size||selection.size>20)return;
  const ids=selectedDocuments(catalog,[...selection]);
- if(!confirm("Importar somente os "+ids.length+" documentos selecionados para a pasta da licitação?"))return;
+ if(!confirm(reconcile?"Conferir os documentos selecionados no Drive, sem reenviar arquivos?":"Importar somente os "+ids.length+" documentos selecionados para a pasta da licitação?"))return;
  importing=true;reload.disabled=true;render();results.replaceChildren();
  try{
   for(const seq of ids){
    const line=document.createElement("p");line.textContent="Anexo "+seq+": processando…";results.append(line);
-   let r;try{r=await chrome.runtime.sendMessage({type:"documents-import",pncpId:catalog.pncpId,sequencial:seq});}catch{}
-   if(r?.ok){const labels={IMPORTADO:"Importado",JA_IMPORTADO:"Já importado",NOVA_VERSAO:"Nova versão"};line.textContent="Anexo "+seq+": "+labels[r.result.estado];const d=catalog.documents.find(d=>d.sequencialDocumento===seq);selection.delete(d.key);}
+   let r;try{r=await chrome.runtime.sendMessage({type:reconcile?"documents-reconcile":"documents-import",pncpId:catalog.pncpId,sequencial:seq});}catch{}
+   if(r?.ok){const labels={IMPORTADO:"Importado",JA_IMPORTADO:"Já importado",NOVA_VERSAO:"Nova versão",RECUPERADO:"Recuperado sem novo upload"};line.textContent="Anexo "+seq+": "+labels[r.result.estado];const d=catalog.documents.find(d=>d.sequencialDocumento===seq);selection.delete(d.key);}
    else{line.textContent="Anexo "+seq+": resultado não confirmado — confira antes de repetir.";break;}
   }
  }finally{importing=false;reload.disabled=false;render();}
-});
+}
+importButton.addEventListener("click",e=>perform(e));
+reconcileButton.addEventListener("click",e=>perform(e,true));
