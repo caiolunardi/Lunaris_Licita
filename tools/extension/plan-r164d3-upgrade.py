@@ -20,8 +20,11 @@ def split(sql):
 def plan():
     assert len(MIGRATIONS) == 22 and MIGRATIONS[-1].name == "0022_cotacao_compra.sql"
     db = sqlite3.connect(":memory:")
+    # Match F11E applyMigrations: same statement splitter and comment handling.
+    # Do not normalize SQL literals or ignore any structural differences in preflight.
     for p in MIGRATIONS:
-        db.executescript(p.read_text(encoding="utf-8"))
+        for statement in split(p.read_text(encoding="utf-8")):
+            db.execute(statement)
     table = db.execute("SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (TARGET,)).fetchone()[0]
     deps = db.execute("SELECT type,name,tbl_name,sql FROM sqlite_master WHERE sql IS NOT NULL AND type IN ('view','trigger','index') ORDER BY type,name").fetchall()
     # Refuse unreviewed inbound foreign keys; no drop cascade is acceptable.

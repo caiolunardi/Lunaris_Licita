@@ -21,17 +21,28 @@ test("R164D.3: upgrade populated M022 in atomic D1 batch; preserve graph, guards
   const before=await inventory(db);
   const p=JSON.parse(execFileSync(process.env.LICITA_PYTHON||"python3",["tools/extension/plan-r164d3-upgrade.py"],{encoding:"utf8",maxBuffer:8*1024*1024}));
   const old=await rows(db,"SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name<>'d1_migrations' ORDER BY type,name");
-  const normalize=s=>s.replace(/;\s*$/,"").replace(/\s+/g," ").trim();
-  assert.deepEqual(old.map(x=>[x.type,x.name,normalize(x.sql)]),p.preflight.map(x=>[x.type,x.name,normalize(x.sql)]));
+  const normalize=s=>s.trim().replace(/;$/,"").trim();
+  const schema=xs=>xs.map(x=>[x.type,x.name,normalize(x.sql)]);
+  const byName=new Map(p.preflight.map(x=>[x.type+":"+x.name,x.sql]));
+  assert.deepEqual(old.map(x=>x.type+":"+x.name),p.preflight.map(x=>x.type+":"+x.name));
+  for(const x of old)assert.equal(normalize(x.sql),normalize(byName.get(x.type+":"+x.name)),x.type+":"+x.name);
   // Failed batch must restore the entire schema and rows.
   await assert.rejects(()=>db.batch([...p.commands.map(s=>db.prepare(s)),db.prepare("INSERT INTO empresas(id,nome) VALUES('e1','duplicate')")]));
   assert.deepEqual(await inventory(db),before);
+  const query="SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' AND name<>'d1_migrations' ORDER BY type,name";
+  assert.deepEqual(schema(await rows(db,query)),schema(old),"schema rollback");
   await db.batch(p.commands.map(s=>db.prepare(s)));
   const after=await inventory(db);
   for(const [name,values] of Object.entries(before))assert.deepEqual(after[name],values,name);
   assert.deepEqual(await rows(db,"PRAGMA foreign_key_check"),[]);
-  const names=await rows(db,"SELECT type,name FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type,name");
-  for(const obj of old)assert.ok(names.some(n=>n.type===obj.type&&n.name===obj.name),obj.name);
+  const post=await rows(db,query),postMap=new Map(post.map(x=>[x.type+":"+x.name,x.sql]));
+  for(const obj of old){
+   const sql=postMap.get(obj.type+":"+obj.name);
+   assert.equal(typeof sql,"string",obj.name);
+   if(obj.name!=="documento_vinculos"&&!p.modified.includes(obj.name)){
+    assert.equal(normalize(sql),normalize(obj.sql),"unmodified schema: "+obj.name);
+   }
+  }
   assert.equal((await db.prepare("SELECT count(*) AS n FROM v_documento_vinculos_tipados WHERE tipo_dono='LICITACAO' AND dono_id='l1'").first()).n,2);
   await db.batch(make("a1","ANEXO_PNCP"));await db.batch(make("a2","ANEXO_PNCP"));
   assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_vinculos WHERE papel='ANEXO_PNCP'").first()).n,2);
