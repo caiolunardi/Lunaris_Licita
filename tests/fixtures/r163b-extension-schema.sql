@@ -5,6 +5,8 @@ CREATE TABLE extensao_autorizacoes (
  usuario_id TEXT NOT NULL, empresa_id TEXT NOT NULL,
  membership_version INTEGER NOT NULL,
  papel TEXT NOT NULL CHECK(papel IN ('ADMIN','OPERADOR','CONSULTA')),
+ scopes_json TEXT NOT NULL CHECK(json_valid(scopes_json)),
+ consent_hash TEXT NOT NULL UNIQUE,
  redirect_uri TEXT NOT NULL, challenge TEXT NOT NULL CHECK(length(challenge)=43),
  session_hash TEXT NOT NULL CHECK(length(session_hash)=64 AND session_hash NOT GLOB '*[^0-9a-f]*'),
  emitido INTEGER NOT NULL, expira INTEGER NOT NULL CHECK(expira=emitido+90),
@@ -26,6 +28,7 @@ WHEN OLD.consumo_id IS NOT NULL OR NEW.consumo_id IS NULL OR
  NEW.id IS NOT OLD.id OR NEW.code_hash IS NOT OLD.code_hash OR
  NEW.usuario_id IS NOT OLD.usuario_id OR NEW.empresa_id IS NOT OLD.empresa_id OR
  NEW.membership_version IS NOT OLD.membership_version OR NEW.papel IS NOT OLD.papel OR
+ NEW.scopes_json IS NOT OLD.scopes_json OR NEW.consent_hash IS NOT OLD.consent_hash OR
  NEW.redirect_uri IS NOT OLD.redirect_uri OR NEW.challenge IS NOT OLD.challenge OR
  NEW.session_hash IS NOT OLD.session_hash OR NEW.emitido IS NOT OLD.emitido OR NEW.expira IS NOT OLD.expira
 BEGIN SELECT RAISE(ABORT,'extension_authorization_immutable'); END;
@@ -38,3 +41,27 @@ WHEN OLD.revogado IS NOT NULL OR NEW.revogado IS NULL OR NEW.id IS NOT OLD.id OR
  NEW.token_hash IS NOT OLD.token_hash OR NEW.autorizacao_id IS NOT OLD.autorizacao_id OR
  NEW.emitido IS NOT OLD.emitido OR NEW.expira IS NOT OLD.expira
 BEGIN SELECT RAISE(ABORT,'extension_credential_immutable'); END;
+
+-- Local candidate only: durable counters, no IP, raw tokens or request bodies.
+CREATE TABLE extensao_limites (
+ chave TEXT PRIMARY KEY NOT NULL,
+ janela INTEGER NOT NULL,
+ total INTEGER NOT NULL CHECK(total>0)
+) STRICT;
+CREATE TABLE extensao_eventos (
+ id INTEGER PRIMARY KEY,
+ autorizacao_id TEXT NOT NULL REFERENCES extensao_autorizacoes(id),
+ credential_id TEXT REFERENCES extensao_credenciais(id),
+ acao TEXT NOT NULL CHECK(acao IN ('AUTORIZADA','EMITIDA','REVOGADA')),
+ instante INTEGER NOT NULL
+) STRICT;
+CREATE TRIGGER trg_ext_audit_authorize AFTER INSERT ON extensao_autorizacoes
+BEGIN INSERT INTO extensao_eventos(autorizacao_id,acao,instante) VALUES(NEW.id,'AUTORIZADA',NEW.emitido); END;
+CREATE TRIGGER trg_ext_audit_issue AFTER INSERT ON extensao_credenciais
+BEGIN INSERT INTO extensao_eventos(autorizacao_id,credential_id,acao,instante) VALUES(NEW.autorizacao_id,NEW.id,'EMITIDA',NEW.emitido); END;
+CREATE TRIGGER trg_ext_audit_revoke AFTER UPDATE OF revogado ON extensao_credenciais
+BEGIN INSERT INTO extensao_eventos(autorizacao_id,credential_id,acao,instante) VALUES(NEW.autorizacao_id,NEW.id,'REVOGADA',NEW.revogado); END;
+CREATE TRIGGER trg_ext_audit_immutable_update BEFORE UPDATE ON extensao_eventos
+BEGIN SELECT RAISE(ABORT,'extension_audit_immutable'); END;
+CREATE TRIGGER trg_ext_audit_immutable_delete BEFORE DELETE ON extensao_eventos
+BEGIN SELECT RAISE(ABORT,'extension_audit_immutable'); END;
