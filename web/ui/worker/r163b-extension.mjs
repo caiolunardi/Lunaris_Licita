@@ -2,6 +2,7 @@
 import {authenticateAccess,requireCompanyRole,SecurityError} from "../../src/r7/security.mjs";
 import {assertSessionActive} from "../../src/r7/iam.mjs";
 import {issueCode,exchangeCode,authenticateExtension,revokeExtension} from "../../src/extension/auth.mjs";
+import {prepareConsent,limitExtension} from "../../src/extension/consent.mjs";
 import {authorizationRequest,ID} from "../../src/extension/crypto.mjs";
 import {statusPncp,previewPncp,parsePncpId} from "../../src/extension/pncp.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
@@ -40,13 +41,15 @@ export function createExtensionHandler({fetchKeys,pncpFetch}={}){
     if(path==="/extensao/autorizar"&&method==="GET"){
      const req=authorizationRequest(params(u),allowlist);
      const actor=await requireCompanyRole(env.DB,principal,req.companyId,"read");
+     const consent=await prepareConsent(env.DB,principal,req,allowlist,env.EXTENSION_CONSENT_SECRET);
      const company=await env.DB.prepare("SELECT nome FROM empresas WHERE id=?").bind(actor.companyId).first();
      const user=await env.DB.prepare("SELECT nome,email_normalizado FROM usuarios WHERE id=?").bind(actor.userId).first();
-     return html("<h1>Autorizar extensão</h1><p>Conta: "+escape(user.nome||user.email_normalizado)+"</p><p>Empresa: "+escape(company.nome)+"</p><p>Permissões: identificação, consulta e prévia"+(actor.role==="CONSULTA"?"":" e importação mediante confirmação")+".</p><form method='post' action='/extensao/autorizar'>"+hidden(req)+"<button name='consent' value='yes'>Autorizar extensão</button></form><p>Para cancelar, feche esta página.</p>");
+     return html("<h1>Autorizar extensão</h1><p>Conta: "+escape(user.nome||user.email_normalizado)+"</p><p>Empresa: "+escape(company.nome)+"</p><p>Permissões: identificação, consulta e prévia"+(actor.role==="CONSULTA"?"":" e importação mediante confirmação")+".</p><form method='post' action='/extensao/autorizar'>"+hidden({...req,ticket:consent.ticket})+"<button name='consent' value='yes'>Autorizar extensão</button></form><p>Para cancelar, feche esta página.</p>");
     }
     if(path==="/extensao/autorizar"&&method==="POST"&&!u.search){
      const req=await body(request,"application/x-www-form-urlencoded");if(req.consent!=="yes")throw bad();delete req.consent;
-     const result=await issueCode(env.DB,principal,req,allowlist);
+     const ticket=req.ticket;delete req.ticket;
+     const result=await issueCode(env.DB,principal,req,allowlist,ticket,env.EXTENSION_CONSENT_SECRET);
      return new Response(null,{status:303,headers:{...headers,location:result.callback}});
     }
     if(path==="/extensao/receber"&&method==="GET"){
@@ -58,8 +61,8 @@ export function createExtensionHandler({fetchKeys,pncpFetch}={}){
     if(path==="/extensao/conectados"&&method==="GET"){
      const p=params(u);if(Object.keys(p).join(",")!=="companyId")throw bad();
      const actor=await requireCompanyRole(env.DB,principal,p.companyId,"read");
-     const rows=await env.DB.prepare("SELECT c.id,c.expira,c.revogado FROM extensao_credenciais c JOIN extensao_autorizacoes a ON a.id=c.autorizacao_id WHERE a.usuario_id=? AND a.empresa_id=? ORDER BY c.emitido DESC LIMIT 100").bind(actor.userId,actor.companyId).all();
-     return html("<h1>Aplicativos conectados</h1>"+rows.results.map(c=>"<p>"+escape(c.id)+" — "+(c.revogado?"Revogada":c.expira<=Date.now()/1000?"Expirada":"Emitida")+"<form method='post' action='/extensao/revogar'>"+hidden({companyId:actor.companyId,credentialId:c.id})+"<button>Revogar</button></form></p>").join(""));
+     const rows=await env.DB.prepare("SELECT c.id,c.expira,c.revogado,a.redirect_uri,CASE WHEN m.ativo=1 AND m.versao=a.membership_version AND m.papel=a.papel AND NOT EXISTS(SELECT 1 FROM r7_sessoes_revogadas s WHERE s.token_sha256=a.session_hash) THEN 1 ELSE 0 END AS vigente FROM extensao_credenciais c JOIN extensao_autorizacoes a ON a.id=c.autorizacao_id JOIN usuarios_empresas m ON m.usuario_id=a.usuario_id AND m.empresa_id=a.empresa_id WHERE a.usuario_id=? AND a.empresa_id=? ORDER BY c.emitido DESC LIMIT 100").bind(actor.userId,actor.companyId).all();
+     return html("<h1>Aplicativos conectados</h1>"+rows.results.map(c=>"<p>"+escape(c.id)+" — "+(c.revogado?"Revogada":c.expira<=Date.now()/1000?"Expirada":!c.vigente||!allowlist.includes(c.redirect_uri)?"Inativa":"Ativa")+"<form method='post' action='/extensao/revogar'>"+hidden({companyId:actor.companyId,credentialId:c.id})+"<button>Revogar</button></form></p>").join(""));
     }
     if(path==="/extensao/revogar"&&method==="POST"&&!u.search){
      const p=await body(request,"application/x-www-form-urlencoded");if(Object.keys(p).sort().join(",")!=="companyId,credentialId"||!ID.test(p.credentialId))throw bad();
@@ -69,18 +72,22 @@ export function createExtensionHandler({fetchKeys,pncpFetch}={}){
     }
    }else if(!u.search){
     // API local separada: não usar cookies ou JWT Access como credencial alternativa.
-    if(path==="/api/v1/extension/auth/exchange"&&method==="POST")return json(await exchangeCode(env.DB,await body(request,"application/json"),allowlist));
+    if(path==="/api/v1/extension/auth/exchange"&&method==="POST"){
+     await limitExtension(env.DB,"exchange","local-global",120);
+     return json(await exchangeCode(env.DB,await body(request,"application/json"),allowlist));
+    }
     if(path==="/api/v1/extension/me"&&method==="GET"){
-     const a=await authenticateExtension(env.DB,bearer(request));return json({userId:a.userId,companyId:a.companyId,role:a.role});
+     const a=await authenticateExtension(env.DB,bearer(request),"extension:identify",allowlist);return json({userId:a.userId,companyId:a.companyId,role:a.role});
     }
     if(path.startsWith("/api/v1/extension/pncp/")&&method==="POST"){
      const scope=path.endsWith("/status")?"pncp:status":path.endsWith("/preview")?"pncp:preview":"pncp:import";
-     const token=bearer(request),actor=await authenticateExtension(env.DB,token,scope);
+     const token=bearer(request),actor=await authenticateExtension(env.DB,token,scope,allowlist);
      if(scope==="pncp:import")return json({error:"r162_import_service_unverified",importacaoDisponivel:false},503);
+     await limitExtension(env.DB,scope,[actor.userId,actor.companyId],scope==="pncp:preview"?12:60);
      const input=await body(request,"application/json",8192);
      const result=scope==="pncp:status"?await statusPncp(env.DB,actor,input):await previewPncp(input,{pncpFetch});
      // Não entregar resultados a uma credencial revogada durante a operação.
-     await authenticateExtension(env.DB,token,scope);
+     await authenticateExtension(env.DB,token,scope,allowlist);
      return json(result);
     }
     if(path==="/api/v1/extension/auth/revoke"&&method==="POST")return json(await revokeExtension(env.DB,bearer(request)));
