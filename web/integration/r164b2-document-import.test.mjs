@@ -99,9 +99,18 @@ test("R164B.2: gate, papel, vínculo e Drive sintéticos",async()=>{
  assert.equal((await imp(1,{host:"https://licita.lunaris.dev.br"})).status,503);
  assert.equal((await api("import",a,{pncpId:ctl})).status,503);
 });
+test("R164D.4: resposta de pasta perdida, envio não iniciado, recuperação sem criar segunda pasta",async()=>{
+ failFolder=true;let r=await imp(1);failFolder=false;
+ assert.equal(r.status,200,await r.clone().text());assert.deepEqual(await r.json(),{sequencial:1,estado:"SEM_ENVIO_CONFIRMADO"});
+ assert.equal(uploads,0);assert.equal(folderCreates,1);
+ const job=await db.prepare("SELECT id,estado FROM pncp_document_jobs WHERE sequencial=1").first();assert.equal(job.estado,"CANCELADA_SEM_ENVIO");
+ await assert.rejects(()=>db.prepare("UPDATE pncp_document_jobs SET estado='INCERTA' WHERE id=?").bind(job.id).run());
+ assert.equal((await db.prepare("SELECT estado FROM pncp_document_folders WHERE licitacao_id='lic1'").first()).estado,"RESERVADA");
+ searchMode="missing";r=await imp(1);searchMode="ok";assert.equal((await r.json()).estado,"SEM_ENVIO_CONFIRMADO");assert.equal(folderCreates,1);assert.equal(uploads,0);
+});
 test("R164B.2: somente selecionados, subpasta única, grafo F8 e integridade",async()=>{
  for(const n of [1,3]){const r=await imp(n);assert.equal(r.status,200,await r.clone().text());assert.deepEqual(await r.json(),{sequencial:n,estado:"IMPORTADO"});}
- assert.deepEqual(downloaded,[1,3]);assert.equal(folderCreates,1);assert.equal(uploads,2);
+ assert.deepEqual(downloaded,[1,1,1,3]);assert.equal(folderCreates,1);assert.equal(uploads,2);
  const f=[...folders.values()][0];assert.deepEqual(f.parents,["root-local-a"]);assert.ok([...files.values()].every(x=>x.parents[0]===f.id));
  assert.equal(await count("documentos"),2);assert.equal(await count("documento_versoes"),2);assert.equal(await count("pncp_document_identities"),2);
  assert.equal((await db.prepare("SELECT count(*) n FROM documento_vinculos WHERE licitacao_id='lic1' AND papel='ANEXO_PNCP' AND ativo=1").first()).n,2);
@@ -120,6 +129,7 @@ test("R164B.2: corrida e perda de resposta não duplicam upload",async()=>{
  failUpload=true;let r=await imp(4);assert.equal(r.status,409,await r.clone().text());failUpload=false;assert.equal(uploads,5);
  r=await imp(4);assert.equal(r.status,409);assert.equal(uploads,5);assert.equal((await db.prepare("SELECT estado FROM pncp_document_jobs WHERE sequencial=4").first()).estado,"INCERTA");
  assert.equal((await db.prepare("SELECT count(*) n FROM pncp_document_identities WHERE sequencial=4").first()).n,0);
+ await assert.rejects(()=>db.prepare("UPDATE pncp_document_jobs SET estado='CANCELADA_SEM_ENVIO' WHERE sequencial=4").run());
 });
 test("R164D.3: recuperação positiva com nova credencial sem reenvio; ausência/ambiguidade/adulteração bloqueadas",async()=>{
  const reconcile=(token=a)=>api("documents-reconcile",token,{pncpId:ctl,sequencial:4});

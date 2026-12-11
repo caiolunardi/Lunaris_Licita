@@ -44,7 +44,20 @@ async function destination(db,env,a,lid,fetcher,authorize){
   if(updated?.folder_id!==folder.id)throw bad("drive_folder_creation_uncertain");
   row=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id=? AND licitacao_id=?").bind(company,lid).first();
  }
- if(row.estado!=="VERIFICADA"||row.root_id!==base.root||row.account_id!==base.account||row.connection_version!==base.connectionVersion)throw bad("drive_folder_reconciliation_required");
+ if(row.root_id!==base.root||row.account_id!==base.account||row.connection_version!==base.connectionVersion)throw bad("drive_folder_reconciliation_required");
+ if(row.estado==="RESERVADA"){
+  // Positive evidence only. No second folder POST after a lost response.
+  await authorize();
+  const fresh=await accessToken(db,env,company,fetcher),props={licita_company:company,licita_licitacao:lid};
+  if(fresh.connection.pasta_id!==base.root||fresh.connection.versao!==base.connectionVersion||fresh.connection.drive_user_permission_id!==base.account||await driveAccountIdentity(fresh.token,fetcher)!==base.account)throw bad("drive_connection_conflict");
+  const folder=await uniqueDriveObject(fresh.token,base.root,props,fetcher);
+  if(!validParent(folder,folder?.id,base.root,props,"application/vnd.google-apps.folder")||folder.capabilities?.canAddChildren!==true)throw bad("drive_folder_reconciliation_required");
+  await authorize();
+  await db.prepare("UPDATE pncp_document_folders SET folder_id=?,estado='VERIFICADA' WHERE empresa_id=? AND licitacao_id=? AND estado='RESERVADA' AND EXISTS(SELECT 1 FROM f8_drive_conexoes c WHERE c.empresa_id=? AND c.pasta_id=? AND c.versao=? AND c.drive_user_permission_id=?)").bind(folder.id,company,lid,company,base.root,base.connectionVersion,base.account).run();
+  row=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id=? AND licitacao_id=?").bind(company,lid).first();
+  if(row?.folder_id!==folder.id)throw bad("drive_folder_reconciliation_required");
+ }
+ if(row.estado!=="VERIFICADA")throw bad("drive_folder_reconciliation_required");
  return {...base,folderId:row.folder_id};
 }
 async function documentRights(db,a,doc,version){

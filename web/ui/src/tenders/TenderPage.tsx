@@ -590,13 +590,13 @@ export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps)
     </Card>}
     {detail&&<div className="f4-two">
      <Card className="f4-section">
-      <SectionHeading eyebrow="Edital e proposta" title="Documentos vinculados">
+      <SectionHeading eyebrow="Edital, proposta e anexos" title="Documentos vinculados">
        {canWrite&&mutable&&<Button variant="secondary" onClick={beginDocument}>
         <Link2 size={15}/> Vincular existente</Button>}
       </SectionHeading>
       {detail.documents.length===0?<EmptyState title="Nenhum documento vinculado" message="Uploads PDF e integração com R2 não estão liberados antes de E5/E6."/>:
        <div className="f4-links">{detail.documents.map((doc:TenderDocument)=><div key={doc.vinculo_id}>
-        <FileText size={19}/><div><strong>{doc.papel}: {doc.titulo||doc.nome_original||"Documento sem título"}</strong>
+        <FileText size={19}/><div><strong>{doc.papel==="ANEXO_PNCP"?"Anexo PNCP":doc.papel}: {doc.titulo||doc.nome_original||"Documento sem título"}</strong>
          <small>{doc.estado_integridade||"Integridade não verificada"} · metadados, sem download</small></div>
        </div>)}</div>}
       <p className="f4-note">Esta etapa lista metadados autorizados. Não disponibiliza PDF sem gate documental.</p>

@@ -100,6 +100,16 @@ test("FINAL: vínculo real, ACL negativa e isolamento de empresa",async()=>{
  assert.deepEqual(await read(a),{pncpId:ctl,estado:"VINCULADA",licitacaoId:"lic1"});
  const hidden={pncpId:ctl,estado:"NAO_CONFIRMADA"};
  assert.deepEqual(await read(b),hidden);
+ // A hidden alias to another tender must not suppress a visible association.
+ await db.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero,origem_dado,conferencia) VALUES('lic2','e1','org1','002','LEGADO','PENDENTE')").run();
+ await db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) VALUES('link2','e1','VINCULAR_REFERENCIA_EXTERNA',?,'admin','CONCLUIDA','NATIVO','VALIDADO')").bind("c".repeat(64)).run();
+ await db.prepare("INSERT INTO licitacao_referencias_externas(id,empresa_id,provedor,referencia_externa,modo_captura) VALUES('ref2','e1','PNCP','pncp:11222333000144:2026:1','API')").run();
+ await db.prepare("INSERT INTO licitacao_capturas_externas(id,empresa_id,referencia_id,revisao,chave_idempotencia,payload_bruto_json,hash_bruto_sha256) VALUES('cap2','e1','ref2',1,'final-cap2','{}',?)").bind(await sha256("{}")).run();
+ await db.prepare("UPDATE licitacao_referencias_externas SET licitacao_id='lic2',vinculada_por_operacao_id='link2' WHERE id='ref2'").run();
+ assert.deepEqual(await read(a),hidden);
+ await db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) VALUES('acl2','e1','R7_BLOQUEAR_ACL',?,'admin','CONCLUIDA','NATIVO','VALIDADO')").bind("d".repeat(64)).run();
+ await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) VALUES('block2','e1','u1','LICITACAO','lic2','READ','Teste negativo ACL','admin','acl2')").run();
+ assert.deepEqual(await read(a),{pncpId:ctl,estado:"VINCULADA",licitacaoId:"lic1"});
  await db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) VALUES('acl1','e1','R7_BLOQUEAR_ACL',?,'admin','CONCLUIDA','NATIVO','VALIDADO')").bind("b".repeat(64)).run();
  await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) VALUES('block1','e1','u1','LICITACAO','lic1','READ','Teste negativo ACL','admin','acl1')").run();
  assert.deepEqual(await read(a),hidden);

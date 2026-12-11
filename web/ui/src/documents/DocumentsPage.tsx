@@ -11,7 +11,7 @@ import {explainReason,fileError,mimeName,ownerInfo,
  type Owner, type Version,type DocumentCapabilities,validCapabilities} from "./types";
 
 const ownerTypes=Object.keys(ownerInfo) as OwnerType[];
-const docRole=(role:string)=>Object.values(ownerInfo).flatMap(x=>x.roles).find(x=>x[0]===role)?.[1]||role;
+const docRole=(role:string)=>role==="ANEXO_PNCP"?"Anexo PNCP":Object.values(ownerInfo).flatMap(x=>x.roles).find(x=>x[0]===role)?.[1]||role;
 const status=(row:FileRecord)=>row.estado_integridade==="VERIFICADO"&&row.conferencia==="VALIDADO"?"Verificado":"Precisa de conferência";
 function readableError(code:number){
  if(code===401)return "Sua sessão não está ativa. Entre novamente pela identidade.";
