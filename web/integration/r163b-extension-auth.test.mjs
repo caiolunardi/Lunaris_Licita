@@ -14,7 +14,7 @@ const redirect="https://"+"a".repeat(32)+".chromiumapp.org/";
 const {publicKey,privateKey}=generateKeyPairSync("rsa",{modulusLength:2048});
 const jwk={...publicKey.export({format:"jwk"}),kid:"r163",alg:"RS256",use:"sig"};
 const jwtCache=new Map();
-const jwt=sub=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+600})).toString("base64url");const token=h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");jwtCache.set(sub,token);return token;};
+const jwt=(sub,ttl=600)=>{if(jwtCache.has(sub))return jwtCache.get(sub);const t=Math.floor(Date.now()/1000),h=Buffer.from(JSON.stringify({alg:"RS256",kid:jwk.kid})).toString("base64url"),p=Buffer.from(JSON.stringify({iss:issuer,aud:[aud],sub,iat:t-1,exp:t+ttl})).toString("base64url");const token=h+"."+p+"."+sign("RSA-SHA256",Buffer.from(h+"."+p),privateKey).toString("base64url");jwtCache.set(sub,token);return token;};
 const handler=createExtensionHandler({fetchKeys:async()=>Response.json({keys:[jwk]})});
 let mf,db,env;
 const split=s=>JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3"),["-c","import sqlite3,json,sys\ns='';a=[]\nfor l in sys.stdin:\n if l.lstrip().startswith('--'):continue\n s+=l\n if sqlite3.complete_statement(s.strip()):a.append(s.strip());s=''\nprint(json.dumps(a))"],{input:s,encoding:"utf8",maxBuffer:12e6}));
@@ -93,6 +93,31 @@ test("FINAL: rollback de consumo quando emissão falha",async()=>{
  assert.equal((await db.prepare("SELECT consumo_id FROM extensao_autorizacoes WHERE code_hash=?").bind(hash).first()).consumo_id,null);
  assert.equal(await count("extensao_credenciais"),n);assert.equal(await count("extensao_eventos"),events);
  assert.equal((await exchange(x)).status,200);
+});
+test("F03: Access expiry caps code and bearer, SQL guard disallows longer lifetime",async()=>{
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('short',?,'short','short@invalid.test')").bind(issuer).run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('short','e1','OPERADOR')").run();
+ jwt("short",30);
+ const pending=await issue("short","e1"),x=await issue("short","e1");
+ const r=await exchange(x);assert.equal(r.status,200,await r.clone().text());
+ const v=await r.json();assert.ok(v.expires_in>0&&v.expires_in<=30);
+ const row=await db.prepare("SELECT a.session_expira,a.expira AS code_exp,c.expira,c.emitido FROM extensao_autorizacoes a JOIN extensao_credenciais c ON c.autorizacao_id=a.id WHERE a.code_hash=?").bind(await sha256(x.code)).first();
+ const claim=JSON.parse(Buffer.from(jwt("short").split(".")[1],"base64url").toString()).exp;
+ assert.equal(row.session_expira,claim);assert.equal(row.code_exp,claim);assert.equal(row.expira,claim);
+ const original=Date.now;
+ try{Date.now=()=>Math.max(original(),(claim+1)*1000);assert.equal((await call("/api/v1/extension/me",{token:v.access_token})).status,401);assert.equal((await exchange(pending)).status,401);}
+ finally{Date.now=original;}
+});
+test("F07: malformed and random codes cannot exhaust valid exchange or create unlimited counters",async()=>{
+ const valid=await issue(),before=await count("extensao_limites");
+ for(let i=0;i<125;i++){const r=await exchange({...valid,code:randomSecret()});assert.equal(r.status,401);}
+ assert.equal(await count("extensao_limites"),before);
+ for(let i=0;i<125;i++){const r=await exchange({invalid:i});assert.equal(r.status,401);}
+ assert.equal(await count("extensao_limites"),before);
+ const other=await issue();
+ for(let i=0;i<12;i++)assert.equal((await exchange({...other,code_verifier:randomSecret()})).status,401);
+ assert.equal((await exchange(other)).status,429);
+ assert.equal((await exchange(valid)).status,200);
 });
 test("FINAL: credencial expirada, revogação de sessão e estado conectado",async()=>{
  const x=await issue(),pending=await issue(),issued=await exchange(x);

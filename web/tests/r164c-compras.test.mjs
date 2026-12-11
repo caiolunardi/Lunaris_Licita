@@ -18,7 +18,7 @@ test("R164C: paridade da identidade Compras no cliente e backend; não é identi
  for(const u of [detail+"&compra="+buy,detail+"&x=y",detail+"#hash",detail.replace("serpro.gov.br","serpro.gov.br.evil.invalid"),detail.replace("https:","http:"),list+"/outra?compra="+buy])assert.equal(compraFromUrl(u),null);
 });
 test("R164C: origem, frame, compra da rota, mensagens de escrita e campos extras",()=>{
- const m={type:"compras-status",compraId:buy};assert.ok(comprasMessage(m,sender,id));assert.ok(comprasMessage(m,{...sender,url:list},id));
+ const m={type:"compras-review",compraId:buy};assert.ok(comprasMessage(m,sender,id));assert.equal(comprasMessage(m,{...sender,url:list},id),false);assert.equal(comprasMessage({type:"compras-status",compraId:buy},sender,id),false);
  for(const s of [{...sender,frameId:1},{...sender,id:"b".repeat(32)},{...sender,url:list+"/privado"},{...sender,url:detail.replace(buy,"11320505003152026")},{...sender,url:detail.replace("serpro.gov.br","serpro.gov.br.evil.invalid")}])assert.equal(comprasMessage(m,s,id),false);
  for(const m2 of [{...m,companyId:"e2"},{...m,pncpId:ctl},{...m,type:"documents-import"},{...m,type:"compras-import"},{...m,compraId:"https://evil.invalid"}])assert.equal(comprasMessage(m2,sender,id),false);
 });
@@ -33,10 +33,12 @@ test("R164C: controller resolve sempre no servidor e abre apenas destinos intern
  const chrome={runtime:{id,getURL:p=>"chrome-extension://"+id+"/"+p},storage:{session:{setAccessLevel:async()=>{},get:async()=>stored,remove:async k=>delete stored[k]}},tabs:{create:async o=>opened.push(o.url)}};
  const fetchFn=async(url,o)=>{calls.push(url);assert.equal(o.headers.authorization,"Bearer "+token);if(url.endsWith("/me"))return Response.json({companyId:"e1",userId:"u1",role:"OPERADOR"});assert.equal(url,"https://licita.local.test/api/v1/extension/compras/resolve");assert.deepEqual(JSON.parse(o.body),{compraId:buy});return Response.json(confirmed?{compraId:buy,pncpId:ctl,estado:"VINCULADA",importacaoDisponivel:false,licitacaoId:"secret"}:{compraId:buy,estado:"IDENTIDADE_NAO_CONFIRMADA",importacaoDisponivel:false});};
  const d=createController({chrome,fetchFn,now:()=>1});
- assert.deepEqual(await d({type:"compras-status",compraId:buy},sender),{ok:true,compra:{compraId:buy,pncpId:ctl,estado:"VINCULADA"}});
- assert.equal((await d({type:"compras-open",compraId:buy},sender)).opened,true);
+ const review={...sender,url:chrome.runtime.getURL("review.html")+"?"+new URLSearchParams({compraId:buy})};
+ assert.deepEqual(await d({type:"compras-review",compraId:buy},sender),{ok:true});assert.equal(calls.length,0);assert.equal(opened.shift(),review.url);
+ assert.deepEqual(await d({type:"compras-status",compraId:buy},review),{ok:true,compra:{compraId:buy,pncpId:ctl,estado:"VINCULADA"}});
+ assert.equal((await d({type:"compras-open",compraId:buy},review)).opened,true);
  const u=new URL(opened[0]);assert.equal(u.origin,"https://licita.local.test");assert.equal(u.pathname,"/extensao/receber");assert.equal(u.searchParams.get("pncpId"),ctl);assert.equal(u.searchParams.get("companyId"),"e1");assert.ok(!u.href.includes(token));
- assert.equal((await d({type:"compras-documents",compraId:buy},sender)).opened,true);
+ assert.equal((await d({type:"compras-documents",compraId:buy},review)).opened,true);
  assert.equal(opened[1],"chrome-extension://"+id+"/documents.html?"+new URLSearchParams({pncpId:ctl}));
- confirmed=false;assert.equal((await d({type:"compras-documents",compraId:buy},sender)).compra.estado,"IDENTIDADE_NAO_CONFIRMADA");assert.equal(opened.length,2);assert.equal(calls.filter(x=>x.endsWith("/resolve")).length,4);
+ confirmed=false;assert.equal((await d({type:"compras-documents",compraId:buy},review)).compra.estado,"IDENTIDADE_NAO_CONFIRMADA");assert.equal(opened.length,2);assert.equal(calls.filter(x=>x.endsWith("/resolve")).length,4);
 });

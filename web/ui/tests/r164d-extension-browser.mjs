@@ -46,15 +46,30 @@ try{
  const page=ctx.pages()[0]||await ctx.newPage();
  await page.goto("https://pncp.gov.br/app/editais/11222333000144/2026/1");
  const marker=page.locator("[data-lunaris-licita]");
- await marker.getByText("Vínculo confirmado",{exact:true}).waitFor({timeout:15000});
+ const neutral=marker.getByRole("button",{name:"Consultar no Licita"});
+ await neutral.waitFor({timeout:15000});
+ // Arbitrary page-authored anchors never trigger background status calls or private DOM.
+ await page.evaluate(()=>{for(let i=1;i<=50;i++){const a=document.createElement("a");a.href="/app/editais/11222333000144/2026/"+(i+100);a.textContent="Fixture "+i;document.body.append(a);}});
+ await page.waitForTimeout(3500);
+ assert.equal(events.filter(x=>x.endsWith("/pncp/status")).length,0);
  assert.equal(await marker.count(),1);
- // Untrusted DOM events must not navigate.
- const count=ctx.pages().length;await marker.getByRole("button",{name:"Anexos",exact:true}).evaluate(b=>b.click());assert.equal(ctx.pages().length,count);
- const [docs]=await Promise.all([ctx.waitForEvent("page"),marker.getByRole("button",{name:"Anexos",exact:true}).click()]);
+ assert.equal(await page.evaluate(()=>document.body.innerText.includes("Vínculo")),false);
+ const count=ctx.pages().length;await neutral.evaluate(b=>b.click());assert.equal(ctx.pages().length,count);
+ async function review(marker){
+  const [r]=await Promise.all([ctx.waitForEvent("page"),marker.getByRole("button",{name:"Consultar no Licita"}).click()]);
+  await r.waitForURL("chrome-extension://"+id+"/review.html?*");
+  return r;
+ }
+ async function action(r,name){const [tab]=await Promise.all([ctx.waitForEvent("page"),r.getByRole("button",{name,exact:true}).click()]);return tab;}
+ const privatePncp=await review(marker);
+ assert.equal(events.filter(x=>x.endsWith("/pncp/status")).length,0);
+ await privatePncp.getByRole("button",{name:"Verificar vínculo"}).click();
+ await privatePncp.getByText("Vínculo confirmado",{exact:true}).waitFor({timeout:15000});
+ assert.equal(await page.evaluate(()=>document.body.innerText.includes("Vínculo")),false);
+ const docs=await action(privatePncp,"Anexos");
  await docs.waitForURL("chrome-extension://"+id+"/documents.html?*");
  await docs.getByText("5 documento(s) retornado(s) pelo PNCP.",{exact:true}).waitFor({timeout:15000});
- assert.equal(await docs.locator("#list input:checked").count(),0);
- assert.equal(await docs.locator("#import").isDisabled(),true);
+ assert.equal(await docs.locator("#list input:checked").count(),0);assert.equal(await docs.locator("#import").isDisabled(),true);
  await docs.getByLabel("Anexo 1",{exact:true}).check();await docs.getByLabel("Anexo 3",{exact:true}).check();
  docs.once("dialog",d=>d.dismiss());await docs.locator("#import").click();assert.equal(lab.state().uploads,0);
  docs.once("dialog",d=>d.accept());await docs.locator("#import").click();
@@ -62,31 +77,30 @@ try{
  assert.deepEqual(lab.state(),{downloaded:[1,3],uploads:2,folderCreates:1,files:2});
  assert.equal((await lab.db.prepare("SELECT count(*) AS n FROM documento_vinculos WHERE papel='ANEXO_PNCP'").first()).n,2);
  assert.equal((await lab.db.prepare("SELECT count(*) AS n FROM documento_localizacoes WHERE status='VERIFICADO' AND provedor='DRIVE'").first()).n,2);
- await docs.close();
- // The same canonical identity, through the Compras content script, must not duplicate.
+ await docs.close();await privatePncp.close();
  await page.goto("https://"+hosts[2]+"/comprasnet-web/public/compras/acompanhamento-compra?compra="+lab.buy);
  const cm=page.locator("[data-lunaris-compras]");
- await cm.getByRole("button",{name:"Verificar vínculo"}).click();await cm.getByText("Vínculo confirmado",{exact:true}).waitFor();
- const [other]=await Promise.all([ctx.waitForEvent("page"),cm.getByRole("button",{name:"Anexos",exact:true}).click()]);
+ const privateCompra=await review(cm);
+ await privateCompra.getByRole("button",{name:"Verificar vínculo"}).click();await privateCompra.getByText("Vínculo confirmado",{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>document.body.innerText.includes("Vínculo")),false);
+ const other=await action(privateCompra,"Anexos");
  await other.getByLabel("Anexo 1",{exact:true}).check();
  other.once("dialog",d=>d.accept());await other.locator("#import").click();await other.getByText("Anexo 1: Já importado",{exact:true}).waitFor({timeout:30000});
  assert.equal(lab.state().uploads,2);
  lab.changeVersion();await other.getByLabel("Anexo 1",{exact:true}).check();other.once("dialog",d=>d.accept());await other.locator("#import").click();
  await other.getByText("Anexo 1: Nova versão",{exact:true}).waitFor({timeout:30000});
  assert.equal(lab.state().uploads,3);assert.equal((await lab.db.prepare("SELECT count(*) AS n FROM documento_versoes").first()).n,3);
- await other.close();
- // Published institutional links also enter via /public/landing; synthetic DOM only.
+ await other.close();await privateCompra.close();
  await page.goto("https://"+hosts[2]+"/comprasnet-web/public/landing?destino=acompanhamento-compra&compra="+lab.buy);
- await cm.getByRole("button",{name:"Verificar vínculo"}).click();
- await cm.getByText("Vínculo confirmado",{exact:true}).waitFor();
- // Access-protected navigation, using the same PNCP key.
- const [app]=await Promise.all([ctx.waitForEvent("page"),cm.getByRole("button",{name:"Conferir no Licita"}).click()]);
+ const landing=await review(cm);await landing.getByRole("button",{name:"Verificar vínculo"}).click();await landing.getByText("Vínculo confirmado",{exact:true}).waitFor();
+ const app=await action(landing,"Conferir no Licita");
  await app.getByText(lab.ctl,{exact:true}).waitFor();assert.equal(new URL(app.url()).origin,"https://licita.local.test");assert.ok(!app.url().includes(lab.token));await app.close();
- // Server-side revocation, then public UI must not get another catalog.
  await lab.dispatch(new Request("https://licita.local.test/api/v1/extension/auth/revoke",{method:"POST",headers:{authorization:"Bearer "+lab.token}}));
- await cm.getByRole("button",{name:"Verificar vínculo"}).click();await cm.getByText("Conecte a extensão",{exact:true}).waitFor();
+ await landing.getByRole("button",{name:"Verificar vínculo"}).click();await landing.getByText("Conecte a extensão",{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>document.body.innerText.includes("Conecte a extensão")),false);
  assert.equal(await worker.evaluate(async()=>Boolean((await chrome.storage.session.get("licita.session"))["licita.session"])),false);
+ await landing.close();
  assert.ok(events.includes("/api/v1/extension/compras/resolve"));assert.ok(events.includes("/api/v1/extension/pncp/documents-import"));
  assert.equal(lab.unexpectedOutbound(),0);
- console.log(JSON.stringify({result:"R164D_BROWSER_LOCAL_PASS",browser:"Chromium MV3",runtime:"workerd/index.mjs",unexpectedOutbound:0,externalServices:"synthetic",selected:[1,3],uploads:3,documents:2,versions:3,revocation:true}));
+ console.log(JSON.stringify({result:"R164D_BROWSER_LOCAL_PASS",browser:"Chromium MV3",runtime:"workerd/index.mjs",unexpectedOutbound:0,externalServices:"synthetic",selected:[1,3],uploads:3,documents:2,versions:3,revocation:true,privateStatus:true,automaticStatusRequests:0}));
 }finally{await ctx?.close();await lab?.dispose();if(server)await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}

@@ -5,6 +5,7 @@ import {createController} from "../../extension/chrome/session.mjs";
 const id="a".repeat(32),ctl="11222333000144-1-000001/2026",url="https://pncp.gov.br/pncp-api/v1/orgaos/11222333000144/compras/2026/1/arquivos/";
 const sender={id,frameId:0,url:"chrome-extension://"+id+"/documents.html?"+new URLSearchParams({pncpId:ctl}),tab:{id:2}};
 const portal={id,frameId:0,url:"https://pncp.gov.br/app/editais/11222333000144/2026/1",tab:{id:1}};
+const review={...portal,url:"chrome-extension://"+id+"/review.html?"+new URLSearchParams({pncpId:ctl})};
 const doc=(n,over={})=>({sequencialDocumento:n,titulo:"Anexo "+n,tipo:"Edital",ativo:true,urlOficial:url+n,...over});
 const envelope=(docs,coverage="completa")=>({contratacao:{identidade:{numeroControlePncp:ctl},documentos:docs},cobertura:{arquivos:coverage},importacaoDisponivel:false});
 test("R164B.1: página confiável e identidade vinculada à URL",()=>{
@@ -12,7 +13,7 @@ test("R164B.1: página confiável e identidade vinculada à URL",()=>{
  for(const s of [portal,{...sender,frameId:1},{...sender,id:"b".repeat(32)},{...sender,url:sender.url+"&pncpId="+ctl},{...sender,url:sender.url.replace("documents.html","popup.html")}])assert.equal(documentMessage(m,s,id),false);
  assert.equal(documentMessage({...m,pncpId:"11222333000144-1-2/2026"},sender,id),false);
  assert.equal(documentMessage({...m,companyId:"e2"},sender,id),false);
- assert.equal(pncpMessage({type:"pncp-documents",pncpId:ctl},portal,id),true);
+ assert.equal(pncpMessage({type:"pncp-documents",pncpId:ctl},portal,id),false);
  assert.equal(pncpMessage(m,portal,id),false);
 });
 test("R164B.1: catálogo oficial, seleção inicial vazia e seleção parcial",()=>{
@@ -38,7 +39,7 @@ test("R164B.1: worker consulta prévia, não divulga credencial nem dados intern
  const chrome={runtime:{id,getURL:p=>"chrome-extension://"+id+"/"+p},storage:{session:{setAccessLevel:async()=>{},get:async()=>stored,remove:async k=>delete stored[k]}},tabs:{create:async o=>opened.push(o.url)}};
  const fetchFn=async(u,o)=>{requests.push({u,o});assert.equal(o.headers.authorization,"Bearer "+token);if(u.endsWith("/me"))return Response.json({companyId:"e1",userId:"u1",role:"OPERADOR"});return Response.json({...envelope([doc(1,{privateId:"SECRET_INTERNAL"})]),privateId:"SECRET_INTERNAL"});};
  const d=createController({chrome,fetchFn,now:()=>1});
- assert.deepEqual(await d({type:"pncp-documents",pncpId:ctl},portal),{ok:true,opened:true});
+ assert.deepEqual(await d({type:"pncp-documents",pncpId:ctl},review),{ok:true,opened:true});
  assert.equal(opened[0],sender.url);const r=await d({type:"documents-list",pncpId:ctl},sender);
  assert.equal(r.ok,true,JSON.stringify(r));assert.equal(r.catalog.documents.length,1);
  assert.ok(!JSON.stringify(r).includes(token));assert.ok(!JSON.stringify(r).includes("SECRET_INTERNAL"));
@@ -48,6 +49,6 @@ test("R164B.1: worker consulta prévia, não divulga credencial nem dados intern
 test("R164B.1: sem sessão, nenhuma consulta ou abertura",async()=>{
  const chrome={runtime:{id},storage:{session:{setAccessLevel:async()=>{},get:async()=>({}),remove:async()=>{}}}};
  const d=createController({chrome,fetchFn:async()=>assert.fail("unexpected fetch")});
- assert.equal((await d({type:"pncp-documents",pncpId:ctl},portal)).error,"unauthorized");
+ assert.equal((await d({type:"pncp-documents",pncpId:ctl},review)).error,"unauthorized");
  assert.equal((await d({type:"documents-list",pncpId:ctl},sender)).error,"unauthorized");
 });
