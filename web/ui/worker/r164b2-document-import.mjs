@@ -194,3 +194,26 @@ async function recoverDocument(db,env,{a,company,id,lid,n,mapping,file,job,asser
  try{return await commitDocument(db,{company,id,lid,n,file,mapping,job:job.id,doc:job.documento_id,version:job.versao_id,driveId:found.id,fresh:actor,recoveryCredential:actor.credentialId});}
  catch{throw bad("document_reconciliation_required");}
 }
+
+// Separate ADMIN action, not a fallback from a failed upload. Requires explicit
+// confirmation of the exact active job. Does not delete or move any Drive file.
+export async function adminPendingDocument(db,input,{authorize,abandon=false}){
+ const keys=abandon?"acknowledge,jobId,pncpId,sequencial":"pncpId,sequencial";
+ if(!input||Object.keys(input).sort().join(",")!==keys||!Number.isSafeInteger(input.sequencial)||input.sequencial<1||
+ (abandon&&(input.acknowledge!=="PRESERVAR_EFEITO_INCERTO"||typeof input.jobId!=="string"||!/^[0-9a-f-]{36}$/.test(input.jobId))))throw bad("invalid_document_selection",400);
+ const a=await authorize();if(a.role!=="ADMIN")throw bad("forbidden",403);
+ const id=key(input.pncpId),lid=await owner(db,a,input.pncpId),company=a.companyId,n=input.sequencial;
+ const job=await db.prepare("SELECT * FROM pncp_document_jobs WHERE empresa_id=? AND identidade=? AND sequencial=? AND licitacao_id=? AND estado IN ('PREPARACAO','INCERTA')").bind(company,id,n,lid).first();
+ if(!job)throw bad("document_reconciliation_required");
+ const mapping=await db.prepare("SELECT d.id,d.versao_corrente_id FROM pncp_document_identities i JOIN documentos d ON d.id=i.documento_id AND d.empresa_id=i.empresa_id WHERE i.empresa_id=? AND i.identidade=? AND i.sequencial=?").bind(company,id,n).first();
+ if(mapping)await documentRights(db,a,mapping.id,mapping.versao_corrente_id);
+ if(!abandon)return {sequencial:n,jobId:job.id,estado:job.estado};
+ if(job.id!==input.jobId)throw bad("document_reconciliation_required");
+ const live=await authorize();if(live.credentialId!==a.credentialId||live.userId!==a.userId||live.companyId!==company||live.role!=="ADMIN"||await owner(db,live,input.pncpId)!==lid)throw bad("forbidden",403);
+ if(mapping)await documentRights(db,live,mapping.id,mapping.versao_corrente_id);
+ // The original request might still be in flight. Its known Drive ID stays
+ // recorded; terminal state prevents any subsequent D1 commit by that job.
+ const result=await db.prepare("UPDATE pncp_document_jobs SET estado='ABANDONADA_ADMIN',recovery_credential_id=? WHERE id=? AND empresa_id=? AND estado IN ('PREPARACAO','INCERTA') RETURNING id").bind(live.credentialId,job.id,company).first();
+ if(result?.id!==job.id)throw bad("document_reconciliation_required");
+ return {sequencial:n,estado:"ABANDONADA_ADMIN"};
+}

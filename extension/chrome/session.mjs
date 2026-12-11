@@ -67,6 +67,18 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
     const url=chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:pncpId(m.pncpId)});
     await chrome.tabs.create({url});return {opened:true};
    }
+   if(["documents-pending","documents-abandon"].includes(m.type)){
+    const id=pncpId(m.pncpId);
+    const actor=identity(await me(s),s.companyId);if(actor.role!=="ADMIN")throw fail("forbidden");
+    const v=await api("/api/v1/extension/pncp/"+m.type,{token:s.token,body:{pncpId:id,sequencial:m.sequencial,...(m.type==="documents-abandon"?{jobId:m.jobId,acknowledge:"PRESERVAR_EFEITO_INCERTO"}:{})}});
+    if(v?.sequencial!==m.sequencial)throw fail("invalid_response");
+    if(m.type==="documents-pending"){
+     if(!["PREPARACAO","INCERTA"].includes(v.estado)||typeof v.jobId!=="string"||!/^[0-9a-f-]{36}$/.test(v.jobId))throw fail("invalid_response");
+     return {pending:{sequencial:v.sequencial,estado:v.estado,jobId:v.jobId}};
+    }
+    if(v.estado!=="ABANDONADA_ADMIN")throw fail("invalid_response");
+    return {result:{sequencial:v.sequencial,estado:v.estado}};
+   }
    if(["documents-import","documents-reconcile"].includes(m.type)){
     const id=pncpId(m.pncpId);
     const v=await api("/api/v1/extension/pncp/"+m.type,{token:s.token,body:{pncpId:id,sequencial:m.sequencial}});
@@ -103,7 +115,7 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   if(busy)return {ok:false,error:"busy"};
   busy=true;
   try{await ready;return {ok:true,...await(isPortal?portal(m):m.type==="connect"?connect(m.companyId):m.type==="disconnect"?disconnect():state())};}
-  catch(e){const code=["invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","reconciliation_required","disconnect_first"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
+  catch(e){const code=["invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","reconciliation_required","disconnect_first","forbidden"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
   finally{busy=false;}
  };
 }

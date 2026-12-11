@@ -1,10 +1,12 @@
 import {pncpId,selectedDocuments} from "./protocol.mjs";
 const status=document.querySelector("#status"),list=document.querySelector("#list"),all=document.querySelector("#all"),count=document.querySelector("#count"),reload=document.querySelector("#reload");
 const reconcileButton=document.querySelector("#reconcile"),importButton=document.querySelector("#import"),gate=document.querySelector("#gate"),results=document.querySelector("#results");
+const abandonButton=document.querySelector("#abandon");
 let catalog=null,selection=new Set(),loading=false,importing=false;
 function update(){
  const eligible=catalog?.documents.filter(d=>d.selecionavel)||[];
  all.disabled=importing||!eligible.length;importButton.disabled=importing||!catalog?.documentImportAvailable||!selection.size||selection.size>20;reconcileButton.disabled=importButton.disabled;gate.textContent=catalog?.documentImportAvailable?"Até 20 anexos por operação.":"Importação indisponível neste ambiente ou sem vínculo autorizado.";all.checked=eligible.length>0&&selection.size===eligible.length;all.indeterminate=selection.size>0&&selection.size<eligible.length;
+ abandonButton.disabled=importing||loading||!catalog||selection.size!==1;
  count.textContent=selection.size+" selecionado(s)";
 }
 function render(){
@@ -35,7 +37,7 @@ async function perform(event,reconcile=false){
  if(!event.isTrusted)return;
  if(importing||!catalog?.documentImportAvailable||!selection.size||selection.size>20)return;
  const ids=selectedDocuments(catalog,[...selection]);
- if(!confirm(reconcile?"Conferir os documentos selecionados no Drive, sem reenviar arquivos?":"Importar somente os "+ids.length+" documentos selecionados para a pasta da licitação?"))return;
+ if(!confirm(reconcile?"Conferir os documentos selecionados no Drive? Se o objeto não puder ser localizado, o sistema poderá tentar o MESMO identificador e os mesmos bytes, sem substituir arquivos existentes.":"Importar somente os "+ids.length+" documentos selecionados para a pasta da licitação?"))return;
  importing=true;reload.disabled=true;render();results.replaceChildren();
  try{
   for(const seq of ids){
@@ -48,3 +50,15 @@ async function perform(event,reconcile=false){
 }
 importButton.addEventListener("click",e=>perform(e));
 reconcileButton.addEventListener("click",e=>perform(e,true));
+
+abandonButton.addEventListener("click",async e=>{
+ if(!e.isTrusted||importing||loading||!catalog||selection.size!==1)return;
+ const [seq]=selectedDocuments(catalog,[...selection]);importing=true;render();reload.disabled=true;
+ try{
+  const r=await chrome.runtime.sendMessage({type:"documents-pending",pncpId:catalog.pncpId,sequencial:seq});
+  if(!r?.ok){status.textContent="Pendência não localizada ou acesso administrativo indisponível.";return;}
+  if(!confirm("Encerrar a pendência "+r.pending.jobId+" do anexo "+seq+"? O arquivo anterior pode existir ou ainda ser criado. Nenhum objeto será apagado. O histórico e o ID reservado serão preservados. Uma nova importação poderá criar outro objeto. Confirme apenas após revisão administrativa."))return;
+  const a=await chrome.runtime.sendMessage({type:"documents-abandon",pncpId:catalog.pncpId,sequencial:seq,jobId:r.pending.jobId});
+  status.textContent=a?.ok?"Pendência encerrada administrativamente; efeito anterior continua incerto e registrado.":"Encerramento não confirmado.";
+ }catch{status.textContent="Encerramento não confirmado.";}finally{importing=false;reload.disabled=false;render();}
+});

@@ -47,7 +47,7 @@ CREATE TABLE pncp_document_jobs (
  source_name TEXT NOT NULL CHECK(length(source_name) BETWEEN 1 AND 255),
  referencia_raw TEXT NOT NULL,
  referencia_canonica TEXT NOT NULL,
- estado TEXT NOT NULL CHECK(estado IN ('PREPARACAO','INCERTA','VERIFICADA','CANCELADA_SEM_ENVIO')),
+ estado TEXT NOT NULL CHECK(estado IN ('PREPARACAO','INCERTA','VERIFICADA','CANCELADA_SEM_ENVIO','ABANDONADA_ADMIN')),
  CHECK((expected_doc_version IS NULL)=(previous_version_id IS NULL)),
  FOREIGN KEY(licitacao_id,empresa_id) REFERENCES licitacoes(id,empresa_id)
 ) STRICT;
@@ -72,6 +72,7 @@ WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identida
  AND NEW.expected_doc_version IS OLD.expected_doc_version AND NEW.previous_version_id IS OLD.previous_version_id
  AND NEW.referencia_raw IS OLD.referencia_raw AND NEW.referencia_canonica IS OLD.referencia_canonica
  AND ((OLD.estado='PREPARACAO' AND NEW.estado IN ('INCERTA','CANCELADA_SEM_ENVIO') AND NEW.recovery_credential_id IS NULL)
+ OR (OLD.estado IN ('PREPARACAO','INCERTA') AND NEW.estado='ABANDONADA_ADMIN' AND NEW.recovery_credential_id IS NOT NULL)
  OR (OLD.estado='INCERTA' AND NEW.estado='VERIFICADA'
  AND (SELECT COUNT(DISTINCT r.licitacao_id) FROM licitacao_referencias_externas r WHERE r.empresa_id=OLD.empresa_id AND r.provedor='PNCP' AND r.referencia_externa IN (OLD.identidade,OLD.referencia_raw,OLD.referencia_canonica) AND r.licitacao_id IS NOT NULL)=1
  AND EXISTS (SELECT 1 FROM licitacao_referencias_externas r WHERE r.empresa_id=OLD.empresa_id AND r.provedor='PNCP' AND r.referencia_externa IN (OLD.identidade,OLD.referencia_raw,OLD.referencia_canonica) AND r.licitacao_id=OLD.licitacao_id)
@@ -96,3 +97,26 @@ WHEN NOT (NEW.id IS OLD.id AND NEW.empresa_id IS OLD.empresa_id AND NEW.identida
  AND d.id=OLD.documento_id AND d.versao_corrente_id=v.id AND v.estado_integridade='VERIFICADO' AND v.sha256=OLD.sha256 AND v.tamanho_bytes=OLD.source_size AND v.nome_original=OLD.source_name
  AND l.provedor='DRIVE' AND l.drive_file_id=OLD.drive_file_id AND l.status='VERIFICADO' AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes))))
 BEGIN SELECT RAISE(ABORT,'PNCP commit guard'); END;
+
+-- Explicit administrative disposition never asserts absence of an external
+-- object. Immutable reserved IDs and original actor remain in the journal.
+CREATE TRIGGER trg_pncp_job_admin_disposition BEFORE UPDATE ON pncp_document_jobs
+WHEN NEW.estado='ABANDONADA_ADMIN' AND NOT (
+ (SELECT COUNT(DISTINCT r.licitacao_id) FROM licitacao_referencias_externas r WHERE r.empresa_id=OLD.empresa_id AND r.provedor='PNCP' AND r.referencia_externa IN (OLD.identidade,OLD.referencia_raw,OLD.referencia_canonica) AND r.licitacao_id IS NOT NULL)=1
+ AND EXISTS(SELECT 1 FROM licitacao_referencias_externas r WHERE r.empresa_id=OLD.empresa_id AND r.provedor='PNCP' AND r.referencia_externa IN (OLD.identidade,OLD.referencia_raw,OLD.referencia_canonica) AND r.licitacao_id=OLD.licitacao_id)
+ AND EXISTS(SELECT 1 FROM extensao_credenciais c JOIN extensao_autorizacoes a ON a.id=c.autorizacao_id
+ JOIN usuarios u ON u.id=a.usuario_id AND u.ativo=1
+ JOIN empresas e ON e.id=a.empresa_id AND e.ativo=1
+ JOIN usuarios_empresas m ON m.usuario_id=u.id AND m.empresa_id=e.id AND m.ativo=1 AND m.versao=a.membership_version AND m.papel='ADMIN'
+ WHERE c.id=NEW.recovery_credential_id AND a.empresa_id=OLD.empresa_id AND a.papel='ADMIN'
+ AND c.revogado IS NULL AND c.emitido<=unixepoch() AND c.expira>unixepoch() AND a.session_expira>unixepoch()
+ AND EXISTS(SELECT 1 FROM json_each(a.scopes_json) WHERE value='pncp:import')
+ AND NOT EXISTS(SELECT 1 FROM r7_sessoes_revogadas s WHERE s.token_sha256=a.session_hash)
+ AND NOT EXISTS(SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=OLD.empresa_id AND b.usuario_id=a.usuario_id AND b.acao IN ('READ','WRITE','ALL') AND ((b.tipo_entidade='LICITACAO' AND b.entidade_id=OLD.licitacao_id) OR (b.tipo_entidade='DOCUMENTO' AND b.entidade_id=OLD.documento_id) OR (b.tipo_entidade='DOCUMENTO_VERSAO' AND b.entidade_id IN (OLD.versao_id,OLD.previous_version_id))))))
+BEGIN SELECT RAISE(ABORT,'PNCP admin disposition denied'); END;
+CREATE TRIGGER trg_pncp_folder_id_collision BEFORE INSERT ON pncp_document_folders
+WHEN EXISTS(SELECT 1 FROM pncp_document_jobs WHERE drive_file_id=NEW.folder_id)
+BEGIN SELECT RAISE(ABORT,'PNCP Drive id already reserved'); END;
+CREATE TRIGGER trg_pncp_job_id_collision BEFORE INSERT ON pncp_document_jobs
+WHEN EXISTS(SELECT 1 FROM pncp_document_folders WHERE folder_id=NEW.drive_file_id)
+BEGIN SELECT RAISE(ABORT,'PNCP Drive id already reserved'); END;

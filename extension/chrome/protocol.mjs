@@ -66,7 +66,7 @@ export function documentMessage(m,sender,id){
  if(sender?.id!==id||sender.frameId!==0||!m||typeof m!=="object"||Array.isArray(m))return false;
  let u;try{u=new URL(sender.url);}catch{return false;}
  if(u.protocol!=="chrome-extension:"||u.hostname!==id||u.pathname!=="/documents.html"||u.hash||u.username||u.password)return false;
- if([...u.searchParams.keys()].join(",")!=="pncpId"||!((m.type==="documents-list"&&Object.keys(m).sort().join(",")==="pncpId,type")||(["documents-import","documents-reconcile"].includes(m.type)&&Object.keys(m).sort().join(",")==="pncpId,sequencial,type"&&Number.isSafeInteger(m.sequencial)&&m.sequencial>0)))return false;
+ if([...u.searchParams.keys()].join(",")!=="pncpId"||!((m.type==="documents-list"&&Object.keys(m).sort().join(",")==="pncpId,type")||(["documents-import","documents-reconcile","documents-pending"].includes(m.type)&&Object.keys(m).sort().join(",")==="pncpId,sequencial,type"&&Number.isSafeInteger(m.sequencial)&&m.sequencial>0)||(m.type==="documents-abandon"&&Object.keys(m).sort().join(",")==="jobId,pncpId,sequencial,type"&&Number.isSafeInteger(m.sequencial)&&m.sequencial>0&&typeof m.jobId==="string"&&/^[0-9a-f-]{36}$/.test(m.jobId))))return false;
  try{return pncpId(u.searchParams.get("pncpId"))===pncpId(m.pncpId);}catch{return false;}
 }
 export function projectDocuments(v,requested){
