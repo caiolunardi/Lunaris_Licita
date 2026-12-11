@@ -26,7 +26,7 @@ async function body(r,type,maxBytes=4096){
  const p=new URLSearchParams(raw);if(new Set(p.keys()).size!==[...p.keys()].length)throw bad();return Object.fromEntries(p);
 }
 const webRoutes=new Set(["/extensao/autorizar","/extensao/receber","/extensao/conectados","/extensao/revogar"]);
-const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me","/api/v1/extension/auth/revoke","/api/v1/extension/pncp/status","/api/v1/extension/pncp/preview","/api/v1/extension/pncp/import","/api/v1/extension/pncp/documents-import","/api/v1/extension/compras/resolve"]);
+const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me","/api/v1/extension/auth/revoke","/api/v1/extension/pncp/status","/api/v1/extension/pncp/preview","/api/v1/extension/pncp/import","/api/v1/extension/pncp/documents-import","/api/v1/extension/pncp/documents-reconcile","/api/v1/extension/compras/resolve"]);
 function params(u){if(new Set(u.searchParams.keys()).size!==[...u.searchParams.keys()].length)throw bad();return Object.fromEntries(u.searchParams);}
 function hidden(o){return Object.entries(o).map(([k,v])=>'<input type="hidden" name="'+escape(k)+'" value="'+escape(v)+'">').join("");}
 export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,comprasFetch}={}){
@@ -89,11 +89,11 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,c
      await authenticateExtension(env.DB,token,"pncp:status",allowlist);
      return json(result);
     }
-    if(path==="/api/v1/extension/pncp/documents-import"&&method==="POST"){
+    if(["/api/v1/extension/pncp/documents-import","/api/v1/extension/pncp/documents-reconcile"].includes(path)&&method==="POST"){
      if(env.EXTENSION_DOCUMENT_IMPORT_ENABLED!=="test_local_only"||typeof documentDriveFetch!=="function"||typeof pncpFetch!=="function")throw bad("document_import_disabled",503);
      const token=bearer(request),authorize=()=>authenticateExtension(env.DB,token,"pncp:import",allowlist),actor=await authorize();
      await limitExtension(env.DB,"documents-import",[actor.userId,actor.companyId],20);
-     return json(await importOneDocument(env.DB,env,await body(request,"application/json"),{authorize,pncpFetch,driveFetch:documentDriveFetch}));
+     return json(await importOneDocument(env.DB,env,await body(request,"application/json"),{authorize,pncpFetch,driveFetch:documentDriveFetch,reconcile:path.endsWith("/documents-reconcile")}));
     }
     if(path.startsWith("/api/v1/extension/pncp/")&&method==="POST"){
      const scope=path.endsWith("/status")?"pncp:status":path.endsWith("/preview")?"pncp:preview":"pncp:import";

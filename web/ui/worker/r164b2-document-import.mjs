@@ -5,7 +5,7 @@ import {hashIntent} from "../../src/r7/domain.mjs";
 import {parsePncpId,previewPncp} from "../../src/extension/pncp.mjs";
 import {identityKey} from "../../src/pncp/endpoints.mjs";
 import {prepareSelectedDocuments,readSelectedPdf} from "../../src/extension/document-preflight.mjs";
-import {getConnection,accessToken,googleGet,driveUpload} from "./f8-drive-service.mjs";
+import {getConnection,accessToken,googleGet,driveUpload,driveDownload,driveAccountIdentity} from "./f8-drive-service.mjs";
 import {buildDriveAttachment,buildDriveVersion} from "./f8-drive-documents.mjs";
 const bad=(code="document_import_unavailable",status=409)=>new SecurityError(code,status);
 const now=()=>crypto.randomUUID();
@@ -53,7 +53,7 @@ async function documentRights(db,a,doc,version){
   await requireEntityPermission(db,principal(a),a.companyId,"DOCUMENTO_VERSAO",version,action);
  }
 }
-export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveFetch}){
+export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveFetch,reconcile=false}){
  if(!input||Object.keys(input).sort().join(",")!=="pncpId,sequencial"||!Number.isSafeInteger(input.sequencial)||input.sequencial<1)throw bad("invalid_document_selection",400);
  const a=await authorize(),company=a.companyId,id=key(input.pncpId),lid=await owner(db,a,input.pncpId),n=input.sequencial;
  const assertLive=async()=>{const fresh=await authorize();if(fresh.credentialId!==a.credentialId||fresh.companyId!==company||fresh.userId!==a.userId||await owner(db,fresh,input.pncpId)!==lid)throw bad("document_owner_unavailable",404);return fresh;};
@@ -64,6 +64,10 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
  const mapping=await db.prepare("SELECT i.documento_id,i.licitacao_id,d.versao,d.versao_corrente_id,v.numero_versao FROM pncp_document_identities i JOIN documentos d ON d.id=i.documento_id AND d.empresa_id=i.empresa_id JOIN documento_versoes v ON v.id=d.versao_corrente_id AND v.documento_id=d.id AND v.empresa_id=d.empresa_id WHERE i.empresa_id=? AND i.identidade=? AND i.sequencial=?").bind(company,id,n).first();
  if(mapping){if(mapping.licitacao_id!==lid)throw bad();await documentRights(db,a,mapping.documento_id,mapping.versao_corrente_id);}
  const prior=await db.prepare("SELECT j.estado,j.documento_id,j.versao_id FROM pncp_document_jobs j WHERE j.empresa_id=? AND j.identidade=? AND j.sequencial=? AND j.sha256=?").bind(company,id,n,file.sha256).first();
+ if(prior?.estado==="INCERTA"&&reconcile){
+  return recoverDocument(db,env,{a,company,id,lid,n,mapping,file,assertLive,driveFetch});
+ }
+ if(reconcile&&!prior)throw bad("document_reconciliation_required");
  if(prior){
   if(prior.estado!=="VERIFICADA"||!mapping||mapping.documento_id!==prior.documento_id)throw bad("document_upload_uncertain");
   await documentRights(db,a,prior.documento_id,prior.versao_id);
@@ -73,23 +77,76 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
  }
  // Reserve before any external side effect. A concurrent or uncertain operation cannot be retried blindly.
  const job=now(),doc=mapping?.documento_id||now(),version=now();
- const reservation=await db.prepare("INSERT INTO pncp_document_jobs(id,empresa_id,identidade,sequencial,licitacao_id,sha256,documento_id,versao_id,ator_id,credencial_id,estado) VALUES(?,?,?,?,?,?,?,?,?,?,'INCERTA') ON CONFLICT DO NOTHING RETURNING id").bind(job,company,id,n,lid,file.sha256,doc,version,a.userId,a.credentialId).first();
+ const initial=await getConnection(db,company);if(!initial?.pasta_id)throw bad("drive_folder_required",503);
+ const reservation=await db.prepare("INSERT INTO pncp_document_jobs(id,empresa_id,identidade,sequencial,licitacao_id,sha256,documento_id,versao_id,ator_id,credencial_id,root_id,account_id,connection_version,expected_doc_version,previous_version_id,estado) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'INCERTA') ON CONFLICT DO NOTHING RETURNING id").bind(job,company,id,n,lid,file.sha256,doc,version,a.userId,a.credentialId,initial.pasta_id,initial.drive_user_permission_id,initial.versao,mapping?.versao??null,mapping?.versao_corrente_id??null).first();
  if(reservation?.id!==job)throw bad("document_upload_uncertain");
  try{
   const dest=await destination(db,env,a,lid,driveFetch,assertLive);
+  if(dest.root!==initial.pasta_id||dest.account!==initial.drive_user_permission_id||dest.connectionVersion!==initial.versao)throw bad();
   await assertLive();if(mapping)await documentRights(db,a,doc,mapping.versao_corrente_id);
   const req=new Request("https://licita.local.test/internal",{method:"POST",body:file.bytes});
   const driveId=await driveUpload(db,env,company,req,file.name,file.mime,file.size,doc,version,file.sha256,driveFetch,dest);
   const fresh=await assertLive();if(mapping)await documentRights(db,fresh,doc,mapping.versao_corrente_id);
   const conn=await getConnection(db,company);if(conn?.pasta_id!==dest.root||conn?.versao!==dest.connectionVersion||conn?.drive_user_permission_id!==dest.account)throw bad();
+  return await commitDocument(db,{company,id,lid,n,file,mapping,job,doc,version,driveId,fresh});
+ }catch{throw bad("document_upload_uncertain");}
+}
+
+async function commitDocument(db,{company,id,lid,n,file,mapping,job,doc,version,driveId,fresh,recoveryCredential=null}){
   const m={intentId:job,name:file.name,mime:file.mime,digest:file.sha256,size:file.size,ownerType:"licitacao",ownerId:lid,role:"ANEXO_PNCP",kind:"ANEXO_PNCP",spec:{column:"licitacao_id"},expectedVersion:mapping?.versao};
   const h=await hashIntent(mapping?"NOVA_VERSAO_DOCUMENTO":"ANEXAR_DOCUMENTO_STREAM",[id,n,doc,file.sha256,file.size]);
   const cmds=mapping?buildDriveVersion(db,company,fresh,m,h,doc,version,mapping.numero_versao+1,mapping,driveId):buildDriveAttachment(db,company,fresh,m,h,doc,version,now(),driveId);
   if(!mapping)cmds.push(db.prepare("INSERT INTO pncp_document_identities(empresa_id,identidade,sequencial,licitacao_id,documento_id) VALUES(?,?,?,?,?)").bind(company,id,n,lid,doc));
-  cmds.push(db.prepare("UPDATE pncp_document_jobs SET estado='VERIFICADA' WHERE id=? AND estado='INCERTA'").bind(job));
+  cmds.push(db.prepare("UPDATE pncp_document_jobs SET estado='VERIFICADA',recovery_credential_id=? WHERE id=? AND estado='INCERTA'").bind(recoveryCredential,job));
   const results=await db.batch(cmds);
   if(results.length!==cmds.length||results.some(r=>r.success!==true))throw bad();
   const confirmed=await db.prepare("SELECT estado FROM pncp_document_jobs WHERE id=?").bind(job).first();if(confirmed?.estado!=="VERIFICADA")throw bad();
-  return {sequencial:n,estado:mapping?"NOVA_VERSAO":"IMPORTADO"};
- }catch{throw bad("document_upload_uncertain");}
+  return {sequencial:n,estado:recoveryCredential?"RECUPERADO":mapping?"NOVA_VERSAO":"IMPORTADO"};
+}
+
+// Positive-evidence-only recovery. Never creates a Drive object and never interprets an empty search as proof of absence.
+function queryValue(s){if(typeof s!=="string"||!/^[A-Za-z0-9_-]{1,200}$/.test(s))throw bad("document_reconciliation_required");return "'"+s+"'";}
+async function uniqueDriveObject(token,parent,properties,fetcher){
+ const clauses=["trashed = false",queryValue(parent)+" in parents",...Object.entries(properties).map(([k,v])=>"appProperties has { key="+queryValue(k)+" and value="+queryValue(v)+" }")];
+ const u=new URL("https://www.googleapis.com/drive/v3/files");
+ u.search=new URLSearchParams({q:clauses.join(" and "),fields:"nextPageToken,incompleteSearch,files(id)",pageSize:"2",supportsAllDrives:"true",includeItemsFromAllDrives:"true"});
+ const r=await fetcher(u.href,{method:"GET",redirect:"error",headers:{authorization:"Bearer "+token}});
+ if(!r.ok||r.redirected)throw bad("document_reconciliation_required");
+ const v=await r.json();
+ if(v?.nextPageToken||v?.incompleteSearch!==false||!Array.isArray(v.files)||v.files.length!==1)throw bad("document_reconciliation_required");
+ const id=v.files[0]?.id;queryValue(id);
+ return (await(await googleGet(token,id,"id,name,mimeType,size,trashed,parents,appProperties,capabilities(canAddChildren)",fetcher)).json());
+}
+function validParent(meta,id,parent,properties,mime){
+ return meta?.id===id&&meta.trashed===false&&meta.mimeType===mime&&Array.isArray(meta.parents)&&meta.parents.length===1&&meta.parents[0]===parent&&Object.entries(properties).every(([k,v])=>meta.appProperties?.[k]===v);
+}
+async function recoverDocument(db,env,{a,company,id,lid,n,mapping,file,assertLive,driveFetch}){
+ const job=await db.prepare("SELECT * FROM pncp_document_jobs WHERE empresa_id=? AND identidade=? AND sequencial=? AND sha256=? AND estado='INCERTA'").bind(company,id,n,file.sha256).first();
+ if(!job||job.ator_id!==a.userId||job.licitacao_id!==lid||job.expected_doc_version!==(mapping?.versao??null)||job.previous_version_id!==(mapping?.versao_corrente_id??null)||(mapping&&mapping.documento_id!==job.documento_id))throw bad("document_reconciliation_required");
+ await assertLive();
+ const fresh=await accessToken(db,env,company,driveFetch),c=fresh.connection;
+ if(c.pasta_id!==job.root_id||c.versao!==job.connection_version||c.drive_user_permission_id!==job.account_id||await driveAccountIdentity(fresh.token,driveFetch)!==job.account_id)throw bad("drive_connection_conflict");
+ const props={licita_company:company,licita_licitacao:lid};
+ let folder=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id=? AND licitacao_id=?").bind(company,lid).first();
+ if(!folder||folder.root_id!==job.root_id||folder.account_id!==job.account_id||folder.connection_version!==job.connection_version)throw bad("document_reconciliation_required");
+ let meta;
+ if(folder.estado==="RESERVADA")meta=await uniqueDriveObject(fresh.token,job.root_id,props,driveFetch);
+ else meta=await(await googleGet(fresh.token,folder.folder_id,"id,mimeType,trashed,parents,appProperties,capabilities(canAddChildren)",driveFetch)).json();
+ if(!validParent(meta,folder.folder_id||meta?.id,job.root_id,props,"application/vnd.google-apps.folder")||meta.capabilities?.canAddChildren!==true)throw bad("document_reconciliation_required");
+ if(folder.estado==="RESERVADA"){
+  await assertLive();
+  await db.prepare("UPDATE pncp_document_folders SET folder_id=?,estado='VERIFICADA' WHERE empresa_id=? AND licitacao_id=? AND estado='RESERVADA' AND EXISTS(SELECT 1 FROM f8_drive_conexoes c WHERE c.empresa_id=? AND c.pasta_id=? AND c.versao=? AND c.drive_user_permission_id=?)").bind(meta.id,company,lid,company,job.root_id,job.connection_version,job.account_id).run();
+  folder=await db.prepare("SELECT * FROM pncp_document_folders WHERE empresa_id=? AND licitacao_id=?").bind(company,lid).first();
+  if(folder?.folder_id!==meta.id||folder.estado!=="VERIFICADA")throw bad("document_reconciliation_required");
+ }
+ const fileProps={licita_company:company,licita_document:job.documento_id,licita_version:job.versao_id};
+ const found=await uniqueDriveObject(fresh.token,folder.folder_id,fileProps,driveFetch);
+ if(!validParent(found,found?.id,folder.folder_id,fileProps,file.mime)||found.name!==file.name||Number(found.size)!==file.size)throw bad("document_reconciliation_required");
+ await driveDownload(db,env,company,found.id,file.size,file.sha256,driveFetch);
+ const actor=await assertLive();
+ if(mapping)await documentRights(db,actor,mapping.documento_id,mapping.versao_corrente_id);
+ const current=await getConnection(db,company);
+ if(current?.pasta_id!==job.root_id||current?.versao!==job.connection_version||current?.drive_user_permission_id!==job.account_id)throw bad("drive_connection_conflict");
+ try{return await commitDocument(db,{company,id,lid,n,file,mapping,job:job.id,doc:job.documento_id,version:job.versao_id,driveId:found.id,fresh:actor,recoveryCredential:actor.credentialId});}
+ catch{throw bad("document_reconciliation_required");}
 }

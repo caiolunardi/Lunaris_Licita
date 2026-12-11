@@ -32,7 +32,7 @@ test("R164D.3: upgrade populated M022 in atomic D1 batch; preserve graph, guards
   assert.deepEqual(await rows(db,"PRAGMA foreign_key_check"),[]);
   const names=await rows(db,"SELECT type,name FROM sqlite_master WHERE sql IS NOT NULL ORDER BY type,name");
   for(const obj of old)assert.ok(names.some(n=>n.type===obj.type&&n.name===obj.name),obj.name);
-  assert.equal((await db.prepare("SELECT count(*) AS n FROM v_documento_vinculos_tipados WHERE licitacao_id='l1'").first()).n,2);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM v_documento_vinculos_tipados WHERE tipo_dono='LICITACAO' AND dono_id='l1'").first()).n,2);
   await db.batch(make("a1","ANEXO_PNCP"));await db.batch(make("a2","ANEXO_PNCP"));
   assert.equal((await db.prepare("SELECT count(*) AS n FROM documento_vinculos WHERE papel='ANEXO_PNCP'").first()).n,2);
   await assert.rejects(()=>db.batch(make("duplicate","EDITAL")));

@@ -32,7 +32,14 @@ CREATE TABLE pncp_document_jobs (
  versao_id TEXT NOT NULL UNIQUE,
  ator_id TEXT NOT NULL REFERENCES usuarios(id),
  credencial_id TEXT NOT NULL REFERENCES extensao_credenciais(id),
+ recovery_credential_id TEXT REFERENCES extensao_credenciais(id),
+ root_id TEXT NOT NULL,
+ account_id TEXT NOT NULL,
+ connection_version INTEGER NOT NULL,
+ expected_doc_version INTEGER,
+ previous_version_id TEXT,
  estado TEXT NOT NULL CHECK(estado IN ('INCERTA','VERIFICADA')),
+ CHECK((expected_doc_version IS NULL)=(previous_version_id IS NULL)),
  UNIQUE(empresa_id,identidade,sequencial,sha256),
  FOREIGN KEY(licitacao_id,empresa_id) REFERENCES licitacoes(id,empresa_id)
 ) STRICT;
@@ -49,18 +56,22 @@ WHEN NOT (OLD.estado='INCERTA' AND NEW.estado='VERIFICADA'
  AND NEW.sequencial IS OLD.sequencial AND NEW.licitacao_id IS OLD.licitacao_id
  AND NEW.sha256 IS OLD.sha256 AND NEW.documento_id IS OLD.documento_id
  AND NEW.versao_id IS OLD.versao_id AND NEW.ator_id IS OLD.ator_id AND NEW.credencial_id IS OLD.credencial_id
+ AND OLD.recovery_credential_id IS NULL
+ AND NEW.root_id IS OLD.root_id AND NEW.account_id IS OLD.account_id AND NEW.connection_version IS OLD.connection_version
+ AND NEW.expected_doc_version IS OLD.expected_doc_version AND NEW.previous_version_id IS OLD.previous_version_id
+ AND EXISTS (SELECT 1 FROM pncp_document_folders f JOIN f8_drive_conexoes c ON c.empresa_id=f.empresa_id WHERE f.empresa_id=OLD.empresa_id AND f.licitacao_id=OLD.licitacao_id AND f.estado='VERIFICADA' AND f.root_id=OLD.root_id AND f.account_id=OLD.account_id AND f.connection_version=OLD.connection_version AND c.pasta_id=OLD.root_id AND c.drive_user_permission_id=OLD.account_id AND c.versao=OLD.connection_version)
  AND EXISTS (SELECT 1 FROM extensao_credenciais c JOIN extensao_autorizacoes a ON a.id=c.autorizacao_id
  JOIN usuarios u ON u.id=a.usuario_id AND u.ativo=1
  JOIN empresas e ON e.id=a.empresa_id AND e.ativo=1
  JOIN usuarios_empresas m ON m.usuario_id=u.id AND m.empresa_id=e.id AND m.ativo=1 AND m.versao=a.membership_version AND m.papel=a.papel
- WHERE c.id=OLD.credencial_id AND a.usuario_id=OLD.ator_id AND a.empresa_id=OLD.empresa_id
+ WHERE c.id=coalesce(NEW.recovery_credential_id,OLD.credencial_id) AND a.usuario_id=OLD.ator_id AND a.empresa_id=OLD.empresa_id
  AND c.revogado IS NULL AND c.emitido<=unixepoch() AND c.expira>unixepoch() AND a.papel IN ('ADMIN','OPERADOR')
  AND EXISTS (SELECT 1 FROM json_each(a.scopes_json) WHERE value='pncp:import')
  AND NOT EXISTS (SELECT 1 FROM r7_sessoes_revogadas s WHERE s.token_sha256=a.session_hash))
  AND NOT EXISTS (SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=OLD.empresa_id AND b.usuario_id=OLD.ator_id
  AND b.acao IN ('READ','WRITE','ALL') AND ((b.tipo_entidade='LICITACAO' AND b.entidade_id=OLD.licitacao_id)
  OR (b.tipo_entidade='DOCUMENTO' AND b.entidade_id=OLD.documento_id)
- OR (b.tipo_entidade='DOCUMENTO_VERSAO' AND b.entidade_id IN (OLD.versao_id,(SELECT versao_corrente_id FROM documentos WHERE id=OLD.documento_id)))))
+ OR (b.tipo_entidade='DOCUMENTO_VERSAO' AND b.entidade_id IN (OLD.versao_id,OLD.previous_version_id))))
  AND EXISTS (SELECT 1 FROM pncp_document_identities i JOIN documentos d ON d.id=i.documento_id AND d.empresa_id=i.empresa_id
  JOIN documento_versoes v ON v.id=OLD.versao_id AND v.documento_id=d.id AND v.empresa_id=d.empresa_id
  JOIN documento_vinculos k ON k.documento_id=d.id AND k.empresa_id=d.empresa_id AND k.ativo=1 AND k.papel='ANEXO_PNCP' AND k.licitacao_id=OLD.licitacao_id
