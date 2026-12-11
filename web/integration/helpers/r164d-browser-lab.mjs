@@ -3,7 +3,6 @@ import {readFileSync,readdirSync} from "node:fs";
 import {execFileSync} from "node:child_process";
 import {generateKeyPairSync,sign} from "node:crypto";
 import {Miniflare} from "miniflare";
-import {createExtensionHandler} from "../../ui/worker/r163b-extension.mjs";
 import {challenge,randomSecret,sha256} from "../../src/extension/crypto.mjs";
 import {candidateMigration} from "./r164b2-candidate-schema.mjs";
 import {seal} from "../../ui/worker/f8-drive-service.mjs";
@@ -46,7 +45,8 @@ const driveFetch=async(raw,opts={})=>{
 };
 const ctl="11222333000144-1-000001/2026";
 const buy="11320505003142026";
-const handler=createExtensionHandler({comprasFetch:async url=>{const u=new URL(url);assert.equal(u.origin,"https://dadosabertos.compras.gov.br");assert.equal(u.searchParams.get("codigo"),buy);return Response.json({resultado:[{idCompra:buy,numeroControlePNCP:ctl,orgaoEntidadeCnpj:"11222333000144",anoCompraPncp:2026,sequencialCompraPncp:1,unidadeOrgaoCodigoUnidade:"113205",codigoModalidade:5,numeroCompra:"00314",contratacaoExcluida:false}],totalRegistros:1,totalPaginas:1,paginasRestantes:0});},documentDriveFetch:driveFetch,fetchKeys:async()=>Response.json({keys:[jwk]}),pncpFetch:async url=>{
+const comprasFetch=async url=>{const u=new URL(url);assert.equal(u.origin,"https://dadosabertos.compras.gov.br");assert.equal(u.searchParams.get("codigo"),buy);return Response.json({resultado:[{idCompra:buy,numeroControlePNCP:ctl,orgaoEntidadeCnpj:"11222333000144",anoCompraPncp:2026,sequencialCompraPncp:1,unidadeOrgaoCodigoUnidade:"113205",codigoModalidade:5,numeroCompra:"00314",contratacaoExcluida:false}],totalRegistros:1,totalPaginas:1,paginasRestantes:0});};
+const pncpFetch=async url=>{
  calls++;const u=new URL(url);assert.equal(u.hostname,"pncp.gov.br");
  if(mode==="missing")return Response.json({}, {status:404});
  if(u.pathname.endsWith("/itens/quantidade"))return Response.json(1);
@@ -54,17 +54,32 @@ const handler=createExtensionHandler({comprasFetch:async url=>{const u=new URL(u
  if(u.pathname.endsWith("/arquivos"))return Response.json([1,2,3,4,5].map(n=>({sequencialDocumento:n,titulo:"Anexo "+n,url:"https://pncp.gov.br/pncp-api/v1/orgaos/11222333000144/compras/2026/1/arquivos/"+n})));
  if(/\/arquivos\/\d+$/.test(u.pathname)){const n=Number(u.pathname.split("/").at(-1));downloaded.push(n);return new Response("%PDF-1.7\nAnexo "+n+" revisao "+(n===1?revision:1)+"\n%%EOF",{headers:{"content-type":"application/pdf"}});}
  return Response.json({numeroControlePNCP:mode==="wrong"?"11222333000144-1-000002/2026":ctl,anoCompra:2026,sequencialCompra:1,objetoCompra:"Papel",orgaoEntidade:{cnpj:"11222333000144",razaoSocial:"Teste"},numeroCompra:"314",unidadeOrgao:{ufSigla:"SP",codigoUnidade:"113205"}});
-}});
+};
+let unexpected=0;
+async function outbound(req){
+ const u=new URL(req.url);
+ if(u.hostname===new URL(issuer).hostname&&u.pathname==="/cdn-cgi/access/certs")return Response.json({keys:[jwk]});
+ if(u.hostname==="dadosabertos.compras.gov.br")return comprasFetch(u.href);
+ if(u.hostname==="pncp.gov.br")return pncpFetch(u.href);
+ if(["www.googleapis.com","oauth2.googleapis.com"].includes(u.hostname)){
+  try{return await driveFetch(u.href,{method:req.method,body:req.method==="PUT"?req.body:req.method==="POST"?await req.text():undefined});}
+  catch{return new Response("Synthetic response lost",{status:503});}
+ }
+ unexpected++;
+ return new Response("Laboratory outbound denied",{status:502});
+}
+
 let mf,db,env;
 const split=s=>JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3"),["-c","import sqlite3,json,sys\ns='';a=[]\nfor l in sys.stdin:\n if l.lstrip().startswith('--'):continue\n s+=l\n if sqlite3.complete_statement(s.strip()):a.append(s.strip());s=''\nprint(json.dumps(a))"],{input:s,encoding:"utf8",maxBuffer:12e6}));
 async function init(){
- mf=new Miniflare({modules:true,script:"export default {fetch(){return new Response('ok')}}",compatibilityDate:"2026-08-06",d1Databases:{DB:"16300000-0000-4000-8000-0000000000c1"}});
+ env={F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,EXTENSION_CONSENT_SECRET:randomSecret(),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin,EXTENSION_DOCUMENT_IMPORT_ENABLED:"test_local_only",EXTENSION_COMPRAS_ENABLED:"test_local_only",EXTENSION_NATIVE_FETCH_ENABLED:"workerd_lab_only",GOOGLE_DRIVE_CLIENT_ID:"synthetic",GOOGLE_DRIVE_CLIENT_SECRET:"synthetic",DRIVE_TOKEN_ENCRYPTION_KEY:randomSecret()};
+ mf=new Miniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate:JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date,cf:false,d1Databases:{DB:"16300000-0000-4000-8000-0000000000c1"},bindings:env,outboundService:outbound});
  db=await mf.getD1Database("DB");
  for(const p of [...readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort().map(x=>"migrations/"+x),"tests/fixtures/r163b-extension-schema.sql","tests/fixtures/r164b2-pncp-documents.sql"])for(const s of split(candidateMigration(p.split("/").at(-1),readFileSync(p,"utf8"))))await db.prepare(s).run();
  for(const s of ["INSERT INTO empresas(id,nome) VALUES('e1','Teste A'),('e2','Teste B')","INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('u1','"+issuer+"','a','a@invalid.test'),('u2','"+issuer+"','b','b@invalid.test')","INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('u1','e1','OPERADOR'),('u2','e2','CONSULTA')"])await db.prepare(s).run();
- env={DB:db,F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,EXTENSION_CONSENT_SECRET:randomSecret(),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin,EXTENSION_DOCUMENT_IMPORT_ENABLED:"test_local_only",EXTENSION_COMPRAS_ENABLED:"test_local_only",GOOGLE_DRIVE_CLIENT_ID:"synthetic",GOOGLE_DRIVE_CLIENT_SECRET:"synthetic",DRIVE_TOKEN_ENCRYPTION_KEY:randomSecret()};
+
 }
-const call=(path,{method="GET",sub,token,form,json,from=origin,configuration=env,host=origin}={})=>handler(new Request(host+path,{method,headers:{...(sub?{"cf-access-jwt-assertion":jwt(sub)}:{}),...(token?{authorization:"Bearer "+token}:{}),...(method==="POST"?{origin:from}:{}),...(form?{"content-type":"application/x-www-form-urlencoded"}:json?{"content-type":"application/json"}:{})},...(form?{body:new URLSearchParams(form)}:json?{body:JSON.stringify(json)}:{})}),configuration);
+const call=(path,{method="GET",sub,token,form,json,from=origin,host=origin}={})=>mf.dispatchFetch(host+path,{method,headers:{...(sub?{"cf-access-jwt-assertion":jwt(sub)}:{}),...(token?{authorization:"Bearer "+token}:{}),...(method==="POST"?{origin:from}:{}),...(form?{"content-type":"application/x-www-form-urlencoded"}:json?{"content-type":"application/json"}:{})},...(form?{body:new URLSearchParams(form).toString()}:json?{body:JSON.stringify(json)}:{}),redirect:"manual"});
 const count=async(table)=>(await db.prepare("SELECT count(*) AS n FROM "+table).first()).n;
 const input=async(companyId="e1")=>{const verifier=randomSecret();return {verifier,form:{companyId,redirectUri:redirect,state:randomSecret(),challenge:await challenge(verifier),method:"S256",consent:"yes"}};};
 async function prepare(sub,form){const q={...form};delete q.consent;const r=await call("/extensao/autorizar?"+new URLSearchParams(q),{sub});assert.equal(r.status,200,await r.clone().text());const ticket=(await r.text()).match(/name="ticket" value="([^"]+)"/)?.[1];assert.ok(ticket);return {...form,ticket};}
@@ -87,7 +102,8 @@ export async function createBrowserLab(extensionId){
 
  const issued=await exchange(await issue());assert.equal(issued.status,200,await issued.clone().text());const credential=await issued.json();
  return {ctl,buy,db,token:credential.access_token,expires:Date.now()+credential.expires_in*1000,
-  dispatch:async(req)=>handler(req,env),jwt:()=>jwt("a"),
+  dispatch:async(req)=>mf.dispatchFetch(req.url,{method:req.method,headers:Object.fromEntries(req.headers),...(req.body?{body:await req.arrayBuffer()}:{}),redirect:"manual"}),jwt:()=>jwt("a"),
+  unexpectedOutbound:()=>unexpected,
   state:()=>({downloaded:[...downloaded],uploads,folderCreates,files:files.size}),
   changeVersion:()=>revision++,dispose:()=>mf.dispose()};
  }catch(e){await mf?.dispose();throw e;}

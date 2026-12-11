@@ -87,5 +87,6 @@ try{
  await cm.getByRole("button",{name:"Verificar vínculo"}).click();await cm.getByText("Conecte a extensão",{exact:true}).waitFor();
  assert.equal(await worker.evaluate(async()=>Boolean((await chrome.storage.session.get("licita.session"))["licita.session"])),false);
  assert.ok(events.includes("/api/v1/extension/compras/resolve"));assert.ok(events.includes("/api/v1/extension/pncp/documents-import"));
- console.log(JSON.stringify({result:"R164D_BROWSER_LOCAL_PASS",browser:"Chromium MV3",externalServices:"synthetic",selected:[1,3],uploads:3,documents:2,versions:3,revocation:true}));
+ assert.equal(lab.unexpectedOutbound(),0);
+ console.log(JSON.stringify({result:"R164D_BROWSER_LOCAL_PASS",browser:"Chromium MV3",runtime:"workerd/index.mjs",unexpectedOutbound:0,externalServices:"synthetic",selected:[1,3],uploads:3,documents:2,versions:3,revocation:true}));
 }finally{await ctx?.close();await lab?.dispose();if(server)await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}

@@ -75,9 +75,9 @@ async function outbound(req){
   return pncpFetch(u.href);
  }
  if(["www.googleapis.com","oauth2.googleapis.com"].includes(u.hostname)){
-  if(redirectTarget==="folder"&&u.pathname==="/drive/v3/files"&&req.method==="POST")return new Response(null,{status:302,headers:{location:"https://evil.invalid/never"}});
+  if(redirectTarget==="folder"&&u.pathname==="/drive/v3/files"&&req.method==="POST"){await driveFetch(u.href,{method:"POST",body:await req.text()});return new Response(null,{status:302,headers:{location:"https://evil.invalid/never"}});}
   if(redirectTarget==="search"&&u.pathname==="/drive/v3/files"&&req.method==="GET")return new Response(null,{status:302,headers:{location:"https://evil.invalid/never"}});
-  return driveFetch(u.href,{method:req.method,body:req.method==="PUT"?req.body:req.method==="POST"?await req.text():undefined});
+  try{return await driveFetch(u.href,{method:req.method,body:req.method==="PUT"?req.body:req.method==="POST"?await req.text():undefined});}catch{return new Response("Synthetic response lost",{status:503});}
  }
  unexpected++;
  return new Response("Blocked by laboratory outbound allowlist",{status:502});
@@ -129,8 +129,8 @@ test("R164C1 runtime parity: Compras resolves and external redirects never follo
  redirectTarget="pdf";try{assert.equal((await imp(1)).status,503);}finally{redirectTarget=null;}
  assert.equal(await count("pncp_document_jobs"),before);assert.equal(folderCreates,0);assert.equal(uploads,0);assert.equal(unexpected,0);
 });
-test("R164D.4: resposta de pasta perdida, envio não iniciado, recuperação sem criar segunda pasta",async()=>{
- failFolder=true;let r=await imp(1);failFolder=false;
+test("R164C1: resposta de pasta 302 após efeito externo, envio não iniciado, recuperação sem criar segunda pasta",async()=>{
+ redirectTarget="folder";let r;try{r=await imp(1);}finally{redirectTarget=null;}
  assert.equal(r.status,200,await r.clone().text());assert.deepEqual(await r.json(),{sequencial:1,estado:"SEM_ENVIO_CONFIRMADO"});
  assert.equal(uploads,0);assert.equal(folderCreates,1);
  const job=await db.prepare("SELECT id,estado FROM pncp_document_jobs WHERE sequencial=1").first();assert.equal(job.estado,"CANCELADA_SEM_ENVIO");
@@ -189,3 +189,12 @@ test("R164B.2: negativa ACL antes de baixar e sem efeito externo",async()=>{
 });
 
 test("R164C1: no outbound outside synthetic allowlist",()=>{assert.equal(unexpected,0);assert.ok(externalCalls>0);console.log(JSON.stringify({result:"R164C1_WORKERD_PARITY_PASS",entry:"web/ui/worker/index.mjs",externalServices:"synthetic",externalCalls,unexpected,uploads}));});
+
+test("R164C1: native Drive remains disabled without explicit local opt-in",async()=>{
+ const bindings={...env};delete bindings.EXTENSION_NATIVE_FETCH_ENABLED;
+ const m=new Miniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate:JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date,cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c02"},bindings,outboundService:()=>{throw Error("unexpected outbound");}});
+ try{
+  const r=await m.dispatchFetch(origin+"/api/v1/extension/pncp/documents-import",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({pncpId:ctl,sequencial:1})});
+  assert.equal(r.status,503);assert.equal((await r.json()).error,"document_import_disabled");
+ }finally{await m.dispose();}
+});
