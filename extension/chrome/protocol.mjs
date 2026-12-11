@@ -92,3 +92,25 @@ export function selectedDocuments(catalog,keys){
  if(!Array.isArray(keys)||new Set(keys).size!==keys.length)throw fail("invalid_request");
  return keys.map(key=>{const d=catalog.documents.find(x=>x.key===key);if(!d?.selecionavel)throw fail("invalid_request");return d.sequencialDocumento;});
 }
+
+export const COMPRAS_ORIGIN="https://cnetmobile.estaleiro.serpro.gov.br";
+const COMPRAS_LIST="/comprasnet-web/public/compras";
+export function compraId(raw){
+ const m=typeof raw==="string"&&/^(\d{6})(\d{2})(\d{5})(\d{4})$/.exec(raw);
+ if(!m||Number(m[1])===0||Number(m[2])===0||Number(m[3])===0||Number(m[4])<2000||Number(m[4])>2100)throw fail("invalid_request");
+ return raw;
+}
+export function compraFromUrl(raw){
+ try{const u=new URL(raw);if(u.origin!==COMPRAS_ORIGIN||u.username||u.password||u.hash||u.pathname!==COMPRAS_LIST+"/acompanhamento-compra"||[...u.searchParams.keys()].join(",")!=="compra")return null;return compraId(u.searchParams.get("compra"));}catch{return null;}
+}
+export function comprasMessage(m,sender,id){
+ if(!m||typeof m!=="object"||Array.isArray(m)||sender?.id!==id||sender.frameId!==0||!Number.isInteger(sender.tab?.id)||Object.keys(m).sort().join(",")!=="compraId,type"||!["compras-status","compras-open","compras-documents"].includes(m.type))return false;
+ try{const u=new URL(sender.url);if(u.origin!==COMPRAS_ORIGIN||u.username||u.password)return false;compraId(m.compraId);
+ return u.pathname===COMPRAS_LIST||u.pathname===COMPRAS_LIST+"/"||compraFromUrl(u.href)===m.compraId;}catch{return false;}
+}
+export function publicCompra(v,requested){
+ if(!v||v.compraId!==requested||v.importacaoDisponivel!==false)throw fail("invalid_response");
+ if(v.estado==="IDENTIDADE_NAO_CONFIRMADA"&&!Object.hasOwn(v,"pncpId"))return {compraId:requested,estado:v.estado};
+ if(!["VINCULADA","NAO_CONFIRMADA"].includes(v.estado))throw fail("invalid_response");
+ return {compraId:requested,pncpId:pncpId(v.pncpId),estado:v.estado};
+}

@@ -6,7 +6,7 @@ import {createController} from "../../extension/chrome/session.mjs";
 const id="a".repeat(32),ctl="11222333000144-1-000001/2026",sender={id,url:"https://pncp.gov.br/app/editais/11222333000144/2026/1",frameId:0,tab:{id:1}};
 test("R164B: permissões PNCP restritas e nenhum acesso produtivo",()=>{
  const m=JSON.parse(readFileSync("extension/chrome/manifest.json","utf8"));
- assert.deepEqual(m.host_permissions,["https://licita.local.test/*"]);assert.deepEqual(m.permissions,["identity","storage"]);assert.deepEqual(m.content_scripts,[{matches:["https://pncp.gov.br/app/*"],js:["pncp-content.js"],run_at:"document_idle",all_frames:false}]);
+ assert.deepEqual(m.host_permissions,["https://licita.local.test/*"]);assert.deepEqual(m.permissions,["identity","storage"]);assert.deepEqual(m.content_scripts.filter(s=>s.js.includes("pncp-content.js")),[{matches:["https://pncp.gov.br/app/*"],js:["pncp-content.js"],run_at:"document_idle",all_frames:false}]);
 });
 test("R164B: identidade canônica e limites",()=>{
  assert.equal(pncpId("11222333000144-1-1/2026"),ctl);

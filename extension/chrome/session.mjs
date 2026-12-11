@@ -1,4 +1,4 @@
-import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,documentMessage,projectDocuments,fail} from "./protocol.mjs";
+import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,documentMessage,projectDocuments,comprasMessage,publicCompra,fail} from "./protocol.mjs";
 const KEY="licita.session";
 export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
  let busy=false;
@@ -49,6 +49,19 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
  async function portal(m){
   const s=await read();if(!s)throw fail("unauthorized");
   try{
+   if(m.type.startsWith("compras-")){
+    const result=publicCompra(await api("/api/v1/extension/compras/resolve",{token:s.token,body:{compraId:m.compraId}}),m.compraId);
+    if(m.type==="compras-status"||result.estado==="IDENTIDADE_NAO_CONFIRMADA")return {compra:result};
+    if(m.type==="compras-documents"){
+     await me(s);
+     await chrome.tabs.create({url:chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:result.pncpId})});
+    }else{
+     const actor=identity(await me(s),s.companyId),u=new URL("/extensao/receber",ORIGIN);
+     u.search=new URLSearchParams({companyId:actor.companyId,pncpId:result.pncpId});
+     await chrome.tabs.create({url:u.href});
+    }
+    return {opened:true,compra:result};
+   }
    if(m.type==="pncp-documents"){
     await me(s);
     const url=chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:pncpId(m.pncpId)});
@@ -78,7 +91,7 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   }catch(e){if(e.code==="unauthorized")await clear();throw e;}
  }
  return async function dispatch(m,sender){
-  const isPortal=pncpMessage(m,sender,chrome.runtime.id)||documentMessage(m,sender,chrome.runtime.id);
+  const isPortal=pncpMessage(m,sender,chrome.runtime.id)||documentMessage(m,sender,chrome.runtime.id)||comprasMessage(m,sender,chrome.runtime.id);
   if(!isPortal&&!allowedMessage(m,sender,chrome.runtime.id))return {ok:false,error:"forbidden"};
   if(busy)return {ok:false,error:"busy"};
   busy=true;
