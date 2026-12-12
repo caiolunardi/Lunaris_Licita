@@ -1,3 +1,9 @@
+## 12/12/2026 — H1 em andamento · Access criado, Workers pendentes
+
+[Relatório, instruções e critérios de aceite](docs/extension/H1.md). Branch `feat/h1-20261212`. [Código 12c3dca](https://github.com/caiolunardi/Lunaris_Licita/commit/12c3dca621333f19363badccbac60e418bdda064) com [CI 49000204138](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/49000204138) aprovado em 2/2 trabalhos. Passaram 17 testes de isolamento, 17 de autenticação e 4 de integração HML em workerd. Chromium MV3 e compilação local dos três bundles aprovados.
+
+**Não recriar o D1 de H0 nem o aplicativo de Access.** O host de autenticação tem política individual, Google e sessão de 30 minutos. O simulador aprovou a conta confirmada e bloqueou a outra. Até este registro não houve publicação, alteração de DNS ou gravação remota no D1 em H1. Próxima ação na sessão Wrangler do operador, usar o pacote privado conforme o relatório. Em caso de tentativa parcial, conferir estado remoto antes de repetir. Aguardar comprovação do limite por IP, do login no Chrome e dos demais critérios de H1. Produção, H2 e Drive permanecem fora da rodada.
+
 ## 12/12/2026 — H0 concluída com ressalva · D1 sintético verificado · H1 não iniciada
 
 [Inventário, execução no D1 Studio, hashes, restauração e retirada](docs/extension/H0.md) na branch `feat/h0-20261212`. O [código 3ebc4b4](https://github.com/caiolunardi/Lunaris_Licita/commit/3ebc4b4552073ae61d0f6f90dc609144baebcfbe) passou no [CI 48970855591](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48970855591), com 11/11 testes e ensaio local no Wrangler 4.135.0.

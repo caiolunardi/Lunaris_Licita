@@ -1,8 +1,8 @@
-# R164D.4B — Plano de homologação isolada · D1 de teste pronto, Workers desligados
+# R164D.4B — Plano de homologação isolada · Access individual criado, Workers pendentes
 
 ## Ponto de retomada · 0.5.10
 
-A [HML-Prep 3](HML_PREP_3.md) preparou dois Workers isolados e o pacote de consulta. As rotas documentais da tabela abaixo continuam bloqueadas em H1 e H2. Os modelos de configuração começam desligados. [H0](H0.md) provisionou e verificou o D1 exclusivo em 12/12/2026. Não repetir a criação nem a carga. A cota do WAF adicional ficou sem confirmação. H1 depende de autorização própria e requer provar o limite por IP antes de expor a API. A identificação da conta e da pasta exclusivas do Drive foi adiada pelo gestor para antes de H3. As decisões anteriores estão preservadas abaixo para rastreabilidade.
+A [HML-Prep 3](HML_PREP_3.md) preparou dois Workers isolados e o pacote de consulta. As rotas documentais da tabela abaixo continuam bloqueadas em H1 e H2. Os modelos de configuração começam desligados. [H0](H0.md) provisionou e verificou o D1 exclusivo em 12/12/2026. Não repetir a criação nem a carga. A cota do WAF adicional ficou sem confirmação. [H1](H1.md) foi autorizada. O Access individual foi configurado e testado no simulador. A publicação dos Workers, a prova real do limite por IP e o login no Chrome estão pendentes. A identificação da conta e da pasta exclusivas do Drive foi adiada pelo gestor para antes de H3. As decisões anteriores estão preservadas abaixo para rastreabilidade.
 
 ## Atualização após a AUD-02 · 11/12/2026
 
