@@ -3,7 +3,8 @@
 // Métricas de parede locais NÃO são cpuTimeMs de Workers Paid.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync,readdirSync} from "node:fs";
+import {readFileSync} from "node:fs";
+import {reviewedMigrations} from "./helpers/reviewed-migrations.mjs";
 import {execFileSync} from "node:child_process";
 import {webcrypto} from "node:crypto";
 import {performance} from "node:perf_hooks";
@@ -94,9 +95,9 @@ test("H1A: 486 registros fictícios, 93 NEXT reais em D1 Miniflare e FINISH fech
    d1Databases:{DB:DB_ID}
   });
   const db=await mf.getD1Database("DB");
-  const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
-  assert.equal(names.length,22,"M001–M022 devem estar disponíveis apenas no D1 local (M019/M020 = R160/R161)");
-  assert.equal(names.at(-1),"0022_cotacao_compra.sql");assert.equal(names.at(-2),"0021_cotacao_revisoes.sql");assert.equal(names.at(-3),"0020_busca_sessoes.sql");assert.equal(names.at(-5),"0018_f11d_intencoes_pendentes.sql");
+  const names=reviewedMigrations();
+  assert.equal(names[22],"0023_extensao_documental.sql","M023 no D1 local");
+  assert.equal(names[21],"0022_cotacao_compra.sql");assert.equal(names[20],"0021_cotacao_revisoes.sql");assert.equal(names[19],"0020_busca_sessoes.sql");assert.equal(names[17],"0018_f11d_intencoes_pendentes.sql");
   for(const name of names){
    let i=0;
    for(const sql of splitSQL(readFileSync("migrations/"+name,"utf8"))){

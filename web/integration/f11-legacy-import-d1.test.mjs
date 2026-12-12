@@ -2,7 +2,8 @@
 // Nenhum acesso a Cloudflare remoto, OAuth, email, Google Drive ou dados reais.
 import test,{before,after} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync,readdirSync} from "node:fs";
+import {readFileSync} from "node:fs";
+import {reviewedMigrations} from "./helpers/reviewed-migrations.mjs";
 import {execFileSync} from "node:child_process";
 import {webcrypto} from "node:crypto";
 import {Miniflare} from "miniflare";
@@ -29,8 +30,8 @@ before(async()=>{
   modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],cf:false,
   compatibilityDate:"2026-08-06",d1Databases:{DB:dbID}});
  db=await mf.getD1Database("DB");
- const names=readdirSync("migrations").filter(name=>/^00\d\d_.*\.sql$/.test(name)).sort();
- assert.equal(names.length,22,"M001 a M022 esperadas (M019 cache PNCP R160, M020 sessões do radar R161)");
+ const names=reviewedMigrations();
+ assert.equal(names[22],"0023_extensao_documental.sql","M023 no D1 local");
  assert.ok(names.some(n=>n==="0015_financeiro_receitas_recorrentes_e_evidencias.sql"));
  assert.ok(names.some(n=>n==="0016_f11_legado_staging.sql"));
  assert.ok(names.some(n=>n==="0017_f11_lotes_retomaveis.sql"));

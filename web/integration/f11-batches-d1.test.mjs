@@ -2,7 +2,8 @@
 // Sem Cloudflare remoto, dados reais, Google Drive, alteracao de flags ou e-mails.
 import test,{before,after} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync,readdirSync} from "node:fs";
+import {readFileSync} from "node:fs";
+import {reviewedMigrations} from "./helpers/reviewed-migrations.mjs";
 import {execFileSync} from "node:child_process";
 import {webcrypto} from "node:crypto";
 import {Miniflare} from "miniflare";
@@ -36,8 +37,8 @@ before(async()=>{
   compatibilityDate:"2026-08-06",cf:false,
   d1Databases:{DB:"10000000-0000-4000-8000-000000000117"}});
  db=await mf.getD1Database("DB");
- const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
- assert.equal(names.length,22);assert.ok(names.includes("0020_busca_sessoes.sql"),"R161 M020");assert.ok(names.includes("0019_pncp_cache.sql"),"R160 M019");
+ const names=reviewedMigrations();
+ assert.equal(names[22],"0023_extensao_documental.sql","M023 no D1 local");assert.ok(names.includes("0020_busca_sessoes.sql"),"R161 M020");assert.ok(names.includes("0019_pncp_cache.sql"),"R160 M019");
  assert.ok(names.includes("0016_f11_legado_staging.sql"));
  assert.ok(names.includes("0017_f11_lotes_retomaveis.sql"));
  assert.ok(names.includes("0018_f11d_intencoes_pendentes.sql"));

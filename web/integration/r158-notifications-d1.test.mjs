@@ -3,7 +3,8 @@
 // nenhum acesso a Cloudflare remoto, D1 produtivo, Google ou rede externa.
 import test,{before,after} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync,readdirSync} from "node:fs";
+import {readFileSync} from "node:fs";
+import {reviewedMigrations} from "./helpers/reviewed-migrations.mjs";
 import {execFileSync} from "node:child_process";
 import {generateKeyPairSync,sign,webcrypto} from "node:crypto";
 import {Miniflare} from "miniflare";
@@ -51,8 +52,8 @@ before(async()=>{
    F9_RUNTIME_ENABLED:"test_local_only",F1_TEST_JWKS_PUBLIC:JSON.stringify({keys:[jwk]}),
    ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin}});
  db=await mf.getD1Database("DB");
- const names=readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort();
- assert.equal(names.length,22);assert.ok(names.includes("0020_busca_sessoes.sql"),"R161 M020");assert.ok(names.includes("0019_pncp_cache.sql"),"R160 M019");
+ const names=reviewedMigrations();
+ assert.equal(names[22],"0023_extensao_documental.sql","M023 no D1 local");assert.ok(names.includes("0020_busca_sessoes.sql"),"R161 M020");assert.ok(names.includes("0019_pncp_cache.sql"),"R160 M019");
  for(const name of names){let k=0;
   for(const sql of splitSQL(readFileSync("migrations/"+name,"utf8"))){
    try{await db.prepare(sql).run();}catch(e){throw Error(name+" #"+k+" "+e);}k++;}}
