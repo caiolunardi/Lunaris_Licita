@@ -1,3 +1,4 @@
+import {pinnedVersion,resumeAccess} from "./access-resume.mjs";
 import {connectedProbe} from "./connection.mjs";
 import {execFileSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
@@ -11,6 +12,7 @@ import {pinned,identify,destination,config,membership,probeWait,smoke,checkAcces
 
 const [mode="ensaio",input,...extra]=process.argv.slice(2);
 const local=mode==="ensaio";
+const fromAccess=mode==="retomar-access"||mode==="conferir-access";
 const resume=mode==="retomar"||mode==="conferir-borda";
 const tmp=mkdtempSync(join(tmpdir(),"licita-h1-"));
 const emit=(etapa,info={})=>console.log(JSON.stringify({etapa,...info}));
@@ -57,7 +59,7 @@ async function send(url,options){
 }
 async function propagation(label,fn){
  phase=label;
- const until=Date.now()+300000;
+ const until=Date.now()+(fromAccess&&label!=="TESTE_API"?30000:300000);
  for(let i=1;;i++){
   try{return await fn();}catch(e){
    if(Date.now()>=until)throw e;
@@ -68,7 +70,7 @@ async function propagation(label,fn){
  }
 }
 async function main(){
- check(!extra.length&&(local?!input:(resume||["verificar","publicar"].includes(mode))&&!!input),"ARGUMENTOS_INVALIDOS");
+ check(!extra.length&&(local?!input:(fromAccess||resume||["verificar","publicar"].includes(mode))&&!!input),"ARGUMENTOS_INVALIDOS");
  check(local||!process.env.CI&&!process.env.GITHUB_ACTIONS,"REMOTO_PROIBIDO_NO_CI");
  const p=local?sample:pinned(read(input));
  const contract=plan();
@@ -83,8 +85,8 @@ async function main(){
   uuid=list();
  }
  const secret=["--secrets-file","consent.json"];
- write("consent.json",{EXTENSION_CONSENT_SECRET:randomBytes(32).toString("base64url")});
- for(const kind of ["edge","auth","api"]){
+ if(!fromAccess)write("consent.json",{EXTENSION_CONSENT_SECRET:randomBytes(32).toString("base64url")});
+ for(const kind of fromAccess?["api"]:["edge","auth","api"]){
   set(kind);
   run("BUILD_"+kind.toUpperCase(),"deploy","--dry-run","--outdir",kind,...(kind==="auth"?secret:[]));
  }
@@ -106,16 +108,6 @@ async function main(){
   return singleVersion(run("VERSAO","deployments","list","--json"));
  };
  const unchanged=(kind,expected)=>check(current(kind)===expected,"VERSAO_MUDOU");
- absent("auth");
- let version;
- if(resume){
-  version=current("edge");
-  check(version.startsWith("e800d704-")&&hash(version)==="850e4ca47abc5f87c0fe9eee9d453ca8b811084b05caa1d783260c477b1aa55c","BORDA_DIVERGENTE");
-  emit("H1_BORDA_EXISTENTE",{versao:version.slice(0,8)});
- }else absent("edge");
- verify(query,contract.ready);
- emit("H1_INVENTARIO_OK",{migracoes:23,tabelas:75});
- if(mode==="verificar")return;
  const deploy=kind=>{
   set(kind);
   check(list()===uuid,"BANCO_MUDOU");
@@ -126,6 +118,35 @@ async function main(){
   emit("H1_PUBLICADO",{componente:kind,versao:version.slice(0,8),sha256:hash(version)});
   return version;
  };
+ const link=insert=>{
+  changed=true;
+  write("vinculo.sql",insert);
+  run("VINCULO","d1","execute","HML_DB","--remote","--yes","--file","vinculo.sql");
+ };
+ const finish=async()=>{
+  await propagation("TESTE_API",()=>smoke(send));
+  emit("H1_AGUARDA_LOGIN_CHROME",{empresa:"h0-a",esperaSegundos:65});
+ };
+ if(fromAccess){
+  const checkVersions=()=>{
+   check(list()===uuid,"BANCO_MUDOU");
+   for(const kind of ["edge","auth"])pinnedVersion(kind,current(kind));
+  };
+  await resumeAccess({readOnly:mode==="conferir-access",p,ready:contract.ready,
+   checkVersions,query,send,observe:propagation,link,activate:()=>deploy("api"),emit});
+  if(mode==="retomar-access")await finish();
+  return;
+ }
+ absent("auth");
+ let version;
+ if(resume){
+  version=current("edge");
+  pinnedVersion("edge",version);
+  emit("H1_BORDA_EXISTENTE",{versao:version.slice(0,8)});
+ }else absent("edge");
+ verify(query,contract.ready);
+ emit("H1_INVENTARIO_OK",{migracoes:23,tabelas:75});
+ if(mode==="verificar")return;
  if(!resume){
   absent("edge");
   version=deploy("edge");
@@ -151,16 +172,14 @@ async function main(){
  unchanged("edge",version);
  verify(query,contract.ready);
  const {insert,confirm}=membership(p);
- write("vinculo.sql",insert);
- run("VINCULO","d1","execute","HML_DB","--remote","--yes","--file","vinculo.sql");
+ link(insert);
  verify(query,[[confirm,[{total:1}],"VINCULO"],["PRAGMA foreign_key_check",[],"FK"]]);
  emit("H1_CONSULTA_OK");
  unchanged("auth",auth);
  unchanged("edge",version);
  await checkAccess(send,p);
  deploy("api");
- await propagation("TESTE_API",()=>smoke(send));
- emit("H1_AGUARDA_LOGIN_CHROME",{empresa:"h0-a",esperaSegundos:65});
+ await finish();
 }
 try{await main();}
 catch(e){

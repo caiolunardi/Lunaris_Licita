@@ -1,3 +1,4 @@
+import {pinnedVersion,resumeAccess} from "./access-resume.mjs";
 import {connectedProbe} from "./connection.mjs";
 import {createServer,request,Agent} from "node:http";
 import test from "node:test";
@@ -171,5 +172,56 @@ test("H1 · conexão única, localidade estável e relatório sem identificadore
    server.closeAllConnections();
    server.close();
   }
+ }
+});
+
+test("H1 · retomada exige identificação integral das duas versões",()=>{
+ assert.throws(()=>pinnedVersion("auth","ad67f14f-1111-4111-8111-111111111111"),/AUTH_DIVERGENTE/);
+ assert.throws(()=>pinnedVersion("edge","e800d704-1111-4111-8111-111111111111"),/BORDA_DIVERGENTE/);
+ assert.throws(()=>pinnedVersion("api",""),/COMPONENTE_INVALIDO/);
+});
+test("H1 · Access preservado, sem nova prova de carga ou publicação de auth",async()=>{
+ const {ready}=plan();
+ for(const scenario of ["ok","read","dns","edge","access","drift","existing","partial","after","changed"]){
+  let versions=0,writes=0,deploys=0,reads=0,authorizations=0;
+  const events=[];
+  const op=resumeAccess({
+   readOnly:scenario==="read",p:sample,ready,
+   checkVersions(){
+    versions++;
+    if(scenario==="drift"&&versions===2||scenario==="changed"&&versions===3)throw Error("VERSAO_MUDOU");
+   },
+   query(sql){
+    reads++;
+    if(sql===membership(sample).confirm)return [{total:scenario==="partial"?0:1}];
+    const row=ready.find(([q])=>q===sql);
+    if(scenario==="existing"&&row[2]==="CONTAGENS")return [];
+    return row[1];
+   },
+   async send(u,opt){
+    assert.equal(opt.redirect,"manual");
+    assert.equal(opt.credentials,"omit");
+    assert.equal(opt.method,undefined);
+    if(u===HML_API+"/api/v1/extension/me")return Response.json({error:"unknown_route"},{status:scenario==="edge"?401:404});
+    assert.equal(u,HML_AUTH+"/extensao/conectados?companyId=h0-a");
+    authorizations++;
+    if(scenario==="dns")throw Error("REDE_ENOTFOUND");
+    const issuer=scenario==="access"||scenario==="after"&&writes?"https://other.invalid":sample.issuer;
+    return Response.redirect(issuer+"/cdn-cgi/access/login/"+new URL(HML_AUTH).hostname,302);
+   },
+   observe:(_,fn)=>fn(),
+   link(sql){assert.equal(sql,membership(sample).insert);writes++;},
+   activate(){deploys++;},
+   emit:event=>events.push(event)
+  });
+  const errors={dns:/REDE_ENOTFOUND/,edge:/BORDA_HTTP_401/,access:/ACCESS_NAO_COMPROVADO/,
+   drift:/VERSAO_MUDOU/,existing:/DIVERGENCIA_CONTAGENS/,partial:/DIVERGENCIA_VINCULO/,
+   after:/ACCESS_NAO_COMPROVADO/,changed:/VERSAO_MUDOU/};
+  if(errors[scenario])await assert.rejects(op,errors[scenario]);
+  else await op;
+  assert.equal(writes,Number(["ok","partial","after","changed"].includes(scenario)),scenario);
+  assert.equal(deploys,Number(scenario==="ok"),scenario);
+  if(scenario==="ok"){assert.equal(versions,3);assert.equal(authorizations,3);}
+  if(scenario==="read"){assert.equal(reads,ready.length);assert.equal(events.at(-1),"H1_ACCESS_VERIFICADO");}
  }
 });
