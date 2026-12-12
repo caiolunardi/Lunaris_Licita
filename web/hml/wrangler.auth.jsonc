@@ -1,0 +1,21 @@
+{
+  "name": "lunaris-licita-ext-auth-hml",
+  "main": "auth.mjs",
+  "compatibility_date": "2026-08-06",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [],
+  "vars": {
+    "HML_STAGE": "DISABLED",
+    "ACCESS_TEAM_DOMAIN": "H0_REQUIRED",
+    "ACCESS_AUD": "H0_REQUIRED"
+  },
+  "d1_databases": [
+    {
+      "binding": "HML_DB",
+      "database_name": "lunaris-licita-ext-hml",
+      "database_id": "H0_REQUIRED",
+      "migrations_dir": "../../migrations"
+    }
+  ]
+}

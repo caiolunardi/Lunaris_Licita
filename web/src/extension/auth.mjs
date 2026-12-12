@@ -1,4 +1,4 @@
-// R163B local candidate. Never authenticate an Access request with extension Bearer.
+// R163B. Never authenticate an Access request with extension Bearer.
 import {SecurityError,requireCompanyRole} from "../r7/security.mjs";
 import {assertSessionActive} from "../r7/iam.mjs";
 import {challenge,randomSecret,sha256,SECRET,redirectUri} from "./crypto.mjs";
@@ -7,8 +7,8 @@ const ACTIVE=" JOIN usuarios u ON u.id=a.usuario_id AND u.ativo=1 JOIN empresas 
 const NOT_REVOKED=" NOT EXISTS (SELECT 1 FROM r7_sessoes_revogadas s WHERE s.token_sha256=a.session_hash) ";
 const now=()=>Math.floor(Date.now()/1000);
 import {verifyConsent,grantScopes,limitExtension} from "./consent.mjs";
-export async function issueCode(db,principal,input,allowlist,ticket,secret){
- const consent=await verifyConsent(db,principal,input,ticket,allowlist,secret),req=consent.request;
+export async function issueCode(db,principal,input,allowlist,ticket,secret,readOnly=false){
+ const consent=await verifyConsent(db,principal,input,ticket,allowlist,secret,readOnly),req=consent.request;
  await assertSessionActive(db,principal);
  const actor=await requireCompanyRole(db,principal,req.companyId,"read");
  await limitExtension(db,"issue",[actor.userId,actor.companyId],12);

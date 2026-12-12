@@ -1,5 +1,5 @@
-// Local-only protocol; no configurable host, remote code or import.
-export const ORIGIN="https://licita.local.test";
+import {AUTH_ORIGIN,EXTENSION_ID,READ_ONLY} from "./target.mjs";
+export const ORIGIN=AUTH_ORIGIN;
 const ID=/^[a-zA-Z0-9_-]{1,128}$/;
 const SECRET=/^[A-Za-z0-9_-]{43}$/;
 const REDIRECT=/^https:\/\/[a-p]{32}\.chromiumapp\.org\/$/;
@@ -8,7 +8,8 @@ export const randomSecret=()=>b64(crypto.getRandomValues(new Uint8Array(32)));
 export async function challenge(v){return b64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))));}
 export const fail=code=>Object.assign(new Error(code),{code});
 export async function authorization(companyId,redirect){
- if(typeof companyId!=="string"||!ID.test(companyId)||!REDIRECT.test(redirect))throw fail("invalid_request");
+ if(typeof companyId!=="string"||!ID.test(companyId)||!REDIRECT.test(redirect)||
+    (READ_ONLY&&redirect!=="https://"+EXTENSION_ID+".chromiumapp.org/"))throw fail("invalid_request");
  const state=randomSecret(),verifier=randomSecret(),u=new URL("/extensao/autorizar",ORIGIN);
  u.search=new URLSearchParams({companyId,redirectUri:redirect,state,challenge:await challenge(verifier),method:"S256"});
  return {url:u.href,state,verifier,redirect};
@@ -22,7 +23,7 @@ export function callback(raw,flow){
 }
 export function tokenResponse(v,now){
  if(!v||!SECRET.test(v.access_token||"")||v.token_type!=="Bearer"||!Number.isInteger(v.expires_in)||v.expires_in<1||v.expires_in>3600||
- !Array.isArray(v.scopes)||!v.scopes.includes("extension:identify")||v.scopes.some(s=>!["extension:identify","pncp:status","pncp:preview","pncp:import"].includes(s)))throw fail("invalid_response");
+ !Array.isArray(v.scopes)||!v.scopes.includes("extension:identify")||(READ_ONLY&&v.scopes.includes("pncp:import"))||v.scopes.some(s=>!["extension:identify","pncp:status","pncp:preview","pncp:import"].includes(s)))throw fail("invalid_response");
  return {token:v.access_token,expires:now+v.expires_in*1000};
 }
 export function identity(v,company){

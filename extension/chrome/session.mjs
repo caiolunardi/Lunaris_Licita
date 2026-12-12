@@ -1,3 +1,5 @@
+import {API_ORIGIN,EXTENSION_ID,READ_ONLY} from "./target.mjs";
+import {documentAction} from "./document-actions.mjs";
 import {ORIGIN,authorization,callback,tokenResponse,identity,allowedMessage,pncpMessage,pncpId,publicStatus,documentMessage,projectDocuments,comprasMessage,reviewMessage,publicCompra,fail} from "./protocol.mjs";
 const KEY="licita.session";
 export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
@@ -40,7 +42,7 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
  async function api(path,{token,body,method="POST",maxBytes=16384}={}){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
   try{
-   const r=await fetchFn(ORIGIN+path,{method,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   const r=await fetchFn(API_ORIGIN+path,{method,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
    if(!r.ok&&r.status!==409)throw fail(r.status===401?"unauthorized":r.status===429?"rate_limited":"unavailable");
    if(r.status===409)maxBytes=1024;
    const reader=r.body?.getReader();if(!reader)throw fail("invalid_response");
@@ -97,31 +99,8 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
     const url=chrome.runtime.getURL("documents.html")+"?"+new URLSearchParams({pncpId:pncpId(m.pncpId)});
     await chrome.tabs.create({url});return {opened:true};
    }
-   if(["documents-pending","documents-abandon"].includes(m.type)){
-    const id=pncpId(m.pncpId);
-    const actor=identity(await me(s),s.companyId);if(actor.role!=="ADMIN")throw fail("forbidden");
-    const v=await api("/api/v1/extension/pncp/"+m.type,{token:s.token,body:{pncpId:id,sequencial:m.sequencial,...(m.type==="documents-abandon"?{jobId:m.jobId,acknowledge:"PRESERVAR_EFEITO_INCERTO"}:{})}});
-    if(v?.sequencial!==m.sequencial)throw fail("invalid_response");
-    if(m.type==="documents-pending"){
-     if(!["PREPARACAO","INCERTA"].includes(v.estado)||typeof v.jobId!=="string"||!/^[0-9a-f-]{36}$/.test(v.jobId))throw fail("invalid_response");
-     return {pending:{sequencial:v.sequencial,estado:v.estado,jobId:v.jobId}};
-    }
-    if(v.estado!=="ABANDONADA_ADMIN")throw fail("invalid_response");
-    return {result:{sequencial:v.sequencial,estado:v.estado}};
-   }
-   if(m.type==="documents-status"){
-    const body={pncpId:pncpId(m.pncpId),sequencial:m.sequencial,attemptId:m.attemptId};
-    const v=await api("/api/v1/extension/pncp/documents-status",{token:s.token,body});
-    if(v?.sequencial!==m.sequencial||v?.attemptId!==m.attemptId||
-       !["NAO_LOCALIZADA","PREPARACAO","INCERTA","VERIFICADA","CANCELADA_SEM_ENVIO","ABANDONADA_ADMIN"].includes(v.estado))throw fail("invalid_response");
-    return {result:{sequencial:v.sequencial,estado:v.estado}};
-   }
-   if(["documents-import","documents-reconcile"].includes(m.type)){
-    const id=pncpId(m.pncpId);
-    const v=await api("/api/v1/extension/pncp/"+m.type,{token:s.token,body:{pncpId:id,sequencial:m.sequencial,...(m.attemptId?{attemptId:m.attemptId}:{})}});
-    if(v?.sequencial!==m.sequencial||!["IMPORTADO","JA_IMPORTADO","NOVA_VERSAO","RECUPERADO","SEM_ENVIO_CONFIRMADO"].includes(v.estado))throw fail("invalid_response");
-    return {result:{sequencial:v.sequencial,estado:v.estado}};
-   }
+   if(m.type.startsWith("documents-")&&m.type!=="documents-list")
+    return await documentAction(m,s,me,api);
    if(m.type==="documents-list"){
     const id=pncpId(m.pncpId);
     const v=await api("/api/v1/extension/pncp/preview",{token:s.token,body:{pncpId:id},maxBytes:2000000});
@@ -140,6 +119,9 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   }catch(e){if(e.code==="unauthorized")await clear();throw e;}
  }
  return async function dispatch(m,sender){
+  if(READ_ONLY&&(chrome.runtime.id!==EXTENSION_ID||
+    (typeof m?.type==="string"&&m.type.startsWith("documents-")&&m.type!=="documents-list")))
+   return {ok:false,error:"forbidden"};
   // Public content scripts may request ONLY neutral navigation. No session read,
   // API call, conditional result, or shared busy state on this path.
   if(pncpMessage(m,sender,chrome.runtime.id)||comprasMessage(m,sender,chrome.runtime.id)){
