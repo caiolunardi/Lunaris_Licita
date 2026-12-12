@@ -1,8 +1,8 @@
-## 12/12/2026 — H1 em andamento · Access criado, Workers pendentes
+## 12/12/2026 — H1 em andamento · prova de borda publicada
 
-[Relatório, instruções e critérios de aceite](docs/extension/H1.md). Branch `feat/h1-20261212`. [Código 12c3dca](https://github.com/caiolunardi/Lunaris_Licita/commit/12c3dca621333f19363badccbac60e418bdda064) com [CI 49000204138](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/49000204138) aprovado em 2/2 trabalhos. Passaram 17 testes de isolamento, 17 de autenticação e 4 de integração HML em workerd. Chromium MV3 e compilação local dos três bundles aprovados.
+[Execução, estado remoto e critérios de aceite](docs/extension/H1.md) na branch `feat/h1-20261212`. O [código de retomada 957575e](https://github.com/caiolunardi/Lunaris_Licita/commit/957575eebc00c4a0194f02e9e3ac85dbbc387615) passou no [CI 49003636740](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/49003636740) com 23 testes de isolamento, 17 de autenticação, 4 de integração, Chromium MV3 e compilação local no Wrangler.
 
-**Não recriar o D1 de H0 nem o aplicativo de Access.** O host de autenticação tem política individual, Google e sessão de 30 minutos. O simulador aprovou a conta confirmada e bloqueou a outra. Até este registro não houve publicação, alteração de DNS ou gravação remota no D1 em H1. Próxima ação na sessão Wrangler do operador, usar o pacote privado conforme o relatório. Em caso de tentativa parcial, conferir estado remoto antes de repetir. Aguardar comprovação do limite por IP, do login no Chrome e dos demais critérios de H1. Produção, H2 e Drive permanecem fora da rodada.
+**Não repetir a publicação inicial, recriar o D1 de H0 ou o aplicativo de Access.** A primeira execução na Lunaris publicou a prova `e800d704` sem banco e parou na propagação do DNS. As duas retomadas seguintes confirmaram HTTPS, mas não obtiveram 429. A leitura da configuração confirmou uma única regra de 20 por 60 segundos. Aguardar o resultado da prova em conexão única antes de prosseguir. Não reexecutar o iniciador sem conferir o último resultado. Produção, H2 e Drive continuam fora desta etapa.
 
 ## 12/12/2026 — H0 concluída com ressalva · D1 sintético verificado · H1 não iniciada
 
