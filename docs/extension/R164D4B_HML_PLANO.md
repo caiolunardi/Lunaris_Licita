@@ -1,5 +1,9 @@
 # R164D.4B — Plano de homologação isolada (proposta, NÃO ativado)
 
+## Ponto de retomada · 0.5.10
+
+A [HML-Prep 3](HML_PREP_3.md) preparou dois Workers isolados e o pacote de consulta. As rotas documentais da tabela abaixo continuam bloqueadas em H1 e H2. Os modelos de configuração começam desligados. H0 ainda depende de autorização própria. As decisões anteriores estão preservadas abaixo para rastreabilidade.
+
 ## Atualização após a AUD-02 · 11/12/2026
 
 A [revisão da AUD-02](LICITA_AUD_02_Revisao.md) registra o parecer sobre a 0.5.8. A preparação 1 e 2 gera a 0.5.9 somente para laboratório. A execução real continua sujeita aos marcos H0–H5. A autorização desta rodada cobre código e testes isolados. Nenhum host deste plano foi ativado nesta rodada.

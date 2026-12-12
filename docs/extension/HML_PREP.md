@@ -57,7 +57,7 @@ As duas reconstruções locais e o pacote gerado pelo CI tiveram o mesmo SHA-256
 
 ## Continuidade
 
-A próxima rodada é a **HML-Prep 3**. Preparar o build HML com origens fixas, o plano de proteção por IP do exchange e a configuração isolada com escrita inicialmente desabilitada. Nenhum recurso foi criado ou alterado na Cloudflare ou no Drive. Para os critérios de ativação, consultar o [plano H0–H5](R164D4B_HML_PLANO.md).
+A [HML-Prep 3](HML_PREP_3.md) registra a preparação seguinte, com origens fixas, proteção por IP do exchange e configuração isolada com escrita desabilitada. Nenhum recurso foi criado ou alterado na Cloudflare ou no Drive. Para os critérios de ativação, consultar o [plano H0–H5](R164D4B_HML_PLANO.md).
 
 - **F02** continua dependente do ensaio de navegação nos portais reais em H2. As limitações da prova histórica estão documentadas na revisão.
 - **F04 e F06** exigem comprovação em H3 e H4 do ID reservado, upload retomável, leitura e recuperação no Drive de teste. A reversão no D1 não remove objetos externos.

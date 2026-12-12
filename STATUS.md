@@ -1,3 +1,11 @@
+## 11/12/2026 — HML-Prep 3 concluída em laboratório · 0.5.10
+
+[Relatório, configurações, artefatos e ponto de retomada](docs/extension/HML_PREP_3.md). Branch `feat/hml-prep3-20261211` a partir de `c78dfb4`. [Código 2196946](https://github.com/caiolunardi/Lunaris_Licita/commit/2196946e73a0bf7b94518d32b6050960f42c2eee) com [CI 48905876088 aprovado em 8/8 jobs](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48905876088). Passaram 431 unitários, 517 integrações em 38 suítes, UI 138/138 em cada sistema e F9 4/4 no Linux. O ensaio adicional de HML em workerd passou 4/4. Paridade de laboratório 17/17 em cada runtime.
+
+Dois Workers exclusivos com modelos desligados. O build de HML tem origens fixas e somente consulta, inclusive para ADMIN. O Chromium confirmou o ID e o callback do ZIP. O limite inicial proposto para a troca de código é de 20 tentativas por IP a cada 60 s, com a quota de autorização mantida. O CI usa um limitador simulado. A eficácia da borda continua pendente.
+
+**Próxima decisão — H0**, inventário e isolamento dos recursos de teste, mediante autorização própria. Nenhum recurso provisionado. Sem publicação ou migração remota. H1 e H2 ainda exigem provas reais. H3 exige os dois marcos anteriores aprovados e autorização separada para escrita no Drive de teste. Produção segue fora de escopo, HF01 sem publicação, R162 comercial adiada e Gabi congelada.
+
 ## 11/12/2026 — HML-Prep 1 e 2 concluídas em laboratório · 0.5.9
 
 [Revisão da AUD-02](docs/extension/LICITA_AUD_02_Revisao.md) preservada integralmente. [Código 3e9affa](https://github.com/caiolunardi/Lunaris_Licita/commit/3e9affae5a060501e5303cdca0e9d6e06db39a8c) na branch `feat/hml-prep-20261211`. [CI 48903651049 aprovado em 8/8 jobs](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48903651049). Passaram 426 unitários e 513 integrações em 37 suítes, incluindo 27 de autenticação. Paridade 17/17 em cada runtime, Chromium MV3 nos dois ambientes, UI 138/138 em cada sistema e F9 4/4 no Linux.
