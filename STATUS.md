@@ -1,3 +1,9 @@
+## 12/12/2026 — H2 a H4 · código isolado e testes locais concluídos
+
+[Registro, limites e pendências de H2 a H4](docs/extension/H2_H4.md) na branch `feat/h2-h4-20261212` a partir de H1 em `294979a`. [Código 705bed5](https://github.com/caiolunardi/Lunaris_Licita/commit/705bed5990f46ffa3b7c03379466a499c7c90f9c). Passaram 92/92 testes locais com serviços simulados. Foram conferidos os três pacotes e os 65 arquivos do kit H1. Chromium e CI manual pendentes.
+
+**Retomar pela [ativação de H1 no Windows](docs/extension/H1.md).** H2 exige aceite de H1. H3 depende da aprovação das duas anteriores, da identificação da conta e pasta de teste e de autorização separada para escrita. H4 depende de H3. Novas entradas desativadas. Nenhuma mudança na Cloudflare, no Drive ou em produção nesta rodada.
+
 ## 12/12/2026 — H1 · painel Windows pronto · ativação e login pendentes
 
 [Instruções atuais, evidências e critérios de aceite](docs/extension/H1.md) na branch `feat/h1-20261212`. [Código 4aed6c0](https://github.com/caiolunardi/Lunaris_Licita/commit/4aed6c0c4ec719d80c475bd51dd1be185abd8de7) e [CI 49032047261](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/49032047261) aprovados em 3/3 trabalhos. Foram 48 testes distintos, Chromium MV3 e abertura do painel no Windows com repetição de 16 testes do kit.

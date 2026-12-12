@@ -1,5 +1,7 @@
 # R164D.4B — Plano de homologação isolada · H1 em andamento
 
+**12/12/2026 · [H2 a H4 preparadas em laboratório](H2_H4.md).** Entradas desativadas, homologação real pendente. Retomar pela [H1](H1.md).
+
 ## Ponto de retomada · 0.5.10
 
 A [HML-Prep 3](HML_PREP_3.md) preparou dois Workers isolados e o pacote de consulta. As rotas documentais da tabela abaixo continuam bloqueadas em H1 e H2. Os modelos de configuração começam desligados. [H0](H0.md) provisionou e verificou o D1 exclusivo em 12/12/2026. Não repetir a criação nem a carga. A cota do WAF adicional ficou sem confirmação. [H1](H1.md) foi autorizada. O Access individual foi configurado e testado no simulador. A prova de borda devolveu 429 e o Worker de autorização foi publicado. Após a interrupção por DNS, o ROG Ally resolveu o host de autorização e obteve HTTP 302 para o Access. A sessão do Wrangler no Ally estava expirada. Usar o [painel de Windows](H1.md) para conferir o ambiente antes da ativação. Não repetir os iniciadores anteriores. A identificação da conta e da pasta exclusivas do Drive foi adiada pelo gestor para antes de H3. As decisões anteriores estão preservadas abaixo para rastreabilidade.
