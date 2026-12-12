@@ -1,8 +1,12 @@
-## 12/12/2026 — H0 em andamento · Ensaio aprovado, inventário remoto pendente
+## 12/12/2026 — H0 concluída com ressalva · D1 sintético verificado · H1 não iniciada
 
-O gestor autorizou a etapa H0. [Plano de execução e provas](docs/extension/H0.md) na branch `feat/h0-20261212`. O [código 3ebc4b4](https://github.com/caiolunardi/Lunaris_Licita/commit/3ebc4b4552073ae61d0f6f90dc609144baebcfbe) passou no [CI 48970855591](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48970855591). 11/11 testes e instalação em D1 local descartável com Wrangler 4.135.0, M001–M023, marcador e carga sintética, 75 tabelas, chaves estrangeiras conferidas e exportação de backup.
+[Inventário, execução no D1 Studio, hashes, restauração e retirada](docs/extension/H0.md) na branch `feat/h0-20261212`. O [código 3ebc4b4](https://github.com/caiolunardi/Lunaris_Licita/commit/3ebc4b4552073ae61d0f6f90dc609144baebcfbe) passou no [CI 48970855591](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48970855591), com 11/11 testes e ensaio local no Wrangler 4.135.0.
 
-Pendente verificar na conta a zona, os recursos existentes, as políticas Access, o limitador e o destino de teste. Criar exclusivamente o novo D1 `lunaris-licita-ext-hml` se estiver ausente e o inventário for consistente. Preservar as evidências sanitizadas e o backup fora do repositório. Esta anotação não comprova provisionamento. Manter os Workers desligados. Sem deploy, alteração de tráfego ou escrita no Drive em H0.
+**O D1 remoto `lunaris-licita-ext-hml` já existe. Não repetir a criação, as migrações ou a carga.** M001–M023, marcador `H1_H2_READ_ONLY` e dados sintéticos conferidos. As 461 definições e os 30 registros do backup lógico conferiram na restauração local, com integridade aprovada e zero falhas de chave estrangeira. ZIP privado fora do Git. Os seis D1 anteriores preservaram nomes e identificadores. Os Workers existentes do Licita mantiveram seus vínculos.
+
+Os nove aplicativos visíveis não apresentaram conflito com o namespace `16403`. A cota do WAF adicional ficou sem confirmação e a regra por caminho no plano Free poderia atingir outros hosts. Os Workers da extensão seguem desligados. Nenhuma alteração de tráfego, Access, DNS, Drive ou produção.
+
+**Próxima etapa sob autorização própria — H1.** Revalidar o inventário, definir as identidades de teste, configurar o Access exclusivo e provar a limitação por IP no Worker isolado antes de expor a API. Manter documentos e escrita comercial bloqueados. Por decisão do gestor, identificar a conta e a raiz do Drive de teste antes de H3. Escrita exige H1 e H2 aprovadas e autorização separada.
 
 ## 11/12/2026 — HML-Prep 3 concluída em laboratório · 0.5.10
 

@@ -1,8 +1,8 @@
-# R164D.4B — Plano de homologação isolada (proposta, NÃO ativado)
+# R164D.4B — Plano de homologação isolada · D1 de teste pronto, Workers desligados
 
 ## Ponto de retomada · 0.5.10
 
-A [HML-Prep 3](HML_PREP_3.md) preparou dois Workers isolados e o pacote de consulta. As rotas documentais da tabela abaixo continuam bloqueadas em H1 e H2. Os modelos de configuração começam desligados. H0 ainda depende de autorização própria. As decisões anteriores estão preservadas abaixo para rastreabilidade.
+A [HML-Prep 3](HML_PREP_3.md) preparou dois Workers isolados e o pacote de consulta. As rotas documentais da tabela abaixo continuam bloqueadas em H1 e H2. Os modelos de configuração começam desligados. [H0](H0.md) provisionou e verificou o D1 exclusivo em 12/12/2026. Não repetir a criação nem a carga. A cota do WAF adicional ficou sem confirmação. H1 depende de autorização própria e requer provar o limite por IP antes de expor a API. A identificação da conta e da pasta exclusivas do Drive foi adiada pelo gestor para antes de H3. As decisões anteriores estão preservadas abaixo para rastreabilidade.
 
 ## Atualização após a AUD-02 · 11/12/2026
 
@@ -32,7 +32,7 @@ O cliente atual faz fetch com credentials:omit e Authorization Bearer próprio; 
 | D1 | Um D1 novo dedicado aos dois Workers HML; somente dados sintéticos e identidades de teste; M001–M023 após revisão e autorização; sem binding PROD. |
 | Drive | Projeto OAuth/conta e raiz exclusivas de teste, drive.file, sem pasta da empresa, sem reutilizar credenciais produtivas. Segredos só no Worker. |
 
-Os nomes são propostos, não verificados no painel. O classificador tools/extension/r164d4b-hml-boundary.mjs testa somente a separação de rotas/métodos, formato de credencial e origem; NÃO valida criptografia, NÃO é Worker, NÃO autoriza nem implanta. JWT e bearer sintéticos que passam formato ainda devem ser recusados pelos handlers reais. A API comercial /pncp/import permanece fora da allowlist. A política de CORS deve ser específica; Origin não é autenticador e não se deve depender dele. Verificar no Chrome real a permissão de host e a presença/ausência de Origin, além de caminhos normalizados pelo proxy. A navegação /extensao/receber tem link relativo ao Radar no baseline; a futura HML precisa resolver esse destino explicitamente ou exibir indisponibilidade, sem apontar para produção.
+Os nomes foram conferidos no [inventário de H0](H0.md). Revalidar antes de ativar. O classificador tools/extension/r164d4b-hml-boundary.mjs testa somente a separação de rotas/métodos, formato de credencial e origem; NÃO valida criptografia, NÃO é Worker, NÃO autoriza nem implanta. JWT e bearer sintéticos que passam formato ainda devem ser recusados pelos handlers reais. A API comercial /pncp/import permanece fora da allowlist. A política de CORS deve ser específica; Origin não é autenticador e não se deve depender dele. Verificar no Chrome real a permissão de host e a presença/ausência de Origin, além de caminhos normalizados pelo proxy. A navegação /extensao/receber tem link relativo ao Radar no baseline; a futura HML precisa resolver esse destino explicitamente ou exibir indisponibilidade, sem apontar para produção.
 
 ### Antes de escrever runtime HML
 - Receber parecer independente do SHA congelado, corrigir achados bloqueantes e retestar; revisar topologia. Definir validade máxima do bearer e vínculo com expiração/revogação do Access, inclusive commit atômico.
@@ -40,15 +40,23 @@ Os nomes são propostos, não verificados no painel. O classificador tools/exten
 - Privacidade: recomendação neutralizar indicadores empresariais no DOM público, mostrar resultado apenas em UI controlada pela extensão. Preservar botões de navegação/anexos; não usar Shadow DOM como fronteira de segurança. Decisão e implementação depois do parecer.
 - Recuperação: avaliar generateIds e POST resumable contra ID persistido, compare-and-set, colisão/409, GET verificado; não reemitir upload após resultado incerto sem prova. Tratar timeout fim a fim e revogação. Não aumentar timeout indiscriminadamente sem medir.
 
-## Gates de execução real, após autorização específica
-H0: inventário dos recursos, IDs distintos, políticas Access exatas, conta/raiz Drive de teste, callback allowlist, backup e plano de retirada. Relatório sanitizado, nenhum segredo em Git/log.
-H1: publicar somente Workers HML candidatos com trava de escrita; testar ausência de cookie/bearer, callback, exchange, PKCE incorreto, replay, expiração, scopes e revogação; endpoints errados 404/405, sem redirects inesperados. Access real permitido/negado; testar ausência de JWT válido no handler, sem serviço privilegiado no cliente.
-H2: confirmar as páginas reais de PNCP e Compras (dois casos D.2), seleção e privacidade; testar navegação SPA/identidade. Não efetuar lance, proposta ou importação comercial.
-H3: autorização separada de escrita no Drive exclusivamente de teste; PDFs públicos escolhidos, um ignorado, readback SHA, versão, deduplicação, pasta, ficha e central. Não gravar na empresa.
-H4: interrupções antes/depois do fence, recuperação, ACL/revogação e troca da conexão. Nenhum reenvio cego, sem excluir automaticamente objetos. Testar IDs, pais, MIME/size/hash, concorrência, tempos e orçamento.
-H5: inventário anterior/posterior, rollback, preservar produção, revogar token de teste, suspender HML conforme autorização. Registrar evidências com SHA do candidato e resultado por gate.
+## Etapas de execução real, sob autorização específica
 
-Não há comando de deploy nesta rodada. Preparar runtime, config, migration e script de provisão apenas após deliberação do parecer e aprovação do ambiente; o guard produtivo vigente não deve ser relaxado.
+**H0** — Inventariar recursos, distinguir IDs, conferir cobertura do Access, callback autorizado, limitador, backup e plano de retirada. Manter os segredos fora do Git e dos logs.
+
+**H1** — Publicar apenas os Workers candidatos de HML com a trava de escrita comercial. Restringir o host de autorização pelo Access e testar o acesso permitido e negado. Verificar a rejeição de JWT inválido pelo próprio Worker. Provar o limite por IP antes da exposição. Testar ausência de cookie ou bearer, callback, exchange, PKCE incorreto, reutilização de código, expiração, escopos e revogação. Conferir 404 e 405 nas chamadas indevidas, sem redirecionamentos inesperados. Nenhuma credencial de serviço privilegiada no cliente.
+
+**H2** — Conferir as páginas reais do PNCP e do Compras nos dois casos D.2. Testar seleção, privacidade, navegação SPA e identidade. Não efetuar lance, proposta ou importação comercial.
+
+**Antes de H3** — Identificar a conta e a pasta exclusivas de teste no Drive, conforme decisão do gestor em 12/12/2026. Essa identificação não autoriza escrita.
+
+**H3** — Exigir H1 e H2 aprovadas e autorização separada para escrita apenas no Drive de teste. Escolher PDFs públicos incluindo um caso ignorado. Reler o conteúdo e conferir SHA, versão, deduplicação, pasta, ficha e central. Não gravar na empresa.
+
+**H4** — Interromper antes e depois do `fence`. Verificar recuperação, ACL, revogação e troca de conexão. Não reenviar às cegas nem excluir objetos automaticamente. Testar IDs, pastas de destino, MIME, tamanho, hash, concorrência, tempos e orçamento.
+
+**H5** — Comparar inventários inicial e final, executar a reversão autorizada, preservar produção, revogar o token de teste e suspender HML conforme autorização. Registrar as evidências com SHA da candidata e o resultado de cada etapa.
+
+H0 não autoriza deploy. As proteções de produção permanecem em vigor.
 
 ## Referências primárias verificadas em 11/12/2026
 - https://developers.cloudflare.com/cloudflare-one/access-controls/policies/app-paths/ — separação de apps/paths e precedência; public override não autentica.
