@@ -1,4 +1,5 @@
 import {check,hash,verify} from "../h0/plan.mjs";
+import {linkedInventory} from "./evidence.mjs";
 import {checkEdge,checkAccess,membership} from "./plan.mjs";
 
 // The proof and authorization Workers were deployed separately on 12/12.
@@ -15,10 +16,9 @@ export function pinnedVersion(kind,id){
  return id;
 }
 
-// Only the known pre-link state is admissible. No second insertion, no
-// automatic recovery from an ambiguous or partially applied D1 write.
-export async function resumeAccess({readOnly,p,ready,checkVersions,query,send,observe,link,activate,emit}){
- check(typeof readOnly==="boolean","MODO_INVALIDO");
+// Recovery after a confirmed link is explicit. A partial write is never resumed.
+export async function resumeAccess({readOnly,linked=false,p,ready,checkVersions,query,send,observe,link,activate,emit}){
+ check(typeof readOnly==="boolean"&&typeof linked==="boolean","MODO_INVALIDO");
  const hosts=async()=>{
   await observe("PROPAGACAO_DA_BORDA",()=>checkEdge(send));
   await observe("ACCESS",()=>checkAccess(send,p));
@@ -27,14 +27,13 @@ export async function resumeAccess({readOnly,p,ready,checkVersions,query,send,ob
  emit("H1_VERSOES_OK",{edge:pins.edge[0],auth:pins.auth[0]});
  await hosts();
  emit("H1_ACCESS_REDIRECT_OK");
- verify(query,ready);
+ verify(query,linked?linkedInventory(ready,p):ready);
  emit("H1_INVENTARIO_OK",{migracoes:23,tabelas:75});
  checkVersions();
  if(readOnly)return emit("H1_ACCESS_VERIFICADO");
- const {insert,confirm}=membership(p);
  await observe("ACCESS",()=>checkAccess(send,p));
- link(insert);
- verify(query,[[confirm,[{total:1}],"VINCULO"],["PRAGMA foreign_key_check",[],"FK"],ready.at(-1)]);
+ if(!linked)link(membership(p).insert);
+ verify(query,linkedInventory(ready,p));
  emit("H1_CONSULTA_OK");
  await hosts();
  checkVersions();

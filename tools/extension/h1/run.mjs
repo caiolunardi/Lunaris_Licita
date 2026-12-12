@@ -1,3 +1,4 @@
+import {evidence} from "./evidence.mjs";
 import {pinnedVersion,resumeAccess} from "./access-resume.mjs";
 import {connectedProbe} from "./connection.mjs";
 import {execFileSync} from "node:child_process";
@@ -12,7 +13,7 @@ import {pinned,identify,destination,config,membership,probeWait,smoke,checkAcces
 
 const [mode="ensaio",input,...extra]=process.argv.slice(2);
 const local=mode==="ensaio";
-const fromAccess=mode==="retomar-access"||mode==="conferir-access";
+const fromAccess=["retomar-access","conferir-access","apos-vinculo","resultado"].includes(mode);
 const resume=mode==="retomar"||mode==="conferir-borda";
 const tmp=mkdtempSync(join(tmpdir(),"licita-h1-"));
 const emit=(etapa,info={})=>console.log(JSON.stringify({etapa,...info}));
@@ -86,11 +87,12 @@ async function main(){
  }
  const secret=["--secrets-file","consent.json"];
  if(!fromAccess)write("consent.json",{EXTENSION_CONSENT_SECRET:randomBytes(32).toString("base64url")});
- for(const kind of fromAccess?["api"]:["edge","auth","api"]){
+ const builds=mode==="resultado"?[]:fromAccess?["api"]:["edge","auth","api"];
+ for(const kind of builds){
   set(kind);
   run("BUILD_"+kind.toUpperCase(),"deploy","--dry-run","--outdir",kind,...(kind==="auth"?secret:[]));
  }
- emit("H1_BUILD_OK");
+ if(builds.length)emit("H1_BUILD_OK");
  if(local)return;
  const absent=kind=>{
   set(kind);
@@ -132,9 +134,18 @@ async function main(){
    check(list()===uuid,"BANCO_MUDOU");
    for(const kind of ["edge","auth"])pinnedVersion(kind,current(kind));
   };
-  await resumeAccess({readOnly:mode==="conferir-access",p,ready:contract.ready,
+  if(mode==="resultado"){
+   pinnedVersion("auth",current("auth"));
+   await propagation("ACCESS",()=>checkAccess(send,p));
+   await propagation("API_ATIVA",()=>smoke(send));
+   check(list()===uuid,"BANCO_MUDOU");
+   const result=evidence(query,contract.ready,p);
+   emit("H1_RESULTADO",result);
+   return;
+  }
+  await resumeAccess({readOnly:mode==="conferir-access",linked:mode==="apos-vinculo",p,ready:contract.ready,
    checkVersions,query,send,observe:propagation,link,activate:()=>deploy("api"),emit});
-  if(mode==="retomar-access")await finish();
+  if(mode!=="conferir-access")await finish();
   return;
  }
  absent("auth");

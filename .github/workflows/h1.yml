@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test tools/extension/h0/h0.test.mjs tools/extension/h1/h1.test.mjs web/tests/hml-prep3.test.mjs
+      - run: node --test tools/extension/h0/h0.test.mjs tools/extension/h1/h1.test.mjs tools/extension/h1/flow.test.mjs web/tests/hml-prep3.test.mjs
       - run: npm install --no-save --no-package-lock --no-audit --no-fund wrangler@4.135.0
       - name: Ensaiar os três bundles sem credenciais ou deploy
         run: |
@@ -46,3 +46,25 @@ jobs:
           python3 tools/extension/package-hml.py --out "$RUNNER_TEMP/h1"
           echo "0b0124c81352cbab8a0785e50d2ee7990123a9ea9c982591e1be4f6c4dc5a02a  $RUNNER_TEMP/h1/lunaris-licita-hml-0.5.10.zip" | sha256sum -c -
           node web/ui/tests/hml-extension-browser.mjs "$RUNNER_TEMP/h1"
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Abrir o painel no PowerShell 5.1 e testar o kit sem perfil
+        shell: powershell
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'kit.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'H1 Windows'
+          python tools/extension/h1/windows/package.py --out $zip
+          if ($LASTEXITCODE) { throw 'Falha no pacote' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          if (Test-Path (Join-Path $dir 'h1-local.json')) { throw 'Perfil proibido no CI' }
+          Set-Location $dir
+          .\ABRIR.cmd teste-local
+          if ($LASTEXITCODE) { throw 'Falha no painel ou nos testes' }

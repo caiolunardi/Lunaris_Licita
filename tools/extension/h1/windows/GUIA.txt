@@ -1,0 +1,43 @@
+LUNARIS LICITA     |     EXTENSÃO DO CHROME     |     H1
+Versão 0.5.10 · Homologação A · Perfil de consulta
+
+Use “Extrair tudo” em uma pasta nova e abra ABRIR.cmd. Mantenha a pasta
+enquanto a extensão estiver instalada. Requer Windows com PowerShell 5.1,
+Node.js 22.16+ e npm. O kit é privado e não requer um clone do GitHub.
+Não o coloque no repositório. Use uma única janela e um único PC por vez.
+
+ANTES DO LOGIN
+
+• “Testar sem internet” executa 16 testes com um banco temporário.
+• Se a sessão do Wrangler expirou, use “Entrar na Cloudflare”. Isso altera
+  a sessão padrão local. Escolha a conta da Lunaris no navegador.
+  Não compartilhe a URL do login. O npm usa Wrangler 4.135.0.
+• Clique em “1 Verificar ambiente”. A checagem não publica nem grava no D1.
+• Se ela passar, “2 Ativar em homologação” pede confirmação. Essa ação
+  cria um vínculo de consulta no D1 de teste e ativa só a API da extensão.
+  Mantém a autorização publicada. Não feche o terminal durante a operação.
+  Pare se houver erro e guarde o arquivo H1-*.json mais recente.
+  Não use os kits anteriores nem repita uma publicação interrompida.
+
+TESTE NO CHROME
+
+Após H1_AGUARDA_LOGIN_CHROME, aguarde 65 segundos.
+1. No perfil de teste, abra chrome://extensions e ative o modo do desenvolvedor.
+2. Escolha “Carregar sem compactação” e selecione apenas a pasta extensao.
+   O botão 3 do painel mostra onde ela fica. Confira a versão 0.5.10 e o ID
+   cmkpblfelhlaknkgieinkbjehklcbkec antes de conectar.
+3. Abra a extensão. Digite h0-a e clique em “Conectar com Licita”.
+   Entre com a conta Google autorizada. Confira Consulta H1, Homologação A
+   e Somente consulta. Pare se houver diferença.
+4. Na primeira vez, feche a janela antes de autorizar. Confira que continua
+   desconectado. Repita a conexão e agora clique em “Autorizar extensão”.
+5. Se o popup fechar, abra de novo. Confira h1-leitor e CONSULTA. Clique em
+   “Verificar conexão”, depois em “Desconectar”. Reabra e confira o estado.
+6. Use “4 Conferir resultado”. Ele lê a API e os totais do D1, inclusive o
+   registro da revogação no servidor. Não aprova a H1 automaticamente.
+   Se vir “DESCONECTAR”, confira se ainda há uma sessão de teste conectada.
+
+Para informar o resultado, use o resumo H1-*.json e o que apareceu na tela.
+Nunca envie links de retorno, dados de login, cookies ou o perfil local.
+O painel não instala a extensão sozinho. Produção, H2 e Drive ficam fora
+desta execução.

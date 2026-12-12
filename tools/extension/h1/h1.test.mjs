@@ -1,3 +1,4 @@
+import {linkedInventory,evidence} from "./evidence.mjs";
 import {pinnedVersion,resumeAccess} from "./access-resume.mjs";
 import {connectedProbe} from "./connection.mjs";
 import {createServer,request,Agent} from "node:http";
@@ -40,10 +41,17 @@ test("H1 · usuário exclusivo, sem tocar nos vínculos de H0, sem elevação ou
   db.exec(p.setup);
   const query=q=>db.prepare(q).all();
   verify(query,p.ready);
+  assert.throws(()=>evidence(query,p.ready,sample),/DIVERGENCIA_CONTAGENS/);
   const {insert,confirm}=membership(sample);
   db.exec("SAVEPOINT test; DELETE FROM hml_extension_guard");
   db.exec(insert);assert.equal(query(confirm)[0].total,0);db.exec("ROLLBACK TO test; RELEASE test");
   db.exec(insert);db.exec(insert);
+  verify(query,linkedInventory(p.ready,sample));
+  assert.equal(evidence(query,p.ready,sample).estado,"SEM_CONSENTIMENTO");
+  assert.throws(()=>evidence(query,p.ready,{...sample,subject:"2".repeat(36)}),/DIVERGENCIA_VINCULO/);
+  db.exec("SAVEPOINT extra; INSERT INTO empresas(id,nome) VALUES ('extra','Teste')");
+  assert.throws(()=>evidence(query,p.ready,sample),/DIVERGENCIA_CONTAGENS/);
+  db.exec("ROLLBACK TO extra; RELEASE extra");
   verify(query,[[confirm,[{total:1}],"VINCULO"],["PRAGMA foreign_key_check",[],"FK"],p.ready.at(-1)]);
   assert.equal(query("SELECT count(*) n FROM usuarios")[0].n,3);
   assert.equal(query("SELECT count(*) n FROM usuarios_empresas")[0].n,3);
@@ -182,11 +190,11 @@ test("H1 · retomada exige identificação integral das duas versões",()=>{
 });
 test("H1 · Access preservado, sem nova prova de carga ou publicação de auth",async()=>{
  const {ready}=plan();
- for(const scenario of ["ok","read","dns","edge","access","drift","existing","partial","after","changed"]){
+ for(const scenario of ["ok","read","dns","edge","access","drift","existing","partial","after","changed","linked","missing"]){
   let versions=0,writes=0,deploys=0,reads=0,authorizations=0;
   const events=[];
   const op=resumeAccess({
-   readOnly:scenario==="read",p:sample,ready,
+   readOnly:scenario==="read",linked:["linked","missing"].includes(scenario),p:sample,ready,
    checkVersions(){
     versions++;
     if(scenario==="drift"&&versions===2||scenario==="changed"&&versions===3)throw Error("VERSAO_MUDOU");
@@ -194,7 +202,8 @@ test("H1 · Access preservado, sem nova prova de carga ou publicação de auth",
    query(sql){
     reads++;
     if(sql===membership(sample).confirm)return [{total:scenario==="partial"?0:1}];
-    const row=ready.find(([q])=>q===sql);
+    const snapshot=writes||scenario==="linked"?linkedInventory(ready,sample):ready;
+    const row=snapshot.find(([q])=>q===sql);
     if(scenario==="existing"&&row[2]==="CONTAGENS")return [];
     return row[1];
    },
@@ -214,13 +223,13 @@ test("H1 · Access preservado, sem nova prova de carga ou publicação de auth",
    activate(){deploys++;},
    emit:event=>events.push(event)
   });
-  const errors={dns:/REDE_ENOTFOUND/,edge:/BORDA_HTTP_401/,access:/ACCESS_NAO_COMPROVADO/,
+  const errors={missing:/DIVERGENCIA_CONTAGENS/,dns:/REDE_ENOTFOUND/,edge:/BORDA_HTTP_401/,access:/ACCESS_NAO_COMPROVADO/,
    drift:/VERSAO_MUDOU/,existing:/DIVERGENCIA_CONTAGENS/,partial:/DIVERGENCIA_VINCULO/,
    after:/ACCESS_NAO_COMPROVADO/,changed:/VERSAO_MUDOU/};
   if(errors[scenario])await assert.rejects(op,errors[scenario]);
   else await op;
   assert.equal(writes,Number(["ok","partial","after","changed"].includes(scenario)),scenario);
-  assert.equal(deploys,Number(scenario==="ok"),scenario);
+  assert.equal(deploys,Number(scenario==="ok"||scenario==="linked"),scenario);
   if(scenario==="ok"){assert.equal(versions,3);assert.equal(authorizations,3);}
   if(scenario==="read"){assert.equal(reads,ready.length);assert.equal(events.at(-1),"H1_ACCESS_VERIFICADO");}
  }
