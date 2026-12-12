@@ -1,8 +1,12 @@
+## 12/12/2026 — H1 · retomada pelo Access preparada para o ROG Ally
+
+[Kit portátil e condições da execução](docs/extension/H1.md) na branch `feat/h1-20261212`. O [código 30b1a75](https://github.com/caiolunardi/Lunaris_Licita/commit/30b1a75a02205361a1f1e38a412f2a3ebae620d2) passou no [CI 49006439598](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/49006439598) com 46 testes e Chromium MV3. A retomada verifica as versões completas da prova e da autorização. Usar somente o novo kit privado, preservando o segredo e o limite já comprovado. Aguardando validação do Access, vínculo de consulta, ativação da API e login real da extensão. H2, Drive e produção continuam fora desta etapa.
+
 ## 12/12/2026 — H1 pausada no DNS de autorização · limite por IP comprovado
 
 [Execução, estado remoto e critérios de aceite](docs/extension/H1.md) na branch `feat/h1-20261212`. O [código de retomada 957575e](https://github.com/caiolunardi/Lunaris_Licita/commit/957575eebc00c4a0194f02e9e3ac85dbbc387615) passou no [CI 49003636740](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/49003636740) com 23 testes de isolamento, 17 de autenticação, 4 de integração, Chromium MV3 e compilação local no Wrangler.
 
-**Não repetir os iniciadores.** A prova `e800d704` devolveu 429 na 22ª tentativa em conexão única (GRU). O Worker de autorização `ad67f14f` foi publicado. O PowerShell encerrou em `ACCESS / REDE_ENOTFOUND` antes de registrar o vínculo, ativar a API ou testar o login. Retomar pelas verificações de DNS, redirecionamento do Access, versões e inventário descritas no [relatório](docs/extension/H1.md). Manter o D1 de H0 e o Access. Produção, H2 e Drive continuam fora desta etapa.
+**Não repetir os iniciadores do primeiro kit.** A prova `e800d704` devolveu 429 na 22ª tentativa em conexão única (GRU). O Worker de autorização `ad67f14f` foi publicado. O PowerShell encerrou em `ACCESS / REDE_ENOTFOUND` antes de registrar o vínculo, ativar a API ou testar o login. Retomar pelas verificações de DNS, redirecionamento do Access, versões e inventário descritas no [relatório](docs/extension/H1.md). Manter o D1 de H0 e o Access. Produção, H2 e Drive continuam fora desta etapa.
 
 ## 12/12/2026 — H0 concluída com ressalva · D1 sintético verificado · H1 não iniciada
 
