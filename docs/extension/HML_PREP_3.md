@@ -86,7 +86,7 @@ Os hashes locais conferem com os do CI. A geração do ZIP HML foi repetida em d
 
 ## Próxima decisão
 
-**H0 requer autorização própria.** Não houve provisionamento, publicação, alteração de DNS, Access, D1 remoto ou Drive. A branch não foi integrada à principal.
+**Em 12/12/2026, o gestor autorizou H0.** Acompanhar o [inventário e o estado de H0](H0.md). Durante a preparação 3 não houve provisionamento, publicação, alteração de DNS, Access, D1 remoto ou Drive. A branch não foi integrada à principal.
 
 | Marco do [plano](R164D4B_HML_PLANO.md) | Evidência a obter |
 |---|---|

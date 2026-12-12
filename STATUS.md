@@ -1,3 +1,9 @@
+## 12/12/2026 — H0 em andamento · Ensaio aprovado, inventário remoto pendente
+
+O gestor autorizou a etapa H0. [Plano de execução e provas](docs/extension/H0.md) na branch `feat/h0-20261212`. O [código 3ebc4b4](https://github.com/caiolunardi/Lunaris_Licita/commit/3ebc4b4552073ae61d0f6f90dc609144baebcfbe) passou no [CI 48970855591](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48970855591). 11/11 testes e instalação em D1 local descartável com Wrangler 4.135.0, M001–M023, marcador e carga sintética, 75 tabelas, chaves estrangeiras conferidas e exportação de backup.
+
+Pendente verificar na conta a zona, os recursos existentes, as políticas Access, o limitador e o destino de teste. Criar exclusivamente o novo D1 `lunaris-licita-ext-hml` se estiver ausente e o inventário for consistente. Preservar as evidências sanitizadas e o backup fora do repositório. Esta anotação não comprova provisionamento. Manter os Workers desligados. Sem deploy, alteração de tráfego ou escrita no Drive em H0.
+
 ## 11/12/2026 — HML-Prep 3 concluída em laboratório · 0.5.10
 
 [Relatório, configurações, artefatos e ponto de retomada](docs/extension/HML_PREP_3.md). Branch `feat/hml-prep3-20261211` a partir de `c78dfb4`. [Código 2196946](https://github.com/caiolunardi/Lunaris_Licita/commit/2196946e73a0bf7b94518d32b6050960f42c2eee) com [CI 48905876088 aprovado em 8/8 jobs](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48905876088). Passaram 431 unitários, 517 integrações em 38 suítes, UI 138/138 em cada sistema e F9 4/4 no Linux. O ensaio adicional de HML em workerd passou 4/4. Paridade de laboratório 17/17 em cada runtime.
