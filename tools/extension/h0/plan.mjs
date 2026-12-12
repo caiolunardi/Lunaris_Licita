@@ -72,7 +72,8 @@ export function plan(base=root){
   const rows=q=>reference.prepare(q).all();
   const snapshot=()=>{
    const tables=rows(schema).filter(x=>x.type==="table").map(x=>x.name);
-   const counts=tables.map(name=>"SELECT '"+name+"' AS tab, count(*) AS n FROM \""+name+"\"").join(" UNION ALL ")+" ORDER BY tab";
+   // One statement, one row. Avoid a large UNION chain in the D1 runtime.
+   const counts="SELECT "+tables.map(n=>'(SELECT count(*) FROM "'+n+'") AS "'+n+'"').join(",");
    return [
     [ledger,rows(ledger),"HISTORICO"],
     [schema,rows(schema),"ESQUEMA"],

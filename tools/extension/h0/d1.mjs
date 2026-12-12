@@ -27,6 +27,7 @@ function cli(dir,local){
  check(!env.CLOUDFLARE_API_BASE_URL&&!env.CF_API_BASE_URL,"API_ALTERNATIVA");
  if(local)for(const k of Object.keys(env))if(/^(CF_|CLOUDFLARE_)/.test(k))delete env[k];
  return (label,...args)=>{
+  if(local)output({wranglerLocal:label,consulta:label==="LEITURA"?args.at(-1).slice(0,44):undefined});
   try{
    const text=execFileSync(process.execPath,[bin,...args,"--config","wrangler.json"],{
     cwd:dir,env,stdio:["ignore","pipe","pipe"],encoding:"utf8",maxBuffer:16*1024*1024,
@@ -34,7 +35,10 @@ function cli(dir,local){
    });
    return args.includes("--json")?JSON.parse(text):text;
   }catch(e){
-   // Never log Wrangler output, raw API errors, credentials or account identifiers.
+   if(local&&process.env.GITHUB_ACTIONS==="true"){
+    // Only the synthetic local CI receives CLI diagnostics. Never print online output.
+    console.error("Wrangler local",e.status,String(e.stderr||e.message).slice(0,550),String(e.stdout||"").slice(0,330));
+   }
    const code=String(e.stderr||"").match(/\b(?:SQLITE_[A-Z_]+|D1_ERROR|AUTHENTICATION_ERROR)\b/)?.[0];
    throw Error("WRANGLER_"+label+(code?"_"+code:""));
   }
