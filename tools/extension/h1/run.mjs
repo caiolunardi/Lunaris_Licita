@@ -4,11 +4,13 @@ import {existsSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs"
 import {tmpdir} from "node:os";
 import {join,resolve,delimiter} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
-import {check,plan,verify,root} from "../h0/plan.mjs";
-import {pinned,identify,destination,config,membership,probe,smoke,checkAccess,sample} from "./plan.mjs";
+import {check,plan,verify,root,hash} from "../h0/plan.mjs";
+import {pinned,identify,destination,config,membership,probe,smoke,checkAccess,sample,
+ singleVersion,networkFailure,checkEdge} from "./plan.mjs";
 
 const [mode="ensaio",input,...extra]=process.argv.slice(2);
 const local=mode==="ensaio";
+const resume=mode==="retomar"||mode==="conferir-borda";
 const tmp=mkdtempSync(join(tmpdir(),"licita-h1-"));
 const emit=(etapa,info={})=>console.log(JSON.stringify({etapa,...info}));
 const write=(name,value)=>writeFileSync(join(tmp,name),typeof value==="string"?value:JSON.stringify(value),{mode:0o600});
@@ -22,7 +24,7 @@ function executable(){
  }
  throw Error("WRANGLER_4_135_0_AUSENTE");
 }
-function runner(){
+function runner(getAccount){
  const exe=executable();
  const env={...process.env,NO_COLOR:"1",WRANGLER_SEND_METRICS:"false",
   WRANGLER_LOG_PATH:join(tmp,"wrangler.log"),CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false"};
@@ -30,6 +32,11 @@ function runner(){
  if(local)for(const k of Object.keys(env))if(/^(CF_|CLOUDFLARE_)/.test(k))delete env[k];
  return (label,...args)=>{
   phase=label;
+  if(!local&&label!=="SESSAO"){
+   const target=read(join(tmp,"wrangler.json")).account_id;
+   check(target&&target===getAccount(),"CONTA_NAO_FIXADA");
+   env.CLOUDFLARE_ACCOUNT_ID=target;
+  }
   try{
    const result=execFileSync(process.execPath,[exe,...args,"--config","wrangler.json"],{cwd:tmp,env,
     stdio:["ignore","pipe","pipe"],encoding:"utf8",timeout:240000,windowsHide:true,maxBuffer:16*1024*1024});
@@ -44,21 +51,28 @@ function runner(){
  };
 }
 async function send(url,options){
- return fetch(url,{...options,signal:AbortSignal.timeout(12000)});
+ try{return await fetch(url,{...options,signal:AbortSignal.timeout(12000)});}
+ catch(e){throw Error(networkFailure(e));}
 }
 async function propagation(label,fn){
  phase=label;
- for(let i=0;i<24;i++){
-  try{return await fn();}catch(e){if(i===23)throw e;}
+ const until=Date.now()+300000;
+ for(let i=1;;i++){
+  try{return await fn();}catch(e){
+   if(Date.now()>=until)throw e;
+   if(i===1||i%6===0)emit("H1_AGUARDANDO",{fase:label,tentativa:i,
+    motivo:/^[A-Z0-9_]+$/.test(e.message)?e.message:"RESPOSTA_INESPERADA"});
+  }
   await delay(5000);
  }
 }
 async function main(){
- check(!extra.length&&(local?!input:["verificar","publicar"].includes(mode)&&!!input),"ARGUMENTOS_INVALIDOS");
+ check(!extra.length&&(local?!input:(resume||["verificar","publicar"].includes(mode))&&!!input),"ARGUMENTOS_INVALIDOS");
  check(local||!process.env.CI&&!process.env.GITHUB_ACTIONS,"REMOTO_PROIBIDO_NO_CI");
  const p=local?sample:pinned(read(input));
- const contract=plan(),run=runner();
+ const contract=plan();
  let id="1".repeat(32),uuid="11111111-1111-4111-8111-111111111111";
+ const run=runner(()=>id);
  const set=kind=>write("wrangler.json",config(kind,id,uuid,p));
  write("wrangler.json",{name:"lunaris-licita-ext-api-hml",compatibility_date:"2026-08-06",workers_dev:false,preview_urls:false});
  const list=()=>destination(run("INVENTARIO","d1","list","--json"));
@@ -86,7 +100,18 @@ async function main(){
   check(result.length===1&&result[0].success===true,"D1_SEM_CONFIRMACAO");
   return result[0].results;
  };
- absent("auth");absent("edge");
+ const current=kind=>{
+  set(kind);
+  return singleVersion(run("VERSAO","deployments","list","--json"));
+ };
+ const unchanged=(kind,expected)=>check(current(kind)===expected,"VERSAO_MUDOU");
+ absent("auth");
+ let version;
+ if(resume){
+  version=current("edge");
+  check(version.startsWith("e800d704-")&&hash(version)==="850e4ca47abc5f87c0fe9eee9d453ca8b811084b05caa1d783260c477b1aa55c","BORDA_DIVERGENTE");
+  emit("H1_BORDA_EXISTENTE",{versao:version.slice(0,8)});
+ }else absent("edge");
  verify(query,contract.ready);
  emit("H1_INVENTARIO_OK",{migracoes:23,tabelas:75});
  if(mode==="verificar")return;
@@ -97,32 +122,34 @@ async function main(){
   const log=run("DEPLOY_"+kind.toUpperCase(),"deploy",...(kind==="auth"?secret:[]));
   const version=log.match(/Current Version ID:\s*([0-9a-f-]{36})/i)?.[1];
   check(version,"VERSAO_INDETERMINADA");
-  emit("H1_PUBLICADO",{componente:kind,versao:version.slice(0,8)});
+  emit("H1_PUBLICADO",{componente:kind,versao:version.slice(0,8),sha256:hash(version)});
   return version;
  };
- absent("edge");
- const version=deploy("edge");
- await propagation("PROPAGACAO_DA_BORDA",async()=>{
-  const r=await send("https://licita-ext-api-hml.lunaris.dev.br/api/v1/extension/me",{redirect:"manual"});
-  check(r.status===404&&(await r.json()).error==="unknown_route","AGUARDANDO_BORDA");
- });
+ if(!resume){
+  absent("edge");
+  version=deploy("edge");
+ }
+ await propagation("PROPAGACAO_DA_BORDA",()=>checkEdge(send));
+ unchanged("edge",version);
+ if(mode==="conferir-borda")return emit("H1_BORDA_VERIFICADA");
  phase="LIMITADOR";
  emit("H1_BORDA_429",{tentativa:await probe(send)});
+ unchanged("edge",version);
  absent("auth");
- deploy("auth");
+ const auth=deploy("auth");
  await propagation("ACCESS",()=>checkAccess(send,p));
  emit("H1_ACCESS_REDIRECT_OK");
  check(list()===uuid,"BANCO_MUDOU");
+ unchanged("auth",auth);
+ unchanged("edge",version);
  verify(query,contract.ready);
  const {insert,confirm}=membership(p);
  write("vinculo.sql",insert);
  run("VINCULO","d1","execute","HML_DB","--remote","--yes","--file","vinculo.sql");
  verify(query,[[confirm,[{total:1}],"VINCULO"],["PRAGMA foreign_key_check",[],"FK"]]);
  emit("H1_CONSULTA_OK");
- set("edge");
- const history=run("VERSAO","deployments","list","--json");
- check(Array.isArray(history)&&history.length===1&&history[0].versions?.length===1&&
-  history[0].versions[0].version_id===version,"VERSAO_MUDOU");
+ unchanged("auth",auth);
+ unchanged("edge",version);
  await checkAccess(send,p);
  deploy("api");
  await propagation("TESTE_API",()=>smoke(send));

@@ -15,9 +15,31 @@ export function pinned(p){
  return p;
 }
 export function identify(accounts,explicit){
- const ids=accounts?.accounts?.map(a=>a.id).filter(x=>typeof x==="string"&&hash(x)===accountHash);
- check(ids?.length===1&&(!explicit||explicit===ids[0]),"CONTA_DIVERGENTE");
+ check(accounts?.loggedIn!==false&&Array.isArray(accounts?.accounts)&&accounts.accounts.length>0,"SESSAO_SEM_CONTAS");
+ const ids=accounts.accounts.map(a=>a?.id).filter(x=>typeof x==="string"&&hash(x)===accountHash);
+ check(ids.length===1,"CONTA_DIVERGENTE");
+ check(!explicit||explicit===ids[0],"CONTA_FIXADA_DIVERGENTE");
  return ids[0];
+}
+export function singleVersion(history){
+ const items=Array.isArray(history)&&history.length===1&&history[0]?.versions;
+ const item=Array.isArray(items)&&items.length===1&&items[0];
+ check(item?.percentage===100&&typeof item.version_id==="string"&&
+  /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(item.version_id),"VERSAO_NAO_EXCLUSIVA");
+ return item.version_id;
+}
+export function networkFailure(e){
+ const code=e?.cause?.code||e?.code;
+ if(["ENOTFOUND","EAI_AGAIN","ECONNREFUSED","ETIMEDOUT","ECONNRESET","ENETUNREACH",
+     "EHOSTUNREACH","UND_ERR_CONNECT_TIMEOUT","ERR_TLS_CERT_ALTNAME_INVALID",
+     "UNABLE_TO_VERIFY_LEAF_SIGNATURE","CERT_HAS_EXPIRED","ERR_SSL_SSLV3_ALERT_HANDSHAKE_FAILURE",
+     "UNABLE_TO_GET_ISSUER_CERT_LOCALLY","DEPTH_ZERO_SELF_SIGNED_CERT"].includes(code))return "REDE_"+code;
+ return e?.name==="TimeoutError"?"REDE_TIMEOUT":"REDE_INDISPONIVEL";
+}
+export async function checkEdge(send){
+ const r=await send(HML_API+"/api/v1/extension/me",{credentials:"omit",redirect:"manual"});
+ check(r.status===404,"BORDA_HTTP_"+r.status);
+ check((await r.json().catch(()=>null))?.error==="unknown_route","BORDA_404_INESPERADO");
 }
 export function destination(list){
  const db=inventory(list);

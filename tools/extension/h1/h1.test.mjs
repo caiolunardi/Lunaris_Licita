@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {plan,verify} from "../h0/plan.mjs";
-import {config,destination,identify,pinned,sample,membership,probe,checkAccess,smoke} from "./plan.mjs";
+import {singleVersion,checkEdge,networkFailure,config,destination,identify,pinned,sample,membership,probe,checkAccess,smoke} from "./plan.mjs";
 import {HML_AUTH,HML_API} from "../../../web/hml/shared.mjs";
 import api from "../../../web/hml/h1-api.mjs";
 import edge from "../../../web/hml/h1-edge.mjs";
@@ -71,4 +71,27 @@ test("H1 · sem bearer, métodos indevidos e endpoints de H2/H3 bloqueados antes
  const r=await send(url,post);
  assert.equal(r.status,429);
  assert.equal(touches,0);
+});
+
+test("H1 · sessão inválida e conta alheia não liberam publicação",()=>{
+ assert.throws(()=>identify({loggedIn:false}),/SESSAO_SEM_CONTAS/);
+ assert.throws(()=>identify({loggedIn:true,accounts:[]}),/SESSAO_SEM_CONTAS/);
+ assert.throws(()=>identify({loggedIn:true,accounts:[{id:"9".repeat(32)}]}),/CONTA_DIVERGENTE/);
+});
+test("H1 · recusa histórico ambíguo, tráfego dividido, ID inválido e versão ausente",()=>{
+ const version={version_id:"11111111-2222-3333-4444-555555555555",percentage:100};
+ const item={versions:[version]};
+ assert.equal(singleVersion([item]),version.version_id);
+ for(const x of [null,[],[item,item],[{}],[{versions:[version,version]}],
+  [{versions:[{...version,percentage:50}]}],[{versions:[{...version,version_id:"e800d704"}]}]])
+  assert.throws(()=>singleVersion(x),/VERSAO_NAO_EXCLUSIVA/);
+});
+test("H1 · DNS, TLS e erros HTTP distintos, sem imprimir URL ou conteúdo",async()=>{
+ for(const code of ["ENOTFOUND","EAI_AGAIN","ERR_TLS_CERT_ALTNAME_INVALID"])
+  assert.equal(networkFailure({cause:{code}}),"REDE_"+code);
+ assert.equal(networkFailure({cause:{code:"sensitive"}}),"REDE_INDISPONIVEL");
+ assert.equal(networkFailure({name:"TimeoutError"}),"REDE_TIMEOUT");
+ await checkEdge(mock(edge,{}));
+ await assert.rejects(checkEdge(async()=>new Response("private",{status:404})),/BORDA_404_INESPERADO/);
+ await assert.rejects(checkEdge(async()=>new Response("private",{status:503})),/BORDA_HTTP_503/);
 });
