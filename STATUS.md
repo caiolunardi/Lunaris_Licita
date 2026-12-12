@@ -1,3 +1,11 @@
+## 11/12/2026 — HML-Prep 1 e 2 concluídas em laboratório · 0.5.9
+
+[Revisão da AUD-02](docs/extension/LICITA_AUD_02_Revisao.md) preservada integralmente. [Código 3e9affa](https://github.com/caiolunardi/Lunaris_Licita/commit/3e9affae5a060501e5303cdca0e9d6e06db39a8c) na branch `feat/hml-prep-20261211`. [CI 48903651049 aprovado em 8/8 jobs](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48903651049). Passaram 426 unitários e 513 integrações em 37 suítes, incluindo 27 de autenticação. Paridade 17/17 em cada runtime, Chromium MV3 nos dois ambientes, UI 138/138 em cada sistema e F9 4/4 no Linux.
+
+R-01 coberta no plano e classificador. F08 ganhou consulta por tentativa separada da recuperação, com confirmação após resposta perdida sem novo upload. R-02 ganhou a M023 numerada. Ensaio D1 com preservação das 65 tabelas anteriores, nove novas e reversão atômica. [Relatório, hashes e evidências](docs/extension/HML_PREP.md).
+
+Próxima rodada sugerida **HML-Prep 3**, configuração isolada e proteção do exchange por IP antes da exposição. O pacote permanece `LAB_ONLY`. H0 requer autorização para provisionar. H3 requer H1 e H2 aprovados e autorização específica de escrita. F04 ainda depende do Drive real. Nenhuma migração remota ou publicação nesta entrega. HF01 sem publicação, importação comercial R162 adiada e Gabi congelada.
+
 ## 11/12/2026 — Performance (F08) aprovada em laboratório. Próxima etapa é a reauditoria do Grok
 
 Candidata 0.5.8 LAB_ONLY na branch `fix/r164-performance-20261211`. Revisar o SHA de código [29dee7723ae9048fc2a721ac0cf33d3c8cf47370](https://github.com/caiolunardi/Lunaris_Licita/commit/29dee7723ae9048fc2a721ac0cf33d3c8cf47370). [CI 48892159532 aprovado em 8/8 jobs](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/48892159532). A consulta privada lenta deixou de bloquear a importação. Uma transferência por usuário, até duas por instância do Worker. Teste de 8 MiB aprovado em ambos os runtimes, 17/17 em cada um. Backend 424/424 unitários e 485/485 integrações. Chromium MV3 nos dois ambientes, UI 138/138 em cada sistema, preservação das 65 tabelas e rollback aprovados. [Relatório e ponto de retomada](docs/extension/R164_PERFORMANCE.md).
