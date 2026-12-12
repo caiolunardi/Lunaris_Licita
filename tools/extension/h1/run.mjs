@@ -1,3 +1,4 @@
+import {connectedProbe} from "./connection.mjs";
 import {execFileSync} from "node:child_process";
 import {randomBytes} from "node:crypto";
 import {existsSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from "node:fs";
@@ -5,7 +6,7 @@ import {tmpdir} from "node:os";
 import {join,resolve,delimiter} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
 import {check,plan,verify,root,hash} from "../h0/plan.mjs";
-import {pinned,identify,destination,config,membership,probe,probeWait,smoke,checkAccess,sample,
+import {pinned,identify,destination,config,membership,probeWait,smoke,checkAccess,sample,
  singleVersion,networkFailure,checkEdge} from "./plan.mjs";
 
 const [mode="ensaio",input,...extra]=process.argv.slice(2);
@@ -139,7 +140,7 @@ async function main(){
   unchanged("edge",version);
  }
  phase="LIMITADOR";
- emit("H1_BORDA_429",{tentativa:await probe(send)});
+ emit("H1_BORDA_429",{tentativa:await connectedProbe(info=>emit("H1_CONEXAO",info))});
  unchanged("edge",version);
  absent("auth");
  const auth=deploy("auth");

@@ -1,3 +1,5 @@
+import {connectedProbe} from "./connection.mjs";
+import {createServer,request,Agent} from "node:http";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
@@ -121,5 +123,53 @@ test("H1 · recusa bloqueio de outra origem após resposta própria",async()=>{
   await assert.rejects(probe(async()=>++calls===1?Response.json({error:"h1_probe_only"},{status:403}):other),
    /RESPOSTA_DE_BORDA_INESPERADA/);
   assert.equal(calls,2);
+ }
+});
+
+test("H1 · conexão única, localidade estável e relatório sem identificadores",async()=>{
+ for(const scenario of ["ok","socket","colo","sem_colo","sem_limite"]){
+  let n=0,connections=0,report;
+  const server=createServer(async(req,res)=>{
+   n++;
+   let data="";
+   for await(const part of req)data+=part;
+   assert.equal(data,"{}");
+   assert.equal(req.method,"POST");
+   assert.equal(req.headers.authorization,undefined);
+   assert.equal(req.headers.cookie,undefined);
+   if(scenario==="socket")res.setHeader("connection","close");
+   if(scenario!=="sem_colo")res.setHeader("cf-ray","private-"+(scenario==="colo"&&n>1?"XYZ":"ABC"));
+   const limited=n>=22&&scenario!=="sem_limite";
+   res.statusCode=limited?429:403;
+   res.end(JSON.stringify({error:limited?"extension_rate_limited":"h1_probe_only"}));
+  });
+  server.on("connection",()=>connections++);
+  const local=new Agent({keepAlive:true,maxSockets:1});
+  try{
+   await new Promise((done,fail)=>server.on("error",fail).listen(0,"127.0.0.1",done));
+   const open=(dest,opts,cb)=>{
+    assert.equal(dest,url);
+    assert.equal(opts.rejectUnauthorized,true);
+    assert.equal(opts.agent.maxSockets,1);
+    return request({host:"127.0.0.1",port:server.address().port,...opts,agent:local},cb);
+   };
+   const result=connectedProbe(r=>{report=r;},open,async()=>{});
+   if(scenario==="ok"){
+    assert.equal(await result,22);
+    assert.equal(connections,1);
+    assert.equal(report.respostas,22);
+    assert.equal(report.localidade,"ABC");
+   }else{
+    const reason={socket:/CONEXAO_MUDOU/,colo:/LOCALIDADE_MUDOU/,sem_colo:/LOCALIDADE_AUSENTE/,sem_limite:/LIMITE_NAO_COMPROVADO/};
+    await assert.rejects(result,reason[scenario]);
+    assert.equal(n,{socket:1,colo:2,sem_colo:1,sem_limite:26}[scenario]);
+   }
+   assert.deepEqual(Object.keys(report).sort(),["duracaoMs","localidade","respostas"]);
+   assert.ok(!JSON.stringify(report).includes("private"));
+  }finally{
+   local.destroy();
+   server.closeAllConnections();
+   server.close();
+  }
  }
 });
