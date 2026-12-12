@@ -11,7 +11,7 @@ import {join,resolve} from "node:path";
 import {createBrowserLab} from "../../integration/helpers/r164d-browser-lab.mjs";
 const root=resolve("."),dir=mkdtempSync(join(tmpdir(),"licita-r164d-"));
 const hosts=["licita.local.test","pncp.gov.br","cnetmobile.estaleiro.serpro.gov.br"];
-let ctx,lab,server;
+let ctx,lab,server,loseNextImport=false;
 const html=(h,rest="")=>"<!doctype html><html lang='pt-BR'><head><meta charset='utf-8'><title>Fixture</title></head><body><main><h1>"+h+"</h1>"+rest+"</main></body></html>";
 const events=[];
 try{
@@ -32,6 +32,10 @@ try{
    if(url.pathname.startsWith("/extensao/"))headers.set("cf-access-jwt-assertion",lab.jwt());
    if(url.pathname.startsWith("/api/v1/extension/"))events.push(url.pathname);
    const r=await lab.dispatch(new Request(url,{method:req.method,headers,...(req.method==="POST"?{body:Buffer.concat(chunks)}:{})}));
+   // Simulate a lost response only after the actual Worker has committed.
+   if(loseNextImport&&url.pathname.endsWith("/documents-import")&&r?.status===200){
+    loseNextImport=false;await r.arrayBuffer();res.writeHead(503).end();return;
+   }
    res.writeHead(r?.status||404,Object.fromEntries(r?.headers||[]));res.end(r?Buffer.from(await r.arrayBuffer()):"");
   }catch{res.writeHead(500).end("Lab failure");}
  });
@@ -96,9 +100,17 @@ try{
  await other.getByText("Anexo 1: Nova versão",{exact:true}).waitFor({timeout:30000});
  assert.equal(lab.state().uploads,3);assert.equal((await lab.db.prepare("SELECT count(*) AS n FROM documento_versoes").first()).n,3);
  // Historical source hash reappears, not a replay of the current version.
- lab.changeVersion(-1);
+ lab.changeVersion(-1);loseNextImport=true;
  await other.getByLabel("Anexo 1",{exact:true}).check();other.once("dialog",d=>d.accept());await other.locator("#import").click();
- await other.getByText("Anexo 1: Nova versão",{exact:true}).waitFor({timeout:30000});
+ await other.getByText(/Anexo 1.*resultado não confirmado/).waitFor({timeout:30000});
+ assert.equal(loseNextImport,false);
+ assert.equal(await other.locator("#pending-seq").inputValue(),"1");
+ const beforeStatus=lab.state(), priorEvents=events.length;
+ await other.getByRole("button",{name:"Consultar resultado"}).click();
+ await other.getByText("Anexo 1 — Importação confirmada e verificada.",{exact:true}).waitFor();
+ assert.deepEqual(events.slice(priorEvents),["/api/v1/extension/pncp/documents-status"]);
+ assert.deepEqual(lab.state(),beforeStatus);
+ assert.equal(await other.locator("#list input:checked").count(),0);
  assert.equal(lab.state().uploads,4);
  assert.equal((await lab.db.prepare("SELECT count(*) AS n FROM documento_versoes").first()).n,4);
  await other.close();await privateCompra.close();
@@ -113,5 +125,5 @@ try{
  await landing.close();
  assert.ok(events.includes("/api/v1/extension/compras/resolve"));assert.ok(events.includes("/api/v1/extension/pncp/documents-import"));
  assert.equal(lab.unexpectedOutbound(),0);
- console.log(JSON.stringify({result:"R164D_BROWSER_LOCAL_PASS",browser:"Chromium MV3",runtime:"workerd/index.mjs",unexpectedOutbound:0,externalServices:"synthetic",selected:[1,3],uploads:4,documents:2,versions:4,revocation:true,privateStatus:true,automaticStatusRequests:0}));
+ console.log(JSON.stringify({result:"R164D_BROWSER_LOCAL_PASS",browser:"Chromium MV3",runtime:"workerd/index.mjs",unexpectedOutbound:0,externalServices:"synthetic",selected:[1,3],uploads:4,documents:2,versions:4,revocation:true,privateStatus:true,automaticStatusRequests:0,confirmedAfterLostResponse:true}));
 }finally{await ctx?.close();await lab?.dispose();if(server)await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}

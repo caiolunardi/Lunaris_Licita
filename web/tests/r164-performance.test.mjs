@@ -93,3 +93,41 @@ test("F08: recusa de capacidade é distinta de envio incerto e quota", async () 
   assert.deepEqual(await dispatch(operation,docs),{ok:false,error:expected});
  }
 });
+
+test("HML-Prep: consulta isolada após resposta perdida e durante a escrita",async()=>{
+ const attemptId=crypto.randomUUID(), input={...operation,attemptId};
+ const lookup={...input,type:"documents-status"};
+ const entered=Promise.withResolvers(),release=Promise.withResolvers();
+ const calls=[];
+ let estado="PREPARACAO";
+ const dispatch=controller(async (path,options)=>{
+  const body=JSON.parse(options.body);
+  calls.push(path.split("/").pop());
+  assert.deepEqual(body,{pncpId,sequencial:1,attemptId});
+  if(path.endsWith("/documents-import")){
+   entered.resolve();await release.promise;throw Error("response lost");
+  }
+  return Response.json({attemptId,sequencial:1,estado,internal:"omit"});
+ });
+ const writing=dispatch(input,docs);await entered.promise;
+ try{
+  assert.deepEqual(await dispatch(lookup,docs),{ok:true,result:{sequencial:1,estado}});
+ }finally{release.resolve();}
+ assert.equal((await writing).error,"unavailable");
+ estado="VERIFICADA";
+ assert.deepEqual(await dispatch(lookup,docs),{ok:true,result:{sequencial:1,estado}});
+ assert.deepEqual(calls,["documents-import","documents-status","documents-status"]);
+});
+
+test("HML-Prep: recusa consultas sem identidade, respostas trocadas e mensagens fora da página privada",async()=>{
+ const attemptId=crypto.randomUUID(),lookup={...operation,type:"documents-status",attemptId};
+ let requests=0;
+ const dispatch=controller(async()=>{requests++;return Response.json({attemptId:crypto.randomUUID(),sequencial:1,estado:"VERIFICADA"});});
+ for(const sender of [review,popup,{...docs,frameId:1},{...docs,url:"https://pncp.gov.br/app/editais"}])
+  assert.equal((await dispatch(lookup,sender)).error,"forbidden");
+ for(const msg of [{...lookup,attemptId:"invalid"},{...operation,type:"documents-status"},{...lookup,jobId:attemptId},{...lookup,companyId:"e2"}])
+  assert.equal((await dispatch(msg,docs)).error,"forbidden");
+ assert.equal(requests,0);
+ assert.equal((await dispatch(lookup,docs)).error,"invalid_response");
+ assert.equal(requests,1);
+});

@@ -1,11 +1,10 @@
 import test,{before,after} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync,readdirSync} from "node:fs";
-import {execFileSync} from "node:child_process";
+import {readFileSync} from "node:fs";
+import {applyMigrations} from "../../tools/f11e/lib/local-d1.mjs";
 import {generateKeyPairSync,sign} from "node:crypto";
 import {makeParityMiniflare} from "./helpers/r164c1-parity-miniflare.mjs";
 import {challenge,randomSecret,sha256} from "../src/extension/crypto.mjs";
-import {candidateMigration} from "./helpers/r164b2-candidate-schema.mjs";
 import {seal} from "../ui/worker/f8-drive-service.mjs";
 import {authenticateExtension} from "../src/extension/auth.mjs";
 const origin="https://licita.local.test",issuer="https://r163-local.cloudflareaccess.com",aud="local";
@@ -96,13 +95,12 @@ async function outbound(req){
  return new Response("Blocked by laboratory outbound allowlist",{status:502});
 }
 let mf,db,env;
-const split=s=>JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3"),["-c","import sqlite3,json,sys\ns='';a=[]\nfor l in sys.stdin:\n if l.lstrip().startswith('--'):continue\n s+=l\n if sqlite3.complete_statement(s.strip()):a.append(s.strip());s=''\nprint(json.dumps(a))"],{input:s,encoding:"utf8",maxBuffer:12e6}));
 before(async()=>{
  env={F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,EXTENSION_CONSENT_SECRET:randomSecret(),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin,EXTENSION_DOCUMENT_IMPORT_ENABLED:"test_local_only",EXTENSION_COMPRAS_ENABLED:"test_local_only",EXTENSION_NATIVE_FETCH_ENABLED:"workerd_lab_only",GOOGLE_DRIVE_CLIENT_ID:"synthetic",GOOGLE_DRIVE_CLIENT_SECRET:"synthetic",DRIVE_TOKEN_ENCRYPTION_KEY:randomSecret()};
  const compatibilityDate=(process.env.LICITA_PARITY_DEPLOY_DATE==="1"?JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date:"2026-08-06");
  mf=makeParityMiniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate,cf:false,d1Databases:{DB:"16400000-0000-4000-8000-000000004c01"},bindings:env,outboundService:outbound});
  db=await mf.getD1Database("DB");
- for(const p of [...readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort().map(x=>"migrations/"+x),"tests/fixtures/r163b-extension-schema.sql","tests/fixtures/r164b2-pncp-documents.sql"])for(const s of split(candidateMigration(p.split("/").at(-1),readFileSync(p,"utf8"))))await db.prepare(s).run();
+ await applyMigrations(db);
  for(const s of ["INSERT INTO empresas(id,nome) VALUES('e1','Teste A'),('e2','Teste B')","INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('u1','"+issuer+"','a','a@invalid.test'),('u2','"+issuer+"','b','b@invalid.test')","INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('u1','e1','OPERADOR'),('u2','e2','CONSULTA')"])await db.prepare(s).run();
 
 });
@@ -300,9 +298,19 @@ test("Drive Recovery: failed before file create; reconcile same ID; old-root pos
  const token=(await(await exchange(await issue("drive-admin","e1"))).json()).access_token;
  const payload={pncpId:ctl,sequencial:1},run=(route,extra={})=>api(route,token,{...payload,...extra});
  const currentJob=()=>db.prepare("SELECT * FROM pncp_document_jobs WHERE empresa_id='e1' AND sequencial=1 AND estado='INCERTA'").first();
- revision=6;const before=uploads;failBeforeUpload=true;let r;try{r=await run("documents-import");}finally{failBeforeUpload=false;}
+ const original=crypto.randomUUID(),recovery=crypto.randomUUID(),abandoned=crypto.randomUUID();
+ const check=async(attemptId,estado)=>{
+  const n=uploads,reads=downloaded.length,prior=calls;
+  const status=await run("documents-status",{attemptId});
+  assert.equal(status.status,200,await status.clone().text());
+  assert.deepEqual(await status.json(),{estado,attemptId,sequencial:1});
+  assert.equal(uploads,n);assert.equal(downloaded.length,reads);assert.equal(calls,prior);
+ };
+ revision=6;const before=uploads;failBeforeUpload=true;let r;try{r=await run("documents-import",{attemptId:original});}finally{failBeforeUpload=false;}
  assert.equal(r.status,409,await r.clone().text());const reserved=await currentJob();assert.ok(reservedIds.has(reserved.drive_file_id));assert.equal(uploads,before);
- r=await run("documents-reconcile");assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");assert.equal(uploads,before+1);assert.ok(files.has(reserved.drive_file_id));
+ await check(original,"INCERTA");
+ r=await run("documents-reconcile",{attemptId:recovery});assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");assert.equal(uploads,before+1);
+ await check(original,"VERIFICADA");await check(recovery,"VERIFICADA");assert.ok(files.has(reserved.drive_file_id));
  assert.equal(createAttempts.filter(x=>x.kind==="file"&&x.id===reserved.drive_file_id).length,2);
  const stored=await db.prepare("SELECT l.drive_file_id FROM documento_localizacoes l WHERE l.versao_id=?").bind(reserved.versao_id).first();assert.equal(stored.drive_file_id,reserved.drive_file_id);
  revision=7;failUpload=true;try{r=await run("documents-import");}finally{failUpload=false;}
@@ -310,7 +318,7 @@ test("Drive Recovery: failed before file create; reconcile same ID; old-root pos
  await db.prepare("UPDATE f8_drive_conexoes SET pasta_id='root-local-a',versao=versao+1 WHERE empresa_id='e1'").run();
  const u=uploads;mode="missing";try{r=await run("documents-reconcile");}finally{mode="ok";}
  assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");assert.equal(uploads,u);
- revision=8;failBeforeUpload=true;try{r=await run("documents-import");}finally{failBeforeUpload=false;}
+ revision=8;failBeforeUpload=true;try{r=await run("documents-import",{attemptId:abandoned});}finally{failBeforeUpload=false;}
  assert.equal(r.status,409);const stuck=await currentJob();assert.ok(stuck&&!files.has(stuck.drive_file_id));
  revision=9;r=await run("documents-reconcile");assert.equal(r.status,409);assert.equal((await r.json()).error,"document_source_changed");
  const pend=await run("documents-pending");assert.equal(pend.status,200,await pend.clone().text());assert.equal((await pend.json()).jobId,stuck.id);
@@ -325,6 +333,7 @@ test("Drive Recovery: failed before file create; reconcile same ID; old-root pos
  assert.equal((await currentJob()).id,stuck.id);
  assert.equal((await run("documents-abandon",{jobId:stuck.id})).status,400);
  r=await run("documents-abandon",{...ack,jobId:stuck.id});assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"ABANDONADA_ADMIN");
+ await check(abandoned,"ABANDONADA_ADMIN");
  const archived=await db.prepare("SELECT * FROM pncp_document_jobs WHERE id=?").bind(stuck.id).first();
  assert.equal(archived.estado,"ABANDONADA_ADMIN");assert.equal(archived.drive_file_id,stuck.drive_file_id);assert.ok(archived.recovery_credential_id);
  await assert.rejects(()=>db.prepare("UPDATE pncp_document_jobs SET estado='INCERTA' WHERE id=?").bind(stuck.id).run());
@@ -352,12 +361,14 @@ test("F08 workerd: duas credenciais, uma transferência de 8 MiB, sem bloqueio d
   bytes.set(new TextEncoder().encode("%PDF-1.7\n"));
   return new Response(bytes,{headers:{"content-type":"application/pdf","content-length":String(size)}});
  };
- const first=api("documents-import",one,{pncpId:ctl,sequencial:5});
+ const attempt={pncpId:ctl,sequencial:5,attemptId:crypto.randomUUID()};
+ const first=api("documents-import",one,attempt);
  const safety=setTimeout(()=>release.resolve(),8000);
  try{
   const early=await Promise.race([entered.promise,first]);
   if(early)assert.fail("unexpected early result "+early.status+" "+await early.clone().text());
   const prior=calls;
+  assert.equal((await (await api("documents-status",two,attempt)).json()).estado,"NAO_LOCALIZADA");
   assert.equal(await count("pncp_document_slots"),1);
   for(const route of ["documents-import","documents-reconcile"]){
    const response=await api(route,two,{pncpId:ctl,sequencial:1});
@@ -382,6 +393,10 @@ test("F08 workerd: duas credenciais, uma transferência de 8 MiB, sem bloqueio d
  const job=await db.prepare("SELECT source_size, drive_file_id FROM pncp_document_jobs WHERE sequencial=5 AND estado='VERIFICADA'").first();
  assert.equal(job.source_size,size);
  assert.equal(files.get(job.drive_file_id).bytes.byteLength,size);
+ const previousCalls=calls;
+ const receipt=await api("documents-status",two,attempt);
+ assert.deepEqual(await receipt.json(),{sequencial:5,estado:"VERIFICADA",attemptId:attempt.attemptId});
+ assert.equal(calls,previousCalls);
  const retry=await api("documents-reconcile",two,{pncpId:ctl,sequencial:5});
  assert.equal((await retry.json()).error,"document_reconciliation_required");
  assert.equal(await count("pncp_document_slots"),0);

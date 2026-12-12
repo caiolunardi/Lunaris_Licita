@@ -17,7 +17,7 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
     return await run();
    }finally{changingSession=false;}
   }
-  const read=["state","pncp-status","compras-status","documents-list","documents-pending"].includes(type);
+  const read=["state","pncp-status","compras-status","documents-list","documents-pending","documents-status"].includes(type);
   const navigation=type.endsWith("-open")||type.endsWith("-documents");
   const key=read?type:navigation?"navigation":"document-write";
   const lane=lanes.get(key)||{count:0,tail:Promise.resolve()};
@@ -109,9 +109,16 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
     if(v.estado!=="ABANDONADA_ADMIN")throw fail("invalid_response");
     return {result:{sequencial:v.sequencial,estado:v.estado}};
    }
+   if(m.type==="documents-status"){
+    const body={pncpId:pncpId(m.pncpId),sequencial:m.sequencial,attemptId:m.attemptId};
+    const v=await api("/api/v1/extension/pncp/documents-status",{token:s.token,body});
+    if(v?.sequencial!==m.sequencial||v?.attemptId!==m.attemptId||
+       !["NAO_LOCALIZADA","PREPARACAO","INCERTA","VERIFICADA","CANCELADA_SEM_ENVIO","ABANDONADA_ADMIN"].includes(v.estado))throw fail("invalid_response");
+    return {result:{sequencial:v.sequencial,estado:v.estado}};
+   }
    if(["documents-import","documents-reconcile"].includes(m.type)){
     const id=pncpId(m.pncpId);
-    const v=await api("/api/v1/extension/pncp/"+m.type,{token:s.token,body:{pncpId:id,sequencial:m.sequencial}});
+    const v=await api("/api/v1/extension/pncp/"+m.type,{token:s.token,body:{pncpId:id,sequencial:m.sequencial,...(m.attemptId?{attemptId:m.attemptId}:{})}});
     if(v?.sequencial!==m.sequencial||!["IMPORTADO","JA_IMPORTADO","NOVA_VERSAO","RECUPERADO","SEM_ENVIO_CONFIRMADO"].includes(v.estado))throw fail("invalid_response");
     return {result:{sequencial:v.sequencial,estado:v.estado}};
    }

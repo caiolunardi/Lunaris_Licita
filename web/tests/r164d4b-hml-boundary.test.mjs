@@ -38,7 +38,7 @@ test("R164D.4B: exchange requires PKCE handler, JSON and rate limit; no token or
  deny(check(HML_API,path,"POST",{"content-type":"application/json",origin:"https://pncp.gov.br"}),403);
 });
 test("R164D.4B: protected API only passes candidate bearer to actual verification",()=>{
- for(const [path,method] of [["me","GET"],["auth/revoke","POST"],["pncp/status","POST"],["pncp/preview","POST"],["pncp/documents-import","POST"],["pncp/documents-reconcile","POST"],["compras/resolve","POST"]]){
+ for(const [path,method] of [["me","GET"],["auth/revoke","POST"],["pncp/status","POST"],["pncp/preview","POST"],["pncp/documents-import","POST"],["pncp/documents-reconcile","POST"],["pncp/documents-status","POST"],["pncp/documents-pending","POST"],["pncp/documents-abandon","POST"],["compras/resolve","POST"]]){
   const p="/api/v1/extension/"+path;
   deny(check(HML_API,p,method),401);
   deny(check(HML_API,p,method,jwt),401);

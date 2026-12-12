@@ -66,7 +66,19 @@ export function documentMessage(m,sender,id){
  if(sender?.id!==id||sender.frameId!==0||!m||typeof m!=="object"||Array.isArray(m))return false;
  let u;try{u=new URL(sender.url);}catch{return false;}
  if(u.protocol!=="chrome-extension:"||u.hostname!==id||u.pathname!=="/documents.html"||u.hash||u.username||u.password)return false;
- if([...u.searchParams.keys()].join(",")!=="pncpId"||!((m.type==="documents-list"&&Object.keys(m).sort().join(",")==="pncpId,type")||(["documents-import","documents-reconcile","documents-pending"].includes(m.type)&&Object.keys(m).sort().join(",")==="pncpId,sequencial,type"&&Number.isSafeInteger(m.sequencial)&&m.sequencial>0)||(m.type==="documents-abandon"&&Object.keys(m).sort().join(",")==="jobId,pncpId,sequencial,type"&&Number.isSafeInteger(m.sequencial)&&m.sequencial>0&&typeof m.jobId==="string"&&/^[0-9a-f-]{36}$/.test(m.jobId))))return false;
+ if([...u.searchParams.keys()].join(",")!=="pncpId")return false;
+ const keys=Object.keys(m).sort().join(",");
+ if(m.type==="documents-list"){
+  if(keys!=="pncpId,type")return false;
+ }else{
+  if(!Number.isSafeInteger(m.sequencial)||m.sequencial<1)return false;
+  if(m.type==="documents-abandon"){
+   if(keys!=="jobId,pncpId,sequencial,type"||typeof m.jobId!=="string"||!/^[0-9a-f-]{36}$/.test(m.jobId))return false;
+  }else if(keys==="attemptId,pncpId,sequencial,type"){
+   if(!["documents-import","documents-reconcile","documents-status"].includes(m.type)||
+      typeof m.attemptId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(m.attemptId))return false;
+  }else if(keys!=="pncpId,sequencial,type"||!["documents-import","documents-reconcile","documents-pending"].includes(m.type))return false;
+ }
  try{return pncpId(u.searchParams.get("pncpId"))===pncpId(m.pncpId);}catch{return false;}
 }
 export function projectDocuments(v,requested){

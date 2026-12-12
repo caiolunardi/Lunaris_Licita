@@ -1,12 +1,10 @@
 import test,{before,after} from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync,readdirSync} from "node:fs";
-import {execFileSync} from "node:child_process";
+import {applyMigrations} from "../../tools/f11e/lib/local-d1.mjs";
 import {generateKeyPairSync,sign} from "node:crypto";
 import {Miniflare} from "miniflare";
 import {createExtensionHandler} from "../ui/worker/r163b-extension.mjs";
 import {challenge,randomSecret,sha256} from "../src/extension/crypto.mjs";
-import {candidateMigration} from "./helpers/r164b2-candidate-schema.mjs";
 import {seal} from "../ui/worker/f8-drive-service.mjs";
 import {authenticateExtension} from "../src/extension/auth.mjs";
 const origin="https://licita.local.test",issuer="https://r163-local.cloudflareaccess.com",aud="local";
@@ -74,11 +72,10 @@ const handler=createExtensionHandler({documentDriveFetch:driveFetch,fetchKeys:as
  return Response.json({numeroControlePNCP:mode==="wrong"?"11222333000144-1-000002/2026":ctl,anoCompra:2026,sequencialCompra:1,objetoCompra:"Papel",orgaoEntidade:{cnpj:"11222333000144",razaoSocial:"Teste"},unidadeOrgao:{ufSigla:"SP"}});
 }});
 let mf,db,env;
-const split=s=>JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3"),["-c","import sqlite3,json,sys\ns='';a=[]\nfor l in sys.stdin:\n if l.lstrip().startswith('--'):continue\n s+=l\n if sqlite3.complete_statement(s.strip()):a.append(s.strip());s=''\nprint(json.dumps(a))"],{input:s,encoding:"utf8",maxBuffer:12e6}));
 before(async()=>{
  mf=new Miniflare({modules:true,script:"export default {fetch(){return new Response('ok')}}",compatibilityDate:"2026-08-06",d1Databases:{DB:"16300000-0000-4000-8000-0000000000c1"}});
  db=await mf.getD1Database("DB");
- for(const p of [...readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort().map(x=>"migrations/"+x),"tests/fixtures/r163b-extension-schema.sql","tests/fixtures/r164b2-pncp-documents.sql"])for(const s of split(candidateMigration(p.split("/").at(-1),readFileSync(p,"utf8"))))await db.prepare(s).run();
+ await applyMigrations(db);
  for(const s of ["INSERT INTO empresas(id,nome) VALUES('e1','Teste A'),('e2','Teste B')","INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('u1','"+issuer+"','a','a@invalid.test'),('u2','"+issuer+"','b','b@invalid.test')","INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('u1','e1','OPERADOR'),('u2','e2','CONSULTA')"])await db.prepare(s).run();
  env={DB:db,F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,EXTENSION_CONSENT_SECRET:randomSecret(),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin,EXTENSION_DOCUMENT_IMPORT_ENABLED:"test_local_only",GOOGLE_DRIVE_CLIENT_ID:"synthetic",GOOGLE_DRIVE_CLIENT_SECRET:"synthetic",DRIVE_TOKEN_ENCRYPTION_KEY:randomSecret()};
 });
@@ -234,9 +231,19 @@ test("Drive Recovery: failed before file create; reconcile same ID; old-root pos
  const token=(await(await exchange(await issue("drive-admin","e1"))).json()).access_token;
  const payload={pncpId:ctl,sequencial:1},run=(route,extra={})=>api(route,token,{...payload,...extra});
  const currentJob=()=>db.prepare("SELECT * FROM pncp_document_jobs WHERE empresa_id='e1' AND sequencial=1 AND estado='INCERTA'").first();
- revision=6;const before=uploads;failBeforeUpload=true;let r;try{r=await run("documents-import");}finally{failBeforeUpload=false;}
+ const original=crypto.randomUUID(),recovery=crypto.randomUUID(),abandoned=crypto.randomUUID();
+ const check=async(attemptId,estado)=>{
+  const n=uploads,reads=downloaded.length,prior=calls;
+  const status=await run("documents-status",{attemptId});
+  assert.equal(status.status,200,await status.clone().text());
+  assert.deepEqual(await status.json(),{estado,attemptId,sequencial:1});
+  assert.equal(uploads,n);assert.equal(downloaded.length,reads);assert.equal(calls,prior);
+ };
+ revision=6;const before=uploads;failBeforeUpload=true;let r;try{r=await run("documents-import",{attemptId:original});}finally{failBeforeUpload=false;}
  assert.equal(r.status,409,await r.clone().text());const reserved=await currentJob();assert.ok(reservedIds.has(reserved.drive_file_id));assert.equal(uploads,before);
- r=await run("documents-reconcile");assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");assert.equal(uploads,before+1);assert.ok(files.has(reserved.drive_file_id));
+ await check(original,"INCERTA");
+ r=await run("documents-reconcile",{attemptId:recovery});assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");assert.equal(uploads,before+1);
+ await check(original,"VERIFICADA");await check(recovery,"VERIFICADA");assert.ok(files.has(reserved.drive_file_id));
  assert.equal(createAttempts.filter(x=>x.kind==="file"&&x.id===reserved.drive_file_id).length,2);
  const stored=await db.prepare("SELECT l.drive_file_id FROM documento_localizacoes l WHERE l.versao_id=?").bind(reserved.versao_id).first();assert.equal(stored.drive_file_id,reserved.drive_file_id);
  revision=7;failUpload=true;try{r=await run("documents-import");}finally{failUpload=false;}
@@ -244,7 +251,7 @@ test("Drive Recovery: failed before file create; reconcile same ID; old-root pos
  await db.prepare("UPDATE f8_drive_conexoes SET pasta_id='root-local-a',versao=versao+1 WHERE empresa_id='e1'").run();
  const u=uploads;mode="missing";try{r=await run("documents-reconcile");}finally{mode="ok";}
  assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"RECUPERADO");assert.equal(uploads,u);
- revision=8;failBeforeUpload=true;try{r=await run("documents-import");}finally{failBeforeUpload=false;}
+ revision=8;failBeforeUpload=true;try{r=await run("documents-import",{attemptId:abandoned});}finally{failBeforeUpload=false;}
  assert.equal(r.status,409);const stuck=await currentJob();assert.ok(stuck&&!files.has(stuck.drive_file_id));
  revision=9;r=await run("documents-reconcile");assert.equal(r.status,409);assert.equal((await r.json()).error,"document_source_changed");
  const pend=await run("documents-pending");assert.equal(pend.status,200,await pend.clone().text());assert.equal((await pend.json()).jobId,stuck.id);
@@ -259,9 +266,42 @@ test("Drive Recovery: failed before file create; reconcile same ID; old-root pos
  assert.equal((await currentJob()).id,stuck.id);
  assert.equal((await run("documents-abandon",{jobId:stuck.id})).status,400);
  r=await run("documents-abandon",{...ack,jobId:stuck.id});assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"ABANDONADA_ADMIN");
+ await check(abandoned,"ABANDONADA_ADMIN");
  const archived=await db.prepare("SELECT * FROM pncp_document_jobs WHERE id=?").bind(stuck.id).first();
  assert.equal(archived.estado,"ABANDONADA_ADMIN");assert.equal(archived.drive_file_id,stuck.drive_file_id);assert.ok(archived.recovery_credential_id);
  await assert.rejects(()=>db.prepare("UPDATE pncp_document_jobs SET estado='INCERTA' WHERE id=?").bind(stuck.id).run());
  r=await run("documents-import");assert.equal(r.status,200,await r.clone().text());assert.equal((await r.json()).estado,"NOVA_VERSAO");
  assert.equal(uploads,u+1);assert.ok(files.has(old.drive_file_id));assert.equal((await db.prepare("SELECT count(*) n FROM pncp_document_folders WHERE empresa_id='e1' AND licitacao_id='lic1'").first()).n,2);
+});
+
+test("HML-Prep: consultar resultado exige a tentativa exata, empresa, titular e permissões atuais",async()=>{
+ const user="attempt-test";
+ await db.prepare("INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES(?,?,?,?)").bind(user,issuer,user,user+"@invalid.test").run();
+ await db.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES(?,'e1','OPERADOR')").bind(user).run();
+ const token=(await(await exchange(await issue(user,"e1"))).json()).access_token;
+ const other=(await(await exchange(await issue("drive-admin","e1"))).json()).access_token;
+ const request={pncpId:ctl,sequencial:1,attemptId:crypto.randomUUID()};
+ const status=(body=request,t=token)=>api("documents-status",t,body);
+ const before=uploads;
+ const replay=await api("documents-import",token,request);
+ assert.equal(replay.status,200,await replay.clone().text());
+ assert.equal((await replay.json()).estado,"JA_IMPORTADO");
+ const reads=downloaded.length,prior=calls;
+ assert.deepEqual(await (await status()).json(),{attemptId:request.attemptId,sequencial:1,estado:"VERIFICADA"});
+ assert.equal((await status({pncpId:ctl,sequencial:1})).status,400);
+ assert.equal((await status({...request,attemptId:"not-an-id"})).status,400);
+ assert.equal((await status({...request,extra:true})).status,400);
+ for(const q of [status({...request,sequencial:2}),status({...request,attemptId:crypto.randomUUID()}),status(request,other)])
+  assert.equal((await (await q).json()).estado,"NAO_LOCALIZADA");
+ assert.equal((await status(request,b)).status,403);
+ assert.equal((await api("documents-import",token,request)).status,409);
+ const {job_id}=await db.prepare("SELECT job_id FROM pncp_document_attempts WHERE tentativa_id=?").bind(request.attemptId).first();
+ assert.ok(job_id);
+ for(const sql of ["UPDATE pncp_document_attempts SET job_id=job_id","DELETE FROM pncp_document_attempts","INSERT OR REPLACE INTO pncp_document_attempts SELECT * FROM pncp_document_attempts"])
+  await assert.rejects(()=>db.prepare(sql+" WHERE tentativa_id=?").bind(request.attemptId).run());
+ await db.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,origem_dado,conferencia) VALUES('acl-attempt','e1','R7_BLOQUEAR_ACL',?,'admin','CONCLUIDA','NATIVO','VALIDADO')").bind("e".repeat(64)).run();
+ const {versao_id}=await db.prepare("SELECT versao_id FROM pncp_document_jobs WHERE id=?").bind(job_id).first();
+ await db.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) VALUES('deny-attempt','e1',?,'DOCUMENTO_VERSAO',?,'READ','Teste de permissão','admin','acl-attempt')").bind(user,versao_id).run();
+ assert.equal((await status()).status,404);
+ assert.equal(uploads,before);assert.equal(downloaded.length,reads);assert.equal(calls,prior);
 });

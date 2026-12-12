@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import {readFileSync,readdirSync} from "node:fs";
-import {execFileSync} from "node:child_process";
+import {readFileSync} from "node:fs";
+import {applyMigrations} from "../../../tools/f11e/lib/local-d1.mjs";
 import {generateKeyPairSync,sign} from "node:crypto";
 import {makeParityMiniflare} from "./r164c1-parity-miniflare.mjs";
 import {challenge,randomSecret,sha256} from "../../src/extension/crypto.mjs";
-import {candidateMigration} from "./r164b2-candidate-schema.mjs";
 import {seal} from "../../ui/worker/f8-drive-service.mjs";
 import {authenticateExtension} from "../../src/extension/auth.mjs";
 const origin="https://licita.local.test",issuer="https://r163-local.cloudflareaccess.com",aud="local";
@@ -83,12 +82,11 @@ async function outbound(req){
 }
 
 let mf,db,env;
-const split=s=>JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3"),["-c","import sqlite3,json,sys\ns='';a=[]\nfor l in sys.stdin:\n if l.lstrip().startswith('--'):continue\n s+=l\n if sqlite3.complete_statement(s.strip()):a.append(s.strip());s=''\nprint(json.dumps(a))"],{input:s,encoding:"utf8",maxBuffer:12e6}));
 async function init(){
  env={F1_RUNTIME_ENABLED:"test_local_only",EXTENSION_RUNTIME_ENABLED:"test_local_only",EXTENSION_REDIRECT_URIS:redirect,EXTENSION_CONSENT_SECRET:randomSecret(),ACCESS_TEAM_DOMAIN:issuer,ACCESS_AUD:aud,APP_ORIGIN:origin,EXTENSION_DOCUMENT_IMPORT_ENABLED:"test_local_only",EXTENSION_COMPRAS_ENABLED:"test_local_only",EXTENSION_NATIVE_FETCH_ENABLED:"workerd_lab_only",GOOGLE_DRIVE_CLIENT_ID:"synthetic",GOOGLE_DRIVE_CLIENT_SECRET:"synthetic",DRIVE_TOKEN_ENCRYPTION_KEY:randomSecret()};
  mf=makeParityMiniflare({modules:true,scriptPath:"web/ui/worker/index.mjs",modulesRules:[{type:"ESModule",include:["**/*.mjs"]}],compatibilityDate:(process.env.LICITA_PARITY_DEPLOY_DATE==="1"?JSON.parse(readFileSync("wrangler.jsonc","utf8")).compatibility_date:"2026-08-06"),cf:false,d1Databases:{DB:"16300000-0000-4000-8000-0000000000c1"},bindings:env,outboundService:outbound});
  db=await mf.getD1Database("DB");
- for(const p of [...readdirSync("migrations").filter(x=>/^00\d\d_.*\.sql$/.test(x)).sort().map(x=>"migrations/"+x),"tests/fixtures/r163b-extension-schema.sql","tests/fixtures/r164b2-pncp-documents.sql"])for(const s of split(candidateMigration(p.split("/").at(-1),readFileSync(p,"utf8"))))await db.prepare(s).run();
+ await applyMigrations(db);
  for(const s of ["INSERT INTO empresas(id,nome) VALUES('e1','Teste A'),('e2','Teste B')","INSERT INTO usuarios(id,access_issuer,access_subject,email_normalizado) VALUES('u1','"+issuer+"','a','a@invalid.test'),('u2','"+issuer+"','b','b@invalid.test')","INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('u1','e1','OPERADOR'),('u2','e2','CONSULTA')"])await db.prepare(s).run();
 
 }

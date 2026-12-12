@@ -100,6 +100,14 @@ export async function applyMigrations(db,dir="migrations",{filter=()=>true}={}){
  for(const m of migrationFiles(dir)){
   if(!filter(m.name))continue;
   if(done.has(m.name)){skipped.push(m.name);continue;}
+  // M023 rebuilds a populated table. Both schema and ledger must roll back on error.
+  if(m.name==="0023_extensao_documental.sql"){
+   const sql=splitSQL(readFileSync(join(dir,m.name),"utf8"));
+   await db.batch([...sql.map(s=>db.prepare(s)),
+    db.prepare("INSERT INTO d1_migrations(name) VALUES(?)").bind(m.name)]);
+   applied.push(m.name);
+   continue;
+  }
   let i=0;
   for(const sql of splitSQL(readFileSync(join(dir,m.name),"utf8"))){
    try{await db.prepare(sql).run();}

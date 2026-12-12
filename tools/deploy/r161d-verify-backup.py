@@ -108,7 +108,10 @@ def main():
     p.add_argument("--snapshot", type=pathlib.Path)
     p.add_argument("--sha256")
     a=p.parse_args()
-    require(len(FILES)==22 and FILES[-1].name=="0022_cotacao_compra.sql","MIGRATIONS_UNEXPECTED")
+    # Only the synthetic regression can run on a tree containing the new M023.
+    # A real M022 backup/release still requires the original 22-file tree.
+    historical = a.self_test and len(FILES)==23 and FILES[-1].name=="0023_extensao_documental.sql"
+    require((len(FILES)==22 or historical) and FILES[21].name=="0022_cotacao_compra.sql","MIGRATIONS_UNEXPECTED")
     if a.self_test:
         require(not (a.backup or a.snapshot or a.sha256),"MIXED_MODE")
         result=self_test()

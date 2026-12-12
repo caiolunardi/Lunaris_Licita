@@ -1,6 +1,6 @@
 // R164B.2 isolated local service; commercial R162 creation remains separate.
 import {SecurityError} from "../../src/r7/security.mjs";
-import {requireEntityPermission,requireDocumentPermission} from "../../src/r7/iam.mjs";
+import {requireEntityPermission,requireDocumentPermission,assertEntityNotBlocked} from "../../src/r7/iam.mjs";
 import {hashIntent} from "../../src/r7/domain.mjs";
 import {parsePncpId,previewPncp} from "../../src/extension/pncp.mjs";
 import {identityKey} from "../../src/pncp/endpoints.mjs";
@@ -75,19 +75,67 @@ async function documentRights(db,a,doc,version){
   await requireEntityPermission(db,principal(a),a.companyId,"DOCUMENTO_VERSAO",version,action);
  }
 }
+// The private page creates the correlation ID before dispatch. Older laboratory
+// clients may still import without one, but cannot query an uncorrelated result.
+const validAttempt=id=>typeof id==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id);
+function validateSelection(input,requireAttempt){
+ const fields=input&&Object.keys(input).sort().join(",");
+ const tracked=fields==="attemptId,pncpId,sequencial"&&validAttempt(input.attemptId);
+ if((!tracked&&(requireAttempt||fields!=="pncpId,sequencial"))||!Number.isSafeInteger(input.sequencial)||input.sequencial<1)
+  throw bad("invalid_document_selection",400);
+}
+function receipt(db,a,input,job){
+ return db.prepare("INSERT INTO pncp_document_attempts(empresa_id,usuario_id,tentativa_id,job_id) VALUES(?,?,?,?)")
+  .bind(a.companyId,a.userId,input.attemptId,job);
+}
+async function recordExisting(db,a,input,job){
+ if(input.attemptId){
+  try{await receipt(db,a,input,job).run();}
+  catch{throw bad("document_reconciliation_required");}
+ }
+}
+
+// No PNCP/Drive I/O, automatic recovery or fallback to the last successful version.
+export async function documentAttemptStatus(db,input,{authorize}){
+ validateSelection(input,true);
+ const a=await authorize(),company=a.companyId,lid=await owner(db,a,input.pncpId);
+ const job=await db.prepare(`SELECT j.estado,j.documento_id,j.versao_id,j.previous_version_id
+  FROM pncp_document_attempts t JOIN pncp_document_jobs j ON j.id=t.job_id AND j.empresa_id=t.empresa_id
+  WHERE t.empresa_id=? AND t.usuario_id=? AND t.tentativa_id=?
+  AND j.licitacao_id=? AND j.identidade=? AND j.sequencial=?`)
+  .bind(company,a.userId,input.attemptId,lid,key(input.pncpId),input.sequencial).first();
+ if(job){
+  // Before a first commit the document/version may only be reserved.
+  if(job.estado==="VERIFICADA")await documentRights(db,a,job.documento_id,job.versao_id);
+  else{
+   if(job.previous_version_id)await documentRights(db,a,job.documento_id,job.previous_version_id);
+   for(const action of ["READ","WRITE"]){
+    await assertEntityNotBlocked(db,principal(a),company,"DOCUMENTO",job.documento_id,action);
+    await assertEntityNotBlocked(db,principal(a),company,"DOCUMENTO_VERSAO",job.versao_id,action);
+   }
+  }
+ }
+ const live=await authorize();
+ if(live.userId!==a.userId||live.companyId!==company||live.credentialId!==a.credentialId)throw bad("forbidden",403);
+ return {sequencial:input.sequencial,attemptId:input.attemptId,estado:job?.estado??"NAO_LOCALIZADA"};
+}
+
 export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveFetch,reconcile=false}){
- if(!input||Object.keys(input).sort().join(",")!=="pncpId,sequencial"||!Number.isSafeInteger(input.sequencial)||input.sequencial<1)throw bad("invalid_document_selection",400);
+ validateSelection(input,false);
  const a=await authorize(),company=a.companyId,id=key(input.pncpId),lid=await owner(db,a,input.pncpId),n=input.sequencial;
  const assertLive=async()=>{const fresh=await authorize();if(fresh.credentialId!==a.credentialId||fresh.companyId!==company||fresh.userId!==a.userId||await owner(db,fresh,input.pncpId)!==lid)throw bad("document_owner_unavailable",404);return fresh;};
  const mapping=await db.prepare("SELECT i.documento_id,i.licitacao_id,d.versao,d.versao_corrente_id,v.numero_versao FROM pncp_document_identities i JOIN documentos d ON d.id=i.documento_id AND d.empresa_id=i.empresa_id JOIN documento_versoes v ON v.id=d.versao_corrente_id AND v.documento_id=d.id AND v.empresa_id=d.empresa_id WHERE i.empresa_id=? AND i.identidade=? AND i.sequencial=?").bind(company,id,n).first();
  if(mapping){if(mapping.licitacao_id!==lid)throw bad();await documentRights(db,a,mapping.documento_id,mapping.versao_corrente_id);}
+ if(input.attemptId&&await db.prepare("SELECT 1 FROM pncp_document_attempts WHERE empresa_id=? AND usuario_id=? AND tentativa_id=?")
+  .bind(company,a.userId,input.attemptId).first())throw bad("document_reconciliation_required");
  // Recover the original intent by identity, not today's PNCP bytes.
  const pending=await db.prepare("SELECT * FROM pncp_document_jobs WHERE empresa_id=? AND identidade=? AND sequencial=? AND estado IN ('PREPARACAO','INCERTA')").bind(company,id,n).first();
  if(pending){
   if(!reconcile)throw bad("document_upload_uncertain");
   if(pending.licitacao_id!==lid||(pending.ator_id!==a.userId&&a.role!=="ADMIN"))throw bad("document_reconciliation_required");
+  if(pending.estado==="PREPARACAO"&&pending.ator_id!==a.userId)throw bad("document_reconciliation_required");
+  await recordExisting(db,a,input,pending.id);
   if(pending.estado==="PREPARACAO"){
-   if(pending.ator_id!==a.userId)throw bad("document_reconciliation_required");
    await assertLive();
    const cancelled=await db.prepare("UPDATE pncp_document_jobs SET estado='CANCELADA_SEM_ENVIO' WHERE id=? AND estado='PREPARACAO' RETURNING id").bind(pending.id).first();
    if(cancelled?.id!==pending.id)throw bad("document_reconciliation_required");
@@ -105,7 +153,10 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
  // A historical hash reappearing is a new observation/version (A→B→A).
  if(mapping){
   const prior=await db.prepare("SELECT j.id FROM pncp_document_jobs j JOIN documento_versoes v ON v.id=j.versao_id AND v.empresa_id=j.empresa_id JOIN documento_localizacoes l ON l.empresa_id=v.empresa_id AND l.versao_id=v.id JOIN documento_vinculos k ON k.empresa_id=v.empresa_id AND k.documento_id=v.documento_id JOIN documentos d ON d.id=v.documento_id AND d.empresa_id=v.empresa_id WHERE j.empresa_id=? AND j.identidade=? AND j.sequencial=? AND j.estado='VERIFICADA' AND j.sha256=? AND j.documento_id=? AND j.versao_id=? AND d.versao_corrente_id=v.id AND d.versao=? AND v.sha256=j.sha256 AND v.estado_integridade='VERIFICADO' AND l.provedor='DRIVE' AND l.status='VERIFICADO' AND l.hash_verificado=v.sha256 AND l.tamanho_verificado=v.tamanho_bytes AND k.ativo=1 AND k.licitacao_id=? AND k.papel='ANEXO_PNCP' LIMIT 1").bind(company,id,n,file.sha256,mapping.documento_id,mapping.versao_corrente_id,mapping.versao,lid).first();
-  if(prior)return {sequencial:n,estado:"JA_IMPORTADO"};
+  if(prior){
+   await recordExisting(db,a,input,prior.id);
+   return {sequencial:n,estado:"JA_IMPORTADO"};
+  }
  }
  // Reserve before any external side effect. A concurrent or uncertain operation cannot be retried blindly.
  const job=now(),doc=mapping?.documento_id||now(),version=now();
@@ -113,7 +164,15 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
  const initialToken=await checkedConnection(db,env,company,driveFetch,initial);
  const reservedDriveId=await driveGenerateId(initialToken.token,driveFetch);await assertLive();
  const parsed=parsePncpId(input.pncpId),canonical=parsed.cnpj+"-1-"+String(parsed.sequencial).padStart(6,"0")+"/"+parsed.ano;
- const reservation=await db.prepare("INSERT INTO pncp_document_jobs(id,empresa_id,identidade,sequencial,licitacao_id,sha256,documento_id,versao_id,ator_id,credencial_id,root_id,account_id,connection_version,expected_doc_version,previous_version_id,referencia_raw,referencia_canonica,source_size,source_name,drive_file_id,estado) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PREPARACAO' WHERE (? IS NULL OR EXISTS(SELECT 1 FROM documentos d WHERE d.id=? AND d.empresa_id=? AND d.versao=? AND d.versao_corrente_id=?)) AND (? IS NOT NULL OR NOT EXISTS(SELECT 1 FROM pncp_document_identities WHERE empresa_id=? AND identidade=? AND sequencial=?)) ON CONFLICT DO NOTHING RETURNING id").bind(job,company,id,n,lid,file.sha256,doc,version,a.userId,a.credentialId,initial.pasta_id,initial.drive_user_permission_id,initial.versao,mapping?.versao??null,mapping?.versao_corrente_id??null,parsed.numeroControlePncp,canonical,file.size,file.name,reservedDriveId,mapping?.versao??null,doc,company,mapping?.versao??null,mapping?.versao_corrente_id??null,mapping?.versao??null,company,id,n).first();
+ const insertJob=db.prepare("INSERT INTO pncp_document_jobs(id,empresa_id,identidade,sequencial,licitacao_id,sha256,documento_id,versao_id,ator_id,credencial_id,root_id,account_id,connection_version,expected_doc_version,previous_version_id,referencia_raw,referencia_canonica,source_size,source_name,drive_file_id,estado) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'PREPARACAO' WHERE (? IS NULL OR EXISTS(SELECT 1 FROM documentos d WHERE d.id=? AND d.empresa_id=? AND d.versao=? AND d.versao_corrente_id=?)) AND (? IS NOT NULL OR NOT EXISTS(SELECT 1 FROM pncp_document_identities WHERE empresa_id=? AND identidade=? AND sequencial=?)) ON CONFLICT DO NOTHING RETURNING id").bind(job,company,id,n,lid,file.sha256,doc,version,a.userId,a.credentialId,initial.pasta_id,initial.drive_user_permission_id,initial.versao,mapping?.versao??null,mapping?.versao_corrente_id??null,parsed.numeroControlePncp,canonical,file.size,file.name,reservedDriveId,mapping?.versao??null,doc,company,mapping?.versao??null,mapping?.versao_corrente_id??null,mapping?.versao??null,company,id,n);
+ // The reservation and its receipt must commit or fail together before any upload.
+ let reservation;
+ if(input.attemptId){
+  try{
+   const [inserted]=await db.batch([insertJob,receipt(db,a,input,job)]);
+   reservation=inserted.results[0];
+  }catch{throw bad("document_upload_uncertain");}
+ }else reservation=await insertJob.first();
  if(reservation?.id!==job)throw bad("document_upload_uncertain");
  try{
   const dest=await destination(db,env,a,lid,driveFetch,assertLive);

@@ -5,7 +5,7 @@ import {issueCode,exchangeCode,authenticateExtension,revokeExtension} from "../.
 import {prepareConsent,limitExtension} from "../../src/extension/consent.mjs";
 import {authorizationRequest,ID} from "../../src/extension/crypto.mjs";
 import {statusPncp,previewPncp,parsePncpId} from "../../src/extension/pncp.mjs";
-import {canImportDocuments,importOneDocument,adminPendingDocument} from "./r164b2-document-import.mjs";
+import {canImportDocuments,importOneDocument,adminPendingDocument,documentAttemptStatus} from "./r164b2-document-import.mjs";
 import {createDocumentLimiter} from "../../src/extension/document-capacity.mjs";
 import {resolveCompra} from "../../src/extension/compras.mjs";
 import {a1RuntimeMode} from "./a1-runtime-gate.mjs";
@@ -27,7 +27,7 @@ async function body(r,type,maxBytes=4096){
  const p=new URLSearchParams(raw);if(new Set(p.keys()).size!==[...p.keys()].length)throw bad();return Object.fromEntries(p);
 }
 const webRoutes=new Set(["/extensao/autorizar","/extensao/receber","/extensao/conectados","/extensao/revogar"]);
-const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me","/api/v1/extension/auth/revoke","/api/v1/extension/pncp/status","/api/v1/extension/pncp/preview","/api/v1/extension/pncp/import","/api/v1/extension/pncp/documents-import","/api/v1/extension/pncp/documents-reconcile","/api/v1/extension/pncp/documents-pending","/api/v1/extension/pncp/documents-abandon","/api/v1/extension/compras/resolve"]);
+const apiRoutes=new Set(["/api/v1/extension/auth/exchange","/api/v1/extension/me","/api/v1/extension/auth/revoke","/api/v1/extension/pncp/status","/api/v1/extension/pncp/preview","/api/v1/extension/pncp/import","/api/v1/extension/pncp/documents-import","/api/v1/extension/pncp/documents-reconcile","/api/v1/extension/pncp/documents-status","/api/v1/extension/pncp/documents-pending","/api/v1/extension/pncp/documents-abandon","/api/v1/extension/compras/resolve"]);
 function params(u){if(new Set(u.searchParams.keys()).size!==[...u.searchParams.keys()].length)throw bad();return Object.fromEntries(u.searchParams);}
 function hidden(o){return Object.entries(o).map(([k,v])=>'<input type="hidden" name="'+escape(k)+'" value="'+escape(v)+'">').join("");}
 export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,comprasFetch}={}){
@@ -97,9 +97,13 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,c
      await authenticateExtension(env.DB,token,"pncp:status",allowlist);
      return json(result);
     }
-    if(["/api/v1/extension/pncp/documents-import","/api/v1/extension/pncp/documents-reconcile","/api/v1/extension/pncp/documents-pending","/api/v1/extension/pncp/documents-abandon"].includes(path)&&method==="POST"){
+    if(["/api/v1/extension/pncp/documents-import","/api/v1/extension/pncp/documents-reconcile","/api/v1/extension/pncp/documents-status","/api/v1/extension/pncp/documents-pending","/api/v1/extension/pncp/documents-abandon"].includes(path)&&method==="POST"){
      if(env.EXTENSION_DOCUMENT_IMPORT_ENABLED!=="test_local_only"||typeof driveFetch!=="function"||typeof sourceFetch!=="function")throw bad("document_import_disabled",503);
      const token=bearer(request),authorize=()=>authenticateExtension(env.DB,token,"pncp:import",allowlist),actor=await authorize();
+     if(path.endsWith("/documents-status")){
+      await limitExtension(env.DB,"documents-status",[actor.userId,actor.companyId],60);
+      return json(await documentAttemptStatus(env.DB,await body(request,"application/json"),{authorize}));
+     }
      await limitExtension(env.DB,"documents-import",[actor.userId,actor.companyId],20);
      if(path.endsWith("/documents-pending")||path.endsWith("/documents-abandon"))return json(await adminPendingDocument(env.DB,await body(request,"application/json"),{authorize,abandon:path.endsWith("/documents-abandon")}));
      const input=await body(request,"application/json");

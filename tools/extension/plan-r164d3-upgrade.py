@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Unnumbered candidate generated from the exact repository M001–M022 baseline.
+"""Check the numbered M023 against the audited plan on an exact M001–M022 baseline.
 No remote connections or writes. JSON plan for one atomic D1 batch in a disposable DB.
 """
 import json, pathlib, re, sqlite3, hashlib
@@ -17,6 +17,10 @@ def split(sql):
             buf = ""
     if buf.strip():
         raise ValueError("Incomplete SQL")
+NUMBERED = ROOT / "migrations" / "0023_extensao_documental.sql"
+assert len(MIGRATIONS) == 23 and MIGRATIONS[-1] == NUMBERED
+MIGRATIONS = MIGRATIONS[:-1]
+
 def plan():
     assert len(MIGRATIONS) == 22 and MIGRATIONS[-1].name == "0022_cotacao_compra.sql"
     db = sqlite3.connect(":memory:")
@@ -81,8 +85,13 @@ def plan():
         commands.extend(split((ROOT/"tests"/"fixtures"/filename).read_text(encoding="utf-8")))
     # Every original SQL object must match the baseline before any destructive statement.
     preflight=[{"type":k,"name":n,"sql":s} for k,n,s in db.execute("SELECT type,name,sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%' ORDER BY type,name")]
-    return {"scope":"UNNUMBERED_LOCAL_CANDIDATE","baseline":[{"name":p.name,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in MIGRATIONS],
-            "preflight":preflight,"related":[{"type":k,"name":n} for k,n,o,s in related],"modified":modified,"commands":commands}
+    numbered = list(split(NUMBERED.read_text(encoding="utf-8")))
+    assert len(commands) == 66
+    assert numbered[:len(commands)] == [s.rstrip(";")+";" for s in commands], "M023 diverges from AUD-02"
+    assert len(numbered) == len(commands)+4 and numbered[66].startswith("CREATE TABLE pncp_document_attempts ")
+    return {"scope":"M023_LOCAL_ONLY","migration":NUMBERED.name,
+            "sha256":hashlib.sha256(NUMBERED.read_bytes()).hexdigest(),"baseline":[{"name":p.name,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in MIGRATIONS],
+            "preflight":preflight,"related":[{"type":k,"name":n} for k,n,o,s in related],"modified":modified,"commands":numbered}
 def quote(x):
     return '"' + x.replace('"','""') + '"'
 if __name__=="__main__":

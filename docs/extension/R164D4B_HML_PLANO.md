@@ -1,5 +1,21 @@
 # R164D.4B — Plano de homologação isolada (proposta, NÃO ativado)
 
+## Atualização após a AUD-02 · 11/12/2026
+
+A [revisão da AUD-02](LICITA_AUD_02_Revisao.md) registra o parecer sobre a 0.5.8. A preparação 1 e 2 gera a 0.5.9 somente para laboratório. A execução real continua sujeita aos marcos H0–H5. A autorização desta rodada cobre código e testes isolados. Nenhum host deste plano foi ativado nesta rodada.
+
+| Caminho sob `/api/v1/extension/pncp/` | Contrato proposto, sempre POST JSON com bearer, escopo `pncp:import`, empresa e ACL |
+|---|---|
+| `documents-import` | Importação explícita dos anexos escolhidos. A extensão gera um UUID por tentativa antes de enviar. |
+| `documents-status` | Consulta o resultado do UUID para o mesmo usuário, empresa, contratação e sequencial. Sem chamada ao Drive ou PNCP. Não inicia recuperação. |
+| `documents-reconcile` | Recuperação explícita. Pode reenviar os mesmos bytes ao mesmo ID nas condições da recuperação. |
+| `documents-pending` | Apenas ADMIN ativo da mesma empresa. Consulta a pendência. |
+| `documents-abandon` | Apenas ADMIN ativo da mesma empresa, com UUID da pendência e confirmação `PRESERVAR_EFEITO_INCERTO`. Mantém o histórico e não apaga o arquivo. |
+
+Antes de H0, revisar o CI da M023, obter autorização para provisionar e manter a origem de produção isolada. Antes de expor `/api/v1/extension/auth/exchange`, definir e testar a limitação por IP na borda da API. O limite por autorização continua necessário. Em H1 e H2 manter importação, recuperação e abandono desativados. Escrita no Drive de teste requer H1 e H2 aprovados e autorização separada. No H4 testar perda da confirmação após gravação, consulta pelo UUID, recuperação com ID reservado, corrida com encerramento administrativo e memória do isolate com PDF de 8 MiB.
+
+## Contexto histórico anterior à primeira auditoria
+
 Baseline congelado: 13f1456ce519f842a0ad832b6d7ef4608891d635; CI 48798607037 PASS 7/7, 1.207 execuções de testes e jornada Chromium. O pacote 0.5.4 continua local-only. Auditoria independente ainda não executada: mandato R164D4B_AUD_01.md. R162 adiada. Nenhuma alteração de Worker, D1, Access, Drive, DNS, OAuth ou produção.
 
 ## Decisão arquitetural candidata, sujeita à auditoria e aprovação
@@ -8,8 +24,8 @@ O cliente atual faz fetch com credentials:omit e Authorization Bearer próprio; 
 | Superfície | Proposta |
 |---|---|
 | licita-ext-auth-hml.lunaris.dev.br | Worker lunaris-licita-ext-auth-hml; Access obrigatório em todo o host, apenas contas de teste autorizadas, valida JWT/issuer/aud no Worker. Rotas /extensao/autorizar, receber, conectados, revogar. |
-| licita-ext-api-hml.lunaris.dev.br | Worker lunaris-licita-ext-api-hml; sem login Access interativo, API estritamente allowlist; exchange autenticado por código único+PKCE, todas as demais rotas por bearer próprio, escopo, sessão, tenant e ACL. WAF/rate limit conforme revisão; nega demais paths. |
-| D1 | Um D1 novo dedicado aos dois Workers HML; somente dados sintéticos e identidades de teste; M001–M022 e candidato revisado; sem binding PROD. |
+| licita-ext-api-hml.lunaris.dev.br | Worker lunaris-licita-ext-api-hml; sem login Access interativo, API estritamente allowlist; exchange autenticado por código único+PKCE, todas as demais rotas por bearer próprio, escopo, sessão, tenant e ACL. limite por IP na borda antes da exposição; nega demais paths. |
+| D1 | Um D1 novo dedicado aos dois Workers HML; somente dados sintéticos e identidades de teste; M001–M023 após revisão e autorização; sem binding PROD. |
 | Drive | Projeto OAuth/conta e raiz exclusivas de teste, drive.file, sem pasta da empresa, sem reutilizar credenciais produtivas. Segredos só no Worker. |
 
 Os nomes são propostos, não verificados no painel. O classificador tools/extension/r164d4b-hml-boundary.mjs testa somente a separação de rotas/métodos, formato de credencial e origem; NÃO valida criptografia, NÃO é Worker, NÃO autoriza nem implanta. JWT e bearer sintéticos que passam formato ainda devem ser recusados pelos handlers reais. A API comercial /pncp/import permanece fora da allowlist. A política de CORS deve ser específica; Origin não é autenticador e não se deve depender dele. Verificar no Chrome real a permissão de host e a presença/ausência de Origin, além de caminhos normalizados pelo proxy. A navegação /extensao/receber tem link relativo ao Radar no baseline; a futura HML precisa resolver esse destino explicitamente ou exibir indisponibilidade, sem apontar para produção.

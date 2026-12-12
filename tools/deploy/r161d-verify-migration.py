@@ -5,6 +5,9 @@ ROOT=pathlib.Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(ROOT/"tools"/"f11e"))
 from backup_check import inventory,schema_hashes
 files=sorted((ROOT/"migrations").glob("[0-9][0-9][0-9][0-9]_*.sql"))
+# Historical synthetic test only. Never run the extension upgrade here.
+if len(files)==23 and files[-1].name=="0023_extensao_documental.sql":
+    files=files[:-1]
 assert len(files)==22 and files[-1].name=="0022_cotacao_compra.sql"
 con=sqlite3.connect(":memory:")
 for p in files[:-1]:

@@ -18,6 +18,9 @@ const API=new Map([
  ["/api/v1/extension/pncp/preview",["POST","BEARER"]],
  ["/api/v1/extension/pncp/documents-import",["POST","BEARER"]],
  ["/api/v1/extension/pncp/documents-reconcile",["POST","BEARER"]],
+ ["/api/v1/extension/pncp/documents-status",["POST","BEARER"]],
+ ["/api/v1/extension/pncp/documents-pending",["POST","BEARER"]],
+ ["/api/v1/extension/pncp/documents-abandon",["POST","BEARER"]],
  ["/api/v1/extension/compras/resolve",["POST","BEARER"]]
 ]);
 const fail=(reason,status)=>Object.freeze({eligible:false,reason,status});
