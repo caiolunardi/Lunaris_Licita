@@ -21,7 +21,7 @@ test("M023: upgrade populated M022 in atomic D1 batch; preserve graph, guards an
   const actor={userId:"u1"},make=(n,role)=>buildDriveAttachment(db,"e1",actor,{intentId:"op-"+n,name:"Teste "+n+".pdf",mime:"application/pdf",digest:"a".repeat(64),size:12,ownerId:"l1",role,kind:role,spec:{column:"licitacao_id"}},"b".repeat(64),"doc-"+n,"ver-"+n,"link-"+n,"file-"+n);
   await db.batch(make("edital","EDITAL"));await db.batch(make("proposta","PROPOSTA"));
   const before=await inventory(db);
-  const p=JSON.parse(execFileSync(process.env.LICITA_PYTHON||"python3",["tools/extension/plan-r164d3-upgrade.py"],{encoding:"utf8",maxBuffer:8*1024*1024}));
+  const p=JSON.parse(execFileSync(process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3"),["tools/extension/plan-r164d3-upgrade.py"],{encoding:"utf8",maxBuffer:8*1024*1024}));
   assert.equal(p.scope,"M023_LOCAL_ONLY");
   assert.equal(p.migration,migration);
   assert.equal(p.sha256,migrationFiles().at(-1).sha256);
@@ -50,7 +50,9 @@ test("M023: upgrade populated M022 in atomic D1 batch; preserve graph, guards an
     assert.deepEqual(after[name].filter(v=>JSON.parse(v).name!==migration),values);
    }else assert.deepEqual(after[name],values,name);
   }
-  assert.equal((await db.prepare("PRAGMA integrity_check").first()).integrity_check,"ok");
+  // D1 denies integrity_check with SQLITE_AUTH. The companion SQLite run
+  // verifies it on the same M023 file. Keep FK and graph checks on D1.
+  assert.equal(p.sqliteIntegrity,"ok");
   assert.deepEqual(await rows(db,"PRAGMA foreign_key_check"),[]);
   const post=await rows(db,query),postMap=new Map(post.map(x=>[x.type+":"+x.name,x.sql]));
   for(const obj of old){

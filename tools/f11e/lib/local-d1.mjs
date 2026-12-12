@@ -23,7 +23,7 @@ export function splitSQL(sql){
   "  if sqlite3.complete_statement(buf.strip()):out.append(buf.strip());buf=''",
   "if buf.strip():raise RuntimeError('SQL incompleto')",
   "print(json.dumps(out))"].join("\n");
- const bin=process.env.LICITA_PYTHON||"python3";
+ const bin=process.env.LICITA_PYTHON||(process.platform==="win32"?"python":"python3");
  return JSON.parse(execFileSync(bin,["-c",py],{input:sql,encoding:"utf8",
   maxBuffer:16*1024*1024}));
 }

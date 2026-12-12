@@ -38,17 +38,17 @@ function render(){
  for(const d of catalog.documents){
   const article=document.createElement("article"),label=document.createElement("label"),check=document.createElement("input");
   check.type="checkbox";check.disabled=importing||!d.selecionavel;check.checked=selection.has(d.key);
-  check.addEventListener("change",()=>{if(check.checked)selection.add(d.key);else selection.delete(d.key);selectedDocuments(catalog,[...selection]);update();});
+  check.addEventListener("change",()=>{manual.value="";outcome.textContent="";if(check.checked)selection.add(d.key);else selection.delete(d.key);selectedDocuments(catalog,[...selection]);update();});
   label.append(check,document.createTextNode(" "+d.titulo));article.append(label);
-  const info=document.createElement("p");info.textContent=(d.tipo||"Tipo não informado")+" · "+(!d.ativo?"Inativo":d.selecionavel?"Importação não verificada":"Identidade ou link não confirmado");article.append(info);
+  const info=document.createElement("p");info.textContent=(d.tipo||"Tipo não informado")+" · "+(!d.ativo?"Inativo":d.selecionavel?"Disponível para seleção":"Identidade ou link não confirmado");article.append(info);
   if(d.urlOficial){const a=document.createElement("a");a.href=d.urlOficial;a.target="_blank";a.rel="noopener noreferrer";a.textContent="Abrir original no PNCP";article.append(a);}
   list.append(article);
  }
  update();
 }
-all.addEventListener("change",()=>{selection=new Set(all.checked?catalog.documents.filter(d=>d.selecionavel).map(d=>d.key):[]);render();});
+all.addEventListener("change",()=>{manual.value="";outcome.textContent="";selection=new Set(all.checked?catalog.documents.filter(d=>d.selecionavel).map(d=>d.key):[]);render();});
 async function load(){
- if(loading||importing)return;loading=true;reload.disabled=true;catalog=null;selection.clear();list.replaceChildren();results.replaceChildren();update();status.textContent="Consultando documentos oficiais…";
+ if(loading||importing)return;loading=true;reload.disabled=true;catalog=null;selection.clear();list.replaceChildren();results.replaceChildren();outcome.textContent="";update();status.textContent="Consultando documentos oficiais…";
  try{const p=new URL(location.href).searchParams;if([...p.keys()].join(",")!=="pncpId")throw Error();const id=pncpId(p.get("pncpId"));identity=id;document.querySelector("#identity").textContent=id;
  const r=await chrome.runtime.sendMessage({type:"documents-list",pncpId:id});
  if(!r?.ok){status.textContent=r?.error==="unauthorized"?"Conecte a extensão e atualize a lista.":"Documentos indisponíveis. Tente atualizar.";return;}
@@ -67,7 +67,9 @@ lookup.addEventListener("click",async e=>{
  try{
   const r=await chrome.runtime.sendMessage({type:"documents-status",pncpId:identity,sequencial:seq,attemptId});
   if(!r?.ok)throw Error();
-  if(sessionStorage.getItem(key)!==attemptId)return;
+  if(sessionStorage.getItem(key)!==attemptId||pendingSequence()!==seq){
+   outcome.textContent="A seleção ou a tentativa mudou. Consulte o resultado novamente.";return;
+  }
   outcome.textContent=label+statusLabels[r.result.estado];
   if(r.result.estado==="VERIFICADA"&&!importing&&catalog){
    results.querySelector('[data-seq="'+seq+'"]')?.remove();
@@ -84,7 +86,7 @@ async function perform(event,reconcile=false){
  if(importing||!catalog?.documentImportAvailable||!selection.size||selection.size>20)return;
  const ids=selectedDocuments(catalog,[...selection]);
  if(!confirm(reconcile?"Recuperar os documentos selecionados no Drive? Se o objeto não puder ser localizado, o sistema poderá tentar o MESMO identificador e os mesmos bytes, sem substituir arquivos existentes.":"Importar somente os "+ids.length+" documentos selecionados para a pasta da licitação?"))return;
- importing=true;reload.disabled=true;render();results.replaceChildren();outcome.textContent="";manual.value="";update();
+ importing=true;reload.disabled=true;manual.value="";render();results.replaceChildren();outcome.textContent="";
  try{
   for(const seq of ids){
    const line=document.createElement("p");line.dataset.seq=String(seq);line.textContent="Anexo "+seq+": processando…";results.append(line);

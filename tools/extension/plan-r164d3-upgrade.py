@@ -23,6 +23,12 @@ MIGRATIONS = MIGRATIONS[:-1]
 
 def plan():
     assert len(MIGRATIONS) == 22 and MIGRATIONS[-1].name == "0022_cotacao_compra.sql"
+    baseline = [{"name":p.name,"sha256":hashlib.sha256(p.read_bytes().replace(b"\r\n",b"\n")).hexdigest()} for p in MIGRATIONS]
+    # Digest of the 22 name:SHA256 lines (LF) in the AUD-02 plan. Independent
+    # of the mutable checkout used to generate the expected SQLite schema.
+    digest = hashlib.sha256("".join(row["name"]+":"+row["sha256"]+"\n" for row in baseline).encode()).hexdigest()
+    if digest != "1bc93bc1b41dc028bc46b0536289027d693207c27e0a3f36ee053391106d2a1f":
+        raise ValueError("M001–M022 differ from the AUD-02 baseline")
     db = sqlite3.connect(":memory:")
     # Match F11E applyMigrations: same statement splitter and comment handling.
     # Do not normalize SQL literals or ignore any structural differences in preflight.
@@ -89,10 +95,26 @@ def plan():
     assert len(commands) == 66
     assert numbered[:len(commands)] == [s.rstrip(";")+";" for s in commands], "M023 diverges from AUD-02"
     assert len(numbered) == len(commands)+4 and numbered[66].startswith("CREATE TABLE pncp_document_attempts ")
-    return {"scope":"M023_LOCAL_ONLY","migration":NUMBERED.name,
-            "sha256":hashlib.sha256(NUMBERED.read_bytes()).hexdigest(),"baseline":[{"name":p.name,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()} for p in MIGRATIONS],
+    # Miniflare D1 disallows PRAGMA integrity_check. Verify the same numbered
+    # SQL in SQLite as well as testing the populated D1 batch and its rollback.
+    db.execute("PRAGMA foreign_keys=ON")
+    assert db.execute("PRAGMA foreign_keys").fetchone() == (1,)
+    db.execute("INSERT INTO empresas(id,nome) VALUES('m023','Empresa sintética')")
+    db.execute("INSERT INTO cotacoes_precos(id,empresa_id,descricao,conferencia) VALUES('m023-q','m023','Cotação preservada','VALIDADO')")
+    db.commit()
+    with db:
+        for statement in numbered:
+            db.execute(statement)
+    assert db.execute("SELECT descricao FROM cotacoes_precos WHERE id='m023-q'").fetchone() == ("Cotação preservada",)
+    assert db.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+    assert db.execute("PRAGMA foreign_key_check").fetchall() == []
+    db.close()
+    return {"sqliteIntegrity":"ok","scope":"M023_LOCAL_ONLY","migration":NUMBERED.name,
+            "sha256":hashlib.sha256(NUMBERED.read_bytes()).hexdigest(),"baseline":baseline,
             "preflight":preflight,"related":[{"type":k,"name":n} for k,n,o,s in related],"modified":modified,"commands":numbered}
 def quote(x):
     return '"' + x.replace('"','""') + '"'
 if __name__=="__main__":
+    if not __debug__:
+        raise RuntimeError("M023 verification requires enabled assertions")
     print(json.dumps(plan(),ensure_ascii=False))
