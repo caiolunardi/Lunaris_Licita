@@ -1,0 +1,24 @@
+name: H2–H4 · Extensão de homologação · ensaio isolado
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regressao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Portais, consentimento, anexos, recuperação e isolamento
+        run: node --test --test-reporter=spec tools/extension/h0/h0.test.mjs tools/extension/h1/*.test.mjs tools/extension/hml-next/next.test.mjs web/tests/hml-prep3.test.mjs web/tests/r164*.test.mjs
+      - name: Chromium MV3 com portais simulados
+        run: |
+          python3 -m pip install playwright==1.56.0
+          python3 -m playwright install --with-deps chromium
+          python3 tools/extension/hml-next/browser.py
+      - run: git diff --exit-code
