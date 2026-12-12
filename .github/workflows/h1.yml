@@ -1,0 +1,48 @@
+name: H1 — Autenticação da extensão em homologação
+on:
+  push:
+    branches: [feat/h1-20261212]
+    paths-ignore: ['STATUS.md', 'docs/extension/*.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolamento:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tools/extension/h0/h0.test.mjs tools/extension/h1/h1.test.mjs web/tests/hml-prep3.test.mjs
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund wrangler@4.135.0
+      - name: Ensaiar os três bundles sem credenciais ou deploy
+        run: |
+          node node_modules/wrangler/bin/wrangler.js deploy --help | grep -F -- '--secrets-file'
+          node tools/extension/h1/run.mjs ensaio
+          git diff --exit-code
+  login:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - run: node --test web/integration/r163b-extension-auth.test.mjs
+      - run: HML_WORKERD=1 node --test web/integration/hml-prep3.test.mjs
+      - run: npm ci --prefix web/ui --no-audit --no-fund --include=optional
+      - run: cd web/ui && npx playwright install --with-deps chromium
+      - name: Conferir o mesmo ZIP da HML-Prep 3 no Chromium MV3
+        run: |
+          python3 tools/extension/package-hml.py --out "$RUNNER_TEMP/h1"
+          echo "0b0124c81352cbab8a0785e50d2ee7990123a9ea9c982591e1be4f6c4dc5a02a  $RUNNER_TEMP/h1/lunaris-licita-hml-0.5.10.zip" | sha256sum -c -
+          node web/ui/tests/hml-extension-browser.mjs "$RUNNER_TEMP/h1"

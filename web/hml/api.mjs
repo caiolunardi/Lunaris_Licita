@@ -22,7 +22,7 @@ function clientIp(headers){
  }
  throw bad("client_ip_unavailable",403);
 }
-async function limitExchange(request,env){
+export async function limitExchange(request,env){
  // Before body parsing or any D1 access. Never trust X-Forwarded-For.
  const key=await sha256("hml-exchange:"+clientIp(request.headers));
  const result=await env.EXCHANGE_LIMIT.limit({key});
