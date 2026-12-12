@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {DatabaseSync} from "node:sqlite";
 import {plan,verify} from "../h0/plan.mjs";
-import {singleVersion,checkEdge,networkFailure,config,destination,identify,pinned,sample,membership,probe,checkAccess,smoke} from "./plan.mjs";
+import {singleVersion,checkEdge,networkFailure,config,destination,identify,pinned,sample,membership,probe,probeWait,checkAccess,smoke} from "./plan.mjs";
 import {HML_AUTH,HML_API} from "../../../web/hml/shared.mjs";
 import api from "../../../web/hml/h1-api.mjs";
 import edge from "../../../web/hml/h1-edge.mjs";
@@ -22,7 +22,8 @@ test("H1 · domínios fixos, prova sem D1, nenhum preview ou segredo gravado",()
   const c=config(kind,"a","d",sample);
   assert.equal(c.workers_dev,false);assert.equal(c.preview_urls,false);
   assert.deepEqual(c.routes,[{pattern:new URL(kind==="auth"?HML_AUTH:HML_API).hostname,custom_domain:true}]);
-  assert.equal(!!c.ratelimits,kind!=="auth");
+  if(kind==="auth")assert.equal(c.ratelimits,undefined);
+  else assert.deepEqual(c.ratelimits,[{name:"EXCHANGE_LIMIT",namespace_id:"16403",simple:{limit:20,period:60}}]);
   if(kind!=="edge")assert.equal(c.d1_databases[0].database_name,"lunaris-licita-ext-hml");
   else assert.ok(!c.vars&&!c.d1_databases);
   assert.ok(!JSON.stringify(c).includes("EXTENSION_CONSENT_SECRET"));
@@ -48,10 +49,10 @@ test("H1 · usuário exclusivo, sem tocar nos vínculos de H0, sem elevação ou
 test("H1 · ensaio só aceita 429 do limitador após resposta própria",async()=>{
  let count=0;
  const fake=mock(edge,{EXCHANGE_LIMIT:{async limit(){return {success:++count<=20};}}});
- assert.equal(await probe(fake),21);
+ assert.equal(await probe(fake,async()=>{}),21);
  await assert.rejects(probe(fake));
  await assert.rejects(probe(async()=>Response.json({error:"other"},{status:429})));
- await assert.rejects(probe(mock(edge,{EXCHANGE_LIMIT:{limit:async()=>({success:true})}})));
+
  assert.equal((await mock(edge,{HML_DB:{},EXCHANGE_LIMIT:{}})(url,post)).status,503);
 });
 test("H1 · falha fechada sem Access ou redirecionamento alheio",async()=>{
@@ -94,4 +95,31 @@ test("H1 · DNS, TLS e erros HTTP distintos, sem imprimir URL ou conteúdo",asyn
  await checkEdge(mock(edge,{}));
  await assert.rejects(checkEdge(async()=>new Response("private",{status:404})),/BORDA_404_INESPERADO/);
  await assert.rejects(checkEdge(async()=>new Response("private",{status:503})),/BORDA_HTTP_503/);
+});
+
+test("H1 · sincronização tardia sem aumentar o limite nem as 26 chamadas",async()=>{
+ assert.deepEqual([0,15000,15001,59000,60000].map(probeWait),[0,0,45999,2000,0]);
+ for(const lag of [8000,24000,25000]){
+  let count=0,elapsed=0;
+  const send=mock(edge,{EXCHANGE_LIMIT:{async limit(){
+   count++;
+   return {success:elapsed<lag};
+  }}});
+  const result=probe(send,async ms=>{
+   assert.ok(count>=20);
+   assert.equal(ms,4000);
+   elapsed+=ms;
+  });
+  if(lag<=24000)assert.equal(await result,20+lag/4000);
+  else await assert.rejects(result,/LIMITE_NAO_COMPROVADO/);
+  assert.equal(count,Math.min(26,20+lag/4000));
+ }
+});
+test("H1 · recusa bloqueio de outra origem após resposta própria",async()=>{
+ for(const other of [Response.json({error:"other"},{status:429}),new Response("html",{status:429})]){
+  let calls=0;
+  await assert.rejects(probe(async()=>++calls===1?Response.json({error:"h1_probe_only"},{status:403}):other),
+   /RESPOSTA_DE_BORDA_INESPERADA/);
+  assert.equal(calls,2);
+ }
 });

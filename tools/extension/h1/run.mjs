@@ -5,7 +5,7 @@ import {tmpdir} from "node:os";
 import {join,resolve,delimiter} from "node:path";
 import {setTimeout as delay} from "node:timers/promises";
 import {check,plan,verify,root,hash} from "../h0/plan.mjs";
-import {pinned,identify,destination,config,membership,probe,smoke,checkAccess,sample,
+import {pinned,identify,destination,config,membership,probe,probeWait,smoke,checkAccess,sample,
  singleVersion,networkFailure,checkEdge} from "./plan.mjs";
 
 const [mode="ensaio",input,...extra]=process.argv.slice(2);
@@ -132,6 +132,12 @@ async function main(){
  await propagation("PROPAGACAO_DA_BORDA",()=>checkEdge(send));
  unchanged("edge",version);
  if(mode==="conferir-borda")return emit("H1_BORDA_VERIFICADA");
+ const pause=probeWait(Date.now());
+ if(pause){
+  emit("H1_AGUARDANDO",{fase:"LIMITADOR",esperaSegundos:Math.ceil(pause/1000)});
+  await delay(pause);
+  unchanged("edge",version);
+ }
  phase="LIMITADOR";
  emit("H1_BORDA_429",{tentativa:await probe(send)});
  unchanged("edge",version);

@@ -1,3 +1,4 @@
+import {setTimeout as delay} from "node:timers/promises";
 import {join} from "node:path";
 import {check,hash,root,target,inventory} from "../h0/plan.mjs";
 import {HML_AUTH,HML_API,EXTENSION_ID} from "../../../web/hml/shared.mjs";
@@ -78,14 +79,21 @@ export function membership(p){
   "(SELECT count(*) FROM usuarios_empresas WHERE usuario_id='h1-leitor')=1";
  return {insert,confirm};
 }
-export async function probe(send){
+// Counters are approximate and synchronize in the background. Keep the
+// original request budget. Leave time for propagation after the threshold.
+export function probeWait(now){
+ const offset=now%60000;
+ return offset<=15000?0:60000-offset+1000;
+}
+export async function probe(send,wait=delay){
  const url=HML_API+"/api/v1/extension/auth/exchange";
  for(let n=1;n<=26;n++){
+  if(n>20)await wait(4000);
   const r=await send(url,{method:"POST",headers:{"content-type":"application/json"},body:"{}",
     redirect:"manual",credentials:"omit"});
-  const body=await r.json();
-  if(n>1&&r.status===429&&body.error==="extension_rate_limited")return n;
-  check(r.status===403&&body.error==="h1_probe_only","RESPOSTA_DE_BORDA_INESPERADA");
+  const body=await r.json().catch(()=>null);
+  if(n>1&&r.status===429&&body?.error==="extension_rate_limited")return n;
+  check(r.status===403&&body?.error==="h1_probe_only","RESPOSTA_DE_BORDA_INESPERADA");
  }
  throw Error("LIMITE_NAO_COMPROVADO");
 }
