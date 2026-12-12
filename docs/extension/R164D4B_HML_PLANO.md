@@ -2,7 +2,7 @@
 
 ## Ponto de retomada · 0.5.10
 
-A [HML-Prep 3](HML_PREP_3.md) preparou dois Workers isolados e o pacote de consulta. As rotas documentais da tabela abaixo continuam bloqueadas em H1 e H2. Os modelos de configuração começam desligados. [H0](H0.md) provisionou e verificou o D1 exclusivo em 12/12/2026. Não repetir a criação nem a carga. A cota do WAF adicional ficou sem confirmação. [H1](H1.md) foi autorizada. O Access individual foi configurado e testado no simulador. O operador publicou a prova de borda. Consultar o [registro da execução](H1.md) antes de qualquer ação. Não repetir a publicação inicial. A identificação da conta e da pasta exclusivas do Drive foi adiada pelo gestor para antes de H3. As decisões anteriores estão preservadas abaixo para rastreabilidade.
+A [HML-Prep 3](HML_PREP_3.md) preparou dois Workers isolados e o pacote de consulta. As rotas documentais da tabela abaixo continuam bloqueadas em H1 e H2. Os modelos de configuração começam desligados. [H0](H0.md) provisionou e verificou o D1 exclusivo em 12/12/2026. Não repetir a criação nem a carga. A cota do WAF adicional ficou sem confirmação. [H1](H1.md) foi autorizada. O Access individual foi configurado e testado no simulador. A prova de borda devolveu 429 e o Worker de autorização foi publicado. A execução encerrou durante a resolução DNS do host de autorização. Conferir o [ponto de retomada](H1.md) antes de qualquer ação. Não repetir os iniciadores. A identificação da conta e da pasta exclusivas do Drive foi adiada pelo gestor para antes de H3. As decisões anteriores estão preservadas abaixo para rastreabilidade.
 
 ## Atualização após a AUD-02 · 11/12/2026
 
