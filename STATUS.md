@@ -1,4 +1,10 @@
-## 12/12/2026 — H1 · retomada pelo Access preparada para o ROG Ally
+## 12/12/2026 — H1 · painel Windows pronto · ativação e login pendentes
+
+[Instruções atuais, evidências e critérios de aceite](docs/extension/H1.md) na branch `feat/h1-20261212`. [Código 4aed6c0](https://github.com/caiolunardi/Lunaris_Licita/commit/4aed6c0c4ec719d80c475bd51dd1be185abd8de7) e [CI 49032047261](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/49032047261) aprovados em 3/3 trabalhos. Foram 48 testes distintos, Chromium MV3 e abertura do painel no Windows com repetição de 16 testes do kit.
+
+**Usar apenas o kit privado LICITA_H1_Windows.zip e abrir ABRIR.cmd.** O DNS do host de autorização respondeu no Ally e houve redirecionamento 302 ao Access. A sessão do Wrangler no Ally estava expirada. Últimas versões conhecidas da prova e da autorização são `e800d704` e `ad67f14f`. Sem nova publicação ou escrita na Cloudflare na preparação do kit. Próxima ação no PC, conferir a sessão da Lunaris e escolher **Verificar ambiente** antes de ativar. Ainda faltam o vínculo de consulta, a API definitiva de H1, o teste no Chrome e as evidências de aceite. H2, Drive e produção permanecem fora da etapa.
+
+## 12/12/2026 — H1 · histórico do primeiro kit portátil para o ROG Ally
 
 [Kit portátil e condições da execução](docs/extension/H1.md) na branch `feat/h1-20261212`. O [código 30b1a75](https://github.com/caiolunardi/Lunaris_Licita/commit/30b1a75a02205361a1f1e38a412f2a3ebae620d2) passou no [CI 49006439598](https://github.com/caiolunardi/Lunaris_Licita/actions/runs/49006439598) com 46 testes e Chromium MV3. A retomada verifica as versões completas da prova e da autorização. Usar somente o novo kit privado, preservando o segredo e o limite já comprovado. Aguardando validação do Access, vínculo de consulta, ativação da API e login real da extensão. H2, Drive e produção continuam fora desta etapa.
 
