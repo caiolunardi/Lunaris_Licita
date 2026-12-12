@@ -30,15 +30,19 @@ with tempfile.TemporaryDirectory() as tmp:
     if cfg.profile and sha(archive.read_bytes()) != "0b0124c81352cbab8a0785e50d2ee7990123a9ea9c982591e1be4f6c4dc5a02a":
         raise ValueError("Unexpected HML ZIP")
 contents.update({"extensao/"+n: data for n, data in extension.items()})
-patterns = ["migrations/*.sql","tools/extension/h0/plan.mjs","tools/extension/h1/*.mjs",
-            "tools/extension/r164d4b-hml-boundary.mjs","web/hml/*.mjs","web/hml/*.sql",
-            "web/hml/wrangler.*.jsonc","web/src/extension/*.mjs","web/src/pncp/*.mjs","web/src/r7/*.mjs"]
+# The project can contain unrelated tooling alongside the runtime. Ship
+# only reviewed inputs, with the same content on LF and CRLF checkouts.
+inventory = json.loads((here/"runtime.json").read_text(encoding="utf-8"))
 files = {}
-for pattern in patterns:
-    for path in sorted(root.glob(pattern)):
-        if path.is_symlink() or not path.is_file():
-            raise ValueError("Invalid source file")
-        files[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8")
+for name, digest in inventory.items():
+    path = root/name
+    if (not name.startswith(("web/", "tools/extension/", "migrations/")) or
+            path.is_symlink() or not path.is_file() or root not in path.resolve().parents):
+        raise ValueError("Invalid runtime file: "+name)
+    text = path.read_text(encoding="utf-8")
+    if sha(text.encode()) != digest:
+        raise ValueError("Review changed input: "+name)
+    files[name] = text
 if len(files) != 65:
     raise ValueError("Review changed runtime inventory")
 payload = {"files": files, "extension": {n:sha(data) for n,data in extension.items()}}
