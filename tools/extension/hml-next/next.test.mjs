@@ -8,6 +8,7 @@ import {mkdtempSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {execFileSync} from "node:child_process";
 import {plan} from "../h0/plan.mjs";
+import {attempts} from "../h2/plan.mjs";
 import {membership,sample} from "../h1/plan.mjs";
 
 import {handleAuth} from "../../../web/hml/auth.mjs";
@@ -230,6 +231,31 @@ async function ok(promise){
  return r.json();
 }
 const attempt=()=>({attemptId:crypto.randomUUID()});
+test("H2 · consultar pelo PNCP não registra Compras até a verificação na aba privada",async t=>{
+ const {controller,sql,files}=await fixture(t,"H2");
+ const seen=()=>attempts(q=>sql.prepare(q).all());
+ const {message,tabs,disconnect}=await controller();
+ const {pncpId}=cases[0];
+ const portal="https://pncp.gov.br/app/editais/00396895000125/2026/49";
+ assert.deepEqual(await message({type:"pncp-review",pncpId},portal),{ok:true});
+ assert.equal((await message({type:"pncp-status",pncpIds:[pncpId]},tabs[0])).ok,true);
+ assert.equal((await message({type:"pncp-documents",pncpId},tabs[0])).opened,true);
+ assert.equal((await message({type:"documents-list",pncpId},tabs[1])).ok,true);
+ const partial={compras:false,status:true,anexos:true};
+ assert.deepEqual(seen(),partial);
+ for(const [i,c] of cases.entries()){
+  const source="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra="+c.compraId;
+  assert.equal((await message({type:"compras-review",compraId:c.compraId},source)).ok,true);
+  if(i===0)assert.deepEqual(seen(),partial);
+  const result=await message({type:"compras-status",compraId:c.compraId},tabs.at(-1));
+  assert.equal(result.compra?.pncpId,c.pncpId);
+  assert.deepEqual(seen(),{...partial,compras:true});
+ }
+ assert.equal((await disconnect()).revoked,true);
+ assert.equal(files.size,0);
+ assert.deepEqual(seen(),{...partial,compras:true});
+});
+
 test("H2 · duas correspondências independentes, divergência, veto à escrita e a um terceiro caso",async t=>{
  const {call,access,doc,stub}=await fixture(t,"H2");
  for(const {compraId,pncpId} of cases){

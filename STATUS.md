@@ -1,3 +1,7 @@
+## 13/12/2026 — H1 encerrada para consulta. H2 publicada, aguardando Compras
+
+[Retomada e evidências](docs/extension/H2.md) em `feat/h2-20261213`. Prova no Worker com dados sintéticos aprovada em HML. API `0a3fe2b2` ativa segundo o retorno do operador. Três emissões e três revogações, zero em prazo. PNCP e prévia registraram tentativas. Falta Compras e o resumo manual por caso. Usar apenas o modo `resultado` após o teste, sem repetir deploy. 97/97 testes locais. Diretriz de distribuição pública com conta Licita ativa registrada para a futura integração. Produção e Drive permanecem fora do escopo.
+
 ## 13/12/2026 — H1 e H2 · kit de transição pronto para o Brave
 
 [Procedimento e limites das evidências](docs/extension/H2.md) em `feat/h2-20261213`. 96/96 testes locais. Aguardando execução no Windows da prova sintética no Worker HML e da ativação condicional da API de leitura. O roteiro manual cobre MAPA e PF-RN em PNCP e Compras. A aprovação exige resultados remotos e observação no Brave. O preparo não mudou serviços, banco, site ou Drive.
