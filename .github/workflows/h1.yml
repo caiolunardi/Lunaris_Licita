@@ -41,10 +41,10 @@ jobs:
       - run: HML_WORKERD=1 node --test web/integration/hml-prep3.test.mjs
       - run: npm ci --prefix web/ui --no-audit --no-fund --include=optional
       - run: cd web/ui && npx playwright install --with-deps chromium
-      - name: Conferir o mesmo ZIP da HML-Prep 3 no Chromium MV3
+      - name: Conferir ZIP de homologação com correção do Compras no Chromium MV3
         run: |
           python3 tools/extension/package-hml.py --out "$RUNNER_TEMP/h1"
-          echo "0b0124c81352cbab8a0785e50d2ee7990123a9ea9c982591e1be4f6c4dc5a02a  $RUNNER_TEMP/h1/lunaris-licita-hml-0.5.10.zip" | sha256sum -c -
+          echo "818a7ba3cbeb9d83f63eb5f7d6ee22b998811349b32fbd7c19fe47aba88f6aa9  $RUNNER_TEMP/h1/lunaris-licita-hml-0.5.10.zip" | sha256sum -c -
           node web/ui/tests/hml-extension-browser.mjs "$RUNNER_TEMP/h1"
   windows:
     runs-on: windows-latest

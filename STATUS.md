@@ -1,3 +1,7 @@
+## 13/12/2026 — H2 · botão do Compras corrigido localmente
+
+[Correção e retomada](docs/extension/H2.md) em `fix/h2-compras-20261213`. Faltava o botão no pregão MAPA. Atualizar apenas o script do Compras na extensão, recarregar no Brave e usar o novo Resultado.mjs após os dois casos. 97 testes locais passaram. O deploy de HML continua na API 0a3fe2b2 conforme o último retorno do operador. Não repetir a publicação. H2 ainda aguarda a prova no navegador e o resultado remoto.
+
 ## 13/12/2026 — H1 encerrada para consulta. H2 publicada, aguardando Compras
 
 [Retomada e evidências](docs/extension/H2.md) em `feat/h2-20261213`. Prova no Worker com dados sintéticos aprovada em HML. API `0a3fe2b2` ativa segundo o retorno do operador. Três emissões e três revogações, zero em prazo. PNCP e prévia registraram tentativas. Falta Compras e o resumo manual por caso. Usar apenas o modo `resultado` após o teste, sem repetir deploy. 97/97 testes locais. Diretriz de distribuição pública com conta Licita ativa registrada para a futura integração. Produção e Drive permanecem fora do escopo.

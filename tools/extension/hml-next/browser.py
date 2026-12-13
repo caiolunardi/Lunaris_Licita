@@ -26,7 +26,7 @@ def check(pw,phase,base):
         hashes.append(hashlib.sha256(archive.read_bytes()).hexdigest())
     assert hashes[0]==hashes[1]
     if read:
-        assert hashes[0]=="0b0124c81352cbab8a0785e50d2ee7990123a9ea9c982591e1be4f6c4dc5a02a"
+        assert hashes[0]=="818a7ba3cbeb9d83f63eb5f7d6ee22b998811349b32fbd7c19fe47aba88f6aa9"
     ext=base/"extension"
     with ZipFile(archive) as files:
         assert files.testzip() is None
@@ -42,7 +42,14 @@ def check(pw,phase,base):
     def fake(route):
         url=urlsplit(route.request.url)
         if url.hostname in ["pncp.gov.br","cnetmobile.estaleiro.serpro.gov.br"] and route.request.resource_type=="document":
-            return route.fulfill(status=200,content_type="text/html",body="<main><h1>Teste</h1></main>")
+            body="<main><h1>Teste</h1></main>"
+            if url.hostname=="cnetmobile.estaleiro.serpro.gov.br":
+                body="""<style>header{height:0;overflow:hidden}header h1{position:absolute;
+                clip:rect(0,0,0,0);width:1px;height:1px}</style>
+                <header><h1>Compras eletrônicas</h1></header><main>
+                <app-cabecalho-compra><div><p class="titulo">Acompanhar Contratação</p></div>
+                </app-cabecalho-compra></main>"""
+            return route.fulfill(status=200,content_type="text/html; charset=utf-8",body=body)
         if url.path=="/favicon.ico":
             return route.fulfill(status=204)
         calls.append(url.path)
@@ -68,7 +75,9 @@ def check(pw,phase,base):
             for name in ("pncpId","compraId"):
                 def url(c):
                     if name=="compraId":
-                        return "https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&compra="+c[name]
+                        base="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/"
+                        return base+("compras/acompanhamento-compra?compra=" if c==cases[0] else
+                                     "landing?destino=acompanhamento-compra&compra=")+c[name]
                     cnpj,_,rest=c[name].split("-")
                     seq,year=rest.split("/")
                     return f"https://pncp.gov.br/app/editais/{cnpj}/{year}/{int(seq)}"
@@ -81,6 +90,10 @@ def check(pw,phase,base):
                     button=page.get_by_role("button",name="Consultar no Licita")
                     button.wait_for()
                     assert button.count()==1
+                    if name=="compraId":
+                        where="main > [data-lunaris-compras]" if i else "main p.titulo + [data-lunaris-compras]"
+                        assert page.locator(where).is_visible()
+                        assert page.locator("header button").count()==0
                     with context.expect_page() as opened:
                         button.click()
                     review=opened.value

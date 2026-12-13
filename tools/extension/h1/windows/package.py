@@ -27,7 +27,7 @@ with tempfile.TemporaryDirectory() as tmp:
         extension = {n: browser.read(n) for n in browser.namelist()}
     if len(extension) != 16 or any(Path(n).name != n for n in extension):
         raise ValueError("Unexpected extension")
-    if cfg.profile and sha(archive.read_bytes()) != "0b0124c81352cbab8a0785e50d2ee7990123a9ea9c982591e1be4f6c4dc5a02a":
+    if cfg.profile and sha(archive.read_bytes()) != "818a7ba3cbeb9d83f63eb5f7d6ee22b998811349b32fbd7c19fe47aba88f6aa9":
         raise ValueError("Unexpected HML ZIP")
 contents.update({"extensao/"+n: data for n, data in extension.items()})
 # The project can contain unrelated tooling alongside the runtime. Ship
