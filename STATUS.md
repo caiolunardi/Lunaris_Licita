@@ -1,6 +1,6 @@
 ## 13/12/2026 — H1 · emissão e revogação confirmadas no ambiente de teste
 
-[Resultado e próximos testes](docs/extension/H1.md) em `fix/h1-consentimento-20261212`. O operador confirmou login no Brave e o estado remoto `EMISSAO_E_REVOGACAO_CONFIRMADAS`. Uma autorização, uma emissão, uma revogação após expiração e três eventos. Nenhuma credencial da extensão em prazo. Não repetir o deploy de H1. Concluir os critérios restantes de aceite antes de ativar H2.
+[Resultado e próximos testes](docs/extension/H1.md) em `fix/h1-consentimento-20261212`. O operador confirmou login no Brave e o estado remoto `EMISSAO_E_REVOGACAO_CONFIRMADAS`. Dois ciclos, com duas autorizações, duas emissões, duas revogações, seis eventos e nenhuma credencial da extensão em prazo. A primeira revogação ocorreu após a expiração. Os 16 testes locais passaram. Próxima verificação operacional — acesso negado com conta de teste sem permissão. Não repetir a publicação nem a ativação de H1. H2 aguarda os critérios restantes de aceite.
 
 ## 12/12/2026 — H1 · correção de consentimento pronta para publicar em HML
 
