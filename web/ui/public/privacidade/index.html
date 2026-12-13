@@ -61,13 +61,21 @@ a{color:var(--accent)}
    elementos da página para identificar a contratação e posicionar o botão <strong>Importar no Licita</strong>.
    Essa verificação ocorre no navegador. A extensão não mantém uma lista de páginas visitadas nem registra
    cliques para análise de comportamento.</p>
-  <p>Ao clicar no botão, você abre uma aba no Licita. O endereço dessa aba inclui o identificador público da
+  <p>Na versão 0.6, o botão abre uma aba no Licita. O endereço dessa aba inclui o identificador público da
    contratação selecionada e o ID da extensão, comum aos usuários da mesma versão distribuída pela loja.
    Esses dados permitem conferir o cliente, consultar as fontes oficiais e exibir a prévia da contratação.
    O endereço pode ficar no histórico do navegador e nos registros técnicos do serviço.</p>
+  <p>Na versão 0.7, o botão abre a prévia no painel da extensão. O navegador usa a sessão do Licita
+   para validar a conexão. Ao autorizar, você permite que o painel mostre e-mail, empresa, pasta e dados
+   da oportunidade. A extensão guarda na memória da sessão do navegador uma autorização temporária
+   protegida e a última contratação selecionada por janela. Desconectar remove a autorização local e
+   solicita sua revogação. Ao fechar a janela, os dados locais dessa janela são descartados.</p>
+  <p>O painel envia ao Licita o identificador da extensão, o da contratação e, após confirmação, a seleção
+   de arquivos. O Licita busca os dados oficiais e envia os PDFs escolhidos à pasta da empresa.
+   O painel mostra o resultado de cada envio e o link da pasta quando disponível.</p>
   <p>O site verifica seu acesso e mostra a empresa e a pasta de destino. A extensão não lê senhas,
    cookies de autenticação ou credenciais do Drive. O cadastro e o envio dos PDFs selecionados ao Drive
-   dependem da sua confirmação no site. Os registros e documentos seguem as regras de armazenamento,
+   dependem da sua confirmação no site ou no painel. Os registros e documentos seguem as regras de armazenamento,
    compartilhamento e exclusão descritas nesta política.</p>
  </section>
 

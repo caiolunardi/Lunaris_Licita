@@ -12,7 +12,7 @@ const marker=join(root,".git","licita-piloto-iniciado");
 const popts={cwd:root,encoding:"utf8"};
 let phase="CHECKOUT";
 try{
- check(["preparar","ativar"].includes(mode)&&/^[a-f0-9]{40}$/.test(sha)&&!extra.length,"MODO");
+ check(["preparar","ativar","atualizar"].includes(mode)&&/^[a-f0-9]{40}$/.test(sha)&&!extra.length,"MODO");
  const git=(...args)=>execFileSync("git",args,{...popts,stdio:"pipe"}).trim();
  check(git("rev-parse","HEAD")===sha&&git("status","--porcelain")===""&&!existsSync(marker),"CHECKOUT");
  const env={...process.env};
@@ -21,7 +21,7 @@ try{
  const [major,minor]=process.versions.node.split(".").map(Number);
  phase="NODE";
  check(major>=24||major===22&&minor>=13,"NODE");
- if(mode==="ativar"){
+ if(mode!=="preparar"){
   phase="TESTADORES";
   const emails=JSON.parse(process.env.LICITA_TESTERS);
   check(Array.isArray(emails)&&emails.length===2&&hash(emails.join("\n"))==="dbcb11fc15a9fb22349539802b7238f95c46401fd716f833bcb28f65377661c2","TESTADORES");
@@ -39,10 +39,10 @@ try{
  phase="PROVENIENCIA";
  check(!verifyProvenance(root,sha)&&git("rev-parse","HEAD")===sha&&!git("status","--porcelain","--untracked-files=no"),"BUILD");
  console.log(JSON.stringify({etapa:"PILOTO_BUILD_OK",commit:sha.slice(0,12)}));
- if(mode==="ativar"){
+ if(mode!=="preparar"){
   phase="ATIVADOR";
   writeFileSync(marker,sha+"\n",{flag:"wx"});
-  run(process.execPath,[join(dir,"activate.mjs"),"ativar",sha],{...env,LICITA_TESTERS:process.env.LICITA_TESTERS});
+  run(process.execPath,[join(dir,"activate.mjs"),mode,sha],{...env,LICITA_TESTERS:process.env.LICITA_TESTERS});
  }
 }catch{
  if(phase!=="ATIVADOR")console.log(JSON.stringify({etapa:"PILOTO_PREPARACAO_INTERROMPIDA",fase:phase,possivelAlteracao:false}));

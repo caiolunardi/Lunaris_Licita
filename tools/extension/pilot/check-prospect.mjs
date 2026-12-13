@@ -1,0 +1,46 @@
+// Run against the extracted 0.7.0 Manual ZIP. No network or Chrome profile.
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {join,resolve} from "node:path";
+import {pathToFileURL} from "node:url";
+import {createHash} from "node:crypto";
+import {storeClient as id} from "../../../web/ui/worker/pilot-client.mjs";
+const path=resolve(process.argv[2]);
+const manifest=JSON.parse(readFileSync(join(path,"manifest.json"),"utf8"));
+assert.equal(manifest.version,"0.7.0");
+assert.deepEqual(manifest.permissions,["identity","storage","sidePanel"]);
+assert.deepEqual(manifest.host_permissions,["https://licita.lunaris.dev.br/*"]);
+assert.equal(manifest.side_panel.default_path,"panel.html");
+assert.equal(manifest.web_accessible_resources,undefined);
+assert.equal(createHash("sha256").update(Buffer.from(manifest.key,"base64")).digest("hex").slice(0,32)
+ .replace(/./g,c=>String.fromCharCode(97+parseInt(c,16))),id);
+const calls=[];
+let receive,remove,unsupported=false;
+globalThis.chrome={
+ action:{onClicked:{addListener(){}}},
+ runtime:{id,getURL:file=>"chrome-extension://"+id+"/"+file,onMessage:{addListener:fn=>{receive=fn;}}},
+ windows:{onRemoved:{addListener:fn=>{remove=fn;}}},
+ sidePanel:{open:async args=>{calls.push(args);if(unsupported)throw Error();}},
+ storage:{session:{set:data=>calls.push(data),remove:data=>calls.push(data)}},
+ tabs:{create:async args=>calls.push(args)}
+};
+await import(pathToFileURL(join(path,manifest.background.service_worker)));
+const sender={id,frameId:0,tab:{id:7,windowId:3},url:"https://pncp.gov.br/app/editais/04071106000137/2026/73"};
+const message={type:"pncp-review",pncpId:"04071106000137-1-000073/2026"};
+for(const invalid of [{...sender,frameId:1},{...sender,url:sender.url+"1"},{...sender,id:"foreign"}])receive(message,invalid);
+receive({...message,selection:[1]},sender);
+assert.equal(calls.length,0);
+assert.equal(receive(message,sender),undefined);
+assert.deepEqual(calls.shift(),{windowId:3});
+assert.deepEqual(calls.shift()["target:3"].ref,{pncpId:message.pncpId});
+unsupported=true;
+const compraId="15404405000722026";
+receive({type:"compras-review",compraId},{...sender,url:"https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra="+compraId});
+await new Promise(resolve=>setImmediate(resolve));
+assert.deepEqual(calls.shift(),{windowId:3});
+assert.deepEqual(calls.shift()["target:3"].ref,{compraId});
+assert.deepEqual(calls.shift(),{windowId:3,url:"chrome-extension://"+id+"/panel.html"});
+remove(3);
+assert.deepEqual(calls.shift(),["target:3","account:3"]);
+assert.deepEqual(calls,[]);
+console.log("R165A_PACKAGE_OK");

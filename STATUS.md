@@ -1,3 +1,7 @@
+## 13/12/2026 — R165A · painel de prospecção preparado em branch
+
+[Implementação, evidências e pendências](docs/extension/R165A.md) em `feat/r165a-prospeccao-20261213`. Candidata 0.7.0 com login, prévia e importação em análise no painel. Testes locais 123/123 e verificação do ZIP aprovados. Pendente validar o navegador e a publicação protegida para as duas contas. A 0.6.0 enviada à loja foi preservada. Sem deploy nesta rodada. Próximas etapas incluem fila persistente e central de oportunidades.
+
 ## 13/12/2026 — Piloto da Chrome Web Store preparado em branch
 
 O gestor enviou a versão 0.6.0 à loja, com revisão pendente. Em `feat/piloto-chrome-store-20261213`, a [integração do piloto](docs/extension/PILOTO.md) usa o login do Licita e o destino F8 de cada uma das duas empresas. O ID da loja substitui o da instalação local. A validação local passou em 116 testes direcionados, com simulação do fluxo de publicação e da M023. Nenhum deploy nesta rodada. O próximo passo é a publicação pelo operador em checkout isolado, após validação do backup real. A submissão à loja não confirma a ativação no site. Não usar os antigos instaladores HML/Brave para esta operação.

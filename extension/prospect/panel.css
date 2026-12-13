@@ -1,0 +1,38 @@
+:root{font:14px/1.5 system-ui,"Segoe UI",Arial,sans-serif;color:#152d43;background:#f4f7f9}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{max-width:580px;margin:auto;overflow-wrap:anywhere}
+header{display:flex;align-items:center;gap:10px;background:#102b43;padding:14px 16px;color:white}
+header strong{font-size:16px}
+header small{color:#b4c9dc}
+main{padding:14px}
+section,footer{background:white;border:1px solid #dce4ea;border-radius:14px;padding:16px;margin-bottom:12px}
+h1,h2{line-height:1.22;letter-spacing:-.025em;font-size:21px;margin:10px 0}
+h2{font-size:17px}
+p{margin:12px 0;white-space:pre-line}
+small{display:block;font-size:12px;color:#526779}
+button,input{cursor:pointer}
+button{background:#163e68;color:white;font:600 14px/1.35 system-ui,"Segoe UI",Arial,sans-serif;border:none;padding:12px;border-radius:10px;width:100%}
+button:hover{background:#0f5367}
+button:disabled{opacity:.55;cursor:default}
+:focus-visible{outline:3px solid #d68539;outline-offset:2px}
+button.link{color:#f8d5b7;width:auto;margin-left:auto;background:transparent;padding:6px 0;font-size:12px}
+button.secondary{color:#163e68;background:white;border:1px solid #b2c6d4;margin-bottom:10px}
+.tag,.folder,a{color:#086257;font-weight:650}
+.tag{display:inline-block;font-size:12px;padding:4px 9px;background:#dff5ed;border-radius:7px}
+#account{padding:12px 16px}
+.folder{margin-top:6px;font-size:13px}
+.stats{display:flex;justify-content:space-between;gap:10px;background:#eff4f8;padding:10px 12px;border-radius:10px;font-size:12px}
+.stats strong{display:block;font-size:15px}
+#deadline{font-size:13px;color:#455e75}
+.divider{border-top:1px solid #dce4ea;margin:16px 0}
+label{display:flex;gap:9px;align-items:center;padding:11px 0;border-bottom:1px solid #e6ebf0;cursor:pointer}
+input{width:18px;height:18px;flex:none;margin:0;accent-color:#0f6d65}
+#allRow{font-weight:600;margin-top:6px}
+#warning,.error{color:#8b380c;background:#fff1da;padding:10px;border-radius:8px}
+footer{position:sticky;bottom:0;box-shadow:0 -6px 15px #142c4810;text-align:center;margin-bottom:0;padding:10px 12px}
+footer button{margin:6px 0}
+#status:empty{display:none}
+#status{font-weight:600}
+ol{padding-left:18px}
+li{padding:4px 0}

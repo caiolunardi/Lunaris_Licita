@@ -1,0 +1,19 @@
+import {pncpMessage,comprasMessage,pncpId,compraId} from "./portal.mjs";
+
+function openPanel(windowId,ref){
+ if(!Number.isInteger(windowId)||windowId<0)return;
+ // Keep the user gesture. Never wait for storage before opening the panel.
+ const fallback=()=>chrome.tabs.create({windowId,url:chrome.runtime.getURL("panel.html")});
+ try{
+  if(chrome.sidePanel?.open)void chrome.sidePanel.open({windowId}).catch(fallback);
+  else void fallback();
+ }catch{void fallback();}
+ if(ref)void chrome.storage.session.set({["target:"+windowId]:{ref,nonce:crypto.randomUUID()}});
+}
+chrome.action.onClicked.addListener(tab=>openPanel(tab.windowId));
+chrome.windows.onRemoved.addListener(id=>{void chrome.storage.session.remove(["target:"+id,"account:"+id]);});
+chrome.runtime.onMessage.addListener((message,sender)=>{
+ const id=chrome.runtime.id;
+ if(pncpMessage(message,sender,id))openPanel(sender.tab.windowId,{pncpId:pncpId(message.pncpId)});
+ else if(comprasMessage(message,sender,id))openPanel(sender.tab.windowId,{compraId:compraId(message.compraId)});
+});

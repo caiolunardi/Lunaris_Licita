@@ -155,7 +155,7 @@ async function fixture(t){
   new Request(origin+"/api/v1/companies/"+path,{headers:{"cf-access-jwt-assertion":tokens[x]}}),env);
  const open=(suffix="",data)=>handler(new Request(suffix?url.replace(/pncpId=.*/,suffix):url,
   {headers:{"cf-access-jwt-assertion":tokens.a,origin,"content-type":"application/json","x-licita-action":"confirm"},method:data?"POST":"GET",body:data?JSON.stringify(data):undefined}),env);
- return {env,sql,call,folders,files,stub,site,open};
+ return {env,sql,call,folders,files,stub,site,open,handler,tokens,origin};
 }
 const uf="04071106000137-1-000073/2026";
 function simulate(id,n=8){
@@ -326,4 +326,145 @@ test("Piloto · outro órgão, itens paginados e seleção parcial sem levar arq
  assert.equal((await open(suffix,{action:"finish",box:record.box})).status,200);
  env.LICITA_PILOT_CLIENTS+=",pjbdiomghcbjofgkhgkelakeibnmnbjp";
  assert.equal((await open(suffix)).status,403);
+});
+
+import {createClient} from "../../../extension/prospect/client.mjs";
+import {storeClient} from "../../../web/ui/worker/pilot-client.mjs";
+
+function browserFor(f,user){
+ const {env,handler,origin,tokens}=f;
+ const from="chrome-extension://"+storeClient;
+ const jwt={"cf-access-jwt-assertion":tokens[user]};
+ const capture={};
+ const browser={runtime:{id:storeClient},identity:{
+  getRedirectURL:()=>"https://"+storeClient+".chromiumapp.org/",
+  async launchWebAuthFlow({url,interactive}){
+   assert.equal(interactive,true);
+   const form=await handler(new Request(url,{headers:jwt}),env);
+   assert.equal(form.status,200);
+   assert.ok(form.headers.get("content-security-policy").includes(browser.identity.getRedirectURL()));
+   const markup=await form.text();
+   assert.ok(markup.includes("Empresa "+user)&&markup.includes("Pasta "+user));
+   const fields=Array.from(markup.matchAll(/name="(state|ticket|challenge)" value="([^"]+)"/g),m=>m.slice(1));
+   const submit=new URL("?client="+storeClient,url);
+   const grant=await handler(new Request(submit,{method:"POST",headers:{...jwt,origin},body:new URLSearchParams(fields)}),env);
+   assert.equal(grant.status,303);
+   return grant.headers.get("location");
+  }
+ }};
+ const send=(url,options,source=from)=>{
+  assert.equal(new URL(url).origin,origin);
+  assert.equal(options.credentials,"include");assert.equal(options.redirect,"error");
+  capture.last={url,options};
+  return handler(new Request(url,{...options,headers:{...jwt,...options.headers,origin:source}}),env);
+ };
+ return {browser,capture,send,api:createClient(browser,send)};
+}
+test("R165A · painel, duas empresas, 8 anexos na prévia, seleção, F4/F8 e revogação",async t=>{
+ const f=await fixture(t);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ for(const user of ["a","b"]){
+  const {api,send,capture}=browserFor(f,user);
+  const info=await api.connect(),account=api.account(info.session);
+  assert.equal(info.company,"Empresa "+user);
+  assert.equal(info.folder,"Pasta "+user);
+  assert.equal(JSON.stringify(info).includes("access_token"),false);
+  const {url,options}=capture.last;
+  assert.equal((await send(url,options)).status,401);
+  assert.equal((await account.state()).email,info.email);
+  const p=await account.preview({pncpId:uf});
+  assert.equal(p.documents.length,8);assert.equal(p.current,false);
+  assert.equal(f.sql.prepare("SELECT count(*) n FROM licitacoes WHERE empresa_id=?").get(user).n,0);
+  const events=[];
+  f.stub.failUpload=user==="a";
+  const result=await account.save(p,[1,8],e=>events.push(e));
+  assert.deepEqual(result,{verified:2,total:2});
+  assert.ok(events.some(e=>e.state===(user==="a"?"RECUPERADO":"IMPORTADO")));
+  for(const e of events.filter(e=>e.folder))assert.deepEqual(f.folders.get(e.folder).parents,["root-local-"+user]);
+  const row=f.sql.prepare("SELECT * FROM licitacoes WHERE empresa_id=?").get(user);
+  assert.equal(row.decisao_participacao,"PENDENTE");
+  assert.equal(row.situacao_participacao,"EM_ANALISE");
+  const detail=await (await f.site(user,user+"/licitacoes/"+row.id)).json();
+  assert.equal(detail.documents.length,2);
+  assert.equal(detail.items.length,p.items);
+  const again=await account.preview({pncpId:uf});
+  assert.equal(again.current,true);
+  f.stub.failUpload=false;
+  await account.save(again,[1],event=>events.push(event));
+  assert.equal(events.at(-1).state,"JA_IMPORTADO");
+  assert.equal((await account.disconnect()).revoked,true);
+  await assert.rejects(account.state(),{status:401});
+ }
+ assert.equal(f.files.size,4);
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM extensao_credenciais WHERE revogado IS NULL").get().n,0);
+});
+test("R165A · bloqueios por chave de ativação, origem, pessoa, sessão, consentimento e troca de pasta",async t=>{
+ const f=await fixture(t),a=browserFor(f,"a"),b=browserFor(f,"b");
+ const url=f.origin+"/api/v1/piloto/painel?client="+storeClient;
+ assert.equal((await f.handler(new Request(url),f.env)).status,404);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const {session}=await a.api.connect();
+ const {options}=a.capture.last;
+ assert.equal((await a.send(url,options,"https://pncp.gov.br")).status,403);
+ await assert.rejects(b.api.account(session).state(),{status:401});
+ const first=a.api.account(session),second=a.api.account((await a.api.connect()).session);
+ const p=await first.preview({pncpId:uf});
+ await assert.rejects(second.save(p,[],()=>{}),{status:409});
+ assert.equal((await f.call("a",{action:"confirm",box:p.box,selection:[]})).error,409);
+ await assert.rejects(first.preview({pncpId:uf,companyId:"b"}),{status:400});
+ await assert.rejects(first.save(p,[9],()=>{}),{code:"selection"});
+ f.sql.exec("UPDATE f8_drive_conexoes SET versao=versao+1 WHERE empresa_id='a'");
+ await assert.rejects(first.save(p,[],()=>{}),{status:401});
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM licitacoes").get().n,0);
+});
+test("R165A · Compras abre o PNCP correspondente no painel, cadastro sem PDF",async t=>{
+ const f=await fixture(t);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const {api}=browserFor(f,"a"),account=api.account((await api.connect()).session);
+ const compraId="15404405000722026";
+ const row={idCompra:compraId,contratacaoExcluida:false,unidadeOrgaoCodigoUnidade:"154044",codigoModalidade:5,numeroCompra:"00072",
+  numeroControlePNCP:uf,orgaoEntidadeCnpj:"04071106000137",anoCompraPncp:2026,sequencialCompraPncp:73};
+ f.stub.reply=u=>u.hostname==="dadosabertos.compras.gov.br"?Response.json({resultado:[row],totalRegistros:1,totalPaginas:1,paginasRestantes:0}):null;
+ const p=await account.preview({compraId});
+ assert.equal(p.pncpId,uf);
+ assert.deepEqual(await account.save(p,[],()=>{}),{verified:0,total:0});
+ assert.equal(f.files.size,0);
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM licitacoes").get().n,1);
+});
+test("R165A · callback alheio ou cancelamento não troca credencial",async t=>{
+ const f=await fixture(t),{browser,api,capture}=browserFor(f,"a");
+ browser.identity.launchWebAuthFlow=async()=>{throw new Error();};
+ await assert.rejects(api.connect(),{code:"cancelled"});
+ browser.identity.launchWebAuthFlow=async({url})=>"https://example.invalid/?code="+"a".repeat(43)+"&state="+new URL(url).searchParams.get("state");
+ await assert.rejects(api.connect(),{code:"callback"});
+ assert.equal(capture.last,undefined);
+});
+test("R165A · encerramento e revogação de login interrompem os envios restantes",async t=>{
+ const f=await fixture(t);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const {api}=browserFor(f,"a"),account=api.account((await api.connect()).session);
+ const preview=await account.preview({pncpId:uf});
+ let revoked;
+ const report=e=>{if(e.state==="CADASTRADA")revoked=account.disconnect();};
+ await assert.rejects(account.save(preview,[1,2],report),{status:401});
+ assert.equal((await revoked).revoked,true);
+ assert.equal(f.files.size,0);
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM licitacoes").get().n,1);
+});
+test("R165A · arquivo incompatível mantém resultado parcial e falha de rede não repete upload",async()=>{
+ const calls=[],events=[];
+ const mock=async(url,opt)=>{
+  const {action,n}=JSON.parse(opt.body);
+  calls.push(action);
+  if(action==="confirm")return Response.json({estado:"CADASTRADA",box:{}});
+  if(n===1)return Response.json({error:"unavailable"},{status:415});
+  if(n===3)throw new Error();
+  return Response.json({estado:"IMPORTADO"});
+ };
+ const a=createClient({runtime:{id:storeClient}},mock).account({});
+ const p={pncpId:uf,box:{},documents:[1,2,3].map(n=>({n,enabled:true}))};
+ assert.deepEqual(await a.save(p,[1,2],v=>events.push(v)),{verified:1,total:2});
+ assert.ok(events.some(e=>e.state==="INCOMPATIBLE"));
+ await assert.rejects(a.save(p,[3],()=>{}),{code:"network"});
+ assert.deepEqual(calls,["confirm","upload","upload","finish","confirm","upload","finish"]);
 });

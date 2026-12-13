@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oportunidades · Lunaris Licita</title>
+<link rel="stylesheet" href="panel.css">
+<script type="module" src="panel.mjs"></script>
+</head>
+<body>
+<header><img src="icon48.png" width="34" height="34" alt=""><div><strong>Lunaris Licita</strong><small>Oportunidades</small></div>
+<button id="leave" class="link" hidden>Desconectar</button></header>
+<main>
+<section id="welcome" hidden>
+ <div class="tag">Prospecção</div>
+ <h1>Salve editais para analisar depois</h1>
+ <p>Conecte sua conta e escolha os PDFs que vão para o Drive da empresa. Você decide se vai disputar depois, no Licita.</p>
+ <button id="login">Conectar ao Licita</button>
+</section>
+<section id="account" hidden>
+ <strong id="company"></strong><small id="email"></small>
+ <div class="folder"><span aria-hidden="true">▰</span> Drive · <span id="folder"></span></div>
+</section>
+<section id="empty" hidden><h1>Encontre uma oportunidade</h1>
+ <p>No PNCP ou no Compras.gov.br, abra um edital e clique em <b>Importar no Licita</b>. A prévia aparece aqui.</p>
+</section>
+<section id="review" hidden>
+ <div id="badge" class="tag"></div>
+ <h1 id="title"></h1><strong id="agency"></strong><small id="number"></small>
+ <p id="object"></p>
+ <div class="stats"><div>Valor estimado<strong id="value"></strong></div><div>Itens<strong id="items"></strong></div></div>
+ <p id="deadline"></p>
+ <div class="divider"></div>
+ <h2 id="files"></h2>
+ <small>Até 20 PDFs por vez, com até 8 MiB cada. O formato é verificado no envio.</small>
+ <p id="warning" role="alert" hidden></p>
+ <label id="allRow"><input id="all" type="checkbox">Selecionar todos os disponíveis</label>
+ <div id="list"></div>
+</section>
+<section id="result" hidden>
+ <h2 id="summary"></h2>
+ <ol id="log"></ol>
+ <a id="drive" target="_blank" rel="noreferrer" hidden>Abrir pasta no Drive ↗</a>
+</section>
+<p id="status" role="status"></p>
+<button class="secondary" id="reload" hidden>Atualizar prévia</button>
+<button id="next" hidden>Ver próximo edital</button>
+<footer id="controls" hidden>
+ <small id="count"></small>
+ <button id="save"></button>
+ <small id="note"></small>
+</footer>
+</main>
+</body>
+</html>

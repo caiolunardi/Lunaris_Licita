@@ -7,7 +7,7 @@ import {root,hash,check,plan} from "../h0/plan.mjs";
 import {verifyProvenance} from "../../deploy/build-provenance.mjs";
 import {pins,restore,rehearsal,verifyRemote,verifyContents,validate} from "./rehearsal.mjs";
 import {storeClient} from "../../../web/ui/worker/pilot-client.mjs";
-import {checkAccess,checkPolicy,checkFlags} from "./preflight.mjs";
+import {checkAccess,checkPolicy,checkFlags,validatePrior} from "./preflight.mjs";
 const name="lunaris-licita",database=name+"-prod",uuid="8f844480-af15-4917-9d48-1a0b40e9f7ec";
 const accountHash="15deb0c59ab2fb25138800030c89aa1148f7d9a592a69bb5e20e13df81818098";
 const emit=(event,o={})=>console.log(JSON.stringify({etapa:"PILOTO_"+event,...o}));
@@ -17,7 +17,7 @@ const cli=join(root,"web/ui/node_modules/wrangler/bin/wrangler.js");
 let stage="ENTRADA",changed=false;
 try{
  const [action,commit,...rest]=process.argv.slice(2);
- check(action==="ativar"&&/^[0-9a-f]{40}$/.test(commit)&&rest.length===0,"MODO");
+ check(["ativar","atualizar"].includes(action)&&/^[0-9a-f]{40}$/.test(commit)&&rest.length===0,"MODO");
  const git=(...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
  check(git("rev-parse","HEAD")===commit&&!git("status","--porcelain","--untracked-files=no"),"CHECKOUT");
  const emails=JSON.parse(process.env.LICITA_TESTERS);
@@ -31,7 +31,7 @@ try{
  check(existsSync(join(root,config.assets.directory,"index.html"))&&JSON.parse(read(join(root,"web/ui/node_modules/wrangler/package.json"))).version==="4.158.0","BUILD");
  check(!verifyProvenance(root,commit),"PROVENIENCIA");
  const policy=join(root,config.assets.directory,"privacidade/index.html");
- check(existsSync(policy)&&read(policy).includes('id="extensao"'),"POLITICA_AUSENTE");
+ check(existsSync(policy)&&read(policy).includes('id="extensao"')&&read(policy).includes("Na versão 0.7"),"POLITICA_AUSENTE");
  const backup=mkdtempSync(join(process.env.LOCALAPPDATA||homedir(),"Licita-Backup-"));
  const env={...process.env,CI:"true",WRANGLER_SEND_METRICS:"false",NO_COLOR:"1",CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false"};
  for(const k of Object.keys(env))if(/^(CF_|CLOUDFLARE_|LICITA_|WRANGLER_(CONFIG|API|ENV|PROFILE))/.test(k))delete env[k];
@@ -70,7 +70,7 @@ try{
  };
  stage="WORKER_ATUAL";
  const old=version(),prior=bindings(old);
- check(!prior.some(x=>x.name==="LICITA_PILOT_ENABLED"),"JA_ATIVO");
+ if(action==="ativar")validatePrior(action,prior);
  writeFileSync(join(backup,"anterior.txt"),old);
  emit("CONTA_OK",{versao:old.slice(0,8)});
  stage="ACCESS";
@@ -87,10 +87,11 @@ try{
  validate(db,n);
  verifyRemote(db,query);
  const fingerprints=pins(db,emails);
+ validatePrior(action,prior,n,fingerprints);
  emit("BACKUP_OK",{sha256:digest,migracoes:n,empresas:2,pastas:2});
  stage="ENSAIO";
  if(n===22)emit("ENSAIO_OK",rehearsal(db));
- Object.assign(config.vars,{LICITA_PILOT_PINS:fingerprints,LICITA_PILOT_CLIENTS:storeClient,LICITA_PILOT_ENABLED:"pncp_v1"});
+ Object.assign(config.vars,{LICITA_PILOT_PINS:fingerprints,LICITA_PILOT_CLIENTS:storeClient,LICITA_PILOT_ENABLED:"pncp_v1",LICITA_PILOT_PANEL:"prospect_v1"});
  save();
  stage="BUILD_WORKER";
  run("deploy","--dry-run","--keep-vars");
@@ -129,7 +130,7 @@ try{
  writeFileSync(join(backup,"publicada.txt"),current);
 
  const active=bindings(current);
- for(const k of ["LICITA_PILOT_ENABLED","LICITA_PILOT_CLIENTS","LICITA_PILOT_PINS"])
+ for(const k of ["LICITA_PILOT_ENABLED","LICITA_PILOT_CLIENTS","LICITA_PILOT_PINS","LICITA_PILOT_PANEL"])
   check(active.some(x=>x.name===k&&x.text===config.vars[k]),"CONFIG_PILOTO");
  await checkAccess(config.vars.APP_ORIGIN);
  stage="PRIVACIDADE";
