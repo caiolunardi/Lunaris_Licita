@@ -47,7 +47,8 @@ export async function connect(request,query,{db,principal,dest,allow},key){
 // are checked independently of the extension origin on every request.
 export async function panelSession(input,query,{db,principal,dest,allow,env}){
  const aad=JSON.stringify(["panel-v1",principal.tokenSha256,dest.fingerprint,dest.version,allow[0]]);
- const profile=until=>({email:principal.email,company:dest.nome,folder:dest.folder,until});
+ const scope=await sha256(JSON.stringify(["queue-v1",dest.fingerprint,dest.version]));
+ const profile=until=>({scope,email:principal.email,company:dest.nome,folder:dest.folder,until});
  if(input.action==="exchange"){
   requireKeys(query,"client");
   requireKeys(input,"action,code,verifier");

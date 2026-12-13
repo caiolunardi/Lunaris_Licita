@@ -17,3 +17,8 @@ chrome.runtime.onMessage.addListener((message,sender)=>{
  if(pncpMessage(message,sender,id))openPanel(sender.tab.windowId,{pncpId:pncpId(message.pncpId)});
  else if(comprasMessage(message,sender,id))openPanel(sender.tab.windowId,{compraId:compraId(message.compraId)});
 });
+
+import {createClient} from "./client.mjs";
+import {createQueue} from "./queue.mjs";
+void chrome.storage.local.setAccessLevel({accessLevel:"TRUSTED_CONTEXTS"});
+createQueue(chrome,createClient(chrome)).listen();

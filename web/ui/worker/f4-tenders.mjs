@@ -231,7 +231,7 @@ function filters(url){
  if(q.length>80||/[\u0000-\u001f\u007f]/.test(q))throw new DomainError("invalid_list");
  const yr=url.searchParams.get("year");
  const state=url.searchParams.get("state")||"active";
- if(!["active","cancelled","all"].includes(state))throw new DomainError("invalid_list");
+ if(!["active","cancelled","all","inbox","archived"].includes(state))throw new DomainError("invalid_list");
  return {limit,after,q:normalize(q),year:yr===null?null:year(Number(yr)),state};
 }
 const TENDER_COLUMNS="l.id,l.orgao_id,o.nome AS orgao_nome,l.numero,l.ano,l.modalidade,l.objeto,"+
@@ -242,12 +242,19 @@ const ITEM_COLUMNS="i.id,i.licitacao_id,i.numero_item,i.lote,i.descricao_exigida
  "i.quantidade_prevista_mil,i.valor_proposta_unit_cent,i.produto_ofertado,i.marca_ofertada,"+
  "i.modelo_ofertado,i.resultado,i.quantidade_ganha_mil,i.valor_final_unit_cent,"+
  "i.observacoes,i.origem_dado,i.conferencia,i.versao";
+const opportunityFilter=p=>p.state==="inbox"||p.state==="archived";
+const linkedPncp=table=>"EXISTS(SELECT 1 FROM licitacao_referencias_externas ref WHERE ref.empresa_id="+table+
+ ".empresa_id AND ref.licitacao_id="+table+".id AND ref.provedor='PNCP')";
 function baseWhere(company,actor,p){
  const where=["l.empresa_id=?",
   "NOT EXISTS(SELECT 1 FROM r7_acl_bloqueios b WHERE b.empresa_id=l.empresa_id "+
   "AND b.usuario_id=? AND b.tipo_entidade='LICITACAO' AND b.entidade_id=l.id "+
   "AND b.acao IN ('READ','ALL'))"];
  const binds=[company,actor.userId];
+ if(opportunityFilter(p)){
+  where.push(linkedPncp("l"),"l.encerrada_em IS NULL","l.situacao_participacao='EM_ANALISE'","l.decisao_participacao=?");
+  binds.push(p.state==="inbox"?"PENDENTE":"NAO_PARTICIPAR");
+ }
  if(p.year!==null){where.push("l.ano=?");binds.push(p.year);}
  if(p.state==="active")where.push("coalesce(l.situacao_participacao,'')<>'CANCELADA'");
  if(p.state==="cancelled")where.push("l.situacao_participacao='CANCELADA'");
@@ -258,7 +265,7 @@ function baseWhere(company,actor,p){
 }
 async function listTenders(db,company,actor,url){
  const p=filters(url),{where,binds}=baseWhere(company,actor,p);
- const sort="coalesce(l.numero_normalizado,lower(l.numero))";
+ const sort=opportunityFilter(p)?"coalesce(julianday(l.limite_proposta_em),9999999)":"coalesce(l.numero_normalizado,lower(l.numero))";
  const from=" FROM licitacoes l JOIN orgaos o ON o.id=l.orgao_id AND o.empresa_id=l.empresa_id";
  if(p.after){
   const cur=await db.prepare("SELECT "+sort+" AS sort FROM licitacoes l "+
@@ -271,6 +278,35 @@ async function listTenders(db,company,actor,url){
    " ORDER BY "+sort+",l.id LIMIT ?").bind(...binds,p.limit+1).all())?.results||[];
  return {items:rows.slice(0,p.limit),nextCursor:rows.length>p.limit?rows[p.limit-1].id:null,
    limit:p.limit};
+}
+// Validate the exact rows returned by this page. For a shared document,
+// fall back to the full R7 traversal of ALL of its active owners.
+async function checkLargeDetail(db,principal,company,id,items,doc,commitments){
+ const member=await requireEntityPermission(db,principal,company,"LICITACAO",id,"READ");
+ const ids=rows=>JSON.stringify([...new Set(rows.map(x=>identifier(x)))]);
+ const checks=[
+  ["LICITACAO_ITEM","licitacao_itens",ids(items.map(i=>i.id))],
+  ["EMPENHO","empenhos",ids(commitments.map(e=>e.id))],
+  ["DOCUMENTO","documentos",ids(doc.map(d=>d.documento_id))]
+ ];
+ for(const [type,table,keys] of checks){
+  if(keys==="[]")continue;
+  const ownership=type==="DOCUMENTO"?
+   "EXISTS(SELECT 1 FROM documento_vinculos v WHERE v.empresa_id=t.empresa_id AND v.documento_id=t.id AND v.ativo=1 AND v.licitacao_id=?)":
+   "t.licitacao_id=?";
+  const ok=await db.prepare("SELECT COUNT(*) n FROM "+table+" t JOIN json_each(?) k ON t.id=k.value "+
+   "WHERE t.empresa_id=? AND "+ownership+" AND NOT EXISTS(SELECT 1 FROM r7_acl_bloqueios b "+
+   "WHERE b.empresa_id=t.empresa_id AND b.usuario_id=? AND b.tipo_entidade=? AND b.entidade_id=t.id AND b.acao IN ('READ','ALL'))")
+   .bind(keys,company,id,member.userId,type).first();
+  if(ok?.n!==JSON.parse(keys).length)throw new SecurityError("entity_unavailable",404);
+ }
+ if(doc.length){
+  const shared=await db.prepare("SELECT DISTINCT v.documento_id id FROM documento_vinculos v JOIN json_each(?) k ON v.documento_id=k.value "+
+   "WHERE v.empresa_id=? AND v.ativo=1 AND (v.licitacao_id IS NULL OR v.licitacao_id<>?)")
+   .bind(checks[2][2],company,id).all();
+  if(!Array.isArray(shared?.results))throw new SecurityError("entity_unavailable",404);
+  for(const row of shared.results)await requireDocumentPermission(db,principal,company,row.id,"READ");
+ }
 }
 async function detail(db,principal,company,id){
  await requireEntityPermission(db,principal,company,"LICITACAO",id,"READ");
@@ -299,9 +335,13 @@ async function detail(db,principal,company,id){
   throw new DomainError("too_many_links",409);
  // NUNCA renderizar uma ficha parcialmente: o usuário deve ter acesso a
  // todos os itens, documentos tipados e empenhos relacionados.
- for(const row of items)await requireEntityPermission(db,principal,company,"LICITACAO_ITEM",row.id,"READ");
- for(const row of doc)await requireDocumentPermission(db,principal,company,row.documento_id,"READ");
- for(const row of commitments)await requireEntityPermission(db,principal,company,"EMPENHO",row.id,"READ");
+ if(items.length+commitments.length+doc.length>10){
+  await checkLargeDetail(db,principal,company,id,items,doc,commitments);
+ }else{
+  for(const row of items)await requireEntityPermission(db,principal,company,"LICITACAO_ITEM",row.id,"READ");
+  for(const row of doc)await requireDocumentPermission(db,principal,company,row.documento_id,"READ");
+  for(const row of commitments)await requireEntityPermission(db,principal,company,"EMPENHO",row.id,"READ");
+ }
  return {item,items,cycles,documents:doc,commitments};
 }
 function journal(db,op,company,type,hash,actor,id,table,nextVersion){
@@ -372,6 +412,25 @@ async function editTender(db,principal,company,actor,id,body){
  await commit3(db,[update,journal(db,cmd.intentId,company,type,hash,actor,id,"licitacoes",cmd.expectedVersion+1),
   audit(db,cmd.intentId,company,"LICITACAO",id,actor,"ATUALIZAR",id)],"tender_conflict");
  return {id,newVersion:cmd.expectedVersion+1,intentId:cmd.intentId,replayed:false};
+}
+async function triage(db,principal,company,actor,id,body){
+ requireBatch(db);
+ exact(body,["intentId","expectedVersion","action"]);
+ const op=identifier(body.intentId),v=version(body.expectedVersion);
+ if(!["archive","restore"].includes(body.action))throw new DomainError("invalid_fields");
+ const archive=body.action==="archive",type="F4_TRIAGEM_PNCP";
+ const hash=await hashIntent(type,[id,v,body.action,actor.userId]);
+ const prior=await replayOrConflict(db,company,op,hash,type);
+ if(prior)return prior;
+ const update=db.prepare("UPDATE licitacoes SET decisao_participacao=?,versao=versao+1,atualizado_em=?,operacao_id=? "+
+  "WHERE id=? AND empresa_id=? AND versao=? AND encerrada_em IS NULL AND situacao_participacao='EM_ANALISE' "+
+  "AND decisao_participacao=? AND (origem_dado='NATIVO' OR conferencia='VALIDADO') AND "+linkedPncp("licitacoes")+
+  " AND "+memberSql+" AND NOT EXISTS(SELECT 1 FROM operacoes WHERE id=?)")
+  .bind(archive?"NAO_PARTICIPAR":"PENDENTE",new Date().toISOString(),op,id,company,v,
+   archive?"PENDENTE":"NAO_PARTICIPAR",actor.userId,principal.issuer,principal.subject,company,op);
+ await commit3(db,[update,journal(db,op,company,type,hash,actor,id,"licitacoes",v+1),
+  audit(db,op,company,"LICITACAO",id,actor,archive?"ARQUIVAR_OPORTUNIDADE":"RESTAURAR_OPORTUNIDADE",id)],"tender_conflict");
+ return {id,intentId:op,newVersion:v+1,replayed:false};
 }
 async function newItem(db,principal,company,actor,id,body){
  requireBatch(db);
@@ -448,6 +507,7 @@ function route(parts,method){
  const [,company,id,kind,child,action]=parts;
  if(!id)return ["GET","HEAD"].includes(method)?{kind:"list",company}:method==="POST"?{kind:"new",company}:null;
  if(!kind)return ["GET","HEAD"].includes(method)?{kind:"detail",company,id}:method==="PATCH"?{kind:"edit",company,id}:null;
+ if(kind==="triage"&&!child&&!action&&method==="POST")return {kind:"triage",company,id};
  if(kind==="items"){
   if(!child)return method==="POST"?{kind:"newItem",company,id}:null;
   if(!action)return method==="PATCH"?{kind:"editItem",company,id,child}:null;
@@ -502,7 +562,11 @@ export function createF4Handler({fetchKeys}={}){
    }
    const body=await bodyJSON(request);
    let data;
-   if(r.kind==="new")data=await newTender(env.DB,principal,r.company,actor,body);
+   if(r.kind==="triage"){
+    await requireEntityPermission(env.DB,principal,r.company,"LICITACAO",r.id,"READ");
+    data=await triage(env.DB,principal,r.company,actor,r.id,body);
+   }
+   else if(r.kind==="new")data=await newTender(env.DB,principal,r.company,actor,body);
    else if(r.kind==="edit")data=await editTender(env.DB,principal,r.company,actor,r.id,body);
    else if(r.kind==="newItem")data=await newItem(env.DB,principal,r.company,actor,r.id,body);
    else if(r.kind==="editItem")data=await editItem(env.DB,principal,r.company,actor,r.id,r.child,body);

@@ -31,7 +31,7 @@ try{
  check(existsSync(join(root,config.assets.directory,"index.html"))&&JSON.parse(read(join(root,"web/ui/node_modules/wrangler/package.json"))).version==="4.158.0","BUILD");
  check(!verifyProvenance(root,commit),"PROVENIENCIA");
  const policy=join(root,config.assets.directory,"privacidade/index.html");
- check(existsSync(policy)&&read(policy).includes('id="extensao"')&&read(policy).includes("Na versão 0.7"),"POLITICA_AUSENTE");
+ check(existsSync(policy)&&read(policy).includes('id="extensao"')&&read(policy).includes("Na versão 0.8"),"POLITICA_AUSENTE");
  const backup=mkdtempSync(join(process.env.LOCALAPPDATA||homedir(),"Licita-Backup-"));
  const env={...process.env,CI:"true",WRANGLER_SEND_METRICS:"false",NO_COLOR:"1",CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false"};
  for(const k of Object.keys(env))if(/^(CF_|CLOUDFLARE_|LICITA_|WRANGLER_(CONFIG|API|ENV|PROFILE))/.test(k))delete env[k];

@@ -20,7 +20,7 @@ const CashPage = lazy(() => import("./cash/CashPage"));
 const DocumentsPage = lazy(() => import("./documents/DocumentsPage"));
 const ToolsPage = lazy(() => import("./tools/ToolsPage"));
 const RadarPage = lazy(() => import("./radar/RadarPage"));
-type Page = "overview" | "radar" | "identity" | "orgaos" | "fornecedores" | "tenders" | "commitments" | "purchases" | "shipments" | "invoices" | "receivables" | "documents" | "pricing" | "notifications" | "settings" | "team" | "audit" | "help" | "finance" | "titles" | "recurrences" | "components" | "performance";
+type Page = "opportunities" | "overview" | "radar" | "identity" | "orgaos" | "fornecedores" | "tenders" | "commitments" | "purchases" | "shipments" | "invoices" | "receivables" | "documents" | "pricing" | "notifications" | "settings" | "team" | "audit" | "help" | "finance" | "titles" | "recurrences" | "components" | "performance";
 type Theme = "system" | "light" | "dark";
 
 const nav = [
@@ -29,6 +29,7 @@ const nav = [
   { page: "orgaos" as const, label: "Órgãos", icon: Building2 },
   { page: "fornecedores" as const, label: "Fornecedores", icon: Truck },
   { page: "radar" as const, label: "Radar de licitações", icon: Search },
+  { page: "opportunities" as const, label: "Oportunidades", icon: ClipboardList },
   { page: "tenders" as const, label: "Licitações", icon: BriefcaseBusiness },
   { page: "commitments" as const, label: "Empenhos", icon: ClipboardList },
   { page: "purchases" as const, label: "Compras", icon: Truck },
@@ -59,7 +60,7 @@ const navigationSections: ReadonlyArray<{
   id:NavigationGroupId; label:string; icon:typeof BriefcaseBusiness; pages:ReadonlyArray<Page>;
 }> = [
   {id:"comercial",label:"Comercial",icon:BriefcaseBusiness,
-    pages:["radar","tenders","pricing","orgaos","fornecedores"]},
+    pages:["radar","opportunities","tenders","pricing","orgaos","fornecedores"]},
   {id:"operacao",label:"Operação",icon:Truck,
     pages:["commitments","purchases","shipments","invoices","documents"]},
   {id:"financeiro",label:"Financeiro",icon:WalletCards,
@@ -85,12 +86,13 @@ const navigationGrouped = navigationSections
 function groupForPage(page:Page):NavigationGroupId|null{
   return navigationGrouped.find(section=>section.entries.some(item=>item.page===page))?.id??null;
 }
-const links: Record<Page, string> = { overview: "/", radar: "/radar", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", tenders: "/licitacoes", commitments: "/empenhos", purchases: "/compras", shipments: "/envios", invoices: "/notas-fiscais", receivables: "/contas-receber", documents: "/documentos", pricing: "/cotacoes", notifications: "/notificacoes", settings: "/configuracoes", team: "/equipe", audit: "/auditoria", help: "/ajuda", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
+const links: Record<Page, string> = { overview: "/", opportunities: "/oportunidades", radar: "/radar", identity: "/identidade", orgaos: "/orgaos", fornecedores: "/fornecedores", tenders: "/licitacoes", commitments: "/empenhos", purchases: "/compras", shipments: "/envios", invoices: "/notas-fiscais", receivables: "/contas-receber", documents: "/documentos", pricing: "/cotacoes", notifications: "/notificacoes", settings: "/configuracoes", team: "/equipe", audit: "/auditoria", help: "/ajuda", finance: "/financeiro", titles: "/contas-pagar", recurrences: "/recorrencias", components: "/componentes", performance: "/desempenho" };
 function getPage(path: string): Page {
   if (path === "/identidade" || path === "/identidade/") return "identity";
   if (path === "/orgaos" || path === "/orgaos/") return "orgaos";
   if (path === "/fornecedores" || path === "/fornecedores/") return "fornecedores";
   if (path === "/radar" || path === "/radar/") return "radar";
+  if (path === "/oportunidades" || path === "/oportunidades/") return "opportunities";
   if (path === "/licitacoes" || path === "/licitacoes/") return "tenders";
   if (path === "/empenhos" || path === "/empenhos/") return "commitments";
   if (path === "/compras" || path === "/compras/") return "purchases";
@@ -197,7 +199,7 @@ export default function App() {
   const [expandedGroup,setExpandedGroup] = useState<NavigationGroupId|null>(()=>groupForPage(getPage(window.location.pathname)));
   const identity = useIdentity();
   useEffect(() => {
-    if (["orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"].includes(page) && identity.state.stage === "idle") void identity.load();
+    if (["opportunities","orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"].includes(page) && identity.state.stage === "idle") void identity.load();
   }, [page, identity.state.stage, identity.load]);
   useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setPage(getPage(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
   useEffect(()=>{setExpandedGroup(groupForPage(page));},[page]);
@@ -205,7 +207,7 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("licita-f0-theme", theme); } catch { /* preferência opcional */ }
   }, [theme]);
-  useEffect(() => { document.title = `${page === "overview" ? "Visão geral" : page === "identity" ? "Identidade" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "tenders" ? "Licitações" : page === "commitments" ? "Empenhos" : page === "purchases" ? "Compras" : page === "shipments" ? "Envios" : page === "invoices" ? "Notas fiscais" : page === "receivables" ? "A receber" : page === "documents" ? "Documentos" : page === "pricing" ? "Calculadora e cotações" :
+  useEffect(() => { document.title = `${page === "overview" ? "Visão geral" : page === "identity" ? "Identidade" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "opportunities" ? "Oportunidades" : page === "radar" ? "Radar de licitações" : page === "tenders" ? "Licitações" : page === "commitments" ? "Empenhos" : page === "purchases" ? "Compras" : page === "shipments" ? "Envios" : page === "invoices" ? "Notas fiscais" : page === "receivables" ? "A receber" : page === "documents" ? "Documentos" : page === "pricing" ? "Calculadora e cotações" :
     page === "notifications" ? "Avisos" : page === "settings" ? "Configurações" :
     page === "team" ? "Equipe" : page === "audit" ? "Auditoria" : page === "help" ? "Central de ajuda" : page === "finance" ? "Fluxo mensal" : page === "titles" ? "Contas a pagar" : page === "recurrences" ? "Recorrências" : page === "components" ? "Componentes" : "Desempenho"} · Lunaris Licita`; }, [page]);
   function goTo(destination: Page) {
@@ -279,7 +281,7 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-start"><IconButton label="Abrir navegação" className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={21}/></IconButton><span className="topbar-breadcrumb">Espaço de trabalho <span>/</span> <strong>{page === "overview" ? "Visão geral" : page === "identity" ? "Identidade e acesso" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "finance" ? "Fluxo mensal" : page === "titles" ? "Contas a pagar" : page === "recurrences" ? "Recorrências" : page === "commitments" ? "Empenhos" : page === "purchases" ? "Compras" : page === "shipments" ? "Envios" : page === "invoices" ? "Notas fiscais" : page === "receivables" ? "A receber" : page === "documents" ? "Documentos" : page === "pricing" ? "Cotações" :
     page === "notifications" ? "Avisos" : page === "settings" ? "Configurações" :
-    page === "team" ? "Equipe" : page === "audit" ? "Auditoria" : page === "help" ? "Central de ajuda" : page === "tenders" ? "Licitações" : page === "components" ? "Componentes" : "Desempenho"}</strong></span></div>
+    page === "team" ? "Equipe" : page === "audit" ? "Auditoria" : page === "help" ? "Central de ajuda" : page === "opportunities" ? "Oportunidades" : page === "radar" ? "Radar de licitações" : page === "tenders" ? "Licitações" : page === "components" ? "Componentes" : "Desempenho"}</strong></span></div>
         <div className="topbar-actions">
           <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? (isA1Hml?"Sessão HML validada":"Sessão de produção validada") : (isA1Hml?"Homologação A2":"Lunaris Licita")}</span>
           <label className="theme-control"><span className="sr-only">Aparência</span><select aria-label="Aparência" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
@@ -307,9 +309,9 @@ export default function App() {
               <RadarPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 identity={identity.state} onIdentity={()=>goTo("identity")}/>
             </Suspense> :
-          page === "tenders" ?
+          page === "tenders" || page === "opportunities" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
-              <TenderPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
+              <TenderPage opportunities={page==="opportunities"} key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 identity={identity.state} onIdentity={()=>goTo("identity")} onNewQuote={source=>{goTo("pricing");setInitialQuote(source);}}/>
             </Suspense> :
           page === "commitments" || page === "purchases" ?

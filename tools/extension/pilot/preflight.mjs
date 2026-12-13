@@ -21,7 +21,7 @@ export async function checkPolicy(site,send=fetch){
  const r=await probe(new URL("/privacidade/",site),send);
  check(r.status===200&&/^text\/html\b/i.test(r.headers.get("content-type")||""),"POLITICA_NAO_PUBLICA");
  const html=await r.text();
- check(html.includes('id="extensao"')&&html.includes("Extensão Lunaris Licita")&&html.includes("Na versão 0.7"),"POLITICA_DESATUALIZADA");
+ check(html.includes('id="extensao"')&&html.includes("Extensão Lunaris Licita")&&html.includes("Na versão 0.8"),"POLITICA_DESATUALIZADA");
 }
 export function checkFlags(bindings){
  const flags={LICITA_DRIVE_CONNECT_ENABLED:"f8_drive_connect_v1",LICITA_PROD_F8_DRIVE_ENABLED:"f8_drive_live"};

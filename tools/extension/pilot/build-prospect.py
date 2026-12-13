@@ -1,4 +1,4 @@
-"""Build 0.7 without overwriting the submitted 0.6 package."""
+"""Build 0.8 without overwriting the submitted 0.6 package."""
 import base64
 import hashlib
 import json
@@ -16,13 +16,13 @@ with TemporaryDirectory() as tmp:
     with ZipFile(Path(tmp) / "LICITA_Piloto_Loja.zip") as z:
         files = {name: z.read(name) for name in z.namelist()}
 
-for name in ["panel.html", "panel.css", "panel.mjs", "worker.mjs", "client.mjs"]:
+for name in ["panel.html", "panel.css", "panel.mjs", "worker.mjs", "client.mjs", "queue.mjs"]:
     files[name] = (src / name).read_bytes()
 manifest = json.loads(files["manifest.json"])
 manifest.update(
-    version="0.7.0", minimum_chrome_version="116",
+    version="0.8.0", minimum_chrome_version="116",
     description="Importe editais do PNCP e do Compras.gov.br no Licita. Escolha os PDFs para a pasta da empresa. Requer conta ativa.",
-    permissions=["identity", "storage", "sidePanel"],
+    permissions=["identity", "storage", "sidePanel", "alarms"],
     host_permissions=["https://licita.lunaris.dev.br/*"],
     side_panel={"default_path": "panel.html"},
     content_security_policy={"extension_pages":
@@ -35,7 +35,7 @@ for flavour in ("Loja", "Manual"):
             raise ValueError("ID da loja divergente")
         manifest["key"] = key
     files["manifest.json"] = json.dumps(manifest, ensure_ascii=False, indent=2).encode()
-    dest = out / ("Lunaris_Licita_0.7.0_" + flavour + ".zip")
+    dest = out / ("Lunaris_Licita_0.8.0_" + flavour + ".zip")
     with ZipFile(dest, "w") as z:
         for name, data in sorted(files.items()):
             z.writestr(ZipInfo(name), data, compress_type=ZIP_DEFLATED)

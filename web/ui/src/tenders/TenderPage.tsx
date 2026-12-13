@@ -91,7 +91,7 @@ const fieldItem=(i:TenderItem):TenderItemForm=>({
  produtoOfertado:i.produto_ofertado||"",marcaOfertada:i.marca_ofertada||"",
  modeloOfertado:i.modelo_ofertado||"",observacoes:i.observacoes||""
 });
-export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps){
+export default function TenderPage({identity,onIdentity,onNewQuote,opportunities=false}:TenderProps){
  const company=identity.active;
  const verified=identity.source==="server"&&identity.stage==="verified"&&!!company;
  const demo=identity.source==="fixture"&&identity.stage==="preview"&&!!company;
@@ -105,6 +105,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps)
  const [screen,setScreen]=useState<Choice>("list"),[searchText,setSearchText]=useState("");
  const [query,setQuery]=useState(""),[yearFilter,setYearFilter]=useState("all");
  const [stateFilter,setStateFilter]=useState<"active"|"cancelled"|"all">("active");
+ const [archived,setArchived]=useState(false);
  const [cursor,setCursor]=useState<string|null>(null);
  const [agencies,setAgencies]=useState<Agency[]>(()=>demoAgencies(company?.id||""));
  const [agencyQuery,setAgencyQuery]=useState("");
@@ -152,7 +153,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps)
   setLoading(true);setError(null);
   if(nextCursor===null){setCursor(null);setEntries([]);}
   try{
-   const p=new URLSearchParams({limit:"25",state:stateFilter});
+   const p=new URLSearchParams({limit:"25",state:opportunities?(archived?"archived":"inbox"):stateFilter});
    if(query)p.set("q",query.slice(0,80));
    if(yearFilter!=="all")p.set("year",yearFilter);
    if(nextCursor)p.set("after",nextCursor);
@@ -167,7 +168,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps)
   }catch(e){if(!ctrl.signal.aborted&&generation===listGeneration.current)
    setError(DATA_ERROR((e as F4Error).status));}
   finally{if(generation===listGeneration.current)setLoading(false);}
- },[verified,endpoint,query,yearFilter,stateFilter,requestJSON]);
+ },[verified,endpoint,query,yearFilter,stateFilter,requestJSON,opportunities,archived]);
  const loadDetail=useCallback(async(id:string,background=false)=>{
   if(!verified)return;
   const gen=++detailGeneration.current;detailAbort.current?.abort();
@@ -236,11 +237,26 @@ export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps)
   chooseScreen("detail");
  };
  const onBack=()=>{current.current=null;setSelectedId(null);setDetail(null);chooseScreen("list");};
- const display=demo?entries.filter(x=>
+ const display=demo&&opportunities?[]:demo?entries.filter(x=>
    (stateFilter==="all"||stateFilter==="active"&&x.situacao_participacao!=="CANCELADA"||
     stateFilter==="cancelled"&&x.situacao_participacao==="CANCELADA")&&
    (yearFilter==="all"||String(x.ano)===yearFilter)&&
    (!query||normalize(x.numero).includes(normalize(query))||normalize(x.objeto||"").includes(normalize(query)))):entries;
+ async function triage(t:Tender){
+  if(!verified||!opportunities||!canWrite||saving)return;
+  const action=archived?"restore":"archive";
+  const question=archived?"Restaurar para análise?":"Marcar como não participar e arquivar? A ficha e os anexos serão preservados.";
+  if(!window.confirm(t.numero+"/"+t.ano+" · "+t.orgao_nome+"\n"+question))return;
+  setSaving(true);setMessage(null);setError(null);
+  try{
+   const intentId=crypto.randomUUID();
+   const result=await post(endpoint+"/"+encodeURIComponent(t.id)+"/triage",{action,intentId,expectedVersion:t.versao});
+   if(result.intentId!==intentId)throw Error();
+   setMessage(archived?"Oportunidade restaurada para análise.":"Oportunidade arquivada. Você pode restaurá-la em Arquivadas.");
+   setRefresh(x=>x+1);
+  }catch(e){setError(DATA_ERROR((e as F4Error).status));}
+  finally{setSaving(false);}
+ }
  const editTender=()=>{
   if(!detail)return;setForm(fieldTender(detail.item));chooseScreen("edit");
  };
@@ -481,14 +497,15 @@ export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps)
  const years=Array.from(new Set(entries.map(x=>x.ano))).sort((a,b)=>b-a);
  return <div className="f4-page">
   <div className="page-intro"><div><p className="eyebrow">F4 · Gestão comercial</p>
-   <h1>Licitações</h1><p>Da análise do edital à decisão por item, sem inventar empenhos ou receitas.</p></div>
+   <h1>{opportunities?"Central de oportunidades":"Licitações"}</h1>
+   <p>{opportunities?"Revise os editais do PNCP por prazo. Abra uma ficha para precificar os itens ou iniciar uma cotação.":"Da análise do edital à decisão por item, sem inventar empenhos ou receitas."}</p></div>
    <span className="intro-decoration" aria-hidden="true"><BriefcaseBusiness size={36}/></span></div>
-  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — licitações no D1 HML":demo?"Dados fictícios — somente nesta sessão":verified?"Licitações conectadas ao D1":"Acesso protegido"}>
+  {(!opportunities||!verified)&&<Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — licitações no D1 HML":demo?"Dados fictícios — somente nesta sessão":verified?"Licitações conectadas ao D1":"Acesso protegido"}>
    {a2SyntheticOrigin(window.location.origin)?"Registre apenas licitações e itens TESTE -, sem documentos, URLs ou dados de órgãos reais. Escritas exigem JWT, permissão e autorização sintética no Worker. Vinculação de documentos aguarda A3.":
     demo?"As licitações, decisões e alterações são simuladas em memória. Não persistem após atualizar.":
     verified?"As consultas e operações exigem empresa, sessão e permissão válidas no Worker.":
     "Escolha uma empresa na Identidade e acesso. Sem contexto autorizado não carregamos processos."}
-  </Notice>
+  </Notice>}
   {!ready?<Card className="f4-unavailable">
    <ShieldAlert size={26}/><h2>Selecione uma empresa autorizada</h2>
    <p>As informações comerciais são separadas por empresa e perfil.</p>
@@ -505,35 +522,42 @@ export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps)
     <Button variant="ghost" onClick={onBack}><ArrowLeft size={16}/> Voltar à lista</Button>
    </div>}
    {active&&<Card className="f4-list">
-    <SectionHeading eyebrow="Processos e prazos" title="Licitações cadastradas">
+    {opportunities?<SectionHeading eyebrow="PNCP · ordem de prazo" title={archived?"Arquivadas":"Para analisar"}>
+     <Button variant={archived?"secondary":"primary"} aria-pressed={!archived} disabled={saving} onClick={()=>{setArchived(false);setMessage(null);}}>Para analisar</Button>
+     <Button variant={archived?"primary":"secondary"} aria-pressed={archived} disabled={saving} onClick={()=>{setArchived(true);setMessage(null);}}>Arquivadas</Button>
+    </SectionHeading>:<>    <SectionHeading eyebrow="Processos e prazos" title="Licitações cadastradas">
      <Button disabled={!canWrite||saving} onClick={newTender}><Plus size={16}/> Nova licitação</Button>
-    </SectionHeading>
+    </SectionHeading></>}
     <div className="f4-filters">
      <label className="f4-search"><Search size={16}/><input type="search" aria-label="Buscar licitações"
       value={searchText} onChange={e=>setSearchText(e.target.value)} maxLength={80}
       placeholder="Buscar número ou objeto"/></label>
      <Field label="Ano"><select aria-label="Ano" value={yearFilter} onChange={e=>setYearFilter(e.target.value)}>
       <option value="all">Todos os anos</option>{years.map(y=><option value={y} key={y}>{y}</option>)}</select></Field>
-     <Field label="Situação"><select aria-label="Situação" value={stateFilter}
+     {!opportunities&&<Field label="Situação"><select aria-label="Situação" value={stateFilter}
       onChange={e=>setStateFilter(e.target.value as "active"|"cancelled"|"all")}>
       <option value="active">Ativas</option><option value="cancelled">Canceladas</option>
-      <option value="all">Todas</option></select></Field>
+      <option value="all">Todas</option></select></Field>}
      <Button variant="ghost" onClick={()=>setRefresh(x=>x+1)} disabled={loading}>
       <RefreshCcw size={15}/> Atualizar</Button>
     </div>
     {loading?<Skeleton lines={4}/>:display.length===0?
-     <EmptyState title="Nenhuma licitação encontrada" message="Ajuste os filtros ou cadastre uma licitação na empresa selecionada."/>:
+     <EmptyState title={opportunities?"Nenhuma oportunidade encontrada":"Nenhuma licitação encontrada"} message={opportunities?"Confira os filtros ou importe um edital pela extensão.":"Ajuste os filtros ou cadastre uma licitação na empresa selecionada."}/>:
      <div className="table-scroll"><table className="f4-table"><thead><tr>
-      <th>Processo</th><th>Órgão</th><th>Ano</th><th>Situação</th><th>Detalhes</th>
+      <th>Processo</th><th>Órgão</th><th>Ano</th><th>{opportunities?"Prazo em Brasília":"Situação"}</th><th>Detalhes</th>
      </tr></thead><tbody>{display.map(t=><tr key={t.id}>
       <td className="f4-name"><strong>{t.numero}</strong>
        <small>{t.objeto||"Objeto não informado"}</small></td>
-      <td>{t.orgao_nome}</td><td>{t.ano}</td><td><Badge tone={t.situacao_participacao==="CANCELADA"?"danger":"info"}>{tenderStatus(t.situacao_participacao)}</Badge></td>
-      <td><Button variant="secondary" onClick={()=>chooseTender(t.id)}>Abrir ficha</Button></td>
+      <td>{t.orgao_nome}</td><td>{t.ano}</td><td>{opportunities?
+       (t.limite_proposta_em?<Badge tone={Date.parse(t.limite_proposta_em)<Date.now()?"warning":"info"}>
+        {Date.parse(t.limite_proposta_em)<Date.now()?"Encerrado · ":""}{new Date(t.limite_proposta_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short",timeZone:"America/Sao_Paulo"})}
+       </Badge>:"A conferir"):<Badge tone={t.situacao_participacao==="CANCELADA"?"danger":"info"}>{tenderStatus(t.situacao_participacao)}</Badge>}</td>
+      <td><Button variant="secondary" disabled={saving} onClick={()=>chooseTender(t.id)}>Abrir ficha</Button>
+       {opportunities&&canWrite&&operableRecord(t)&&<Button variant="ghost" disabled={saving} onClick={()=>void triage(t)}>{archived?"Restaurar":"Arquivar"}</Button>}</td>
      </tr>)}</tbody></table></div>}
     {cursor&&!demo&&<div className="f4-pagination"><Button disabled={loading} variant="secondary"
       onClick={()=>void loadList(cursor)}>Carregar mais</Button></div>}
-    <p className="f4-note">Consultas paginadas, até 25 linhas por página. Dados fictícios não são enviados ao servidor.</p>
+    <p className="f4-note">{opportunities?"Arquivar registra a decisão de não participar. A ficha e os arquivos permanecem disponíveis.":"Consultas paginadas, até 25 linhas por página. Dados fictícios não são enviados ao servidor."}</p>
    </Card>}
    {screen==="detail"&&<>
     {loading?<Card><Skeleton lines={5}/></Card>:chosen?<Card className="f4-detail">
@@ -594,12 +618,14 @@ export default function TenderPage({identity,onIdentity,onNewQuote}:TenderProps)
        {canWrite&&mutable&&<Button variant="secondary" onClick={beginDocument}>
         <Link2 size={15}/> Vincular existente</Button>}
       </SectionHeading>
-      {detail.documents.length===0?<EmptyState title="Nenhum documento vinculado" message="Uploads PDF e integração com R2 não estão liberados antes de E5/E6."/>:
+      {detail.documents.length===0?<EmptyState title="Nenhum documento vinculado" message="Nenhum anexo disponível nesta ficha."/>:
        <div className="f4-links">{detail.documents.map((doc:TenderDocument)=><div key={doc.vinculo_id}>
         <FileText size={19}/><div><strong>{doc.papel==="ANEXO_PNCP"?"Anexo PNCP":doc.papel}: {doc.titulo||doc.nome_original||"Documento sem título"}</strong>
-         <small>{doc.estado_integridade||"Integridade não verificada"} · metadados, sem download</small></div>
+         <small>{doc.estado_integridade||"Integridade não verificada"}</small>
+         {verified&&doc.papel==="ANEXO_PNCP"&&doc.estado_integridade==="VERIFICADO"&&
+          <a href={base+"/files/"+encodeURIComponent(doc.documento_id)+"/content"} target="_blank" rel="noreferrer">Baixar PDF</a>}</div>
        </div>)}</div>}
-      <p className="f4-note">Esta etapa lista metadados autorizados. Não disponibiliza PDF sem gate documental.</p>
+      <p className="f4-note">O acesso aos arquivos depende das permissões da empresa.</p>
      </Card>
      <Card className="f4-section">
       <SectionHeading eyebrow="F5 em diante" title="Empenhos relacionados"/>

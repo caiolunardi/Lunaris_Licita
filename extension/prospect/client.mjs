@@ -1,4 +1,4 @@
-// Only imported in the extension page. Content scripts have no API bridge.
+// Trusted extension page and its service worker only. Content scripts have no API bridge.
 const site="https://licita.lunaris.dev.br/api/v1/piloto/";
 const base64url=bytes=>btoa(String.fromCharCode(...bytes)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
 const random=()=>base64url(crypto.getRandomValues(new Uint8Array(32)));
@@ -67,6 +67,9 @@ export function createClient(browser,send=fetch){
    return {verified,total:chosen.length};
   }
   return {
+   confirm:(ref,box,selection)=>post("confirm",{box,selection},ref),
+   upload:(ref,box,n,recover)=>post(recover?"recover":"upload",{box,n},ref),
+   finish:(ref,box)=>post("finish",{box},ref),
    state:()=>post("state"),disconnect:()=>post("disconnect"),
    preview:ref=>post("preview",{},ref),save
   };

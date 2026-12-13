@@ -155,7 +155,7 @@ async function fixture(t){
   new Request(origin+"/api/v1/companies/"+path,{headers:{"cf-access-jwt-assertion":tokens[x]}}),env);
  const open=(suffix="",data)=>handler(new Request(suffix?url.replace(/pncpId=.*/,suffix):url,
   {headers:{"cf-access-jwt-assertion":tokens.a,origin,"content-type":"application/json","x-licita-action":"confirm"},method:data?"POST":"GET",body:data?JSON.stringify(data):undefined}),env);
- return {env,sql,call,folders,files,stub,site,open,handler,tokens,origin};
+ return {env,sql,call,folders,files,stub,site,open,handler,tokens,origin,f4,f8,driveFetch,keys};
 }
 const uf="04071106000137-1-000073/2026";
 function simulate(id,n=8){
@@ -322,6 +322,15 @@ test("Piloto · outro órgão, itens paginados e seleção parcial sem levar arq
  const lid=sql.prepare("SELECT id FROM licitacoes WHERE numero='321'").get().id;
  const detail=await (await site("a","a/licitacoes/"+lid)).json();
  assert.equal(detail.items.length,51);
+ sql.prepare("INSERT INTO usuarios_empresas(usuario_id,empresa_id,papel) VALUES('ub','a','ADMIN')").run();
+ const block=sql.prepare("INSERT INTO r7_acl_bloqueios(id,empresa_id,usuario_id,tipo_entidade,entidade_id,acao,motivo,ator_id,operacao_id) VALUES(?,'a','ua',?,?,'READ','Teste de visibilidade','ub',?)");
+ const ops=sql.prepare("SELECT id FROM operacoes WHERE empresa_id='a'").all();
+ sql.exec("SAVEPOINT item_acl");
+ block.run(crypto.randomUUID(),"LICITACAO_ITEM",detail.items.at(-1).id,ops[0].id);
+ assert.equal((await site("a","a/licitacoes/"+lid)).status,404);
+ sql.exec("ROLLBACK TO item_acl; RELEASE item_acl");
+ block.run(crypto.randomUUID(),"DOCUMENTO",detail.documents[0].documento_id,ops[1].id);
+ assert.equal((await site("a","a/licitacoes/"+lid)).status,404);
  assert.equal(detail.documents.length,1);
  assert.equal((await open(suffix,{action:"finish",box:record.box})).status,200);
  env.LICITA_PILOT_CLIENTS+=",pjbdiomghcbjofgkhgkelakeibnmnbjp";
@@ -467,4 +476,183 @@ test("R165A · arquivo incompatível mantém resultado parcial e falha de rede n
  assert.ok(events.some(e=>e.state==="INCOMPATIBLE"));
  await assert.rejects(a.save(p,[3],()=>{}),{code:"network"});
  assert.deepEqual(calls,["confirm","upload","upload","finish","confirm","upload","finish"]);
+});
+
+import {createQueue,jobsOf} from "../../../extension/prospect/queue.mjs";
+
+function memory(){
+ const data={};
+ return {
+  async get(key){return structuredClone(key?{[key]:data[key]}:data);},
+  async set(values){Object.assign(data,structuredClone(values));},
+  async remove(key){delete data[key];}
+ };
+}
+function device(){
+ let alarm;
+ return {storage:{local:memory(),session:memory()},alarms:{
+  async get(){return alarm;},async create(name){alarm=name;},async clear(){alarm=null;}
+ }};
+}
+test("R165BC · da fila à central, precificação, arquivo reversível e segregação por empresa",async t=>{
+ const f=await fixture(t);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const {api}=browserFor(f,"a"),{session,scope}=await api.connect();
+ const browser=device(),sessionKey="account:3";
+ await browser.storage.session.set({[sessionKey]:session});
+ const q=createQueue(browser,api);
+ const {box}=await api.account(session).preview({pncpId:uf});
+ const input={pncpId:uf,sessionKey,scope,box,selection:[1,7,8]};
+ assert.ok((await q.enqueue(input)).id);
+ assert.equal((await q.enqueue(input)).error,"duplicate");
+ await Promise.all([q.wake(),q.wake()]);
+ const saved=await browser.storage.local.get(null),[job]=jobsOf(saved);
+ assert.equal(job.stage,"done",JSON.stringify(job));
+ assert.equal(job.results.length,3);
+ assert.doesNotMatch(JSON.stringify(saved),/ciphertext|@|token|folder|box|verifier/i);
+ const list=async (state="inbox")=>(await f.site("a","a/licitacoes?state="+state)).json();
+ const [{id,versao}]=(await list()).items;
+ const path="a/licitacoes/"+id;
+ const post=(suffix,body,x="a")=>f.f4(new Request(f.origin+"/api/v1/companies/"+path+suffix,{
+  method:"POST",headers:{"cf-access-jwt-assertion":f.tokens[x],origin:f.origin,"content-type":"application/json"},
+  body:JSON.stringify(body)}),f.env);
+ const detail=await (await f.site("a",path)).json();
+ assert.equal(detail.documents.length,3);
+ const download="a/files/"+detail.documents[0].documento_id+"/content";
+ const originalFetch=globalThis.fetch;
+ try{
+  globalThis.fetch=f.driveFetch;
+  const pdf=await f.site("a",download);
+  assert.equal(pdf.status,200);
+  assert.match(pdf.headers.get("content-disposition"),/attachment.*pdf/);
+  assert.match(await pdf.text(),/^%PDF/);
+  assert.equal((await f.site("b",download)).ok,false);
+  f.stub.mode="tampered";
+  assert.equal((await f.site("a",download)).ok,false);
+  f.stub.mode=null;
+ }finally{globalThis.fetch=originalFetch;}
+ const price="/items/"+detail.items[0].id+"/pricing";
+ const r=await post(price,{intentId:crypto.randomUUID(),descricao:"Cadeiras",fornecedorTexto:"Fornecedor",
+  referenciaTexto:"Teste",quantityMil:15000,costUnitCent:5000,extraCostCent:0,purchaseTaxCent:0,
+  taxBps:0,otherFeeBps:0,targetMarginBps:1000,saleUnitCent:null});
+ assert.ok(r.ok,await r.clone().text());
+ assert.ok((await r.json()).cotacaoId);
+ const body={intentId:crypto.randomUUID(),expectedVersion:versao,action:"archive"};
+ assert.equal((await post("/triage",body,"b")).ok,false);
+ const result=await post("/triage",body);
+ assert.ok(result.ok,await result.clone().text());
+ assert.equal((await (await post("/triage",body)).json()).replayed,true);
+ assert.equal((await list()).items.length,0);
+ assert.equal((await list("archived")).items[0].id,id);
+ assert.equal((await post("/triage",{...body,intentId:crypto.randomUUID(),action:"restore"})).status,409);
+ assert.equal((await post("/triage",{intentId:crypto.randomUUID(),expectedVersion:versao+1,action:"restore"})).ok,true);
+ assert.equal((await list()).items[0].id,id);
+ assert.equal((await (await f.site("a",path+price)).json()).items.length,1);
+ assert.equal((await (await f.site("a",path)).json()).documents.length,3);
+ assert.equal(f.files.size,3);
+});
+test("R165B · troca de sessão, reinício do navegador e lote parcial permanecem isolados",async()=>{
+ const b=device(),scope="a".repeat(64),token={iv:"one",ciphertext:"one"};
+ const sessionKey="account:9",msg={scope,sessionKey,box:{iv:"test"},selection:[1,2],pncpId:uf};
+ const calls=[];
+ const api={account:()=>({
+  async state(){return {scope};},
+  async confirm(){calls.push("confirm");return {estado:"CADASTRADA",box:{iv:"files"}};},
+  async upload(ref,box,n){calls.push(n);if(n===1)throw {status:415};return {estado:"IMPORTADO"};},
+  async finish(){calls.push("finish");}
+ })};
+ const q=createQueue(b,api);
+ await b.storage.session.set({[sessionKey]:token});
+ await q.enqueue(msg);
+ await b.storage.session.set({[sessionKey]:{iv:"other",ciphertext:"other"}});
+ await q.wake();
+ await q.enqueue(msg);
+ b.storage.session=memory();
+ await createQueue(b,api).wake();
+ assert.deepEqual(calls,[]);
+ await b.storage.session.set({[sessionKey]:token});
+ const next=createQueue(b,api);
+ await next.enqueue(msg);
+ await next.wake();
+ assert.deepEqual(calls,["confirm",1,2,"finish"]);
+ assert.deepEqual(jobsOf(await b.storage.local.get(null)).map(j=>j.stage),["review","review","partial"]);
+});
+test("R165B · suspensão durante envio retoma sem repetir o cadastro ou o PDF",async()=>{
+ let now=1000;
+ const b=device(),calls=[],scope="f".repeat(64);
+ const api={account:()=>({
+  async state(){return {scope};},
+  async confirm(){calls.push("confirm");return {estado:"CADASTRADA",box:{iv:"files"}};},
+  async upload(ref,box,n,recover){
+   calls.push([n,recover]);
+   if(n===2&&!recover)throw {code:"network"};
+   return {estado:recover?"RECUPERADO":"IMPORTADO"};
+  },async finish(){calls.push("finish");}
+ })};
+ const sessionKey="account:9";
+ await b.storage.session.set({[sessionKey]:{iv:"s",ciphertext:"token"}});
+ const q=createQueue(b,api,()=>now);
+ await q.enqueue({scope,sessionKey,box:{iv:"test"},selection:[1,2,3],pncpId:uf});
+ await q.wake();
+ assert.deepEqual(calls,["confirm",[1,false],[2,false]]);
+ now+=150000;
+ await createQueue(b,api,()=>now).wake();
+ assert.deepEqual(calls,["confirm",[1,false],[2,false],[2,true],[3,false],"finish"]);
+ assert.equal(jobsOf(await b.storage.local.get(null))[0].stage,"done");
+});
+
+if(process.env.LICITA_PANEL_DIR)test("R165 · navegador, portal, painel, worker, D1, Drive, Central e cotação",async t=>{
+ const f=await fixture(t);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const {exercise}=await import("../../../web/ui/tests/prospect-browser.mjs");
+ await exercise(t,f,browserFor(f,"a"),device());
+});
+test("R165 · dois editais em sequência, 500 itens, paginação e limite sem truncamento",async t=>{
+ const f=await fixture(t);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const {api}=browserFor(f,"a"),{session,scope}=await api.connect();
+ const browser=device(),sessionKey="account:5",q=createQueue(browser,api);
+ await browser.storage.session.set({[sessionKey]:session});
+ const alt="12345678000195-1-000099/2026";
+ let size=500;
+ f.stub.reply=async u=>{
+  if(!u.pathname.includes("/12345678000195/"))return;
+  if(u.pathname.endsWith("/itens/quantidade"))return Response.json(size);
+  if(u.pathname.endsWith("/itens")){
+   const start=50*(Number(u.searchParams.get("pagina"))-1);
+   return Response.json(Array.from({length:Math.min(50,size-start)},(_,i)=>({numeroItem:start+1+i,descricao:"Produto "+(start+i+1),quantidade:1})));
+  }
+  if(u.pathname.endsWith("/arquivos"))return simulate(alt,2)(u);
+  const altData=await simulate(alt)(u).json();
+  altData.orgaoEntidade.razaoSocial="Universidade de teste";altData.unidadeOrgao.codigoUnidade="123456";altData.numeroCompra="125";
+  return Response.json(altData);
+ };
+ for(const pncpId of [uf,alt]){
+  const preview=await api.account(session).preview({pncpId});
+  assert.equal(preview.items,pncpId===uf?1:500);
+  assert.ok((await q.enqueue({scope,sessionKey,box:preview.box,pncpId,selection:[]})).id);
+ }
+ await q.wake();
+ assert.deepEqual(jobsOf(await browser.storage.local.get(null)).map(j=>j.stage),["done","done"]);
+ const list="a/licitacoes?state=inbox&limit=1";
+ const first=await (await f.site("a",list)).json();
+ const second=await (await f.site("a",list+"&after="+first.nextCursor)).json();
+ assert.notEqual(first.items[0].id,second.items[0].id);
+ assert.equal(second.nextCursor,null);
+ const lid=f.sql.prepare("SELECT licitacao_id AS id FROM licitacao_referencias_externas WHERE referencia_externa=?").get(alt).id;
+ let count=0;
+ const prepare=f.env.DB.prepare;
+ f.env.DB.prepare=(...args)=>{count++;return prepare(...args);};
+ const detail=await (await f.site("a","a/licitacoes/"+lid)).json();
+ assert.equal(detail.items.length,500);
+ assert.ok(count<30,"Consultas de leitura da ficha: "+count);
+ size=501;
+ const another=await browserFor(f,"b").api.connect();
+ const refused=await api.account(another.session).preview({pncpId:alt}).catch(e=>e);
+ assert.equal(refused.status,401);
+ const other=browserFor(f,"b").api.account(another.session);
+ const oversize=await other.preview({pncpId:alt});
+ assert.equal(oversize.issue,"site_item_limit");
+ await assert.rejects(other.confirm({pncpId:alt},oversize.box,[]),{status:409});
+ assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM licitacoes WHERE empresa_id='b'").get().n,0);
 });

@@ -36,3 +36,12 @@ footer button{margin:6px 0}
 #status{font-weight:600}
 ol{padding-left:18px}
 li{padding:4px 0}
+.queue-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.queue-head h2{margin:0}
+.queue-head a{font-size:12px}
+#history{max-height:215px;overflow:auto}
+#history details{border-top:1px solid #dee6ec;margin-top:8px;padding:8px 0}
+#history summary{cursor:pointer;font-weight:600;font-size:13px}
+#history summary small{color:#136858}
+#history button,#clear{font-size:12px;padding:7px 10px;margin:6px 0 0}
+#history p{font-size:13px}

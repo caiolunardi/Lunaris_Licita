@@ -65,11 +65,18 @@ a{color:var(--accent)}
    contratação selecionada e o ID da extensão, comum aos usuários da mesma versão distribuída pela loja.
    Esses dados permitem conferir o cliente, consultar as fontes oficiais e exibir a prévia da contratação.
    O endereço pode ficar no histórico do navegador e nos registros técnicos do serviço.</p>
-  <p>Na versão 0.7, o botão abre a prévia no painel da extensão. O navegador usa a sessão do Licita
+  <p>Na versão 0.8, o botão abre a prévia no painel da extensão. O navegador usa a sessão do Licita
    para validar a conexão. Ao autorizar, você permite que o painel mostre e-mail, empresa, pasta e dados
    da oportunidade. A extensão guarda na memória da sessão do navegador uma autorização temporária
    protegida e a última contratação selecionada por janela. Desconectar remove a autorização local e
-   solicita sua revogação. Ao fechar a janela, os dados locais dessa janela são descartados.</p>
+   solicita sua revogação. Ao fechar a janela, a sessão dessa janela é removida.</p>
+  <p>Ao confirmar uma importação, você permite que a extensão prossiga em segundo plano com o navegador
+   aberto. Para acompanhar os envios, a fila guarda no perfil local o identificador público do edital,
+   os números dos anexos escolhidos, a data, o progresso e um identificador pseudônimo do destino.
+   Você pode limpar os registros finalizados no painel. Ao processar a fila ou iniciar o navegador,
+   a extensão remove registros finalizados há mais de sete dias e mantém os 50 mais recentes.
+   Títulos e links de pasta ficam na memória da sessão. O histórico local não contém PDFs ou senhas.
+   Depois de reiniciar, você precisa se conectar e revisar os envios interrompidos.</p>
   <p>O painel envia ao Licita o identificador da extensão, o da contratação e, após confirmação, a seleção
    de arquivos. O Licita busca os dados oficiais e envia os PDFs escolhidos à pasta da empresa.
    O painel mostra o resultado de cada envio e o link da pasta quando disponível.</p>

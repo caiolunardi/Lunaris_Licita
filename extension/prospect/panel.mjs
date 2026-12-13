@@ -1,3 +1,4 @@
+import {jobsOf,active,prefix} from "./queue.mjs";
 import {createClient} from "./client.mjs";
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{$(id).hidden=!visible;};
@@ -25,19 +26,20 @@ const labels={
  IMPORTADO:"Vinculado",JA_IMPORTADO:"Já vinculado",RECUPERADO:"Recuperado e verificado",
  NOVA_VERSAO:"Nova versão verificada",INCOMPATIBLE:"Formato ou tamanho incompatível",SENDING:"Enviando…"
 };
-let account,preview,target,pending,busy=false,rows=[],key,sessionKey;
+let scope,revision=0,account,preview,target,pending,busy=false,rows=[],key,sessionKey;
 function status(text,error=false){
  put("status",text);
  $("status").classList.toggle("error",error);
 }
 function reset(){
  preview=null;rows=[];
- for(const id of ["empty","review","controls","result","drive","reload"])show(id,false);
- put("log","");put("list","");
- $("drive").removeAttribute("href");
+ for(const id of ["empty","review","controls","reload"])show(id,false);
+ put("list","");
+
  status("");
 }
 function profile(info){
+ scope=info?.scope;put("history","");show("queue",!!scope);void historyView();
  show("account",!!info);show("leave",!!info);show("welcome",!info);
  put("company",info?.company||"");put("email",info?.email||"");put("folder",info?.folder||"");
 }
@@ -85,7 +87,7 @@ async function load(){
  if(!target){show("empty",true);return;}
  status("Consultando a fonte oficial…");
  const p=await account.preview(target.ref);
- status("");render(p);
+ status("");render(p);$("review").scrollIntoView({block:"start"});
 }
 async function run(work){
  if(busy)return;
@@ -95,14 +97,11 @@ async function run(work){
  catch(e){
   const denied=[401,403].includes(e.status);
   if(denied)await forget();
-  else if(saving){
-   if($("summary").textContent==="Conferindo edital e destino…")put("summary","Cadastro sem confirmação");
-   for(const line of $("log").children)line.textContent=line.textContent.replace(/Enviando…$/,"Sem confirmação");
-  }
   const msg=denied?"Conecte novamente com a conta do piloto. Confira a empresa e a pasta no Licita.":
    e.status===429?"Aguarde um minuto antes de repetir.":messages[e.code]||"Não foi possível concluir. Confira sua conta e tente novamente.";
   status((saving?"Importação interrompida. Confira a ficha e os anexos antes de repetir. ":"")+msg,true);
   show("reload",!!account&&!!target);
+  if(saving&&preview)update();
   $("status").scrollIntoView({block:"nearest"});
  }finally{
   busy=false;$("leave").disabled=$("login").disabled=$("reload").disabled=false;
@@ -111,31 +110,74 @@ async function run(work){
  }
 }
 async function save(){
- const p=preview,selection=chosen(),lines=new Map();
+ const p=preview,selection=chosen();
  if(!p)return;
- show("controls",false);show("reload",false);show("result",true);
- for(const input of document.querySelectorAll("input"))input.disabled=true;
- put("summary","Conferindo edital e destino…");
- status("Mantenha este painel aberto até terminar.");
- $("result").scrollIntoView({block:"start"});
- const result=await account.save(p,selection,({state,n,folder})=>{
-  if(state==="CADASTRADA"||state==="JA_CADASTRADA"){
-   put("summary",state==="CADASTRADA"?"Salva em análise":"Ficha existente localizada");return;
+ $("save").disabled=true;
+ const reply=await chrome.runtime.sendMessage({type:"queue",pncpId:p.pncpId,
+  selection,box:p.box,scope,sessionKey,label:p.title+" · "+p.agency});
+ if(!reply?.id){
+  update();
+  status(reply?.error==="duplicate"?"Este edital já está na fila.":reply?.error==="full"?
+   "Aguarde a fila liberar espaço.":"Fila indisponível. Confira sua conexão.",true);
+  $("status").scrollIntoView({block:"center"});return;
+ }
+ reset();await historyView();window.scrollTo(0,0);
+}
+const stageText={waiting:"Na fila",confirming:"Cadastrando",ready:"Em andamento",
+ sending:"Enviando",recovering:"Conferindo envio",finishing:"Finalizando",
+ done:"Concluída",partial:"Parcial",review:"Revisão necessária"};
+function element(tag,text){
+ const node=document.createElement(tag);node.textContent=text;return node;
+}
+async function historyView(){
+ const generation=++revision;
+ if(!scope)return;
+ const jobs=jobsOf(await chrome.storage.local.get(null)).filter(j=>j.scope===scope).reverse();
+ const folders=await storage.get(jobs.flatMap(j=>["folder:"+j.id,"label:"+j.id]));
+ if(generation!==revision)return;
+ const count=jobs.filter(active).length,attention=jobs.filter(j=>!active(j)&&j.stage!=="done").length;
+ put("progress",count+" em andamento · "+attention+" para revisar · "+(jobs.length-count-attention)+" concluídas");
+ const history=$("history");
+ const expanded=new Set(Array.from(history.querySelectorAll("details[open]"),d=>d.dataset.id));
+ history.textContent="";
+ for(const job of jobs.sort((a,b)=>Number(active(b))-Number(active(a)))){
+  const section=document.createElement("details");
+  section.dataset.id=job.id;section.open=expanded.has(job.id);
+  const summary=element("summary",folders["label:"+job.id]||job.pncpId);
+  const verified=job.results.filter(r=>r.state!=="INCOMPATIBLE").length;
+  const hint=job.selection.length?verified+"/"+job.selection.length+" PDFs":"Sem anexos";
+  summary.append(element("small",stageText[job.stage]+" · "+hint));
+  section.append(summary,element("small",job.pncpId));
+  if(job.record)section.append(element("small",job.record==="CADASTRADA"?"Salva em análise":"Ficha existente"));
+  for(const n of job.selection){
+   const result=job.results.find(r=>r.n===n);
+   section.append(element("small","Arquivo "+n+" · "+(labels[result?.state]||(active(job)?"Pendente":"Sem confirmação"))));
   }
-  if(!lines.has(n)){
-   const line=document.createElement("li");lines.set(n,line);$("log").append(line);
-  }
-  lines.get(n).textContent=state==="FINISH_PENDING"?"Encerramento da autorização de envio sem confirmação.":
-   p.documents.find(d=>d.n===n).title+" · "+labels[state];
+  if(job.revocationPending)section.append(element("small","Encerramento da autorização de envio sem confirmação."));
+  const folder=folders["folder:"+job.id];
   if(folder){
-   $("drive").href="https://drive.google.com/drive/folders/"+encodeURIComponent(folder);
-   show("drive",true);
+   const link=element("a","Pasta no Drive ↗");
+   link.href="https://drive.google.com/drive/folders/"+encodeURIComponent(folder);
+   link.target="_blank";link.rel="noreferrer";section.append(link);
   }
- });
- const partial=result.verified!==result.total;
- status((result.total?result.verified+" de "+result.total+" PDFs confirmados. ":"")+
-  (partial?"Confira os arquivos pendentes.":"Você já pode escolher outro edital."),partial);
- show("reload",true);
+  if(!active(job)){
+   if(job.stage!=="done")section.append(element("p",messages[job.reason]||
+    (job.reason==="session"?"Sessão encerrada. Reconecte e confira a ficha.":job.reason==="limit"?
+    "Aguarde um minuto e revise a seleção.":"Confira a ficha e selecione somente o que faltou.")));
+   const review=element("button","Revisar edital");
+   review.onclick=()=>run(async()=>{
+    target={ref:{pncpId:job.pncpId}};await load();$("review").scrollIntoView();
+   });
+   section.append(review);
+  }
+  history.append(section);
+ }
+ show("clear",jobs.some(j=>!active(j)));
+ $("clear").onclick=async()=>{
+  const ids=jobs.filter(j=>!active(j)).map(j=>j.id);
+  await chrome.storage.local.remove(ids.map(id=>prefix+id));
+  await storage.remove(ids.flatMap(id=>["folder:"+id,"label:"+id]));
+ };
 }
 async function start(){
  const win=await chrome.windows.getCurrent();
@@ -147,6 +189,8 @@ async function start(){
   account=api.account(info.session);profile(info);await load();
  });
  $("leave").onclick=()=>run(async()=>{
+  const jobs=jobsOf(await chrome.storage.local.get(null));
+  if(jobs.some(j=>j.scope===scope&&active(j))&&!window.confirm("Há envios em andamento. Desconectar pode interrompê-los. Continuar?"))return;
   let revoked=false;
   try{revoked=(await account.disconnect()).revoked;}catch{}
   await forget();
@@ -160,6 +204,7 @@ async function start(){
  };
  await run(async()=>{
   chrome.storage.onChanged.addListener((changes,area)=>{
+   if(area==="local"){void historyView();return;}
    if(area!=="session")return;
    if(changes[sessionKey]&&!changes[sessionKey].newValue&&!busy){
     account=null;reset();profile(null);

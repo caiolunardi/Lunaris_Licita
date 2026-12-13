@@ -1,3 +1,7 @@
+## 13/12/2026 — R165B e R165C · fila e central implementadas
+
+[Fluxo, testes e limites da candidata 0.8.0](docs/extension/R165BC.md) em `feat/r165bc-oportunidades-20261213`. O painel permite confirmar editais e continuar pesquisando. A central permite conferir PDFs, arquivar, restaurar e iniciar a cotação por item. Build e 128/128 testes locais passaram, incluindo a jornada no Chromium com integrações simuladas. Sem deploy ou nova submissão à loja. Pendente publicação protegida após validação do backup e teste real das duas contas em suas respectivas pastas.
+
 ## 13/12/2026 — R165A · painel de prospecção preparado em branch
 
 [Implementação, evidências e pendências](docs/extension/R165A.md) em `feat/r165a-prospeccao-20261213`. Candidata 0.7.0 com login, prévia e importação em análise no painel. Testes locais 123/123 e verificação do ZIP aprovados. Pendente validar o navegador e a publicação protegida para as duas contas. A 0.6.0 enviada à loja foi preservada. Sem deploy nesta rodada. Próximas etapas incluem fila persistente e central de oportunidades.
