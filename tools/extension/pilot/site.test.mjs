@@ -48,7 +48,7 @@ async function fixture(t){
   return input+"."+sign("RSA-SHA256",Buffer.from(input),privateKey).toString("base64url");
  }
  const origin="https://licita.lunaris.dev.br",guest="22222222-2222-4222-8222-222222222222";
- const client="pjbdiomghcbjofgkhgkelakeibnmnbjp";
+ const client="ogomjlkpncpcecpkpgmkobgaikkflgjp";
  const env={DB:db,APP_ORIGIN:origin,LICITA_PROD_F1F2_ENABLED:"f1_f2_live",LICITA_PROD_F3F7_ENABLED:"f3_f7_live",
   LICITA_PROD_F8_DRIVE_ENABLED:"f8_drive_live",LICITA_DRIVE_CONNECT_ENABLED:"f8_drive_connect_v1",
   GOOGLE_DRIVE_CLIENT_ID:"synthetic",GOOGLE_DRIVE_CLIENT_SECRET:"synthetic",DRIVE_TOKEN_ENCRYPTION_KEY:randomSecret(),
@@ -130,9 +130,9 @@ async function fixture(t){
  const handler=createPilot({send,keys});
  const url=origin+"/api/v1/piloto/edital?client="+client+"&pncpId="+encodeURIComponent(uf);
  const tokens={a:token({sub:sample.subject}),b:token({sub:guest}),c:token({sub:"33333333-3333-4333-8333-333333333333"})};
- async function call(x,data,from=origin){
+ async function call(x,data,from=origin,clientId=client){
   const headers={"cf-access-jwt-assertion":tokens[x],"content-type":"application/json","x-licita-action":"confirm",origin:from};
-  const r=await handler(new Request(url,{headers,method:data?"POST":"GET",body:JSON.stringify(data)}),env);
+  const r=await handler(new Request(url.replace(client,clientId),{headers,method:data?"POST":"GET",body:JSON.stringify(data)}),env);
   if(!r.ok)return {error:r.status,info:await r.text()};
   if(data)return r.json();
   const text=await r.text();
@@ -183,6 +183,7 @@ test("Piloto · mesma UFAC em duas empresas, raízes próprias, 8 PDFs, repetiç
 test("Piloto · bloqueia terceiro, troca de usuário, CSRF, seleção alheia, troca de pasta e desligamento",async t=>{
  const {call,sql,env,files}=await fixture(t);
  assert.equal((await call("c")).error,403);
+ assert.equal((await call("a",undefined,undefined,"pjbdiomghcbjofgkhgkelakeibnmnbjp")).error,403);
  const input={action:"confirm",box:await call("a"),selection:[1]};
  assert.equal((await call("b",input)).error,409);
  assert.equal((await call("a",input,"https://pncp.gov.br")).error,403);

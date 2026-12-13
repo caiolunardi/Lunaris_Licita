@@ -4,7 +4,7 @@ Em 13/12/2026 o gestor autorizou um piloto de gravação real com duas contas, a
 
 ## Uso
 
-1. Desative o complemento de HML anterior. Use um perfil de navegador para cada pessoa. Carregue apenas a pasta Extensao do kit local. Não execute o ativador de produção no segundo computador.
+1. Desative o complemento de HML anterior. Use um perfil de navegador para cada pessoa. Após a aprovação e publicação privada, instale o item pela Chrome Web Store. Não execute o ativador de produção no segundo computador.
 2. Abra um edital do PNCP ou o acompanhamento no Compras. Clique em **Importar no Licita**. O Compras precisa confirmar a correspondência com o PNCP. A tela exige a sessão normal do Licita, com usuário ativo e vínculo de escrita. A extensão só encaminha o identificador e o ID do cliente, sem acesso ao Drive ou ao token da conta.
 3. Confira conta, empresa, raiz do Drive e edital. Confirme em até cinco minutos. Uma licitação nova entra em análise com os itens oficiais. Uma ficha vinculada pelo PNCP é reaproveitada. Um vínculo ambíguo ou uma lista parcial de itens impede criar a ficha.
 4. Selecione até 20 PDFs ativos de até 8 MiB cada. Uma seleção vazia permite criar só a ficha. A importação de cada documento tem confirmação própria. Se um arquivo falhar, a ficha e os arquivos já verificados permanecem. A subpasta da licitação usa a conexão F8 da empresa. O primeiro envio cria a subpasta e os seguintes usam o ID verificado. Não há uma nova raiz, reconexão ou permissão de compartilhamento.
@@ -16,7 +16,7 @@ A ativação depende da sessão Wrangler da Lunaris na máquina do operador. O p
 
 O ativador guarda os arquivos SQL privados, o hash do backup inicial e o identificador do Worker anterior em uma pasta Licita-Backup-* de LOCALAPPDATA. Não copie a pasta para o repositório ou o chat. O ensaio restaura a exportação em SQLite, valida a estrutura e compara o conteúdo das 64 tabelas anteriores fora do histórico de migrações. A M023 adiciona nove tabelas. O processo confere o banco novamente antes da publicação. Um erro com possível alteração exige conferir a fase, o histórico do D1 e a versão ativa antes de decidir a retomada. Em caso de incidente desative LICITA_PILOT_ENABLED ou restaure a versão anterior do Worker conferindo os bindings. Preserve a M023, os envios e o diário para reconciliação. Não restaure o banco sobre novas gravações.
 
-O ZIP Loja destina-se ao rascunho. O ID atribuído pela Chrome Web Store deve ser adicionado a LICITA_PILOT_CLIENTS antes dos testes pela loja. O ZIP Brave contém a chave pública para um ID local estável. O ID não concede acesso. A distribuição privada e a revisão da loja são independentes da autorização no Licita.
+O ZIP Loja destina-se ao rascunho. O ativador deste ramo fixa LICITA_PILOT_CLIENTS no ID da loja `ogomjlkpncpcecpkpgmkobgaikkflgjp`. Ele recusa o ID de instalação local. O ZIP Brave contém a chave pública para um ID local estável. O ID não concede acesso. A distribuição privada e a revisão da loja são independentes da autorização no Licita.
 
 ## Evidências
 

@@ -8,7 +8,7 @@ import {verifyProvenance} from "../../deploy/build-provenance.mjs";
 import {pins,restore,rehearsal,verifyRemote,validate} from "./rehearsal.mjs";
 const name="lunaris-licita",database=name+"-prod",uuid="8f844480-af15-4917-9d48-1a0b40e9f7ec";
 const accountHash="15deb0c59ab2fb25138800030c89aa1148f7d9a592a69bb5e20e13df81818098";
-const localClient="pjbdiomghcbjofgkhgkelakeibnmnbjp";
+const storeClient="ogomjlkpncpcecpkpgmkobgaikkflgjp";
 const emit=(event,o={})=>console.log(JSON.stringify({etapa:"PILOTO_"+event,...o}));
 const read=f=>readFileSync(f,"utf8");
 const cfg=join(root,"pilot.generated.json");
@@ -83,7 +83,7 @@ try{
  emit("BACKUP_OK",{sha256:digest,migracoes:n,empresas:2,pastas:2});
  stage="ENSAIO";
  if(n===22)emit("ENSAIO_OK",rehearsal(db));
- Object.assign(config.vars,{LICITA_PILOT_PINS:fingerprints,LICITA_PILOT_CLIENTS:localClient,LICITA_PILOT_ENABLED:"pncp_v1"});
+ Object.assign(config.vars,{LICITA_PILOT_PINS:fingerprints,LICITA_PILOT_CLIENTS:storeClient,LICITA_PILOT_ENABLED:"pncp_v1"});
  save();
  stage="BUILD_WORKER";
  run("deploy","--dry-run","--keep-vars");
@@ -121,7 +121,7 @@ try{
  for(const k of ["LICITA_PILOT_ENABLED","LICITA_PILOT_CLIENTS","LICITA_PILOT_PINS"])
   check(active.some(x=>x.name===k&&x.text===config.vars[k]),"CONFIG_PILOTO");
  const testURL=new URL("/api/v1/piloto/edital",config.vars.APP_ORIGIN);
- testURL.search=new URLSearchParams({client:localClient,pncpId:"04071106000137-1-000073/2026"});
+ testURL.search=new URLSearchParams({client:storeClient,pncpId:"04071106000137-1-000073/2026"});
  const gate=await fetch(testURL,{redirect:"manual",signal:AbortSignal.timeout(15000)});
  const redirect=new URL(gate.headers.get("location")||"/",testURL);
  check([302,303,307].includes(gate.status)&&redirect.protocol==="https:"&&redirect.hostname.endsWith(".cloudflareaccess.com")&&redirect.pathname.startsWith("/cdn-cgi/access/login/"+testURL.hostname),"ACCESS_NAO_CONFIRMADO");
