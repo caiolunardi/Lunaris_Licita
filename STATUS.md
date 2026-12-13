@@ -1,3 +1,7 @@
+## 13/12/2026 — H1 e H2 · kit de transição pronto para o Brave
+
+[Procedimento e limites das evidências](docs/extension/H2.md) em `feat/h2-20261213`. 96/96 testes locais. Aguardando execução no Windows da prova sintética no Worker HML e da ativação condicional da API de leitura. O roteiro manual cobre MAPA e PF-RN em PNCP e Compras. A aprovação exige resultados remotos e observação no Brave. O preparo não mudou serviços, banco, site ou Drive.
+
 ## 13/12/2026 — H1 · acesso permitido e negado, emissão e revogação confirmados
 
 [Resultado e próximos testes](docs/extension/H1.md) em `fix/h1-consentimento-20261212`. O operador confirmou login no Brave e o estado remoto `EMISSAO_E_REVOGACAO_CONFIRMADAS`. Dois ciclos, com duas autorizações, duas emissões, duas revogações, seis eventos e nenhuma credencial da extensão em prazo. A primeira revogação ocorreu após a expiração. Os 16 testes locais passaram. O Cloudflare Access negou a entrada da segunda conta no teste real em janela privativa. O operador também confirmou que a extensão permaneceu desconectada ao cancelar antes de autorizar. Faltam as evidências de recusa pelo Worker em HML para JWT inválido, PKCE incorreto e código reutilizado. Não repetir a publicação nem a ativação de H1. H2 aguarda os critérios restantes de aceite.
