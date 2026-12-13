@@ -1,6 +1,6 @@
-## 13/12/2026 — H2 · botão do Compras corrigido localmente
+## 13/12/2026 — H2 · botão do Compras confirmado no Brave para o MAPA
 
-[Correção e retomada](docs/extension/H2.md) em `fix/h2-compras-20261213`. Faltava o botão no pregão MAPA. Atualizar apenas o script do Compras na extensão, recarregar no Brave e usar o novo Resultado.mjs após os dois casos. 97 testes locais passaram. O deploy de HML continua na API 0a3fe2b2 conforme o último retorno do operador. Não repetir a publicação. H2 ainda aguarda a prova no navegador e o resultado remoto.
+[Correção e retomada](docs/extension/H2.md) em `fix/h2-compras-20261213`. O operador confirmou o posicionamento no pregão 90001/2026 da UASG 130007. Usar o novo Resultado.mjs após verificar os dois casos e desconectar. 97 testes locais passaram. O deploy de HML continua na API 0a3fe2b2 conforme o último retorno do operador. Não repetir a publicação. H2 aguarda o resumo manual e o resultado remoto atualizado.
 
 ## 13/12/2026 — H1 encerrada para consulta. H2 publicada, aguardando Compras
 
