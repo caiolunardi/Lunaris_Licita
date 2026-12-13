@@ -1,3 +1,7 @@
+## 13/12/2026 — H1 · emissão e revogação confirmadas no ambiente de teste
+
+[Resultado e próximos testes](docs/extension/H1.md) em `fix/h1-consentimento-20261212`. O operador confirmou login no Brave e o estado remoto `EMISSAO_E_REVOGACAO_CONFIRMADAS`. Uma autorização, uma emissão, uma revogação após expiração e três eventos. Nenhuma credencial da extensão em prazo. Não repetir o deploy de H1. Concluir os critérios restantes de aceite antes de ativar H2.
+
 ## 12/12/2026 — H1 · correção de consentimento pronta para publicar em HML
 
 [Retomada após o diagnóstico do Brave](docs/extension/H1.md) na branch `fix/h1-consentimento-20261212`. API e vínculo já passaram pelo diagnóstico remoto. Zero autorizações. Reproduzido o 403 de origem nula no formulário local e comprovado o 303 com a política corrigida. 92/92 testes locais aprovados. Publicar somente a correção de autorização e verificar conexão e revogação pelo novo iniciador. Não repetir a ativação, o vínculo ou a prova de carga. Sem publicação nesta rodada.
