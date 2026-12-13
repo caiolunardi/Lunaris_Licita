@@ -3,7 +3,7 @@ import {parsePncpId,previewPncp} from "../../src/extension/pncp.mjs";
 import {identityKey,urlContractDetail} from "../../src/pncp/endpoints.mjs";
 import {requireEntityPermission} from "../../src/r7/iam.mjs";
 import {sha256} from "../../src/extension/crypto.mjs";
-import {bad} from "../../src/extension/http.mjs";
+import {bad,body} from "../../src/extension/http.mjs";
 import {prepareSelectedDocuments} from "../../src/extension/document-preflight.mjs";
 import {urlContractFiles,urlContractItemCount,urlContractItems} from "../../src/pncp/endpoints.mjs";
 const normalize=s=>s.normalize("NFKD").replace(/\p{M}/gu,"").replace(/\s+/g," ").toLocaleLowerCase("pt-BR").trim();
@@ -23,7 +23,35 @@ export async function existing(db,actor,p){
  for(const action of ["READ","WRITE"])await requireEntityPermission(db,actor,company,"LICITACAO",results[0].id,action);
  return results[0].id;
 }
-export async function importTender(db,input,authorize,send){
+// Bind the consent to the reviewed fields, excluding request timestamps.
+// Catalog order is immaterial. A changed title, active flag or URL requires a new preview.
+export function catalogDigest(preview){
+ const rows=preview.contratacao.documentos.map(d=>JSON.stringify(d)).sort();
+ return sha256(JSON.stringify([preview.cobertura.arquivos,rows]));
+}
+export async function reviewDigest(preview,current){
+ const {documentos,...tender}=preview.contratacao;
+ return sha256(JSON.stringify([current,tender,preview.cobertura.itens,await catalogDigest(preview)]));
+}
+export function itemIssue(preview){
+ const items=preview.contratacao.itens;
+ if(items.length>500)return "site_item_limit";
+ if(preview.cobertura.itens!=="completa"||preview.cobertura.quantidadeItensFonte!==items.length||
+   new Set(items.map(i=>i.numeroItem)).size!==items.length)return "incomplete_items";
+ return null;
+}
+// The site refuses to open a detail page above 100 active document links.
+// Count new identities only: replay and versioning consume no extra link.
+export async function checkDocumentRoom(db,actor,item,lid,selection){
+ if(!lid||!selection.length)return;
+ const row=await db.prepare(`SELECT
+  (SELECT count(*) FROM documento_vinculos WHERE empresa_id=? AND licitacao_id=? AND ativo=1) AS total,
+  (SELECT count(*) FROM pncp_document_identities WHERE empresa_id=? AND licitacao_id=? AND identidade=?
+    AND sequencial IN (SELECT value FROM json_each(?))) AS known`)
+  .bind(actor.companyId,lid,actor.companyId,lid,item.key,JSON.stringify(selection)).first();
+ if(!row||row.total+selection.length-row.known>100)throw bad("site_document_limit",409);
+}
+export async function importTender(db,input,authorize,send,review){
  must(input&&Object.keys(input).sort().join()==="pncpId,sequenciais"&&Array.isArray(input.sequenciais)&&input.sequenciais.length<=20);
  const p=canonical(input.pncpId),a=await authorize();
  const company=a.companyId;
@@ -38,16 +66,19 @@ export async function importTender(db,input,authorize,send){
   if(!old&&url===urlContractDetail(p.id).url&&res.ok)raw=res.clone();
   return res;
  }});
+ if(!old&&itemIssue(preview))throw bad(itemIssue(preview),409);
+ if(await reviewDigest(preview,old)!==review)throw bad("preview_changed",409);
  if(input.sequenciais.length)prepareSelectedDocuments(preview,{pncpId:p.pncpId,sequenciais:input.sequenciais});
- if(old)return reply(old,true);
+ if(old){
+  await checkDocumentRoom(db,a,p,old,input.sequenciais);
+  return reply(old,true);
+ }
  const tenant=(await sha256(company)).slice(0,24);
  const c=preview.contratacao,ref=uuid(),op=uuid(),org="org-"+tenant+"-"+p.id.cnpj+"-"+(c.unidadeCompradora.codigoUnidade||"0");
  const lid="PNCP-"+tenant+"-"+p.id.cnpj+"-"+p.id.ano+"-"+p.id.sequencial;
  if(!raw)throw bad("pncp_unavailable",503);
  const official=await raw.text(),digest=await sha256(official);
  must(c.orgao.razaoSocial&&c.identidade.numeroCompra&&/^org-[0-9a-f]{24}-\d{14}-[a-zA-Z0-9_-]{1,30}$/.test(org),"invalid_tender");
- if(c.itens.some(i=>!i.numeroItem)||preview.cobertura.itens!=="completa"||new Set(c.itens.map(i=>i.numeroItem)).size!==c.itens.length)
-  throw bad("incomplete_items",503);
  const q=(sql,...values)=>db.prepare(sql).bind(...values);
  const now=new Date().toISOString(),url="https://pncp.gov.br/app/editais/"+p.id.cnpj+"/"+p.id.ano+"/"+p.id.sequencial;
  const matches=await q("SELECT id FROM orgaos WHERE empresa_id=? AND cnpj=? AND coalesce(uasg,'')=coalesce(?,'') AND ativo=1 LIMIT 2",company,p.id.cnpj,c.unidadeCompradora.codigoUnidade).all();
@@ -90,6 +121,21 @@ export function publicTransport(send,allowed,sequence=null){
  }
  return guarded(send,urls,pdfs);
 }
+// Reject malformed list envelopes before the general PNCP normalizer can
+// turn one into zero documents or use the row position as an item number.
+// Keep the same byte ceiling as previewPncp, including chunked responses.
+async function validateList(r,items){
+ let data;
+ try{data=await body(r,"application/json",512000);}
+ catch{return new Response(null,{status:422});}
+ const list=Array.isArray(data)?data:["data","itens","items","arquivos"].map(k=>data?.[k]).find(Array.isArray);
+ const field=items?"numeroItem":"sequencialDocumento";
+ if(!list||list.some(x=>!x||typeof x!=="object"||Array.isArray(x)||
+  !["string","number"].includes(typeof x[field])||!/^\d+$/.test(String(x[field]))||
+  !Number.isSafeInteger(Number(x[field]))||Number(x[field])<1))
+  return new Response(null,{status:422});
+ return Response.json(data);
+}
 function guarded(send,urls,pdfs=new Set()){
  return async(raw,opts={})=>{
   const u=new URL(raw),binary=pdfs.has(u.href);
@@ -98,6 +144,10 @@ function guarded(send,urls,pdfs=new Set()){
   const r=await send(u.href,{method:"GET",redirect:"manual",credentials:"omit",cache:"no-store",
    referrerPolicy:"no-referrer",signal:opts.signal,headers:{accept:binary?"application/pdf":"application/json"}});
   if(r.redirected||r.status>=300&&r.status<400)throw bad("source_unavailable",503);
+  if(!binary&&r.ok&&r.status!==204&&/\/(arquivos|itens)$/.test(u.pathname)){
+   if(r.status!==200){await r.body?.cancel();return new Response(null,{status:422});}
+   return validateList(r,u.pathname.endsWith("/itens"));
+  }
   return r;
  };
 }

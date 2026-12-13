@@ -1,7 +1,10 @@
 import {html,escape as esc} from "../../src/extension/http.mjs";
 import {randomSecret} from "../../src/extension/crypto.mjs";
-export function page({principal,dest,pncpId,preview,current,documents,box}){
+export function page({principal,dest,pncpId,preview,current,documents,box,issue}){
  const c=preview.contratacao,nonce=randomSecret();
+ const missing=preview.cobertura.arquivos!=="completa";
+ const warning=issue==="site_item_limit"?"A ficha do Licita comporta até 500 itens. Este edital ultrapassa esse limite.":
+  issue?"O PNCP não confirmou a lista completa de itens. Recarregue a prévia antes de importar.":"";
  const r=html(`<meta name="viewport" content="width=device-width, initial-scale=1">
  <style nonce="${nonce}">
  body{background:#f1f5f9;color:#102947;font:16px/1.5 system-ui;margin:0}
@@ -18,7 +21,9 @@ export function page({principal,dest,pncpId,preview,current,documents,box}){
  <p>${esc(c.objeto||"")}</p>
  <aside><strong>${esc(dest.nome)}</strong><br>${esc(principal.email)}<br>Drive · <a rel="noreferrer" target="_blank" href="https://drive.google.com/drive/folders/${encodeURIComponent(dest.root)}">${esc(dest.folder)}</a></aside>
  <p>${current?"Esta licitação já existe. A seleção será vinculada à ficha atual.":"A confirmação cria uma licitação real em análise, com os itens do PNCP."} Os PDFs serão organizados na subpasta da licitação. Arquivos alterados podem gerar novas versões.</p>
- <h2>Arquivos do PNCP (${documents.length})</h2>
+ ${warning?'<p role="alert">'+warning+'</p>':""}
+ <h2>Arquivos do PNCP${missing?"":" ("+documents.length+")"}</h2>
+ ${missing?'<p role="alert">Não foi possível confirmar a lista de anexos no PNCP. Recarregue a página para consultar os arquivos.</p>':""}
  <small>Até 20 PDFs ativos por vez, de até 8 MiB cada. O formato é verificado durante o envio.</small>
  <label><input type="checkbox" id="all"> Selecionar todos os disponíveis</label>
  ${documents.map(d=>'<label><input type="checkbox" '+(d.enabled?'class="doc"':'disabled')+' value="'+esc(d.n)+'"> '+esc(d.title)+(d.enabled?'':' · indisponível')+'</label>').join("")}
@@ -34,7 +39,7 @@ export function page({principal,dest,pncpId,preview,current,documents,box}){
   get("all").checked=n>0&&n===docs.length;
   get("all").indeterminate=n>0&&n<docs.length;
   get("count").textContent=n+" selecionado(s)";
-  get("start").disabled=n>20||(known&&!n);
+  get("start").disabled=${!!issue}||n>20||(known&&!n);
   if(!known)get("start").textContent=n?"Importar e enviar ao Drive":"Importar sem anexos";
  }
  get("all").onchange=()=>{for(const d of docs)d.checked=get("all").checked;update();};
@@ -68,11 +73,20 @@ export function page({principal,dest,pncpId,preview,current,documents,box}){
      if(r.folder){get("folder").href="https://drive.google.com/drive/folders/"+encodeURIComponent(r.folder);get("folder").hidden=false;}
     }catch(e){
      if(e.status===415||e.status===413){log(name+" — formato ou tamanho incompatível.");continue;}
+     if(["preview_changed","site_document_limit"].includes(e.code))throw e;
      log(name+" — envio sem confirmação. Os demais foram interrompidos.");throw e;
     }
    }
   }catch(e){
-   log(e.code==="expired"?"A sessão ou a pasta mudou. Abra novamente a prévia.":e.code==="incomplete_items"?"O PNCP retornou uma lista parcial de itens. Tente mais tarde.":"Confira a ficha no Licita e recarregue a prévia antes de continuar.");
+   const messages={
+    drive_root_unavailable:"O Drive não confirmou a conta e a pasta com permissão de escrita. Confira a conexão no Licita.",
+    preview_changed:"O edital ou a lista de arquivos mudou. Recarregue a prévia e confira sua seleção.",
+    expired:"A sessão ou a pasta mudou. Abra novamente a prévia.",
+    incomplete_items:"O PNCP não confirmou a lista completa de itens. Tente mais tarde.",
+    site_item_limit:"O Licita comporta até 500 itens nesta ficha.",
+    site_document_limit:"A seleção ultrapassa o limite de 100 documentos ativos da ficha. Confira os vínculos no Licita."
+   };
+   log(messages[e.code]||"Confira a ficha no Licita e recarregue a prévia antes de continuar.");
   }finally{
    if(grant)try{await post({action:"finish",box:grant});}catch{log("Não foi possível confirmar o encerramento da autorização temporária.");}
   }

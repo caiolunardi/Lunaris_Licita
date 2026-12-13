@@ -37,6 +37,18 @@ export function validate(db,n){
   check(eq(schema(db),schema(ref)),"DDL_M"+n);
  }finally{ref.close();}
 }
+// Check the second restored export as well as the live row counts. The
+// generated time of the new migration row differs between the two databases.
+export function verifyContents(expected,actual){
+ const names=tables(expected);
+ check(eq(names,tables(actual)),"TABELAS_DIVERGENTES");
+ for(const t of names){
+  if(t!=="d1_migrations")check(digest(expected,t)===digest(actual,t),"CONTEUDO_DIVERGENTE");
+ }
+ const history="SELECT id,name,applied_at FROM d1_migrations WHERE name<>'0023_extensao_documental.sql' ORDER BY id";
+ check(eq(expected.prepare(history).all(),actual.prepare(history).all()),"HISTORICO_DIVERGENTE");
+ return names.length-1;
+}
 export function rehearsal(db){
  validate(db,22);
  const m=plan().migrations[22],original=tables(db).filter(t=>t!=="d1_migrations");

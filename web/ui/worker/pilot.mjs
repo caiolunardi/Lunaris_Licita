@@ -11,8 +11,9 @@ import {prepareSelectedDocuments} from "../../src/extension/document-preflight.m
 import {bad,body,json,html,escape} from "../../src/extension/http.mjs";
 import {driveFileRuntime,seal,unseal} from "./f8-drive-service.mjs";
 import {importOneDocument} from "./r164b2-document-import.mjs";
-import {restrictedDrive} from "./pilot-drive.mjs";
-import {existing,canonical,publicTransport,importTender} from "./pilot-tender.mjs";
+import {restrictedDrive,assertWritableRoot} from "./pilot-drive.mjs";
+import {existing,canonical,publicTransport,importTender,catalogDigest,reviewDigest,itemIssue,checkDocumentRoom} from "./pilot-tender.mjs";
+import {storeClient} from "./pilot-client.mjs";
 import {page} from "./pilot-view.mjs";
 
 const path="/api/v1/piloto/edital";
@@ -56,9 +57,8 @@ export function createPilot({send=fetch,keys=fetch}={}){
    check(driveFileRuntime(request,env)==="prod_drive"&&env.LICITA_PILOT_ENABLED==="pncp_v1"&&env.LICITA_PILOT_PINS,"disabled",404);
    check(get||request.method==="POST","method",405);
    if(!get)check(request.headers.get("origin")===u.origin&&request.headers.get("x-licita-action")==="confirm");
-   const clients=(env.LICITA_PILOT_CLIENTS||"").split(",");
    const client=u.searchParams.get("client");
-   check(/^[a-p]{32}$/.test(client)&&clients.includes(client));
+   check(client===storeClient&&env.LICITA_PILOT_CLIENTS===storeClient);
    const allow=["https://"+client+".chromiumapp.org/"];
    const principal=await authenticateAccess(request,env,keys);
    await assertSessionActive(db,principal);
@@ -70,7 +70,7 @@ export function createPilot({send=fetch,keys=fetch}={}){
    if(query.compraId&&get){
     exact(query,"client,compraId");
     await limitExtension(db,"pilot-compras",[actor.userId],20);
-    const resolved=await resolveCompra(db,actor,{compraId:query.compraId},{pncpFetch:send,comprasFetch:send});
+    const resolved=await resolveCompra(db,actor,{compraId:query.compraId},{pncpFetch:(url,opt)=>send(url,{...opt,credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{accept:"application/json"}}),comprasFetch:send});
     check(resolved.pncpId,"unconfirmed",409);
     u.search=new URLSearchParams({client,pncpId:resolved.pncpId});
     return new Response(null,{status:303,headers:{location:u.href,"cache-control":"no-store","referrer-policy":"no-referrer"}});
@@ -99,8 +99,8 @@ export function createPilot({send=fetch,keys=fetch}={}){
      try{prepareSelectedDocuments(preview,{pncpId,sequenciais:[n]});enabled=true;}catch{}
      return {n,title:d.titulo||d.tipo||"Anexo",enabled};
     });
-    const box=await wrap("preview",{verifier,req,ticket,until:now()+300,available:documents.filter(d=>d.enabled).map(d=>d.n)});
-    return page({principal,dest,pncpId,preview,current,documents,box});
+    const box=await wrap("preview",{verifier,req,ticket,review:await reviewDigest(preview,current),catalog:await catalogDigest(preview),until:now()+300,available:documents.filter(d=>d.enabled).map(d=>d.n)});
+    return page({principal,dest,pncpId,preview,current,documents,box,issue:current?null:itemIssue(preview)});
    }
    const data=await body(request,"application/json",24576);
    const live=async()=>{
@@ -127,10 +127,11 @@ export function createPilot({send=fetch,keys=fetch}={}){
     check(cb.searchParams.get("state")===v.req.state);
     const {access_token:token}=await exchangeCode(db,{code:cb.searchParams.get("code"),code_verifier:v.verifier,redirect_uri:allow[0]},allow);
     try{
-     const record=await importTender(db,{pncpId,sequenciais:s},authorize(token),send);
+     if(s.length)await assertWritableRoot(db,env,dest,send,authorize(token));
+     const record=await importTender(db,{pncpId,sequenciais:s},authorize(token),send,v.review);
      const row=await db.prepare("SELECT l.numero,l.ano,o.nome FROM licitacoes l JOIN orgaos o ON o.empresa_id=l.empresa_id AND o.id=l.orgao_id WHERE l.empresa_id=? AND l.id=?").bind(dest.company,record.licitacaoId).first();
      const folderTitle=("Licitação "+row.numero+"-"+(row.ano||item.id.ano)+" · "+row.nome).replace(/[\\/\x00-\x1f]/g,"-").slice(0,160);
-     const box=s.length?await wrap("files",{token,selection:s,folderTitle,until:Math.min(principal.expiresAt,now()+1800)}):null;
+     const box=s.length?await wrap("files",{token,selection:s,lid:record.licitacaoId,catalog:v.catalog,folderTitle,until:Math.min(principal.expiresAt,now()+1800)}):null;
      if(!box)await revokeExtension(db,token);
      return json({estado:record.estado,box});
     }catch(e){await revokeExtension(db,token);throw e;}
@@ -147,10 +148,16 @@ export function createPilot({send=fetch,keys=fetch}={}){
    await getActor();
    const out=await capacity(db,actor.userId,async(checkTime,signal)=>{
     const auth=async()=>{checkTime();const a=await getActor();checkTime();return a;};
+    const lid=await existing(db,actor,item);
+    check(lid&&grant.lid===lid,"preview_changed",409);
+    if(data.action==="upload")await checkDocumentRoom(db,actor,item,lid,[data.n]);
     const drive=restrictedDrive(db,{...dest,folderTitle:grant.folderTitle},send,auth);
     const source=publicTransport(send,[item],data.n);
     return importOneDocument(db,env,{pncpId,sequencial:data.n,attemptId:crypto.randomUUID()},{
      authorize:auth,reconcile:data.action==="recover",
+     verifyCatalog:async preview=>{
+      check(preview.cobertura.arquivos==="completa"&&await catalogDigest(preview)===grant.catalog,"preview_changed",409);
+     },
      pncpFetch:(url,opt)=>source(url,{...opt,signal:opt.signal?AbortSignal.any([opt.signal,signal]):signal}),
      driveFetch:(url,opt)=>drive(url,{...opt,signal})
     });
@@ -160,7 +167,7 @@ export function createPilot({send=fetch,keys=fetch}={}){
    return json({estado:out.estado,folder:folder?.folder_id});
   }catch(e){
    const status=[400,401,403,404,405,409,413,415,429,503].includes(e.status)?e.status:503;
-   const code=/^(expired|disabled|drive_folder_required|unconfirmed|document_upload_uncertain|document_reconciliation_required|incomplete_items|pncp_unavailable|pncp_not_found|drive_connection_conflict)$/.test(e.code)?e.code:"unavailable";
+   const code=/^(expired|disabled|drive_folder_required|drive_root_unavailable|unconfirmed|document_upload_uncertain|document_reconciliation_required|incomplete_items|site_item_limit|site_document_limit|preview_changed|pncp_unavailable|pncp_not_found|drive_connection_conflict)$/.test(e.code)?e.code:"unavailable";
    if(!get)return json({error:code},status);
    const message=code==="unconfirmed"?"O Compras não confirmou o vínculo com o PNCP. Abra o edital diretamente no PNCP.":code==="disabled"?"O piloto está desativado.":status===403?"Use uma das duas contas do piloto com a pasta cadastrada no Licita.":status===429?"Aguarde um minuto antes de consultar novamente.":"Não foi possível confirmar o edital e o destino. Abra o Licita, confira a conta e tente novamente.";
    return new Response(await html("<h1>Lunaris Licita</h1><p>"+escape(message)+"</p><a href='/'>Abrir Licita</a>").text(),{status,headers:html("").headers});

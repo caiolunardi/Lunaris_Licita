@@ -1,3 +1,7 @@
+## 13/12/2026 — Piloto da Chrome Web Store preparado em branch
+
+O gestor enviou a versão 0.6.0 à loja, com revisão pendente. Em `feat/piloto-chrome-store-20261213`, a [integração do piloto](docs/extension/PILOTO.md) usa o login do Licita e o destino F8 de cada uma das duas empresas. O ID da loja substitui o da instalação local. A validação local passou em 116 testes direcionados, com simulação do fluxo de publicação e da M023. Nenhum deploy nesta rodada. O próximo passo é a publicação pelo operador em checkout isolado, após validação do backup real. A submissão à loja não confirma a ativação no site. Não usar os antigos instaladores HML/Brave para esta operação.
+
 ## 13/12/2026 — H2 · PNCP livre em consulta, aguardando aplicação
 
 [Kit e aceite](docs/extension/H2.md) em `feat/h2-pncp-livre-20261213`. A consulta iniciada no PNCP aceita qualquer edital com identidade válida. A correspondência iniciada pelo Compras continua restrita aos dois casos revisados. 103 testes locais passaram. UFAC com oito arquivos em simulação. Próxima ação do operador em LICITA_H1_DEPLOY com LICITA_PNCP_Livre, sobre a extensão corrigida em ca9e82d e a API 0a3fe2b2. Não repetir ativação inicial. Pendente publicar só a API H2, conferir o caso real, desconectar e colher evidências. Sem liberação de Drive ou produção.

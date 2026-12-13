@@ -26,3 +26,23 @@ Rodar na raiz com Node 24 e Python 3.
 - `python tools/extension/pilot/build.py local-out`
 
 Os testes de backend usam SQLite, JWT de teste e transportes simulados. Nenhum resultado local comprova a publicação, os PDFs reais ou a aceitação na loja. Os cenários anteriores de HML continuam separados.
+
+## Revisão de 13/12/2026 para a loja
+
+A loja recebeu o pacote 0.6.0 e o gestor mostrou o estado “Revisão pendente”. O SHA-256 do ZIP Loja reconstruído localmente é `c391545d8822d7b8b3600188a4c27e2855fabec92b290df532973efa6be6c1a8`, igual ao arquivo preparado para submissão. O código desta rodada roda no site e no ativador. Não há mudança de manifesto. O aplicativo só aceita o ID do item da loja, inclusive se houver uma configuração inesperada com outros IDs.
+
+A prévia usa a identidade do edital aberto, sem lista fixa de pregões. Os dados da ficha e o catálogo de anexos ficam vinculados à confirmação. Mudanças nos campos conferidos ou na relação de arquivos exigem nova prévia. O catálogo é conferido novamente antes de cada download. A prévia não baixa os binários. Uma troca apenas de bytes, mantidos os metadados da fonte, só pode ser percebida pelo hash calculado no download e comparado a uma versão anterior, quando existente. Uma recuperação após resposta perdida utiliza a identidade reservada e os bytes da tentativa original.
+
+Uma falha ao consultar arquivos aparece como indisponibilidade, separada da lista vazia. Para cadastrar uma ficha nova, o PNCP precisa confirmar os números de item e a contagem total. A ficha F4 admite até 500 itens e 100 documentos ativos. A prévia verifica o limite de itens e uma seleção em ficha existente considera só os novos vínculos para o limite de documentos. A seleção com anexos exige confirmação de identidade da conta Drive e permissão de criar arquivos na raiz F8 antes de cadastrar a ficha. A seleção vazia não usa o Drive.
+
+### Publicação pelo operador
+
+Usar checkout isolado do SHA conferido desta branch, com Git sem conversão de fim de linha, Node 24 e npm. Evitar lançadores antigos de instalação local. Em `tools/extension/pilot/release.mjs` o modo `preparar` seguido do SHA completo executa os testes do piloto, npm ci, build do site e conferência do manifesto. O modo `ativar` seguido do mesmo SHA já inclui toda a preparação e chama o ativador uma única vez. Requer a sessão Wrangler da Lunaris e LICITA_TESTERS no ambiente do processo com a lista JSON autorizada, na ordem original. Não gravar contas, tokens ou backups no Git. O processo não encaminha a lista de testadores ao npm ou ao Wrangler.
+
+Antes de iniciar, fechar edições no site até concluir a comparação das exportações. O ativador confere a proteção do Access antes de alterar o banco. Restaura o backup em memória, testa a M023 e compara a exportação posterior com o resultado ensaiado, inclusive conteúdo e histórico. A hora de aplicação da M023 pode diferir entre as duas bases. Escritas concorrentes, inclusive de uma rotina agendada, podem impedir a publicação. A verificação posterior exige a versão ativa, os parâmetros do piloto, o redirecionamento para o Access e a página pública /privacidade/ com a seção da extensão. Uma interrupção nessa fase pode ocorrer com o novo Worker já ativo. Nunca repetir a publicação para testar a propagação.
+
+### Validação local
+
+Com Node 24 a regressão direcionada passou em 116/116 testes, dos quais 13 são do piloto. Para reproduzir na raiz em Bash, usar `node --test tools/extension/{h0,h1,h2,hml-next,pilot}/*.test.mjs web/tests/hml-prep3.test.mjs web/tests/r164*.test.mjs`. No ensaio simulado, as duas empresas abriram a mesma contratação com oito anexos, e as APIs de licitações e arquivos devolveram os oito registros verificados de cada empresa. O outro usuário não obteve acesso. Uma segunda contratação com 51 itens em duas páginas transferiu apenas o terceiro arquivo. O teste de Compras validou o encaminhamento e a recusa de correspondência divergente.
+
+A simulação local da publicação usou SQLite, npm, Wrangler e rede simulados, com recusa de repetição. A compilação completa do site, o backup e a publicação reais dependem do operador. Permanecem pendentes a instalação pela loja e a confirmação nas duas contas com PNCP, Compras e Drive reais.

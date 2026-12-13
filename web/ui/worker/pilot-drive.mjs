@@ -1,5 +1,5 @@
 import {bad} from "../../src/extension/http.mjs";
-import {getConnection} from "./f8-drive-service.mjs";
+import {getConnection,accessToken,driveAccountIdentity,googleGet} from "./f8-drive-service.mjs";
 
 const verify=ok=>{if(!ok)throw bad("drive_trial_unconfirmed",409);};
 const google="https://www.googleapis.com";
@@ -9,6 +9,20 @@ export async function connection(db,policy){
  const c=await getConnection(db,policy.company);
  verify(c&&c.pasta_id===policy.root&&c.drive_user_permission_id===policy.account&&c.versao===policy.version);
  return c;
+}
+
+// Verify the actual F8 destination before creating a new record with files.
+// This read-only check cannot enumerate other folders or change permissions.
+export async function assertWritableRoot(db,env,dest,send,authorize){
+ try{
+  const read=restrictedDrive(db,{...dest,rootCheck:true},send,authorize);
+  const {token}=await accessToken(db,env,dest.company,read);
+  verify(await driveAccountIdentity(token,read)===dest.account);
+  const r=await googleGet(token,dest.root,"id,mimeType,trashed,capabilities(canAddChildren)",read);
+  const f=await r.json();
+  verify(f.id===dest.root&&f.mimeType==="application/vnd.google-apps.folder"&&
+    f.trashed===false&&f.capabilities?.canAddChildren===true);
+ }catch{throw bad("drive_root_unavailable",409);}
 }
 
 // Per operation. Never permit general Drive browsing, overwrites, deletion,
@@ -32,7 +46,10 @@ export function restrictedDrive(db,policy,send,live){
    verify(fields.get("grant_type")==="refresh_token"&&fields.get("client_id")===policy.client);
   }else{
    verify(u.origin===google);
-   if(method==="GET"){
+   if(policy.rootCheck){
+    verify(method==="GET"&&(path==="/drive/v3/about"||path===files+"/"+policy.root&&
+     u.searchParams.get("fields")==="id,mimeType,trashed,capabilities(canAddChildren)"&&!u.searchParams.has("alt")));
+   }else if(method==="GET"){
     if(!["/drive/v3/about",files+"/generateIds"].includes(path)){
      const target=path.slice(files.length+1);
      verify(path.startsWith(files+"/")&&(await owns(target,"file")||await owns(target,"folder")));

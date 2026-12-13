@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {restore,reference,rehearsal,verifyRemote,pins} from "./rehearsal.mjs";
+import {restore,reference,rehearsal,verifyRemote,verifyContents,pins} from "./rehearsal.mjs";
 test("Piloto · restaura exportação, preserva vínculos e recusa divergência",t=>{
  const seed=reference(22);
  t.after(()=>seed.close());
@@ -23,4 +23,13 @@ test("Piloto · recusa gatilho ausente antes da alteração",t=>{
  db.exec("DROP TRIGGER trg_cotacao_revisoes_insert");
  assert.throws(()=>rehearsal(db),/ESQUEMA/);
  assert.equal(db.prepare("SELECT count(*) n FROM d1_migrations").get().n,22);
+});
+test("Piloto · mesma contagem com conteúdo diferente impede publicar",t=>{
+ const a=reference(23),b=reference(23);
+ t.after(()=>{a.close();b.close();});
+ for(const db of [a,b])db.exec("INSERT INTO empresas(id,nome) VALUES('a','Empresa A');UPDATE d1_migrations SET applied_at='fixo'");
+ b.exec("UPDATE d1_migrations SET applied_at='outra hora' WHERE id=23");
+ assert.equal(verifyContents(a,b),73);
+ b.exec("UPDATE empresas SET nome='Empresa alterada' WHERE id='a'");
+ assert.throws(()=>verifyContents(a,b),/CONTEUDO_DIVERGENTE/);
 });

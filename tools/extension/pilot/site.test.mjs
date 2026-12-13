@@ -1,3 +1,5 @@
+import {createF4Handler} from "../../../web/ui/worker/f4-tenders.mjs";
+import {createF8Handler} from "../../../web/ui/worker/f8-files.mjs";
 import {createPilot} from "../../../web/ui/worker/pilot.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -101,6 +103,10 @@ async function fixture(t){
   }
   if(u.pathname.startsWith("/drive/v3/files/")){
    const id=u.pathname.split("/").at(-1);
+   if(id.startsWith("root-local-")){
+    assert.equal(id,"root-local-"+opts.headers.authorization.slice(-1));
+    return Response.json({id,mimeType:"application/vnd.google-apps.folder",trashed:false,capabilities:{canAddChildren:!stub.readonly}});
+   }
    if(folders.has(id))return stub.mode==="folder-hidden"?new Response("",{status:404}):Response.json(folders.get(id));
    if(files.has(id)){const f=files.get(id);if(u.searchParams.has("fields")){if(stub.mode==="missing")return new Response("",{status:404});if(stub.mode==="incomplete")return new Response("",{status:503});return Response.json({...f,id:stub.mode==="ambiguous"?"wrong-file-id":id,bytes:undefined,trashed:false,size:String(f.bytes.length)});}return new Response(stub.mode==="tampered"?new Uint8Array(f.bytes.length):f.bytes);}
   }
@@ -114,7 +120,7 @@ async function fixture(t){
   assert.equal(opts.redirect,"manual");
   if(u.host.endsWith(".googleapis.com"))return driveFetch(raw,opts);
   assert.deepEqual(Object.keys(opts.headers),["accept"]);
-  if(stub.reply)return stub.reply(u);
+  if(stub.reply){const r=await stub.reply(u);if(r)return r;}
   if(u.pathname.includes("04071106000137")){
    if(u.pathname.endsWith("/itens"))return Response.json([{numeroItem:1,descricao:"Cadeiras",quantidade:15,valorUnitarioEstimado:99.25}]);
    if(u.pathname.endsWith("/itens/quantidade"))return Response.json(1);
@@ -144,7 +150,12 @@ async function fixture(t){
   assert.ok(!text.includes("refresh"+x));
   return JSON.parse(/const box=(\{.*?\}),known/.exec(text)[1]);
  }
- return {env,sql,call,folders,files,stub};
+ const f4=createF4Handler({fetchKeys:keys}),f8=createF8Handler({fetchKeys:keys});
+ const site=(x,path)=> (path.includes("/files")?f8:f4)(
+  new Request(origin+"/api/v1/companies/"+path,{headers:{"cf-access-jwt-assertion":tokens[x]}}),env);
+ const open=(suffix="",data)=>handler(new Request(suffix?url.replace(/pncpId=.*/,suffix):url,
+  {headers:{"cf-access-jwt-assertion":tokens.a,origin,"content-type":"application/json","x-licita-action":"confirm"},method:data?"POST":"GET",body:data?JSON.stringify(data):undefined}),env);
+ return {env,sql,call,folders,files,stub,site,open};
 }
 const uf="04071106000137-1-000073/2026";
 function simulate(id,n=8){
@@ -156,7 +167,7 @@ function simulate(id,n=8){
   orgaoEntidade:{cnpj:p.cnpj,razaoSocial:"UFAC simulada"},unidadeOrgao:{codigoUnidade:"154044"},objetoCompra:"Cadeiras",situacaoCompraNome:"Suspensa",numeroCompra:"72"});
 }
 test("Piloto · mesma UFAC em duas empresas, raízes próprias, 8 PDFs, repetição e revogação",async t=>{
- const {call,sql,folders,files}=await fixture(t);
+ const {call,sql,folders,files,site}=await fixture(t);
  for(const x of ["a","b","a"]){
   const box=await call(x);
   assert.ok(box.iv,JSON.stringify(box));
@@ -169,6 +180,17 @@ test("Piloto · mesma UFAC em duas empresas, raízes próprias, 8 PDFs, repetiç
    assert.deepEqual(folders.get(r.folder).parents,["root-local-"+x]);
    assert.equal(folders.get(r.folder).name,"Licitação 72-2026 · UFAC simulada");
   }
+  const lid=sql.prepare("SELECT id FROM licitacoes WHERE empresa_id=?").get(x).id;
+  const detail=await (await site(x,x+"/licitacoes/"+lid)).json();
+  assert.equal(detail.item.numero,"72");
+  assert.equal(detail.items[0].quantidade_prevista_mil,15000);
+  assert.equal(detail.documents.length,8);
+  assert.ok(detail.documents.every(d=>d.papel==="ANEXO_PNCP"&&d.estado_integridade==="VERIFICADO"));
+  const docs=await (await site(x,x+"/files?type=ANEXO_PNCP")).json();
+  assert.deepEqual(docs.items.map(d=>d.id).sort(),detail.documents.map(d=>d.documento_id).sort());
+  const other=x==="a"?"b":"a";
+  assert.equal((await site(other,x+"/licitacoes/"+lid)).ok,false);
+  assert.equal((await site(other,x+"/files/"+docs.items[0].id)).ok,false);
   assert.equal((await call(x,{action:"finish",box:record.box})).revoked,true);
   assert.equal((await call(x,{action:"upload",box:record.box,n:1})).error,401);
  }
@@ -208,4 +230,100 @@ test("Piloto · falha após gravar no Drive, reconcilia o ID reservado sem outro
  stub.failUpload=false;
  assert.equal((await call("a",{action:"recover",box,n:1})).estado,"RECUPERADO");
  assert.equal(files.size,1);
+});
+test("Piloto · arquivos indisponíveis não viram lista vazia e o erro da fonte não vira item",async t=>{
+ const {open,call,stub,sql}=await fixture(t);
+ stub.reply=u=>u.pathname.endsWith("/arquivos")?Response.json({erro:"offline"}):null;
+ const unavailable=await (await open()).text();
+ assert.match(unavailable,/Não foi possível confirmar a lista/);
+ assert.doesNotMatch(unavailable,/Arquivos do PNCP \(0\)/);
+ stub.reply=u=>u.pathname.endsWith("/arquivos")?new Response(null,{status:204}):null;
+ assert.match(await (await open()).text(),/Arquivos do PNCP \(0\)/);
+ stub.reply=u=>u.pathname.endsWith("/itens")?Response.json([{descricao:"Sem número oficial"}]):null;
+ const r=await call("a",{action:"confirm",box:await call("a"),selection:[]});
+ assert.equal(JSON.parse(r.info).error,"incomplete_items");
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM licitacoes").get().n,0);
+});
+test("Piloto · alteração de dados ou catálogo exige nova prévia antes da escrita",async t=>{
+ const {call,stub,sql,files}=await fixture(t);
+ const box=await call("a");
+ stub.reply=u=>u.pathname.endsWith("/itens")?Response.json([{numeroItem:1,descricao:"Dados novos"}]):null;
+ const r=await call("a",{action:"confirm",box,selection:[1]});
+ assert.equal(JSON.parse(r.info).error,"preview_changed");
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM licitacoes").get().n,0);
+ stub.reply=null;
+ const grant=await call("a",{action:"confirm",box:await call("a"),selection:[1]});
+ stub.reply=async u=>{
+  if(!u.pathname.endsWith("/arquivos"))return;
+  const list=await simulate(uf)(u).json();
+  list[0].titulo="RETIFICADO.pdf";
+  return Response.json(list);
+ };
+ const upload=await call("a",{action:"upload",box:grant.box,n:1});
+ assert.equal(JSON.parse(upload.info).error,"preview_changed");
+ assert.deepEqual(stub.downloaded,[]);
+ assert.equal(files.size,0);
+});
+test("Piloto · pasta sem escrita bloqueia criação com anexos, ficha sem PDF não usa Drive",async t=>{
+ const {call,stub,sql}=await fixture(t);
+ stub.readonly=true;
+ const r=await call("a",{action:"confirm",box:await call("a"),selection:[1]});
+ assert.equal(JSON.parse(r.info).error,"drive_root_unavailable");
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM licitacoes").get().n,0);
+ stub.calls.length=0;
+ const result=await call("a",{action:"confirm",box:await call("a"),selection:[]});
+ assert.equal(result.estado,"CADASTRADA");
+ assert.equal(result.box,null);
+ assert.equal(stub.calls.some(([h])=>h.endsWith("googleapis.com")),false);
+ assert.equal(sql.prepare("SELECT COUNT(*) n FROM extensao_credenciais WHERE revogado IS NULL").get().n,0);
+});
+test("Piloto · Compras confirma a correspondência com o PNCP e recusa ambiguidade",async t=>{
+ const {open,stub}=await fixture(t);
+ const id="15404405000722026";
+ const row={idCompra:id,contratacaoExcluida:false,unidadeOrgaoCodigoUnidade:"154044",codigoModalidade:5,numeroCompra:"00072",
+  numeroControlePNCP:uf,orgaoEntidadeCnpj:"04071106000137",anoCompraPncp:2026,sequencialCompraPncp:73};
+ stub.reply=u=>u.hostname==="dadosabertos.compras.gov.br"?Response.json({resultado:[row],totalRegistros:1,totalPaginas:1,paginasRestantes:0}):null;
+ const r=await open("compraId="+id);
+ assert.equal(r.status,303);
+ const target=new URL(r.headers.get("location"));
+ assert.equal(target.searchParams.get("pncpId"),uf);
+ assert.equal(target.origin,"https://licita.lunaris.dev.br");
+ row.sequencialCompraPncp=72;
+ assert.equal((await open("compraId="+id)).status,409);
+});
+test("Piloto · outro órgão, itens paginados e seleção parcial sem levar arquivos extras",async t=>{
+ const {stub,open,sql,site,env}=await fixture(t);
+ const ref="12345678000195-1-000099/2026",suffix="pncpId="+encodeURIComponent(ref);
+ stub.reply=async u=>{
+  assert.ok(u.pathname.includes("/12345678000195/compras/2026/99"));
+  if(u.pathname.endsWith("/itens/quantidade"))return Response.json(51);
+  if(u.pathname.endsWith("/itens")){
+   const page=Number(u.searchParams.get("pagina"));
+   return Response.json(Array.from({length:page===1?50:1},(_,i)=>({numeroItem:i+1+50*(page-1),descricao:"Material",quantidade:2})));
+  }
+  if(/\/arquivos\/\d+$/.test(u.pathname))return;
+  if(u.pathname.endsWith("/arquivos"))return simulate(ref,3)(u);
+  const detail=await simulate(ref)(u).json();
+  detail.orgaoEntidade.razaoSocial="Outro órgão";
+  detail.numeroCompra="321";
+  return Response.json(detail);
+ };
+ const html=await (await open(suffix)).text();
+ assert.match(html,/Outro órgão/);
+ assert.match(html,/51 itens/);
+ const box=JSON.parse(/const box=(\{.*?\}),known/.exec(html)[1]);
+ const result=await open(suffix,{action:"confirm",box,selection:[3]});
+ assert.equal(result.status,200);
+ const record=await result.json();
+ assert.equal(record.estado,"CADASTRADA");
+ const send=await open(suffix,{action:"upload",box:record.box,n:3});
+ assert.equal((await send.json()).estado,"IMPORTADO");
+ assert.deepEqual(stub.downloaded,[3]);
+ const lid=sql.prepare("SELECT id FROM licitacoes WHERE numero='321'").get().id;
+ const detail=await (await site("a","a/licitacoes/"+lid)).json();
+ assert.equal(detail.items.length,51);
+ assert.equal(detail.documents.length,1);
+ assert.equal((await open(suffix,{action:"finish",box:record.box})).status,200);
+ env.LICITA_PILOT_CLIENTS+=",pjbdiomghcbjofgkhgkelakeibnmnbjp";
+ assert.equal((await open(suffix)).status,403);
 });

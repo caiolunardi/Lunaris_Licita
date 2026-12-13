@@ -1,0 +1,31 @@
+import {check} from "../h0/plan.mjs";
+import {storeClient} from "../../../web/ui/worker/pilot-client.mjs";
+const origin="https://licita.lunaris.dev.br";
+const probe=async (target,send)=>{
+ check(target.origin===origin,"ORIGEM");
+ return send(target,{redirect:"manual",credentials:"omit",cache:"no-store",signal:AbortSignal.timeout(15000)});
+};
+export async function checkAccess(site,send=fetch){
+ const target=new URL("/api/v1/piloto/edital",site);
+ target.search=new URLSearchParams({client:storeClient,pncpId:"04071106000137-1-000073/2026"});
+ const r=await probe(target,send);
+ const redirect=new URL(r.headers.get("location")||"/",target);
+ await r.body?.cancel();
+ check([302,303,307].includes(r.status)&&redirect.protocol==="https:"&&
+  !redirect.port&&!redirect.username&&!redirect.password&&redirect.hostname.endsWith(".cloudflareaccess.com")&&
+  redirect.pathname==="/cdn-cgi/access/login/"+target.hostname,"ACCESS_NAO_CONFIRMADO");
+}
+export async function checkPolicy(site,send=fetch){
+ const r=await probe(new URL("/privacidade/",site),send);
+ check(r.status===200&&/^text\/html\b/i.test(r.headers.get("content-type")||""),"POLITICA_NAO_PUBLICA");
+ const html=await r.text();
+ check(html.includes('id="extensao"')&&html.includes("Extensão Lunaris Licita"),"POLITICA_DESATUALIZADA");
+}
+export function checkFlags(bindings){
+ const flags={LICITA_DRIVE_CONNECT_ENABLED:"f8_drive_connect_v1",LICITA_PROD_F8_DRIVE_ENABLED:"f8_drive_live"};
+ for(const [name,value] of Object.entries(flags)){
+  const entries=bindings.filter(b=>b.name===name);
+  check(entries.length===1&&(entries[0].type==="secret_text"||entries[0].text===value),"FLAG_DRIVE");
+ }
+ check(!bindings.some(b=>["LICITA_PROD_F8_ENABLED","LICITA_DRIVE_HML_ENABLED","F8_RUNTIME_ENABLED","A1_HML_ENABLED","A2_HML_ENABLED","ACCESS_JWKS_PIN"].includes(b.name)),"AMBIENTE_DIVERGENTE");
+}

@@ -5,10 +5,11 @@ import {homedir} from "node:os";
 import {join} from "node:path";
 import {root,hash,check,plan} from "../h0/plan.mjs";
 import {verifyProvenance} from "../../deploy/build-provenance.mjs";
-import {pins,restore,rehearsal,verifyRemote,validate} from "./rehearsal.mjs";
+import {pins,restore,rehearsal,verifyRemote,verifyContents,validate} from "./rehearsal.mjs";
+import {storeClient} from "../../../web/ui/worker/pilot-client.mjs";
+import {checkAccess,checkPolicy,checkFlags} from "./preflight.mjs";
 const name="lunaris-licita",database=name+"-prod",uuid="8f844480-af15-4917-9d48-1a0b40e9f7ec";
 const accountHash="15deb0c59ab2fb25138800030c89aa1148f7d9a592a69bb5e20e13df81818098";
-const storeClient="ogomjlkpncpcecpkpgmkobgaikkflgjp";
 const emit=(event,o={})=>console.log(JSON.stringify({etapa:"PILOTO_"+event,...o}));
 const read=f=>readFileSync(f,"utf8");
 const cfg=join(root,"pilot.generated.json");
@@ -29,6 +30,8 @@ try{
  check(config.name===name&&config.d1_databases.length===1&&binding.binding==="DB"&&binding.database_id===uuid&&binding.database_name===database&&binding.migrations_dir==="migrations"&&config.keep_vars===true&&!config.workers_dev&&!config.preview_urls&&config.main==="./web/ui/worker/index.mjs"&&config.vars.APP_ORIGIN==="https://licita.lunaris.dev.br","CONFIG");
  check(existsSync(join(root,config.assets.directory,"index.html"))&&JSON.parse(read(join(root,"web/ui/node_modules/wrangler/package.json"))).version==="4.158.0","BUILD");
  check(!verifyProvenance(root,commit),"PROVENIENCIA");
+ const policy=join(root,config.assets.directory,"privacidade/index.html");
+ check(existsSync(policy)&&read(policy).includes('id="extensao"'),"POLITICA_AUSENTE");
  const backup=mkdtempSync(join(process.env.LOCALAPPDATA||homedir(),"Licita-Backup-"));
  const env={...process.env,CI:"true",WRANGLER_SEND_METRICS:"false",NO_COLOR:"1",CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false"};
  for(const k of Object.keys(env))if(/^(CF_|CLOUDFLARE_|LICITA_|WRANGLER_(CONFIG|API|ENV|PROFILE))/.test(k))delete env[k];
@@ -62,6 +65,7 @@ try{
   check(b.some(x=>x.name==="DB"&&x.type==="d1"&&(x.id||x.database_id)===uuid),"BINDING");
   for(const key of ["ACCESS_TEAM_DOMAIN","ACCESS_AUD","GOOGLE_DRIVE_CLIENT_ID","GOOGLE_DRIVE_CLIENT_SECRET","DRIVE_TOKEN_ENCRYPTION_KEY","LICITA_DRIVE_CONNECT_ENABLED","LICITA_PROD_F8_DRIVE_ENABLED"])
    check(b.some(x=>x.name===key),"FALTA_"+key);
+  checkFlags(b);
   return b;
  };
  stage="WORKER_ATUAL";
@@ -69,6 +73,9 @@ try{
  check(!prior.some(x=>x.name==="LICITA_PILOT_ENABLED"),"JA_ATIVO");
  writeFileSync(join(backup,"anterior.txt"),old);
  emit("CONTA_OK",{versao:old.slice(0,8)});
+ stage="ACCESS";
+ await checkAccess(config.vars.APP_ORIGIN);
+ emit("ACCESS_OK");
  stage="BACKUP";
  const file=join(backup,"antes.sql");
  run("d1","export","DB","--remote","--output",file);
@@ -100,15 +107,19 @@ try{
  }
  stage="POS_M023";
  verifyRemote(db,query);
- db.close();
  const afterFile=join(backup,"apos.sql");
  run("d1","export","DB","--remote","--output",afterFile);
+ const postDigest=hash(readFileSync(afterFile));
+ writeFileSync(join(backup,"apos.sha256"),postDigest+"  apos.sql\n");
  const after=restore(read(afterFile));
  validate(after,23);
  check(pins(after,emails)===fingerprints,"DESTINOS");
+ const preserved=verifyContents(db,after);
+ db.close();
  after.close();
- emit("M023_OK",{migracoes:23});
+ emit("M023_OK",{migracoes:23,tabelasConferidas:preserved});
  stage="PUBLICACAO";
+ check(hash(readFileSync(file))===digest&&hash(readFileSync(afterFile))===postDigest,"BACKUP_ALTERADO");
  check(version()===old&&!verifyProvenance(root,commit)&&!git("status","--porcelain","--untracked-files=no"),"VERSAO_ALTERADA");
  changed=true;
  run("deploy","--keep-vars","--message","Piloto PNCP "+commit.slice(0,12));
@@ -120,11 +131,10 @@ try{
  const active=bindings(current);
  for(const k of ["LICITA_PILOT_ENABLED","LICITA_PILOT_CLIENTS","LICITA_PILOT_PINS"])
   check(active.some(x=>x.name===k&&x.text===config.vars[k]),"CONFIG_PILOTO");
- const testURL=new URL("/api/v1/piloto/edital",config.vars.APP_ORIGIN);
- testURL.search=new URLSearchParams({client:storeClient,pncpId:"04071106000137-1-000073/2026"});
- const gate=await fetch(testURL,{redirect:"manual",signal:AbortSignal.timeout(15000)});
- const redirect=new URL(gate.headers.get("location")||"/",testURL);
- check([302,303,307].includes(gate.status)&&redirect.protocol==="https:"&&redirect.hostname.endsWith(".cloudflareaccess.com")&&redirect.pathname.startsWith("/cdn-cgi/access/login/"+testURL.hostname),"ACCESS_NAO_CONFIRMADO");
+ await checkAccess(config.vars.APP_ORIGIN);
+ stage="PRIVACIDADE";
+ await checkPolicy(config.vars.APP_ORIGIN);
+ emit("PRIVACIDADE_OK");
  emit("PUBLICADO",{versao:current.slice(0,8),aguardando:"TESTE_REAL"});
 }catch(e){
  const motivo=/^[A-Z0-9_]{2,90}$/.test(e.message)?e.message:"FALHA_LOCAL_OU_REMOTA";
