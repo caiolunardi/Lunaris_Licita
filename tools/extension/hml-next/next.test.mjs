@@ -478,3 +478,55 @@ test("H2–H4 · preservação do kit H1 e das duas identidades públicas revisa
  const approved=JSON.parse(readFileSync("tests/fixtures/r164d2-public-cases.json","utf8"));
  assert.deepEqual(cases,approved.map(({id,compraId,pncpId})=>({id,compraId,pncpId})));
 });
+
+test("H2 · UFAC fora do escopo, sem consulta, links das duas identidades oficiais",async t=>{
+ const client=name=>pathToFileURL(resolve(temp,"H2",name+".mjs")).href;
+ const config=await import(client("document-actions"));
+ assert.deepEqual(config.publicCases.map(c=>[c.pncp,c.compras]),cases.map(c=>[c.pncpId,c.compraId]));
+ const uf="04071106000137-1-000073/2026";
+ const s={};
+ function el(){return {children:[],append(...v){this.children.push(...v);},after(v){this.list=v;},replaceChildren(){this.children=[];},addEventListener(){}};}
+ const doc={createElement:el,querySelector:name=>s[name]??=el(),querySelectorAll:()=>[doc.querySelector("#docs")]};
+ let sent=0;
+ for(const k of ["document","location","chrome"]){
+  const prior=Object.getOwnPropertyDescriptor(globalThis,k);
+  t.after(()=>{if(prior)Object.defineProperty(globalThis,k,prior);else delete globalThis[k];});
+ }
+ globalThis.document=doc;
+ globalThis.chrome={runtime:{sendMessage:async()=>{sent++;return {ok:false,error:"rate_limited"};}}};
+ globalThis.location={href:"chrome-extension://"+id+"/documents.html?pncpId="+encodeURIComponent(uf)};
+ for(const name of ["documents","review"]){
+  s["#status"]=el();
+  await import(client(name));
+  assert.match(s["#status"].textContent,/fora da homologação/);
+  const links=s["#status"].list.children.map(li=>li.children[0]);
+  assert.deepEqual(links.map(a=>clients.H2.pncpFromUrl(a.href)),cases.map(c=>c.pncpId));
+  assert.equal(sent,0);
+ }
+ assert.equal(s["#docs"].disabled,true);
+ for(const c of cases){
+  globalThis.location.href="chrome-extension://"+id+"/documents.html?pncpId="+encodeURIComponent(c.pncpId);
+  await import(client("documents")+"?test="+c.id);
+  assert.match(s["#status"].textContent,/Limite de consultas/);
+ }
+ assert.equal(sent,2);
+ const {call,access,stub}=await fixture(t,"H2");
+ const before=stub.calls.length;
+ const r=await call("pncp/preview",access,{pncpId:uf});
+ assert.equal(r.status,403);assert.equal((await r.json()).error,"case_not_approved");
+ assert.equal(stub.calls.length,before);
+});
+test("H2 · erros diferenciados nas abas privadas sem mostrar corpo ou dados remotos",async()=>{
+ const load=name=>import(pathToFileURL(resolve(temp,"H2",name+".mjs")).href);
+ const {createController}=await load("session"),{explain}=await load("document-actions");
+ const sender={id,frameId:0,tab:{id:2},url:"chrome-extension://"+id+"/documents.html?pncpId="+encodeURIComponent(ctl)};
+ const chrome={runtime:{id},storage:{session:{setAccessLevel:async()=>{},remove:async()=>{},get:async()=>({
+  "licita.session":{token:randomSecret(),companyId:"h0-a",expires:Date.now()+60000}})}}};
+ const texts=new Set();
+ for(const [status,error] of [[401,"unauthorized"],[403,"forbidden"],[404,"not_found"],[429,"rate_limited"],[503,"source_unavailable"]]){
+  const d=createController({chrome,fetchFn:async()=>Response.json({error:"PRIVATE"},{status})});
+  const value=await d({type:"documents-list",pncpId:ctl},sender);
+  assert.deepEqual(value,{ok:false,error});texts.add(explain(value.error));
+ }
+ assert.equal(texts.size,5);assert.doesNotMatch(explain("PRIVATE"),/PRIVATE/);
+});

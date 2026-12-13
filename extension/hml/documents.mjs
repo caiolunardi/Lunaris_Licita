@@ -1,3 +1,4 @@
+import {showScope,explain} from "./document-actions.mjs";
 import {pncpId} from "./protocol.mjs";
 const status=document.querySelector("#status"),list=document.querySelector("#list");
 const selected=new Set();
@@ -26,17 +27,23 @@ function show(d){
  }else item.append(" · Indisponível");
  list.append(item);
 }
-try{
+async function load(){
  const params=new URL(location.href).searchParams;
  if([...params.keys()].join(",")!=="pncpId")throw Error();
  const id=pncpId(params.get("pncpId"));
  document.querySelector("#identity").textContent=id;
+ if(!showScope(status,"pncp",id))return;
  const r=await chrome.runtime.sendMessage({type:"documents-list",pncpId:id});
- if(!r?.ok||r.catalog?.pncpId!==id||r.catalog.documentImportAvailable!==false)throw Error();
+ if(!r?.ok){status.textContent=explain(r?.error);return;}
+ if(r.catalog?.pncpId!==id||r.catalog.documentImportAvailable!==false)throw Error();
  for(const doc of r.catalog.documents)show(doc);
- status.textContent="Consulta "+r.catalog.cobertura+" · "+r.catalog.documents.length+" anexos";
- count();
-}catch{
+ const n=r.catalog.documents.length;
+ status.textContent=r.catalog.cobertura!=="completa"?
+  "A lista de anexos está incompleta. Recarregue a aba em instantes.":
+  n===0?"O PNCP não retornou anexos para esta contratação.":"Consulta completa · "+n+(n===1?" anexo":" anexos");
+ if(n)count();
+}
+try{await load();}catch{
  list.replaceChildren();
- status.textContent="Não foi possível consultar os anexos. Verifique sua conexão na extensão e recarregue a página.";
+ status.textContent=explain("invalid_response");
 }

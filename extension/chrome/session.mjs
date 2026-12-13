@@ -43,6 +43,10 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),15000);
   try{
    const r=await fetchFn(API_ORIGIN+path,{method,credentials:"omit",redirect:"error",cache:"no-store",referrerPolicy:"no-referrer",signal:ctrl.signal,headers:{accept:"application/json",...(token?{authorization:"Bearer "+token}:{}),...(body?{"content-type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   if(READ_ONLY&&!r.ok&&["/api/v1/extension/pncp/status","/api/v1/extension/pncp/preview","/api/v1/extension/compras/resolve"].includes(path)){
+    const code=({403:"forbidden",404:"not_found",502:"source_unavailable",503:"source_unavailable",504:"source_unavailable"})[r.status];
+    if(code)throw fail(code);
+   }
    if(!r.ok&&r.status!==409)throw fail(r.status===401?"unauthorized":r.status===429?"rate_limited":"unavailable");
    if(r.status===409)maxBytes=1024;
    const reader=r.body?.getReader();if(!reader)throw fail("invalid_response");
@@ -52,6 +56,9 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
    const data=JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
    if(r.status===409)throw fail(data?.error==="document_import_busy"?"busy":"reconciliation_required");
    return data;
+  }catch(e){
+   if(READ_ONLY&&ctrl.signal.aborted)throw fail("timeout");
+   throw e;
   }finally{clearTimeout(timer);}
  }
  const me=s=>api("/api/v1/extension/me",{method:"GET",token:s.token});
@@ -140,6 +147,6 @@ export function createController({chrome,fetchFn=fetch,now=()=>Date.now()}){
    });
    return {ok:true,...result};
   }
-  catch(e){const code=["busy","invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","reconciliation_required","disconnect_first","forbidden"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
+  catch(e){const code=["timeout","not_found","source_unavailable","busy","invalid_request","invalid_callback","invalid_response","unauthorized","rate_limited","unavailable","reconciliation_required","disconnect_first","forbidden"].includes(e?.code)?e.code:"unavailable";return {ok:false,error:code};}
  };
 }

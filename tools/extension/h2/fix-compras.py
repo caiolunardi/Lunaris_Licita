@@ -14,6 +14,9 @@ with tempfile.TemporaryDirectory() as tmp:
     with zipfile.ZipFile(source) as archive:
         payload = archive.read("h2.gz")
         launcher = archive.read("H2.mjs").decode()
+inventory = json.loads(gzip.decompress(payload))["extension"]
+if sha(json.dumps(inventory,sort_keys=True).encode()) != "95ed3a302ffb26141acd4c3e615c14fbe58c70e3f31c4f7c08777a970831400c":
+    raise ValueError("Use commit 2f695b5 for the Compras-only repair, or fix-pncp.py for the following update.")
 # Restrict the packaged CLI even if called directly.
 marker = ' const success='
 assert launcher.count(marker)==1

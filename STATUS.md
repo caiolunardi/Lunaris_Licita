@@ -1,3 +1,7 @@
+## 13/12/2026 — H2 · Escopo dos anexos do PNCP
+
+[Correção local e roteiro](docs/extension/H2.md) em `fix/h2-pncp-20261213`. A UFAC está fora da lista de homologação. A nova aba privada orienta para MAPA e PF-RN. 99 testes locais passaram. Usar o verificador do pacote instalado. Sem deploy. H2 aguarda a verificação no Compras e o resumo manual dos dois casos.
+
 ## 13/12/2026 — H2 · botão do Compras confirmado no Brave para o MAPA
 
 [Correção e retomada](docs/extension/H2.md) em `fix/h2-compras-20261213`. O operador confirmou o posicionamento no pregão 90001/2026 da UASG 130007. Usar o novo Resultado.mjs após verificar os dois casos e desconectar. 97 testes locais passaram. O deploy de HML continua na API 0a3fe2b2 conforme o último retorno do operador. Não repetir a publicação. H2 aguarda o resumo manual e o resultado remoto atualizado.
