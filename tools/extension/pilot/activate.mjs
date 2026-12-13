@@ -1,0 +1,133 @@
+// Run only from the pinned isolated checkout. The account is never selected by a default project.
+import {execFileSync} from "node:child_process";
+import {mkdtempSync,readFileSync,writeFileSync,existsSync,rmSync} from "node:fs";
+import {homedir} from "node:os";
+import {join} from "node:path";
+import {root,hash,check,plan} from "../h0/plan.mjs";
+import {verifyProvenance} from "../../deploy/build-provenance.mjs";
+import {pins,restore,rehearsal,verifyRemote,validate} from "./rehearsal.mjs";
+const name="lunaris-licita",database=name+"-prod",uuid="8f844480-af15-4917-9d48-1a0b40e9f7ec";
+const accountHash="15deb0c59ab2fb25138800030c89aa1148f7d9a592a69bb5e20e13df81818098";
+const localClient="pjbdiomghcbjofgkhgkelakeibnmnbjp";
+const emit=(event,o={})=>console.log(JSON.stringify({etapa:"PILOTO_"+event,...o}));
+const read=f=>readFileSync(f,"utf8");
+const cfg=join(root,"pilot.generated.json");
+const cli=join(root,"web/ui/node_modules/wrangler/bin/wrangler.js");
+let stage="ENTRADA",changed=false;
+try{
+ const [action,commit,...rest]=process.argv.slice(2);
+ check(action==="ativar"&&/^[0-9a-f]{40}$/.test(commit)&&rest.length===0,"MODO");
+ const git=(...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
+ check(git("rev-parse","HEAD")===commit&&!git("status","--porcelain","--untracked-files=no"),"CHECKOUT");
+ const emails=JSON.parse(process.env.LICITA_TESTERS);
+ check(emails.length===2&&emails.every(x=>/^[a-z0-9.]+@gmail\.com$/.test(x)),"CONTAS");
+ check(hash(emails.join("\n"))==="dbcb11fc15a9fb22349539802b7238f95c46401fd716f833bcb28f65377661c2","TESTADORES");
+ const {migrations}=plan();
+ check(migrations.length===23&&migrations.at(-1).name==="0023_extensao_documental.sql","PLANO");
+ const config=JSON.parse(read(join(root,"wrangler.jsonc")));
+ const [binding]=config.d1_databases;
+ check(config.name===name&&config.d1_databases.length===1&&binding.binding==="DB"&&binding.database_id===uuid&&binding.database_name===database&&binding.migrations_dir==="migrations"&&config.keep_vars===true&&!config.workers_dev&&!config.preview_urls&&config.main==="./web/ui/worker/index.mjs"&&config.vars.APP_ORIGIN==="https://licita.lunaris.dev.br","CONFIG");
+ check(existsSync(join(root,config.assets.directory,"index.html"))&&JSON.parse(read(join(root,"web/ui/node_modules/wrangler/package.json"))).version==="4.158.0","BUILD");
+ check(!verifyProvenance(root,commit),"PROVENIENCIA");
+ const backup=mkdtempSync(join(process.env.LOCALAPPDATA||homedir(),"Licita-Backup-"));
+ const env={...process.env,CI:"true",WRANGLER_SEND_METRICS:"false",NO_COLOR:"1",CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false"};
+ for(const k of Object.keys(env))if(/^(CF_|CLOUDFLARE_|LICITA_|WRANGLER_(CONFIG|API|ENV|PROFILE))/.test(k))delete env[k];
+ const run=(...args)=>{
+  const out=execFileSync(process.execPath,[cli,...args,"--config",cfg],{env,cwd:root,encoding:"utf8",
+   timeout:420000,maxBuffer:48*1024*1024,stdio:["ignore","pipe","pipe"]});
+  return args.includes("--json")?JSON.parse(out):out;
+ };
+ const save=()=>writeFileSync(cfg,JSON.stringify(config),{mode:0o600});
+ save();
+ stage="SESSAO";
+ const w=run("whoami","--json"),a=w.accounts?.filter(x=>hash(x.id)===accountHash);
+ check(w.loggedIn&&a?.length===1,"SESSAO_LUNARIS");
+ env.CLOUDFLARE_ACCOUNT_ID=config.account_id=a[0].id;
+ save();
+ const list=run("d1","list","--json");
+ check(list.filter(x=>x.name===database&&x.uuid===uuid).length===1,"DB");
+ const query=sql=>{
+  const r=run("d1","execute","DB","--remote","--json","--command",sql);
+  check(r.length===1&&r[0].success&&Array.isArray(r[0].results),"LEITURA");
+  return r[0].results;
+ };
+ const version=()=>{
+  const v=run("deployments","list","--name",name,"--json").at(-1)?.versions;
+  check(v?.length===1&&v[0].percentage===100&&/^[0-9a-f-]{36}$/.test(v[0].version_id),"VERSAO");
+  return v[0].version_id;
+ };
+ const bindings=id=>{
+  const d=run("versions","view",id,"--name",name,"--json");
+  const b=d.resources?.bindings||d.bindings||[];
+  check(b.some(x=>x.name==="DB"&&x.type==="d1"&&(x.id||x.database_id)===uuid),"BINDING");
+  for(const key of ["ACCESS_TEAM_DOMAIN","ACCESS_AUD","GOOGLE_DRIVE_CLIENT_ID","GOOGLE_DRIVE_CLIENT_SECRET","DRIVE_TOKEN_ENCRYPTION_KEY","LICITA_DRIVE_CONNECT_ENABLED","LICITA_PROD_F8_DRIVE_ENABLED"])
+   check(b.some(x=>x.name===key),"FALTA_"+key);
+  return b;
+ };
+ stage="WORKER_ATUAL";
+ const old=version(),prior=bindings(old);
+ check(!prior.some(x=>x.name==="LICITA_PILOT_ENABLED"),"JA_ATIVO");
+ writeFileSync(join(backup,"anterior.txt"),old);
+ emit("CONTA_OK",{versao:old.slice(0,8)});
+ stage="BACKUP";
+ const file=join(backup,"antes.sql");
+ run("d1","export","DB","--remote","--output",file);
+ const digest=hash(readFileSync(file));
+ writeFileSync(join(backup,"antes.sha256"),digest+"  antes.sql\n");
+ const db=restore(read(file));
+ const n=db.prepare("SELECT count(*) n FROM d1_migrations").get().n;
+ check(n===22||n===23,"MIGRACOES");
+ validate(db,n);
+ verifyRemote(db,query);
+ const fingerprints=pins(db,emails);
+ emit("BACKUP_OK",{sha256:digest,migracoes:n,empresas:2,pastas:2});
+ stage="ENSAIO";
+ if(n===22)emit("ENSAIO_OK",rehearsal(db));
+ Object.assign(config.vars,{LICITA_PILOT_PINS:fingerprints,LICITA_PILOT_CLIENTS:localClient,LICITA_PILOT_ENABLED:"pncp_v1"});
+ save();
+ stage="BUILD_WORKER";
+ run("deploy","--dry-run","--keep-vars");
+ check(git("rev-parse","HEAD")===commit&&!git("status","--porcelain","--untracked-files=no"),"CHECKOUT");
+ check(hash(readFileSync(file))===digest&&version()===old,"MUDANCA");
+ if(n===22){
+  stage="RECONFERENCIA";
+  const original=restore(read(file));
+  verifyRemote(original,query);
+  original.close();
+  stage="M023";
+  changed=true;
+  run("d1","migrations","apply","DB","--remote");
+ }
+ stage="POS_M023";
+ verifyRemote(db,query);
+ db.close();
+ const afterFile=join(backup,"apos.sql");
+ run("d1","export","DB","--remote","--output",afterFile);
+ const after=restore(read(afterFile));
+ validate(after,23);
+ check(pins(after,emails)===fingerprints,"DESTINOS");
+ after.close();
+ emit("M023_OK",{migracoes:23});
+ stage="PUBLICACAO";
+ check(version()===old&&!verifyProvenance(root,commit)&&!git("status","--porcelain","--untracked-files=no"),"VERSAO_ALTERADA");
+ changed=true;
+ run("deploy","--keep-vars","--message","Piloto PNCP "+commit.slice(0,12));
+ stage="VERIFICACAO";
+ const current=version();
+ check(current!==old,"SEM_PUBLICACAO");
+ writeFileSync(join(backup,"publicada.txt"),current);
+
+ const active=bindings(current);
+ for(const k of ["LICITA_PILOT_ENABLED","LICITA_PILOT_CLIENTS","LICITA_PILOT_PINS"])
+  check(active.some(x=>x.name===k&&x.text===config.vars[k]),"CONFIG_PILOTO");
+ const testURL=new URL("/api/v1/piloto/edital",config.vars.APP_ORIGIN);
+ testURL.search=new URLSearchParams({client:localClient,pncpId:"04071106000137-1-000073/2026"});
+ const gate=await fetch(testURL,{redirect:"manual",signal:AbortSignal.timeout(15000)});
+ const redirect=new URL(gate.headers.get("location")||"/",testURL);
+ check([302,303,307].includes(gate.status)&&redirect.protocol==="https:"&&redirect.hostname.endsWith(".cloudflareaccess.com")&&redirect.pathname.startsWith("/cdn-cgi/access/login/"+testURL.hostname),"ACCESS_NAO_CONFIRMADO");
+ emit("PUBLICADO",{versao:current.slice(0,8),aguardando:"TESTE_REAL"});
+}catch(e){
+ const motivo=/^[A-Z0-9_]{2,90}$/.test(e.message)?e.message:"FALHA_LOCAL_OU_REMOTA";
+ emit("INTERROMPIDO",{fase:stage,motivo,possivelAlteracao:changed});
+ process.exitCode=1;
+}finally{rmSync(cfg,{force:true});}
