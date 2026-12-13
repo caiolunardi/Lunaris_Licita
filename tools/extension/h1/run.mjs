@@ -13,7 +13,8 @@ import {pinned,identify,destination,config,membership,probeWait,smoke,checkAcces
 
 const [mode="ensaio",input,...extra]=process.argv.slice(2);
 const local=mode==="ensaio";
-const fromAccess=["retomar-access","conferir-access","apos-vinculo","resultado"].includes(mode);
+const fix=mode==="corrigir-origem",auditFix=mode==="resultado-origem";
+const fromAccess=fix||auditFix||["retomar-access","conferir-access","apos-vinculo","resultado"].includes(mode);
 const resume=mode==="retomar"||mode==="conferir-borda";
 const tmp=mkdtempSync(join(tmpdir(),"licita-h1-"));
 const emit=(etapa,info={})=>console.log(JSON.stringify({etapa,...info}));
@@ -85,9 +86,9 @@ async function main(){
   set("edge");
   uuid=list();
  }
- const secret=["--secrets-file","consent.json"];
  if(!fromAccess)write("consent.json",{EXTENSION_CONSENT_SECRET:randomBytes(32).toString("base64url")});
- const builds=mode==="resultado"?[]:fromAccess?["api"]:["edge","auth","api"];
+ const secret=["--secrets-file","consent.json"];
+ const builds=fix||auditFix||mode==="resultado"?[]:fromAccess?["api"]:["edge","auth","api"];
  for(const kind of builds){
   set(kind);
   run("BUILD_"+kind.toUpperCase(),"deploy","--dry-run","--outdir",kind,...(kind==="auth"?secret:[]));
@@ -129,6 +130,74 @@ async function main(){
   await propagation("TESTE_API",()=>smoke(send));
   emit("H1_AGUARDA_LOGIN_CHROME",{empresa:"h0-a",esperaSegundos:65});
  };
+ // Targeted follow-up to the first H1 deployment. No API deployment,
+ // secret rotation, setup, membership changes or SQL writes on either path.
+ if(fix||auditFix){
+  const history=()=>{
+   set("auth");
+   const items=run("HISTORICO_AUTH","deployments","list","--json");
+   check(Array.isArray(items)&&items.length>=1&&items.length<=2,"HISTORICO_AUTH_DIVERGENTE");
+   if(items.length===2){
+    items.sort((a,b)=>Date.parse(a.created_on)-Date.parse(b.created_on));
+    check(Date.parse(items[0].created_on)<Date.parse(items[1].created_on),"HISTORICO_AUTH_DIVERGENTE");
+   }
+   pinnedVersion("auth",singleVersion([items[0]]));
+   return items;
+  };
+  const binding=version=>{
+   const data=run("VINCULOS_AUTH","versions","view",version,"--json");
+   const bindings=data?.resources?.bindings;
+   check(Array.isArray(bindings)&&bindings.some(b=>b.name==="EXTENSION_CONSENT_SECRET"&&b.type==="secret_text")&&
+    bindings.some(b=>b.name==="HML_DB"&&b.type==="d1"&&
+     (b.database_id??b.id)===uuid&&(b.id===undefined||b.id===uuid)),"VINCULOS_AUTH_DIVERGENTES");
+  };
+  const original=()=>{
+   const id=singleVersion(history());
+   binding(id);
+   return id;
+  };
+  const repaired=digest=>{
+   const items=history();
+   check(items.length===2,"HISTORICO_AUTH_DIVERGENTE");
+   const active=singleVersion([items[1]]);
+   check(hash(active)===digest&&active!==singleVersion([items[0]]),"AUTH_DIVERGENTE");
+   binding(active);
+  };
+  const inspect=async()=>{
+   await propagation("ACCESS",()=>checkAccess(send,p));
+   await propagation("API_ATIVA",()=>smoke(send));
+   check(list()===uuid,"BANCO_MUDOU");
+   return evidence(query,contract.ready,p);
+  };
+  if(auditFix){
+   const expected=read("origem.json").sha256;
+   check(/^[a-f0-9]{64}$/.test(expected),"RECIBO_INVALIDO");
+   repaired(expected);
+   const result=await inspect();
+   repaired(expected);
+   emit("H1_RESULTADO",result);
+   return;
+  }
+  original();
+  const initial=await inspect();
+  check(initial.estado==="SEM_CONSENTIMENTO"&&initial.eventos===0,"JA_EXISTE_CONSENTIMENTO");
+  set("auth");
+  run("BUILD_AUTH","deploy","--dry-run","--outdir","auth","--keep-vars");
+  emit("H1_ORIGEM_PREVIA_OK");
+  check(list()===uuid,"BANCO_MUDOU");
+  original();
+  // original() selects the auth config. Preserve the installed secret.
+  changed=true;
+  const log=run("DEPLOY_AUTH","deploy","--keep-vars");
+  const version=log.match(/Current Version ID:\s*([0-9a-f-]{36})/i)?.[1];
+  check(version,"VERSAO_INDETERMINADA");
+  const sha256=hash(version);
+  emit("H1_PUBLICADO",{componente:"auth",versao:version.slice(0,8),sha256});
+  repaired(sha256);
+  await propagation("ACCESS",()=>checkAccess(send,p));
+  emit("H1_ORIGEM_PRONTA",{sha256});
+  return;
+ }
  if(fromAccess){
   const checkVersions=()=>{
    check(list()===uuid,"BANCO_MUDOU");

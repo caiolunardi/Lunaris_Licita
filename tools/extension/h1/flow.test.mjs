@@ -36,6 +36,7 @@ function fixture(t){
    let args=[];
    return {
     bind(...values){args=values;return this;},
+    all(){return this.run();},
     first(){return statement.get(...args)??null;},
     run(){
      const results=statement.all(...args);
@@ -57,8 +58,8 @@ function fixture(t){
   return input+"."+sign("RSA-SHA256",Buffer.from(input),privateKey).toString("base64url");
  }
  const shared={HML_DB:db,HML_STAGE:"H1_H2_READ_ONLY"};
- const auth=(url,claims={},form)=>handleAuth(new Request(url,{method:form?"POST":"GET",
-  headers:{"cf-access-jwt-assertion":token(claims),...(form?{origin:HML_AUTH,"content-type":"application/x-www-form-urlencoded"}:{})},
+ const auth=(url,claims={},form,origin=HML_AUTH)=>handleAuth(new Request(url,{method:form?"POST":"GET",
+  headers:{"cf-access-jwt-assertion":token(claims),...(form?{origin,"content-type":"application/x-www-form-urlencoded"}:{})},
   body:form?new URLSearchParams(form):undefined}),{...shared,ACCESS_TEAM_DOMAIN:sample.issuer,
   ACCESS_AUD:sample.aud,EXTENSION_CONSENT_SECRET:"x".repeat(48)},async()=>Response.json({keys:[key]}));
  const client=(url,init)=>{
@@ -69,13 +70,25 @@ function fixture(t){
  async function consent(url,cancel=false){
   const r=await auth(url);
   assert.equal(r.status,200);
+  assert.equal(r.headers.get("referrer-policy"),"strict-origin");
   const page=await r.text();
   assert.match(page,/Homologação A/);
   assert.match(page,/Consulta H1/);
   assert.match(page,/Somente consulta/);
   if(cancel)return;
   const ticket=page.match(/name="ticket" value="([^"]+)"/)[1];
-  const post=await auth(HML_AUTH+"/extensao/autorizar",{},{...Object.fromEntries(new URL(url).searchParams),ticket,consent:"yes"});
+  const fields=Object.fromEntries([...page.matchAll(/<input type="hidden" name="([^"]+)" value="([^"]*)">/g)].map(m=>[m[1],m[2]]));
+  assert.deepEqual(fields,{...Object.fromEntries(new URL(url).searchParams),ticket});
+  const form={...fields,consent:"yes"};
+  const submit=origin=>auth(HML_AUTH+"/extensao/autorizar",{},form,origin);
+  for(const origin of ["null","https://other.invalid"]){
+   const refused=await submit(origin);
+   assert.equal(refused.status,403);
+   assert.equal((await refused.json()).error,"invalid_web_origin");
+   assert.equal(sql.prepare("SELECT count(*) n FROM extensao_autorizacoes").get().n,0);
+  }
+  const post=await submit(HML_AUTH);
+  assert.equal(post.headers.get("referrer-policy"),"no-referrer");
   assert.equal(post.status,303);
   return post.headers.get("location");
  }
@@ -99,7 +112,10 @@ assert.equal(target.API_ORIGIN,HML_API);
 assert.equal(target.AUTH_ORIGIN,HML_AUTH);
 
 test("H1 · pacote real, cancelamento, conexão de consulta e revogação auditável",async t=>{
- const {consent,client,report,sql}=fixture(t);
+ const {auth,consent,client,report,sql}=fixture(t);
+ const connected=await auth(HML_AUTH+"/extensao/conectados?companyId=h0-a");
+ assert.equal(connected.status,200);
+ assert.equal(connected.headers.get("referrer-policy"),"strict-origin");
  let cancel=true;
  const state={};
  const chrome={runtime:{id},identity:{getRedirectURL:()=>callbacks[0],launchWebAuthFlow:async({url})=>{

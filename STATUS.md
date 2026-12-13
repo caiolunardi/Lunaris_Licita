@@ -1,3 +1,7 @@
+## 12/12/2026 — H1 · correção de consentimento pronta para publicar em HML
+
+[Retomada após o diagnóstico do Brave](docs/extension/H1.md) na branch `fix/h1-consentimento-20261212`. API e vínculo já passaram pelo diagnóstico remoto. Zero autorizações. Reproduzido o 403 de origem nula no formulário local e comprovado o 303 com a política corrigida. 92/92 testes locais aprovados. Publicar somente a correção de autorização e verificar conexão e revogação pelo novo iniciador. Não repetir a ativação, o vínculo ou a prova de carga. Sem publicação nesta rodada.
+
 ## 12/12/2026 — H2 a H4 · código isolado e testes locais concluídos
 
 [Registro, limites e pendências de H2 a H4](docs/extension/H2_H4.md) na branch `feat/h2-h4-20261212` a partir de H1 em `294979a`. [Código 705bed5](https://github.com/caiolunardi/Lunaris_Licita/commit/705bed5990f46ffa3b7c03379466a499c7c90f9c). Passaram 92/92 testes locais com serviços simulados. Foram conferidos os três pacotes e os 65 arquivos do kit H1. Chromium e CI manual pendentes.
