@@ -44,7 +44,7 @@ jobs:
       - name: Conferir ZIP de homologação com correção do Compras no Chromium MV3
         run: |
           python3 tools/extension/package-hml.py --out "$RUNNER_TEMP/h1"
-          echo "c85cf7e84e36e77af5e537412f8d95ac4b6d0f0bf49daccd19911809ea30991b  $RUNNER_TEMP/h1/lunaris-licita-hml-0.5.10.zip" | sha256sum -c -
+          echo "29abef2fa5eee6e35bc324d4a39fe9de987d210e62b4c7ca8a050039e2f926f6  $RUNNER_TEMP/h1/lunaris-licita-hml-0.5.10.zip" | sha256sum -c -
           node web/ui/tests/hml-extension-browser.mjs "$RUNNER_TEMP/h1"
   windows:
     runs-on: windows-latest

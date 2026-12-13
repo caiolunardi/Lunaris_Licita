@@ -156,6 +156,7 @@ async function fixture(t,phase){
   assert.equal(opts.redirect,"manual");
   if(u.host.endsWith(".googleapis.com"))return driveFetch(raw,opts);
   assert.deepEqual(Object.keys(opts.headers),["accept"]);
+  if(stub.reply)return stub.reply(u);
   const item=cases.find(c=>c.compraId===u.searchParams.get("codigo")||u.pathname.includes(c.pncpId.slice(0,14)));
   const {pncpId,compraId}=item,p=parsePncpId(pncpId),c=parseCompraId(compraId);
   const numeroCompra=String(c.numero);
@@ -256,7 +257,7 @@ test("H2 · consultar pelo PNCP não registra Compras até a verificação na ab
  assert.deepEqual(seen(),{...partial,compras:true});
 });
 
-test("H2 · duas correspondências independentes, divergência, veto à escrita e a um terceiro caso",async t=>{
+test("H2 · duas correspondências independentes, divergência, veto à escrita e a um terceiro caso no Compras",async t=>{
  const {call,access,doc,stub}=await fixture(t,"H2");
  for(const {compraId,pncpId} of cases){
   const result=await ok(call("compras/resolve",access,{compraId}));
@@ -268,7 +269,7 @@ test("H2 · duas correspondências independentes, divergência, veto à escrita 
  assert.equal((await ok(call("compras/resolve",access,{compraId:cases[0].compraId}))).estado,"IDENTIDADE_NAO_CONFIRMADA");
  assert.equal((await ok(call("pncp/status",access,{pncpIds:cases.map(c=>c.pncpId)}))).items.length,2);
  const before=stub.calls.length;
- assert.equal((await call("pncp/preview",access,{pncpId:"11222333000144-1-000002/2026"})).status,403);
+ assert.equal((await call("compras/resolve",access,{compraId:"15404405900722026"})).status,403);
  assert.equal((await doc("import",attempt())).status,404);
  assert.equal(before,stub.calls.length);
  assert.equal(stub.downloaded.length,0);
@@ -479,42 +480,71 @@ test("H2–H4 · preservação do kit H1 e das duas identidades públicas revisa
  assert.deepEqual(cases,approved.map(({id,compraId,pncpId})=>({id,compraId,pncpId})));
 });
 
-test("H2 · UFAC fora do escopo, sem consulta, links das duas identidades oficiais",async t=>{
- const client=name=>pathToFileURL(resolve(temp,"H2",name+".mjs")).href;
- const config=await import(client("document-actions"));
- assert.deepEqual(config.publicCases.map(c=>[c.pncp,c.compras]),cases.map(c=>[c.pncpId,c.compraId]));
- const uf="04071106000137-1-000073/2026";
- const s={};
- function el(){return {children:[],append(...v){this.children.push(...v);},after(v){this.list=v;},replaceChildren(){this.children=[];},addEventListener(){}};}
- const doc={createElement:el,querySelector:name=>s[name]??=el(),querySelectorAll:()=>[doc.querySelector("#docs")]};
- let sent=0;
- for(const k of ["document","location","chrome"]){
-  const prior=Object.getOwnPropertyDescriptor(globalThis,k);
-  t.after(()=>{if(prior)Object.defineProperty(globalThis,k,prior);else delete globalThis[k];});
- }
- globalThis.document=doc;
- globalThis.chrome={runtime:{sendMessage:async()=>{sent++;return {ok:false,error:"rate_limited"};}}};
- globalThis.location={href:"chrome-extension://"+id+"/documents.html?pncpId="+encodeURIComponent(uf)};
- for(const name of ["documents","review"]){
-  s["#status"]=el();
-  await import(client(name));
-  assert.match(s["#status"].textContent,/fora da homologação/);
-  const links=s["#status"].list.children.map(li=>li.children[0]);
-  assert.deepEqual(links.map(a=>clients.H2.pncpFromUrl(a.href)),cases.map(c=>c.pncpId));
-  assert.equal(sent,0);
- }
- assert.equal(s["#docs"].disabled,true);
- for(const c of cases){
-  globalThis.location.href="chrome-extension://"+id+"/documents.html?pncpId="+encodeURIComponent(c.pncpId);
-  await import(client("documents")+"?test="+c.id);
-  assert.match(s["#status"].textContent,/Limite de consultas/);
- }
- assert.equal(sent,2);
+const uf="04071106000137-1-000073/2026";
+function simulate(id,n=8){
+ const p=parsePncpId(id);
+ return u=>u.pathname.endsWith("/arquivos")?Response.json(Array.from({length:n},(_,i)=>({
+  sequencialDocumento:i+1,titulo:i===0?"88/2026.pdf":"Arquivo "+(i+1),
+  url:u.href+"/"+(i+1),statusAtivo:true
+ }))):Response.json({numeroControlePNCP:id,anoCompra:p.ano,sequencialCompra:p.sequencial,
+  orgaoEntidade:{cnpj:p.cnpj},situacaoCompraNome:"Suspensa",numeroCompra:"72"});
+}
+test("H2 · UFAC, edital 72 com sequencial 73, oito anexos na contratação escolhida",async t=>{
+ const {controller,stub,files}=await fixture(t,"H2");
+ stub.reply=simulate(uf);
+ const {message,tabs,disconnect}=await controller();
+ const url="https://pncp.gov.br/app/editais/04071106000137/2026/73";
+ const pncpId=clients.H2.pncpFromUrl(url);
+ assert.equal(pncpId,uf);
+ const ui=await import(pathToFileURL(resolve(temp,"H2","document-actions.mjs")).href);
+ assert.equal(ui.showScope({},"pncp",pncpId),true);
+ assert.deepEqual(ui.publicCases.map(c=>[c.pncp,c.compras]),cases.map(c=>[c.pncpId,c.compraId]));
+ assert.deepEqual(await message({type:"pncp-review",pncpId},url),{ok:true});
+ assert.equal(stub.calls.length,0);
+ assert.equal((await message({type:"pncp-status",pncpIds:[pncpId]},tabs[0])).items[0].pncpId,uf);
+ assert.equal((await message({type:"pncp-documents",pncpId},tabs[0])).opened,true);
+ for(const tab of tabs)assert.equal(new URL(tab).searchParams.get("pncpId"),uf);
+ const {catalog}=await message({type:"documents-list",pncpId},tabs[1]);
+ assert.equal(catalog.documents.length,8);
+ assert.equal(catalog.documents[0].titulo,"88/2026.pdf");
+ assert.deepEqual(clients.H2.selectedDocuments(catalog,["row-0","row-7"]),[1,8]);
+ assert.equal(catalog.documentImportAvailable,false);
+ assert.equal(catalog.cobertura,"completa");
+ assert.deepEqual(stub.calls,[
+  ["pncp.gov.br","/api/consulta/v1/orgaos/04071106000137/compras/2026/73","GET"],
+  ["pncp.gov.br","/api/pncp/v1/orgaos/04071106000137/compras/2026/73/arquivos","GET"]
+ ]);
+ assert.equal(files.size,0);
+ assert.equal((await disconnect()).revoked,true);
+});
+test("H2 · outros editais sem lista fixa, validação de identidade, cobertura e falhas de fonte",async t=>{
  const {call,access,stub}=await fixture(t,"H2");
- const before=stub.calls.length;
- const r=await call("pncp/preview",access,{pncpId:uf});
- assert.equal(r.status,403);assert.equal((await r.json()).error,"case_not_approved");
- assert.equal(stub.calls.length,before);
+ const id="11222333000144-1-000815/2024";
+ const read=(pncpId=id,extra={})=>call("pncp/preview",access,{pncpId,...extra});
+ assert.equal((await read("não é um controle")).status,400);
+ assert.equal((await read(id,{url:"https://invalid.example"})).status,400);
+ assert.equal(stub.calls.length,0);
+ stub.reply=simulate(id,0);
+ assert.deepEqual((await ok(read())).contratacao.documentos,[]);
+ assert.equal((await read(uf)).status,503);
+ assert.equal(stub.calls.length,3);
+ for(const [response,status] of [[Response.json({}),503],[Response.redirect("https://invalid.example"),503],
+  [new Response(null,{status:429}),429],[new Response(null,{status:204}),200]]){
+  stub.reply=u=>u.pathname.endsWith("/arquivos")?response:simulate(id)(u);
+  assert.equal((await read()).status,status);
+ }
+ stub.reply=u=>u.pathname.endsWith("/arquivos")?Response.json({data:[],totalRegistros:4}):simulate(id)(u);
+ assert.equal((await ok(read())).cobertura.arquivos,"parcial");
+ stub.reply=()=>new Response(null,{status:404});
+ assert.equal((await read()).status,404);
+});
+for(const phase of ["H3","H4"])test(phase+" · PNCP livre em H2 não amplia o ensaio documental",async t=>{
+ const {call,access,stub}=await fixture(t,phase);
+ for(const [route,data] of [["status",{pncpIds:[uf]}],["preview",{pncpId:uf}],
+  ["documents-import",{pncpId:uf,sequencial:1,...attempt()}]]){
+  assert.equal((await call("pncp/"+route,access,data)).status,403);
+ }
+ assert.equal(stub.calls.length,0);
 });
 test("H2 · erros diferenciados nas abas privadas sem mostrar corpo ou dados remotos",async()=>{
  const load=name=>import(pathToFileURL(resolve(temp,"H2",name+".mjs")).href);

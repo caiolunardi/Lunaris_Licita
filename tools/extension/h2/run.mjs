@@ -7,7 +7,7 @@ import {setTimeout as delay} from "node:timers/promises";
 import {check,hash,plan,root} from "../h0/plan.mjs";
 import {identify,pinned,destination,checkAccess,smoke,networkFailure} from "../h1/plan.mjs";
 import {evidence} from "../h1/evidence.mjs";
-import {attempts,digest,settings,history,bindings,closed,proof,smokeH2} from "./plan.mjs";
+import {previousH2,previewCount,validatePreview,freshPreview,attempts,digest,settings,history,bindings,closed,proof,smokeH2} from "./plan.mjs";
 
 const [mode,...extra]=process.argv.slice(2),folder=process.env.LICITA_RECEIPTS;
 const tmp=mkdtempSync(join(tmpdir(),"licita-h2-"));
@@ -41,7 +41,7 @@ async function observe(label,fn){
  }
 }
 async function main(){
- check(["ativar","resultado","retomar","verificar"].includes(mode)&&!extra.length&&folder,"MODO_INVALIDO");
+ check(["ativar","resultado","retomar","verificar","ampliar"].includes(mode)&&!extra.length&&folder,"MODO_INVALIDO");
  check(!process.env.CI&&!process.env.GITHUB_ACTIONS,"CI_BLOQUEADO");
  const p=pinned(read(join(folder,"h1-local.json"))),ready=plan().ready;
  const auth=read(join(folder,"H1-origem-recibo.json")).sha256;
@@ -56,6 +56,17 @@ async function main(){
  if(mode==="resultado")check(done,"H2_NAO_PUBLICADA");
  if(started)pins.push(read(receipt("prova")).sha256);
  if(done)pins.push(read(receipt("api")).sha256);
+ const hasExpansion=existsSync(receipt("pncp"));
+ const expanded=hasExpansion?read(receipt("pncp")):null;
+ check(!hasExpansion||expanded&&typeof expanded==="object","RECIBO_PNCP");
+ if(mode==="ampliar"||expanded){
+  check(done&&pins[2]===previousH2,"BASE_H2_DIVERGENTE");
+  if(expanded){
+   check(digest(expanded.sha256)&&Number.isSafeInteger(expanded.antes)&&expanded.antes>=2,"RECIBO_PNCP");
+   validatePreview(expanded.previa);
+   pins.push(expanded.sha256);
+  }
+ }
  const env={...process.env,NO_COLOR:"1",WRANGLER_SEND_METRICS:"false",WRANGLER_LOG_PATH:join(tmp,"wrangler.log"),
   CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false"};
  check(!env.CLOUDFLARE_API_BASE_URL&&!env.CF_API_BASE_URL&&!env.WRANGLER_CONFIG_PATH,"ENDERECO_INVALIDO");
@@ -95,7 +106,7 @@ async function main(){
   return result[0].results;
  };
  const inspect=()=>evidence(query,ready,p);
- async function publish(kind,name){
+ async function publish(kind,name,meta={}){
   await observe("ACCESS",()=>checkAccess(send,p));
   check(list()===uuid,"BANCO_MUDOU");
   versions();
@@ -106,7 +117,7 @@ async function main(){
   const v=log.match(/Current Version ID:\s*([0-9a-f-]{36})/i)?.[1];
   check(v,"VERSAO_INDETERMINADA");
   const item={versao:v.slice(0,8),sha256:hash(v)};
-  record(name,item);
+  record(name,{...item,...meta});
   emit("H2_PUBLICADO",{componente:name,...item});
   pins.push(item.sha256);
   versions();
@@ -117,12 +128,28 @@ async function main(){
  const baseline=inspect();
  emit(done?"H2_INVENTARIO":"H1_INVENTARIO",baseline);
  if(mode==="verificar")return emit("H2_VERIFICACAO_OK");
+ if(mode==="ampliar"){
+  if(baseline.emPrazo)throw Error("DESCONECTAR_ANTES");
+  closed(baseline,false);
+  if(!expanded){
+   set("h2");
+   run("BUILD_H2","deploy","--dry-run","--outdir","h2");
+   emit("H2_BUILD_OK");
+   const confirmed=inspect();
+   closed(confirmed,false);
+   await publish("h2","pncp",{antes:confirmed.emitidas,previa:previewCount(query)});
+   await observe("H2",()=>smokeH2(send));
+   versions();
+  }
+  return emit("H2_PNCP_LIVRE",{empresa:"h0-a",publicadoAgora:!expanded});
+ }
  if(done){
   versions();
   const seen=attempts(query);
+  if(expanded)seen.anexos=freshPreview(previewCount(query),expanded.previa);
   emit("H2_TENTATIVAS",seen);
   closed(baseline,false);
-  check(baseline.emitidas>2,"FALTA_NOVO_CICLO");
+  check(baseline.emitidas>(expanded?.antes??2),"FALTA_NOVO_CICLO");
   check(Object.values(seen).every(Boolean),"FALTAM_CONSULTAS");
   return emit("H2_CICLO_ENCERRADO",baseline);
  }

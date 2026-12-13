@@ -1,22 +1,22 @@
 import {fail} from "./protocol.mjs";
 export async function documentAction(){throw fail("forbidden");}
 
-// H2 only. The Worker independently enforces the same allowlist.
+// These two correspondences apply only when starting from Compras.
 export const publicCases=Object.freeze([
  Object.freeze({label:"MAPA · 90001/2026",pncp:"00396895000125-1-000049/2026",compras:"13000705900012026"}),
  Object.freeze({label:"PF-RN · 90005/2025",pncp:"00394494000136-1-001468/2025",compras:"20039405900052025"})
 ]);
 export function showScope(status,kind,id){
- if(publicCases.some(item=>item[kind]===id))return true;
- status.textContent="Este edital está fora da homologação. A consulta e os anexos estão disponíveis apenas para os dois pregões abaixo. Nenhum vínculo será criado.";
+ // Both private pages have already parsed and canonicalized the PNCP ID.
+ if(kind==="pncp")return true;
+ if(kind==="compras"&&publicCases.some(item=>item.compras===id))return true;
+ status.textContent="No Compras, a homologação cobre os dois pregões abaixo. Para consultar outro edital, abra o detalhe dele no PNCP e clique em Consultar no Licita.";
  const list=document.createElement("ul");
  for(const item of publicCases){
-  const [cnpj,,rest]=item.pncp.split("-"),[seq,year]=rest.split("/");
   const a=document.createElement("a"),li=document.createElement("li");
   a.textContent=item.label;
   a.target="_blank";a.rel="noopener noreferrer";
-  a.href=kind==="compras"?"https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra="+item.compras:
-   "https://pncp.gov.br/app/editais/"+cnpj+"/"+year+"/"+Number(seq);
+  a.href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra="+item.compras;
   li.append(a);list.append(li);
  }
  status.after(list);

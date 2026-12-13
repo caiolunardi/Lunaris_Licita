@@ -32,14 +32,12 @@ try{
  await page.goto(base+"/popup.html");
  assert.match(await page.locator("header").textContent(),/Homologação · Somente consulta/);
  await page.goto(base+"/documents.html?pncpId=04071106000137-1-000073%2F2026");
- await page.getByText(/fora da homologação/).waitFor({timeout:8000});
- assert.deepEqual(await page.locator("li a").evaluateAll(links=>links.map(a=>a.href)),[
-  "https://pncp.gov.br/app/editais/00396895000125/2026/49",
-  "https://pncp.gov.br/app/editais/00394494000136/2025/1468"
- ]);
+ await page.getByText(/Conecte a extensão à empresa de teste/).waitFor({timeout:8000});
  await page.goto(base+"/review.html?pncpId=04071106000137-1-000073%2F2026");
- await page.getByText(/fora da homologação/).waitFor({timeout:8000});
- assert.equal(await page.locator("button:visible").count(),0);
+ assert.equal(await page.locator("#identity").innerText(),"04071106000137-1-000073/2026");
+ assert.equal(await page.locator("#docs").isEnabled(),true);
+ assert.equal(await page.locator("#docs").isVisible(),true);
+ assert.equal(await page.locator("li a").count(),0);
  await page.goto(base+"/documents.html?pncpId=00396895000125-1-000049%2F2026");
  await page.getByText(/Conecte a extensão à empresa de teste/).waitFor({timeout:8000});
  assert.equal(await page.locator("button,form").count(),0);

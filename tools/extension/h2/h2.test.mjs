@@ -4,7 +4,7 @@ import {DatabaseSync} from "node:sqlite";
 import {plan,hash} from "../h0/plan.mjs";
 import {membership,sample,smoke} from "../h1/plan.mjs";
 import {limitExtension} from "../../../web/src/extension/consent.mjs";
-import {attempts,closed,history,bindings,settings,proof,smokeH2} from "./plan.mjs";
+import {previewCount,freshPreview,attempts,closed,history,bindings,settings,proof,smokeH2} from "./plan.mjs";
 import {verify,selfCheck} from "../../../web/hml/h1-check.mjs";
 import api from "../../../web/hml/h2-api.mjs";
 
@@ -68,4 +68,21 @@ test("H2 · tentativas exigem os três contadores do leitor certo",async t=>{
  assert.deepEqual(status(),{compras:false,status:false,anexos:false});
  for(const op of ["pncp:preview","pncp:status","compras:resolve"])await limitExtension(db,op,["h1-leitor","h0-a"],12);
  assert.deepEqual(status(),{compras:true,status:true,anexos:true});
+});
+
+test("H2 · o resultado exige uma tentativa de anexos posterior ao inventário",async t=>{
+ const {sql}=fixture(t);
+ sql.exec("PRAGMA query_only=OFF");
+ const db={prepare:q=>({bind:(...values)=>({run:()=>({meta:sql.prepare(q).run(...values)})})})};
+ const snapshot=()=>previewCount(q=>sql.prepare(q).all());
+ const empty=snapshot();
+ assert.deepEqual(empty,{janela:0,total:0});
+ await limitExtension(db,"pncp:preview",["h1-leitor","h0-a"],12);
+ const current=snapshot();
+ assert.equal(freshPreview(current,empty),true);
+ assert.equal(freshPreview(current,current),false);
+ assert.equal(freshPreview({...current,total:2},current),true);
+ assert.equal(freshPreview({janela:current.janela+1,total:1},current),true);
+ assert.equal(freshPreview({janela:current.janela-1,total:2},current),false);
+ assert.throws(()=>freshPreview(current,undefined),/RECIBO_PNCP/);
 });

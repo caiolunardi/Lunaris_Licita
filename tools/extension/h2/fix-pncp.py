@@ -14,6 +14,8 @@ with tempfile.TemporaryDirectory() as tmp:
     with zipfile.ZipFile(source) as archive:
         payload = archive.read("h2.gz")
         launcher = archive.read("H2.mjs").decode()
+if json.loads(gzip.decompress(payload))["extension"]["document-actions.mjs"] != "d6e5b1176ee3b43a9bed866d7eb1358a5ddc0c54e26c112b156adf5df7841ea1":
+    raise ValueError("For the previous PNCP repair use commit ca9e82d. For H2 open reads use pncp-livre.py.")
 # Restrict the packaged CLI even if called directly.
 marker = ' const success='
 assert launcher.count(marker)==1

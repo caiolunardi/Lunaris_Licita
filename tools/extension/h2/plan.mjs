@@ -11,8 +11,11 @@ export function settings(kind,id,uuid,p){
  if(kind==="check"||kind==="h2")cfg.main=join(root,"web","hml",kind==="check"?"h1-check.mjs":"h2-api.mjs");
  return cfg;
 }
+// Hash of the deployed H2 API version as verified by the operator on 13/12.
+// An expansion appends exactly one release to that specific H2 history.
+export const previousH2="f3cf4164852047a13a8bcd60d168f1bc0d1f71cc1067e7c0ae45194172af1a06";
 export function history(kind,items,receipts){
- check(["api","auth"].includes(kind)&&receipts.length>=1&&receipts.length<=(kind==="api"?3:1)&&
+ check(["api","auth"].includes(kind)&&receipts.length>=1&&receipts.length<=(kind==="api"?(receipts[2]===previousH2?4:3):1)&&
   receipts.every(digest)&&Array.isArray(items)&&items.length===1+receipts.length,"HISTORICO_DIVERGENTE");
  const sorted=[...items].sort((a,b)=>Date.parse(a.created_on)-Date.parse(b.created_on));
  const ids=sorted.map(d=>singleVersion([d]));
@@ -68,4 +71,23 @@ export function attempts(query){
  const result=query("SELECT "+fields.join(","));
  check(result.length===1&&flags.every(([name])=>[0,1].includes(result[0][name])),"CONTADORES_INVALIDOS");
  return Object.fromEntries(flags.map(([name])=>[name,result[0][name]===1]));
+}
+
+// The old H2 counters can already be positive. Require a new preview attempt
+// in the current or a later rate window, without persisting any tender ID.
+export function previewCount(query){
+ const key=hash(JSON.stringify(["pncp:preview",["h1-leitor","h0-a"]]));
+ const rows=query("SELECT janela,total FROM extensao_limites WHERE chave='"+key+"'");
+ check(Array.isArray(rows)&&rows.length<=1,"CONTADORES_INVALIDOS");
+ if(!rows.length)return {janela:0,total:0};
+ const {janela,total}=rows[0];
+ check(Number.isSafeInteger(janela)&&janela>0&&Number.isSafeInteger(total)&&total>0,"CONTADORES_INVALIDOS");
+ return {janela,total};
+}
+export function validatePreview(prior){
+ check(Number.isSafeInteger(prior?.janela)&&prior.janela>=0&&Number.isSafeInteger(prior.total)&&prior.total>=0,"RECIBO_PNCP");
+}
+export function freshPreview(current,prior){
+ validatePreview(prior);
+ return current.janela>prior.janela||current.janela===prior.janela&&current.total>prior.total;
 }

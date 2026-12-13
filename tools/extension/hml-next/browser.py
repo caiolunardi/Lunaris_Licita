@@ -26,7 +26,7 @@ def check(pw,phase,base):
         hashes.append(hashlib.sha256(archive.read_bytes()).hexdigest())
     assert hashes[0]==hashes[1]
     if read:
-        assert hashes[0]=="c85cf7e84e36e77af5e537412f8d95ac4b6d0f0bf49daccd19911809ea30991b"
+        assert hashes[0]=="29abef2fa5eee6e35bc324d4a39fe9de987d210e62b4c7ca8a050039e2f926f6"
     ext=base/"extension"
     with ZipFile(archive) as files:
         assert files.testzip() is None

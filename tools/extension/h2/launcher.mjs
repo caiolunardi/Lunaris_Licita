@@ -14,7 +14,7 @@ try{
  const [major,minor]=process.versions.node.split(".").map(Number);
  check(major>22||major===22&&minor>=16,"USE_NODE_22_16_OU_24");
  const [mode="local",...extra]=process.argv.slice(2);
- const success={ativar:"H2_PRONTA_BRAVE",retomar:"H2_PRONTA_BRAVE",verificar:"H2_VERIFICACAO_OK",resultado:"H2_CICLO_ENCERRADO"};
+ const success={ampliar:"H2_PNCP_LIVRE",ativar:"H2_PRONTA_BRAVE",retomar:"H2_PRONTA_BRAVE",verificar:"H2_VERIFICACAO_OK",resultado:"H2_CICLO_ENCERRADO"};
  check(!extra.length&&(mode==="local"||Object.hasOwn(success,mode)),"MODO_INVALIDO");
  const data=readFileSync(join(dirname(fileURLToPath(import.meta.url)),"h2.gz"));
  check(sha(data)==="__SHA__","PACOTE_DIVERGENTE");

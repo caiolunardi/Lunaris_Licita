@@ -103,10 +103,10 @@ export function documentTrial(profile,{send,keys}){
     const {userId,companyId,role}=await authorize("extension:identify");
     return json({userId,companyId,role});
    }
-   if(isRead(route))return await readPortal(request,route,db,authorize,send,async(actor,id)=>{
+   if(isRead(route))return await readPortal(request,route,db,authorize,send,{canImport:async(actor,id)=>{
     await connection(db,p);
     return canImportDocuments(db,actor,id);
-   });
+   }});
    if(!action)throw bad("unknown_route",404);
    const actor=await authorize(),input=await body(request,"application/json");
    const item=selected(input);

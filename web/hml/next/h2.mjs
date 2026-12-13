@@ -1,4 +1,4 @@
-// Offline candidate. The deployed H1 entry point never imports this module.
+// Explicit H2 handler. The default export stays disabled.
 import h1 from "../h1-api.mjs";
 import {callbacks,database,boundary,HML_API,failure} from "../shared.mjs";
 import {authenticateExtension} from "../../src/extension/auth.mjs";
@@ -17,7 +17,7 @@ export async function handleH2(request,env,send){
    if(actor.userId!=="h1-leitor"||actor.companyId!=="h0-a"||actor.role!=="CONSULTA")throw bad("forbidden",403);
    return actor;
   };
-  return await readPortal(request,route,db,authorize,send);
+  return await readPortal(request,route,db,authorize,send,{directPncp:true});
  }catch(e){return failure(e);}
 }
 // No binding, URL parameter or runtime flag can turn on the candidate.

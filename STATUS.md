@@ -1,3 +1,7 @@
+## 13/12/2026 — H2 · PNCP livre em consulta, aguardando aplicação
+
+[Kit e aceite](docs/extension/H2.md) em `feat/h2-pncp-livre-20261213`. A consulta iniciada no PNCP aceita qualquer edital com identidade válida. A correspondência iniciada pelo Compras continua restrita aos dois casos revisados. 103 testes locais passaram. UFAC com oito arquivos em simulação. Próxima ação do operador em LICITA_H1_DEPLOY com LICITA_PNCP_Livre, sobre a extensão corrigida em ca9e82d e a API 0a3fe2b2. Não repetir ativação inicial. Pendente publicar só a API H2, conferir o caso real, desconectar e colher evidências. Sem liberação de Drive ou produção.
+
 ## 13/12/2026 — H2 · Escopo dos anexos do PNCP
 
 [Correção local e roteiro](docs/extension/H2.md) em `fix/h2-pncp-20261213`. A UFAC está fora da lista de homologação. A nova aba privada orienta para MAPA e PF-RN. 99 testes locais passaram. Usar o verificador do pacote instalado. Sem deploy. H2 aguarda a verificação no Compras e o resumo manual dos dois casos.

@@ -19,25 +19,29 @@ textarea{width:100%;font:15px/1.5 ui-monospace,monospace;padding:10px;border:1px
 <main>
 <header><strong>Lunaris Licita</strong><span>H2 · Somente consulta</span></header>
 <h1>Conferir PNCP e Compras no Brave</h1>
-<p>Comece após <code>H2_PRONTA_BRAVE</code>. Use o perfil do Brave com a extensão de homologação 0.5.10. Conecte a empresa <code>h0-a</code> e confira o papel <b>CONSULTA</b>.</p>
+<p>Após a confirmação no PowerShell, recarregue a extensão em <code>brave://extensions/</code> e feche as abas antigas. Use o perfil do Brave com a extensão de homologação 0.5.10. Conecte a empresa <code>h0-a</code> e confira o papel <b>CONSULTA</b>.</p>
 <ol>
-<li>Abra cada um dos quatro links. Na página pública, clique em <b>Consultar no Licita</b>. O botão deve aparecer uma vez. A empresa e o resultado devem ficar só na aba da extensão.</li>
-<li>Compare o identificador com o cartão. Clique em <b>Verificar vínculo</b>. Na base vazia, espere <b>Vínculo não confirmado</b>. Use <b>Conferir no Licita</b> para confirmar o número PNCP nas duas origens. O Radar indisponível é esperado.</li>
+<li>Escolha qualquer edital no PNCP. Para testar a correspondência pelo Compras, use os dois links do Compras abaixo. Na página pública, clique em <b>Consultar no Licita</b>. O botão deve aparecer uma vez. A empresa e o resultado devem ficar só na aba da extensão.</li>
+<li>Confira o ID da contratação na página do edital. Clique em <b>Verificar vínculo</b>. Na base vazia, espere <b>Vínculo não confirmado</b>. Use <b>Conferir no Licita</b> para confirmar o número PNCP nas duas origens. O Radar indisponível é esperado.</li>
 <li>Volte à consulta privada e clique em <b>Anexos</b>. Confira o número PNCP. Marque e desmarque um documento disponível. O contador deve ir de 0 a 1 e voltar a 0. Não envie arquivos.</li>
 </ol>
 <aside><b>Se aparecer “Correspondência PNCP não confirmada”</b>, a identidade ficou inconclusiva. Deixe o item desmarcado. Faça o mesmo diante de erro ou falta de anexos selecionáveis. Se os números divergirem ou dados privados surgirem no portal, interrompa e desconecte.</aside>
+<section><h2>PNCP · Edital de sua escolha</h2>
+<p>Você pode consultar os anexos mesmo quando não há vínculo. O PNCP identifica o edital 72/2026 da UFAC pelo sequencial 73. O print inicial mostrava 8 arquivos. Confira o total atual nas duas abas.</p>
+<a target="_blank" rel="noopener noreferrer" href="https://pncp.gov.br/app/editais/04071106000137/2026/73">Abrir edital da UFAC ↗</a>
+<label><input type="checkbox" value="PNCP livre">Identidade, lista de anexos e seleção conferidas no edital escolhido.</label></section>
+<h2>Compras · Conferência entre portais</h2>
+<p>Os links do PNCP abaixo são referências opcionais. Só a consulta iniciada no Compras continua restrita a estes dois pregões.</p>
 <div class="cases">
 <article><h2>MAPA · 2026</h2>
 <p>PNCP <code>00396895000125-1-000049/2026</code><br>Compra <code>13000705900012026</code></p>
 <a target="_blank" rel="noopener noreferrer" href="https://pncp.gov.br/app/editais/00396895000125/2026/49">Abrir PNCP ↗</a>
 <a target="_blank" rel="noopener noreferrer" href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&amp;compra=13000705900012026">Abrir Compras ↗</a>
-<label><input type="checkbox" value="MAPA PNCP">PNCP conferido, inclusive seleção</label>
 <label><input type="checkbox" value="MAPA Compras">Compras conferido, inclusive seleção</label></article>
 <article><h2>Polícia Federal · RN · 2025</h2>
 <p>PNCP <code>00394494000136-1-001468/2025</code><br>Compra <code>20039405900052025</code></p>
 <a target="_blank" rel="noopener noreferrer" href="https://pncp.gov.br/app/editais/00394494000136/2025/1468">Abrir PNCP ↗</a>
 <a target="_blank" rel="noopener noreferrer" href="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/landing?destino=acompanhamento-compra&amp;compra=20039405900052025">Abrir Compras ↗</a>
-<label><input type="checkbox" value="PF PNCP">PNCP conferido, inclusive seleção</label>
 <label><input type="checkbox" value="PF Compras">Compras conferido, inclusive seleção</label></article>
 </div>
 <section><h2>Privacidade e navegação</h2>
@@ -46,7 +50,7 @@ textarea{width:100%;font:15px/1.5 ui-monospace,monospace;padding:10px;border:1px
 <label><input type="checkbox" value="SPA PNCP">Navegação sem recarga confirmada no PNCP.</label>
 <label><input type="checkbox" value="SPA Compras">Navegação sem recarga confirmada no Compras.</label>
 <label><input type="checkbox" value="desconexão">Cliquei em Desconectar na extensão e confirmei que ficou desconectada.</label></section>
-<section><h2>Concluir no PowerShell</h2><p>Após desconectar, volte ao PowerShell e pressione Enter quando solicitado. Envie o resumo abaixo e as linhas finais H2_. Se algo falhar, informe o portal e a mensagem visível, sem URLs de login ou credenciais.</p>
+<section><h2>Concluir no PowerShell</h2><p>Após desconectar, execute o comando de resultado do seu pacote no PowerShell. Envie o resumo abaixo e as linhas finais H2_. Se algo falhar, informe o portal e a mensagem visível, sem URLs de login ou credenciais.</p>
 <textarea aria-label="Resumo manual" rows="3" readonly></textarea>
 <footer><button type="button">Copiar resumo</button><strong role="status"></strong></footer><small>Lista local. As marcações não são enviadas nem salvas. Copie o resultado antes de fechar esta aba.</small></section>
 </main>
