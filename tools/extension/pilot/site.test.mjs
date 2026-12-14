@@ -352,10 +352,15 @@ function browserFor(f,user){
    const form=await handler(new Request(url,{headers:jwt}),env);
    assert.equal(form.status,200);
    assert.ok(form.headers.get("content-security-policy").includes(browser.identity.getRedirectURL()));
+   assert.equal(form.headers.get("referrer-policy"),"strict-origin");
    const markup=await form.text();
    assert.ok(markup.includes("Empresa "+user)&&markup.includes("Pasta "+user));
    const fields=Array.from(markup.matchAll(/name="(state|ticket|challenge)" value="([^"]+)"/g),m=>m.slice(1));
    const submit=new URL("?client="+storeClient,url);
+   for(const foreign of ["null","https://pncp.gov.br"]){
+    const refused=await handler(new Request(submit,{method:"POST",headers:{...jwt,origin:foreign},body:new URLSearchParams(fields)}),env);
+    assert.equal(refused.status,403);
+   }
    const grant=await handler(new Request(submit,{method:"POST",headers:{...jwt,origin},body:new URLSearchParams(fields)}),env);
    assert.equal(grant.status,303);
    return grant.headers.get("location");
@@ -656,3 +661,61 @@ test("R165 · dois editais em sequência, 500 itens, paginação e limite sem tr
  await assert.rejects(other.confirm({pncpId:alt},oversize.box,[]),{status:409});
  assert.equal(f.sql.prepare("SELECT COUNT(*) n FROM licitacoes WHERE empresa_id='b'").get().n,0);
 });
+
+ // Native navigation, real form and real handler. Access identity and transport
+ // are synthetic; no network, external redirects or production credentials.
+ if(process.env.LICITA_NATIVE_CONSENT==="1")test("R165D · Chromium native form: old policy denied, fixed policy issues and exchanges code",async t=>{
+  const {chromium}=await import("../../../web/ui/node_modules/playwright/index.mjs");
+  const browser=await chromium.launch({headless:true});
+  try{
+   for(const legacy of [true,false]){
+    const f=await fixture(t);
+    f.env.LICITA_PILOT_PANEL="prospect_v1";
+    const login=browserFor(f,"a");
+    const page=await browser.newPage();
+    try{
+     let result;
+     await page.route("**/*",async route=>{
+      const req=route.request(),u=new URL(req.url());
+      if(u.origin!==f.origin||u.pathname!=="/api/v1/piloto/conectar")return route.abort();
+      const headers={...await req.allHeaders(),"cf-access-jwt-assertion":f.tokens.a};
+      const response=await f.handler(new Request(req.url(),{
+       method:req.method(),headers,body:req.method()==="POST"?req.postData():undefined
+      }),f.env);
+      if(req.method()==="GET"){
+       const h=Object.fromEntries(response.headers);
+       if(legacy)h["referrer-policy"]="no-referrer";
+       return route.fulfill({status:response.status,headers:h,body:await response.text()});
+      }
+      result={origin:headers.origin,status:response.status,location:response.headers.get("location")};
+      // Stop at the callback boundary; launchWebAuthFlow itself is not simulated by a native extension.
+      return route.fulfill({status:200,contentType:"text/html",body:"<p>POST recorded</p>"});
+     });
+     login.browser.identity.launchWebAuthFlow=async({url})=>{
+      await page.goto(url);
+      await page.getByRole("button",{name:"Autorizar extensão"}).click();
+      await page.getByText("POST recorded").waitFor();
+      if(legacy){
+       assert.equal(result.origin,"null");
+       assert.equal(result.status,403);
+       assert.equal(result.location,null);
+       throw Error("legacy denied");
+      }
+      assert.equal(result.origin,f.origin);
+      assert.equal(result.status,303);
+      assert.ok(result.location.startsWith(login.browser.identity.getRedirectURL()+"?"));
+      return result.location;
+     };
+     if(legacy){
+      await assert.rejects(login.api.connect(),{code:"cancelled"});
+      assert.equal(f.sql.prepare("SELECT count(*) n FROM extensao_autorizacoes").get().n,0);
+     }else{
+      const info=await login.api.connect();
+      assert.equal(info.company,"Empresa a");
+      assert.equal((await login.api.account(info.session).state()).company,"Empresa a");
+      assert.equal((await login.api.account(info.session).disconnect()).revoked,true);
+     }
+    }finally{await page.close();}
+   }
+  }finally{await browser.close();}
+ });

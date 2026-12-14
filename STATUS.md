@@ -1,3 +1,7 @@
+## 13/12/2026 — R165D · correção candidata do consentimento
+
+Operador informou publicação 0.8.0 no Worker f48b8c0f, commit 6d32e9a, com backup, M023, 73 tabelas e duas pastas conferidas; homologação real bloqueada no retorno do login Brave. A página identificou conta, empresa e pasta. Hipótese de regressão da política de referrer confirmada no código, não no HTTP real. [R165D](docs/extension/R165D.md): strict-origin no formulário, testes de origem e navegador nativo, modo protegido corrigir-painel para piloto já ativo. Sem nova migration, sem mudar extensão instalada. Candidata sem deploy; CI e teste real pendentes.
+
 ## 13/12/2026 — R165 · atualização do identificador do piloto
 
 A primeira execução de 0.8.0 passou no pacote, nos 24 testes e no build do commit `9f34eef98440`. O kit parou antes da ativação. O SHA de origem do piloto local `51787f7` usava o ID da versão Brave anterior ao cadastro na loja. O comando explícito `migrar-cliente` de `tools/extension/pilot/release.mjs` exige a M023 já aplicada, três parâmetros exatos do piloto local sem painel e as duas impressões de destino recalculadas a partir do backup. O Worker de destino continua aceitando exclusivamente o ID da loja. O modo não reaplica a M023 nem muda as permissões do Drive. Não usar este modo para instalações novas ou pilotos que já usam o ID da loja.

@@ -1,0 +1,23 @@
+name: R165D — consentimento nativo e regressões
+on:
+  push:
+    branches: [fix/r165d-consentimento-20261213]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  consent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix web/ui ci --no-audit --no-fund
+      - run: npm --prefix web/ui run build
+      - run: npx --prefix web/ui playwright install --with-deps chromium
+      - name: Regressões direcionadas e formulário nativo
+        run: LICITA_NATIVE_CONSENT=1 node --test tools/extension/{h0,h1,h2,hml-next,pilot}/*.test.mjs web/tests/hml-prep3.test.mjs web/tests/r164*.test.mjs

@@ -65,3 +65,13 @@ test("Piloto · migração explícita do cliente local para o da loja, sem troca
   assert.throws(()=>validatePrior(mode,invalid,23,pins),/DIVERGENTE/);
  }
 });
+
+test("R165D · correção exclusiva de painel ativo M023 com os quatro parâmetros e destinos intactos",()=>{
+ const pins="a".repeat(64)+","+"b".repeat(64);
+ const ok=Object.entries({LICITA_PILOT_ENABLED:"pncp_v1",LICITA_PILOT_CLIENTS:"ogomjlkpncpcecpkpgmkobgaikkflgjp",LICITA_PILOT_PINS:pins,LICITA_PILOT_PANEL:"prospect_v1"}).map(([name,text])=>({name,text}));
+ validatePrior("corrigir-painel",ok,23,pins);
+ assert.throws(()=>validatePrior("corrigir-painel",ok,22,pins),/M023/);
+ for(const bad of [ok.slice(0,3),[...ok,ok[0]],...ok.map((_,i)=>ok.map((x,j)=>i===j?{...x,text:"outro"}:x))])
+  assert.throws(()=>validatePrior("corrigir-painel",bad,23,pins),/DIVERGENTE/);
+ assert.throws(()=>validatePrior("atualizar",ok,23,pins),/DIVERGENTE/);
+});

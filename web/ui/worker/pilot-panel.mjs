@@ -38,6 +38,8 @@ export async function connect(request,query,{db,principal,dest,allow},key){
  <button type="submit">Autorizar extensão</button></form>
  <p>Para cancelar, feche esta janela.</p>`);
  // Chrome applies form-action to the final redirect as well.
+ // Native form POST must preserve the same-site Origin; never accept Origin: null.
+ response.headers.set("referrer-policy","strict-origin");
  const policy=response.headers.get("content-security-policy");
  response.headers.set("content-security-policy",policy.replace("form-action 'self'","form-action 'self' "+allow[0]));
  return response;
