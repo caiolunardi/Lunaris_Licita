@@ -17,7 +17,7 @@ const cli=join(root,"web/ui/node_modules/wrangler/bin/wrangler.js");
 let stage="ENTRADA",changed=false;
 try{
  const [action,commit,...rest]=process.argv.slice(2);
- check(["ativar","atualizar","migrar-cliente","corrigir-painel"].includes(action)&&/^[0-9a-f]{40}$/.test(commit)&&rest.length===0,"MODO");
+ check(["ativar","atualizar","migrar-cliente","corrigir-painel","corrigir-drive"].includes(action)&&/^[0-9a-f]{40}$/.test(commit)&&rest.length===0,"MODO");
  const git=(...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
  check(git("rev-parse","HEAD")===commit&&!git("status","--porcelain","--untracked-files=no"),"CHECKOUT");
  const emails=JSON.parse(process.env.LICITA_TESTERS);
@@ -70,10 +70,11 @@ try{
  };
  stage="WORKER_ATUAL";
  const old=version();
- if(action==="corrigir-painel"){
-  // The operator log identifies the prior publication by prefix only. Refuse another version or an ambiguous prefix.
-  const matches=run("deployments","list","--name",name,"--json").flatMap(d=>d.versions).map(v=>v.version_id).filter(v=>v.startsWith("f48b8c0f"));
-  check(old.startsWith("f48b8c0f")&&new Set(matches).size===1&&matches[0]===old,"VERSAO_R165D_DIVERGENTE");
+ if(["corrigir-painel","corrigir-drive"].includes(action)){
+  // Require the observed full-traffic publication and an unambiguous prefix.
+  const prefix=action==="corrigir-drive"?"d1462af6":"f48b8c0f";
+  const matches=run("deployments","list","--name",name,"--json").flatMap(d=>d.versions).map(v=>v.version_id).filter(v=>v.startsWith(prefix));
+  check(old.startsWith(prefix)&&new Set(matches).size===1&&matches[0]===old,"VERSAO_HOTFIX_DIVERGENTE");
  }
  const prior=bindings(old);
  if(action==="ativar")validatePrior(action,prior);

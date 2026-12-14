@@ -4,6 +4,25 @@ import {getConnection,accessToken,driveAccountIdentity,googleGet} from "./f8-dri
 const verify=ok=>{if(!ok)throw bad("drive_trial_unconfirmed",409);};
 const google="https://www.googleapis.com";
 const files="/drive/v3/files",upload="/upload/drive/v3/files";
+const fileScope="https://www.googleapis.com/auth/drive.file";
+// Incremental OAuth may include previously granted identity scopes, in any order.
+// Full Drive, read-only Drive, other APIs and unconfirmed scopes remain forbidden.
+const identityScopes=new Set(["openid","email","profile",
+ "https://www.googleapis.com/auth/userinfo.email","https://www.googleapis.com/auth/userinfo.profile"]);
+export function scopeIssue(scope){
+ if(typeof scope!=="string"||!scope.trim())return "scope_unconfirmed";
+ const granted=new Set(scope.trim().split(/ +/));
+ if(!granted.has(fileScope))return "scope_file_missing";
+ if([...granted].some(s=>s!==fileScope&&!identityScopes.has(s)))return "scope_unexpected";
+ return null;
+}
+const rootReasons=new Set(["scope_unconfirmed","scope_file_missing","scope_unexpected",
+ "token_response_invalid","token_unavailable","token_rejected","oauth_reconnect_required",
+ "account_unavailable","account_denied","account_mismatch","folder_unavailable","folder_inaccessible",
+ "folder_metadata_invalid","folder_not_writable","destination_changed","session_unavailable"]);
+export function rootDiagnostic(error){
+ return error?.code==="drive_root_unavailable"&&rootReasons.has(error.driveReason)?error.driveReason:null;
+}
 const id=value=>typeof value==="string"&&/^[A-Za-z0-9_-]{5,200}$/.test(value);
 export async function connection(db,policy){
  const c=await getConnection(db,policy.company);
@@ -14,20 +33,31 @@ export async function connection(db,policy){
 // Verify the actual F8 destination before creating a new record with files.
 // This read-only check cannot enumerate other folders or change permissions.
 export async function assertWritableRoot(db,env,dest,send,authorize){
+ let reason="token_unavailable";
  try{
-  const read=restrictedDrive(db,{...dest,rootCheck:true},send,authorize);
+  const read=restrictedDrive(db,{...dest,rootCheck:true},send,authorize,code=>{reason=code;});
   const {token}=await accessToken(db,env,dest.company,read);
-  verify(await driveAccountIdentity(token,read)===dest.account);
+  reason="account_unavailable";
+  const account=await driveAccountIdentity(token,read);
+  reason="account_mismatch";
+  verify(account===dest.account);
+  reason="folder_unavailable";
   const r=await googleGet(token,dest.root,"id,mimeType,trashed,capabilities(canAddChildren)",read);
+  reason="folder_metadata_invalid";
   const f=await r.json();
-  verify(f.id===dest.root&&f.mimeType==="application/vnd.google-apps.folder"&&
-    f.trashed===false&&f.capabilities?.canAddChildren===true);
- }catch{throw bad("drive_root_unavailable",409);}
+  verify(f.id===dest.root&&f.mimeType==="application/vnd.google-apps.folder"&&f.trashed===false);
+  reason="folder_not_writable";
+  verify(f.capabilities?.canAddChildren===true);
+ }catch(e){
+  if(e.code==="drive_reconnect_required")reason="oauth_reconnect_required";
+  // Stable reason only: never expose tokens, IDs, raw Google errors or URLs.
+  throw Object.assign(bad("drive_root_unavailable",409),{driveReason:reason});
+ }
 }
 
 // Per operation. Never permit general Drive browsing, overwrites, deletion,
 // arbitrary upload redirects, or traversal to an unrelated file by ID.
-export function restrictedDrive(db,policy,send,live){
+export function restrictedDrive(db,policy,send,live,issue=()=>{}){
  const sessions=new Set();
  async function owns(fileId,kind){
   if(!id(fileId))return false;
@@ -72,13 +102,22 @@ export function restrictedDrive(db,policy,send,live){
     }
    }else verify(method==="PUT"&&sessions.delete(u.href));
   }
-  await live();
-  await connection(db,policy);
+  try{await live();}catch(e){issue("session_unavailable");throw e;}
+  try{await connection(db,policy);}catch(e){issue("destination_changed");throw e;}
   const r=await send(u.href,{...opts,credentials:"omit",redirect:"manual"});
   verify(!r.redirected&&!(r.status>=300&&r.status<400));
-  if(refresh&&r.ok){
-   const data=await r.clone().json();
-   verify(data.scope==="https://www.googleapis.com/auth/drive.file");
+  if(refresh){
+   if(r.ok){
+    let data;
+    try{data=await r.clone().json();}catch{issue("token_response_invalid");throw bad("drive_trial_unconfirmed",409);}
+    const problem=scopeIssue(data?.scope);
+    if(problem){issue(problem);throw bad("drive_trial_unconfirmed",409);}
+    if(typeof data?.access_token!=="string"||!data.access_token){
+     issue("token_response_invalid");throw bad("drive_trial_unconfirmed",409);
+    }
+   }else if(r.status>=400&&r.status<500&&r.status!==429)issue("token_rejected");
+  }else if(policy.rootCheck&&(r.status===403||r.status===404||r.status===401)){
+   issue(path==="/drive/v3/about"?"account_denied":"folder_inaccessible");
   }
   if(start&&r.ok){
    const location=new URL(r.headers.get("location"));

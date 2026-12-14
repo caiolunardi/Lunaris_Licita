@@ -11,7 +11,7 @@ import {prepareSelectedDocuments} from "../../src/extension/document-preflight.m
 import {bad,body,json,html,escape} from "../../src/extension/http.mjs";
 import {driveFileRuntime,seal,unseal} from "./f8-drive-service.mjs";
 import {importOneDocument} from "./r164b2-document-import.mjs";
-import {restrictedDrive,assertWritableRoot} from "./pilot-drive.mjs";
+import {restrictedDrive,assertWritableRoot,rootDiagnostic} from "./pilot-drive.mjs";
 import {existing,canonical,publicTransport,importTender,catalogDigest,reviewDigest,itemIssue,checkDocumentRoom} from "./pilot-tender.mjs";
 import {storeClient} from "./pilot-client.mjs";
 import {connect,panelSession} from "./pilot-panel.mjs";
@@ -191,7 +191,8 @@ export function createPilot({send=fetch,keys=fetch}={}){
   }catch(e){
    const status=[400,401,403,404,405,409,413,415,429,503].includes(e.status)?e.status:503;
    const code=/^(expired|disabled|drive_folder_required|drive_root_unavailable|unconfirmed|document_upload_uncertain|document_reconciliation_required|incomplete_items|site_item_limit|site_document_limit|preview_changed|pncp_unavailable|pncp_not_found|drive_connection_conflict)$/.test(e.code)?e.code:"unavailable";
-   if(!get&&!login)return json({error:code},status);
+   const reason=rootDiagnostic(e);
+   if(!get&&!login)return json(reason?{error:code,reason}:{error:code},status);
    const message=code==="unconfirmed"?"O Compras não confirmou o vínculo com o PNCP. Abra o edital diretamente no PNCP.":code==="disabled"?"O piloto está desativado.":login&&status===403?"Confira a conta usada no Google, a permissão de importação da empresa e a pasta do Drive cadastrada para o piloto.":status===403?"Use uma das duas contas do piloto com a pasta cadastrada no Licita.":status===429?"Aguarde um minuto antes de consultar novamente.":"Não foi possível confirmar o edital e o destino. Abra o Licita, confira a conta e tente novamente.";
    return new Response(await html("<h1>Lunaris Licita</h1><p>"+escape(message)+"</p><a href='/'>Abrir Licita</a>").text(),{status,headers:html("").headers});
   }

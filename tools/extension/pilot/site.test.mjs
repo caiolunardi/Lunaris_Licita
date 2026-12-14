@@ -72,9 +72,17 @@ async function fixture(t){
   let generated=0;const reservedIds=new Set(),createAttempts=[];
  const driveFetch=async(raw,opts={})=>{
   const u=new URL(raw),method=opts.method||"GET";
-  if(u.hostname==="oauth2.googleapis.com")return Response.json({access_token:new URLSearchParams(opts.body).get("refresh_token"),expires_in:3600,scope:stub.scope??"https://www.googleapis.com/auth/drive.file"});
+  if(u.hostname==="oauth2.googleapis.com"){
+   if(stub.tokenError)return Response.json({error:stub.tokenError},{status:400});
+   if(stub.tokenStatus)return new Response(null,{status:stub.tokenStatus});
+   return Response.json({access_token:new URLSearchParams(opts.body).get("refresh_token"),expires_in:3600,
+    ...(stub.scopeMissing?{}:{scope:stub.scope??"https://www.googleapis.com/auth/drive.file"})});
+  }
   assert.equal(u.hostname,"www.googleapis.com");
-  if(u.pathname==="/drive/v3/about")return Response.json({user:{permissionId:"perm-local-"+opts.headers.authorization.slice(-1)}});
+  if(u.pathname==="/drive/v3/about"){
+   if(stub.aboutStatus)return new Response(null,{status:stub.aboutStatus});
+   return Response.json({user:{permissionId:stub.accountOverride??"perm-local-"+opts.headers.authorization.slice(-1)}});
+  }
   if(u.pathname==="/drive/v3/files/generateIds"&&method==="GET"){
    assert.equal(u.searchParams.get("count"),"1");const id="generated-drive-"+(++generated);reservedIds.add(id);return Response.json({ids:[id],space:"drive"});
   }
@@ -105,7 +113,8 @@ async function fixture(t){
    const id=u.pathname.split("/").at(-1);
    if(id.startsWith("root-local-")){
     assert.equal(id,"root-local-"+opts.headers.authorization.slice(-1));
-    return Response.json({id,mimeType:"application/vnd.google-apps.folder",trashed:false,capabilities:{canAddChildren:!stub.readonly}});
+    if(stub.rootStatus)return new Response(null,{status:stub.rootStatus});
+    return Response.json({id,mimeType:"application/vnd.google-apps.folder",trashed:!!stub.trashed,capabilities:{canAddChildren:!stub.readonly}});
    }
    if(folders.has(id))return stub.mode==="folder-hidden"?new Response("",{status:404}):Response.json(folders.get(id));
    if(files.has(id)){const f=files.get(id);if(u.searchParams.has("fields")){if(stub.mode==="missing")return new Response("",{status:404});if(stub.mode==="incomplete")return new Response("",{status:503});return Response.json({...f,id:stub.mode==="ambiguous"?"wrong-file-id":id,bytes:undefined,trashed:false,size:String(f.bytes.length)});}return new Response(stub.mode==="tampered"?new Uint8Array(f.bytes.length):f.bytes);}
@@ -718,3 +727,51 @@ test("R165 · dois editais em sequência, 500 itens, paginação e limite sem tr
    }
   }finally{await browser.close();}
  });
+
+test("R165E · escopos incrementais, duas empresas, PDFs e repetição sem duplicatas",async t=>{
+ const f=await fixture(t);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const file="https://www.googleapis.com/auth/drive.file";
+ for(const [user,scope] of [["a","openid "+file+" https://www.googleapis.com/auth/userinfo.email"],
+  ["b","https://www.googleapis.com/auth/userinfo.profile "+file+" openid"]]){
+  f.stub.scope=scope;
+  const {api}=browserFor(f,user);
+  const account=api.account((await api.connect()).session);
+  const p=await account.preview({pncpId:uf});
+  assert.deepEqual(await account.save(p,[1,2],()=>{}),{verified:2,total:2});
+  const folder=[...f.folders.values()].find(v=>v.parents[0]==="root-local-"+user);
+  assert.ok(folder);
+  const repeat=await account.preview({pncpId:uf});
+  assert.equal(repeat.current,true);
+  const events=[];
+  assert.deepEqual(await account.save(repeat,[1],v=>events.push(v)),{verified:1,total:1});
+  assert.ok(events.some(v=>v.state==="JA_IMPORTADO"));
+  assert.equal((await account.disconnect()).revoked,true);
+ }
+ assert.equal(f.files.size,4);
+ assert.equal(f.folders.size,2);
+ assert.equal(f.sql.prepare("SELECT count(*) n FROM licitacoes").get().n,2);
+});
+test("R165E · diagnóstico restrito antes de qualquer ficha, pasta ou PDF",async t=>{
+ const file="https://www.googleapis.com/auth/drive.file";
+ const cases=[
+  [{scopeMissing:true},"scope_unconfirmed"],[{scope:"openid"},"scope_file_missing"],
+  [{scope:file+" https://www.googleapis.com/auth/drive"},"scope_unexpected"],
+  [{scope:file+" https://www.googleapis.com/auth/drive.readonly"},"scope_unexpected"],
+  [{scope:file+" https://www.googleapis.com/auth/gmail.readonly"},"scope_unexpected"],
+  [{tokenError:"invalid_grant"},"oauth_reconnect_required"],[{tokenStatus:503},"token_unavailable"],
+  [{aboutStatus:403},"account_denied"],[{accountOverride:"different-account"},"account_mismatch"],
+  [{rootStatus:404},"folder_inaccessible"],[{rootStatus:503},"folder_unavailable"],
+  [{trashed:true},"folder_metadata_invalid"],[{readonly:true},"folder_not_writable"]
+ ];
+ for(const [variation,reason] of cases)await t.test(reason,async sub=>{
+  const f=await fixture(sub);
+  Object.assign(f.stub,variation);
+  const r=await f.call("a",{action:"confirm",box:await f.call("a"),selection:[1]});
+  assert.equal(r.error,409,reason);
+  assert.deepEqual(JSON.parse(r.info),{error:"drive_root_unavailable",reason});
+  assert.equal(f.sql.prepare("SELECT count(*) n FROM licitacoes").get().n,0);
+  assert.equal(f.files.size,0);assert.equal(f.folders.size,0);
+  assert.equal(f.sql.prepare("SELECT count(*) n FROM extensao_credenciais WHERE revogado IS NULL").get().n,0);
+ });
+});

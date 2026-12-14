@@ -1,3 +1,7 @@
+## 13/12/2026 — R165E · candidata de integração Drive
+
+R165D publicada pelo operador em d1462af6 (72abd07), CI 130/130; login Brave e Central confirmados visualmente para ANCINE 78/2026 sem anexos. Dispensa 224/2026 com PDF falha no preflight Drive; causa real ainda não observada. R165E aceita drive.file com escopos de identidade conhecidos, conserva bloqueios de acesso e acrescenta motivo enumerado à resposta de erro. Modo corrigir-drive exige piloto atual e destinos intactos. [R165E](docs/extension/R165E.md). CI pendente; nenhum deploy ou alteração de D1, extensão ou Google Drive nesta rodada.
+
 ## 13/12/2026 — R165D · correção candidata do consentimento
 
 Operador informou publicação 0.8.0 no Worker f48b8c0f, commit 6d32e9a, com backup, M023, 73 tabelas e duas pastas conferidas; homologação real bloqueada no retorno do login Brave. A página identificou conta, empresa e pasta. Hipótese de regressão da política de referrer confirmada no código, não no HTTP real. [R165D](docs/extension/R165D.md): strict-origin no formulário, testes de origem e navegador nativo, modo protegido corrigir-painel para piloto já ativo. Sem nova migration, sem mudar extensão instalada. Candidata sem deploy; CI e teste real pendentes.
