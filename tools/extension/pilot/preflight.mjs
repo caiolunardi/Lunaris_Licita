@@ -34,14 +34,16 @@ export function checkFlags(bindings){
 
 // Initial activation and updating the existing two-account pilot are distinct.
 // Updating cannot migrate, rotate a destination, or repeat a panel rollout.
+// Only as the source of an explicit upgrade from 51787f7. Never a runtime client.
+const previousLocalClient="pjbdiomghcbjofgkhgkelakeibnmnbjp";
 export function validatePrior(mode,bindings,migrations,pins){
  const pilot=bindings.filter(b=>b.name?.startsWith("LICITA_PILOT_"));
  if(mode==="ativar"){
   check(!pilot.length,"JA_ATIVO");
   return;
  }
- check(mode==="atualizar"&&migrations===23,"ATUALIZACAO_EXIGE_M023");
- const expected={LICITA_PILOT_ENABLED:"pncp_v1",LICITA_PILOT_CLIENTS:storeClient,LICITA_PILOT_PINS:pins};
+ check((mode==="atualizar"||mode==="migrar-cliente")&&migrations===23,"ATUALIZACAO_EXIGE_M023");
+ const expected={LICITA_PILOT_ENABLED:"pncp_v1",LICITA_PILOT_CLIENTS:mode==="migrar-cliente"?previousLocalClient:storeClient,LICITA_PILOT_PINS:pins};
  check(typeof pins==="string"&&/^[a-f0-9]{64},[a-f0-9]{64}$/.test(pins)&&new Set(pins.split(",")).size===2,"DESTINOS");
  check(pilot.length===3&&Object.entries(expected).every(([name,value])=>
   pilot.some(b=>b.name===name&&b.text===value)),"PILOTO_DIVERGENTE");

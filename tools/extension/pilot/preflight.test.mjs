@@ -46,3 +46,22 @@ test("R165A · atualização exclusiva da M023, piloto anterior intacto e destin
   assert.throws(()=>validatePrior("atualizar",invalid,23,pins),/DIVERGENTE/);
  }
 });
+
+test("Piloto · migração explícita do cliente local para o da loja, sem trocar os destinos",()=>{
+ const pins="a".repeat(64)+","+"b".repeat(64);
+ const client="pjbdiomghcbjofgkhgkelakeibnmnbjp";
+ const store="ogomjlkpncpcecpkpgmkobgaikkflgjp";
+ const prior=(text=client)=>[{name:"LICITA_PILOT_ENABLED",text:"pncp_v1"},
+  {name:"LICITA_PILOT_CLIENTS",text},{name:"LICITA_PILOT_PINS",text:pins}];
+ const mode="migrar-cliente";
+ validatePrior(mode,prior(),23,pins);
+ assert.throws(()=>validatePrior("atualizar",prior(),23,pins),/DIVERGENTE/);
+ assert.throws(()=>validatePrior("ativar",prior(),23,pins),/JA_ATIVO/);
+ assert.throws(()=>validatePrior(mode,prior(),22,pins),/M023/);
+ assert.throws(()=>validatePrior(mode,prior(),23,pins.split(",").reverse().join(",")),/DIVERGENTE/);
+ for(const invalid of [[],prior(store),prior("x".repeat(32)),prior(client+","+store),prior().slice(1),
+  [...prior(),{name:"LICITA_PILOT_PANEL",text:"prospect_v1"}],
+  [...prior(),prior()[0]],prior().map(x=>({...x,text:undefined}))]){
+  assert.throws(()=>validatePrior(mode,invalid,23,pins),/DIVERGENTE/);
+ }
+});

@@ -12,7 +12,7 @@ const marker=join(root,".git","licita-piloto-iniciado");
 const popts={cwd:root,encoding:"utf8"};
 let phase="CHECKOUT";
 try{
- check(["preparar","ativar","atualizar"].includes(mode)&&/^[a-f0-9]{40}$/.test(sha)&&!extra.length,"MODO");
+ check(["preparar","ativar","atualizar","migrar-cliente"].includes(mode)&&/^[a-f0-9]{40}$/.test(sha)&&!extra.length,"MODO");
  const git=(...args)=>execFileSync("git",args,{...popts,stdio:"pipe"}).trim();
  check(git("rev-parse","HEAD")===sha&&git("status","--porcelain")===""&&!existsSync(marker),"CHECKOUT");
  const env={...process.env};

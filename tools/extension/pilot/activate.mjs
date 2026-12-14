@@ -17,7 +17,7 @@ const cli=join(root,"web/ui/node_modules/wrangler/bin/wrangler.js");
 let stage="ENTRADA",changed=false;
 try{
  const [action,commit,...rest]=process.argv.slice(2);
- check(["ativar","atualizar"].includes(action)&&/^[0-9a-f]{40}$/.test(commit)&&rest.length===0,"MODO");
+ check(["ativar","atualizar","migrar-cliente"].includes(action)&&/^[0-9a-f]{40}$/.test(commit)&&rest.length===0,"MODO");
  const git=(...args)=>execFileSync("git",args,{cwd:root,encoding:"utf8"}).trim();
  check(git("rev-parse","HEAD")===commit&&!git("status","--porcelain","--untracked-files=no"),"CHECKOUT");
  const emails=JSON.parse(process.env.LICITA_TESTERS);

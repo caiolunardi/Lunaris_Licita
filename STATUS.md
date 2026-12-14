@@ -1,3 +1,9 @@
+## 13/12/2026 — R165 · atualização do identificador do piloto
+
+A primeira execução de 0.8.0 passou no pacote, nos 24 testes e no build do commit `9f34eef98440`. O kit parou antes da ativação. O SHA de origem do piloto local `51787f7` usava o ID da versão Brave anterior ao cadastro na loja. O comando explícito `migrar-cliente` de `tools/extension/pilot/release.mjs` exige a M023 já aplicada, três parâmetros exatos do piloto local sem painel e as duas impressões de destino recalculadas a partir do backup. O Worker de destino continua aceitando exclusivamente o ID da loja. O modo não reaplica a M023 nem muda as permissões do Drive. Não usar este modo para instalações novas ou pilotos que já usam o ID da loja.
+
+Na branch `fix/r165-piloto-cliente-080` passaram 129 testes direcionados e o build. Ensaio local de atualização com Wrangler simulado, 73 tabelas verificadas, recusa de repetição. Os bytes do ZIP manual 0.8.0 foram preservados. Para diagnosticar a versão atual, usar a última implantação em ordem cronológica e conferir o tráfego integral. Evitar tratar uma lista JSON encapsulada no PowerShell como se fosse uma única implantação. Pendente confirmação de publicação pelo operador e teste real.
+
 ## 13/12/2026 — R165B e R165C · fila e central implementadas
 
 [Fluxo, testes e limites da candidata 0.8.0](docs/extension/R165BC.md) em `feat/r165bc-oportunidades-20261213`. O painel permite confirmar editais e continuar pesquisando. A central permite conferir PDFs, arquivar, restaurar e iniciar a cotação por item. Build e 128/128 testes locais passaram, incluindo a jornada no Chromium com integrações simuladas. Sem deploy ou nova submissão à loja. Pendente publicação protegida após validação do backup e teste real das duas contas em suas respectivas pastas.
