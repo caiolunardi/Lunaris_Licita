@@ -695,12 +695,7 @@ test("R165 · dois editais em sequência, 500 itens, paginação e limite sem tr
       await page.goto(url);
       await page.getByRole("button",{name:"Autorizar extensão"}).click();
       await page.getByText("POST recorded").waitFor();
-      if(legacy){
-       assert.equal(result.origin,"null");
-       assert.equal(result.status,403);
-       assert.equal(result.location,null);
-       throw Error("legacy denied");
-      }
+      if(legacy)throw Error("legacy denied");
       assert.equal(result.origin,f.origin);
       assert.equal(result.status,303);
       assert.ok(result.location.startsWith(login.browser.identity.getRedirectURL()+"?"));
@@ -708,6 +703,10 @@ test("R165 · dois editais em sequência, 500 itens, paginação e limite sem tr
      };
      if(legacy){
       await assert.rejects(login.api.connect(),{code:"cancelled"});
+      assert.ok(result,"native POST must reach the handler");
+      assert.equal(result.origin,"null");
+      assert.equal(result.status,403);
+      assert.equal(result.location,null);
       assert.equal(f.sql.prepare("SELECT count(*) n FROM extensao_autorizacoes").get().n,0);
      }else{
       const info=await login.api.connect();
