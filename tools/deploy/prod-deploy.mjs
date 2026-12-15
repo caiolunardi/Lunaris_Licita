@@ -18,6 +18,8 @@ import {execFileSync} from "node:child_process";
 import {tmpdir} from "node:os";
 import {fileURLToPath} from "node:url";
 import {verifyProvenance} from "./build-provenance.mjs";
+import {sanitizeBindings,checkBindings,checkConfig} from "./prod-validation.mjs";
+export {sanitizeBindings,checkBindings,checkConfig} from "./prod-validation.mjs";
 
 export class GuardError extends Error{constructor(code,detail){super(code);this.code=code;this.detail=detail;}}
 const fail=(code,detail)=>{throw new GuardError(code,detail);};
@@ -52,78 +54,12 @@ function remoteId(url){
  return m?("github.com/"+m[1]+"/"+m[2]).toLowerCase():null;
 }
 function jsonOut(text,code){try{return JSON.parse(text);}catch{fail(code);}}
-// Saneia uma versao do Worker: nomes/tipos sempre; valor so de flags publicas da politica.
-export function sanitizeBindings(bindings,policy){
- const pub=new Set([...Object.keys(policy.valoresPublicosEsperados),...Object.keys(policy.flagsDeDeploy)]);
- return (bindings||[]).map(b=>({name:b.name,type:b.type,...(b.type==="plain_text"&&pub.has(b.name)?{valor:b.text}:{}),
-  ...(b.type==="d1"?{d1Uuid:b.id||b.database_id||null}:{})})).sort((x,y)=>x.name.localeCompare(y.name));
-}
-export function checkBindings(bindings,policy,{exigirFlagsDeDeploy}){
- const byName=new Map((bindings||[]).map(b=>[b.name,b]));
- const erros=[];
- if((bindings||[]).length!==byName.size)erros.push("bindings_duplicados");
- for(const [n,t] of Object.entries(policy.bindingsObrigatorios)){
-  const b=byName.get(n);if(!b)erros.push("ausente:"+n);else if(b.type!==t)erros.push("tipo:"+n);
- }
- for(const [n,v] of Object.entries(policy.valoresPublicosEsperados))
-  if(byName.get(n)?.text!==v)erros.push("valor:"+n);
- for(const [n,v] of Object.entries(policy.flagsDeDeploy)){
-  const b=byName.get(n);
-  if(exigirFlagsDeDeploy){if(!b||b.type!=="plain_text"||b.text!==v)erros.push("flag_deploy:"+n);}
-  else if(b&&(b.type!=="plain_text"||b.text!==v))erros.push("flag_deploy_divergente:"+n);
- }
- // R158: bindings de e-mail introduzidos — opcionais antes (versão ativa antiga), obrigatórios após o
- // deploy e, se presentes, sempre com tipo/valor exatos da política.
- const em=policy.emailNotificacoes;
- if(em)for(const [n,t] of Object.entries(em.bindingsIntroduzidos||{})){
-  const b=byName.get(n);
-  if(!b){if(exigirFlagsDeDeploy)erros.push("ausente:"+n);continue;}
-  if(b.type!==t)erros.push("tipo:"+n);
-  else if(t==="plain_text"&&b.text!==em.valores?.[n])erros.push("valor:"+n);
- }
- for(const b of bindings||[]){
-  if(policy.bindingsProibidos.includes(b.name))erros.push("proibido:"+b.name);
-  if(policy.prefixosProibidos.some(p=>b.name.startsWith(p)))erros.push("proibido:"+b.name);
-  if(policy.tiposProibidos.includes(b.type))erros.push("tipo_proibido:"+b.name);
- }
- const db=byName.get(policy.d1.binding);
- if(db&&(db.id||db.database_id)&&(db.id||db.database_id)!==policy.d1.uuid)erros.push("d1_binding_divergente");
- return erros;
-}
-export function checkConfig(cfg,policy){
- const e=[];
- if(cfg.name!==policy.worker)e.push("nome_worker");
- if(cfg.main!=="./web/ui/worker/index.mjs")e.push("main");
- if(cfg.workers_dev!==false)e.push("workers_dev");
- if(cfg.preview_urls!==false)e.push("preview_urls");
- if(cfg.keep_vars!==true)e.push("keep_vars");
- if(cfg.limits?.cpu_ms!==policy.cpuMs)e.push("cpu_ms");
- if(cfg.assets?.binding!=="ASSETS")e.push("assets");
- const d=cfg.d1_databases||[];
- if(d.length!==1||d[0].binding!==policy.d1.binding||d[0].database_name!==policy.d1.nome||d[0].database_id!==policy.d1.uuid)e.push("d1");
- if(cfg.vars?.APP_ORIGIN!==policy.dominio)e.push("app_origin");
- const em=policy.emailNotificacoes,same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- for(const k of ["env","triggers","routes","route","r2_buckets","services","queues","durable_objects","send_email","kv_namespaces"]){
-  if(cfg[k]===undefined)continue;
-  // R158: somente o cron e o binding de e-mail EXATOS da política são aceitos.
-  if(k==="triggers"&&em&&same(cfg.triggers,em.triggers))continue;
-  if(k==="send_email"&&em&&same(cfg.send_email,em.sendEmail))continue;
-  e.push("chave_nao_permitida:"+k);
- }
- for(const [k,v] of Object.entries(em?.valores||{}))
-  if(cfg.vars?.[k]!==undefined&&cfg.vars[k]!==v)e.push("var_email_divergente:"+k);
- if(cfg.account_id!==undefined&&cfg.account_id!==policy.contaCloudflare)e.push("account_id");
- for(const k of Object.keys(cfg.vars||{})){
-  if(policy.bindingsProibidos.includes(k)||policy.prefixosProibidos.some(p=>k.startsWith(p)))e.push("var_proibida:"+k);
- }
- return e;
-}
 // Execucao injetavel (testes provam que nenhum `wrangler deploy` real e chamado nas recusas).
 export function defaultExec(cmd,args,opts){
  return execFileSync(cmd,args,{encoding:"utf8",stdio:["ignore","pipe","pipe"],maxBuffer:64*1024*1024,...opts});
 }
 export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.env,now=()=>new Date(),log=()=>{}}){
- const report={formato:"lunaris-prod-deploy-1",inicio:now().toISOString(),checks:[],resultado:"RECUSADO"};
+ const report={formato:"lunaris-prod-deploy-1",inicio:now().toISOString(),checks:[],resultado:"RECUSADO",possivelAlteracao:false};
  const ok=(id,detail={})=>{report.checks.push({id,ok:true,...detail});log(id,"OK");};
  let saida=null;
  try{
@@ -197,7 +133,7 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   const wranglerJs=c1a?join(repo,"web","ui","node_modules","wrangler","bin","wrangler.js"):join(repo,"node_modules","wrangler","bin","wrangler.js");
   if(!existsSync(wranglerJs))fail("WRANGLER_AUSENTE");
   const wenv={...env,CLOUDFLARE_ACCOUNT_ID:policy.contaCloudflare,CI:"1",WRANGLER_SEND_METRICS:"false"};
-  if(c1a){for(const k of Object.keys(wenv))if(/^(CF_|CLOUDFLARE_|LICITA_|WRANGLER_)/i.test(k))delete wenv[k];Object.assign(wenv,{CLOUDFLARE_ACCOUNT_ID:policy.contaCloudflare,WRANGLER_SEND_METRICS:"false",CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false",NO_COLOR:"1"});}
+  if(c1a){for(const k of Object.keys(wenv))if(/^(CF_|CLOUDFLARE_|LICITA_|WRANGLER_|GH_|GITHUB_)/i.test(k))delete wenv[k];Object.assign(wenv,{CLOUDFLARE_ACCOUNT_ID:policy.contaCloudflare,WRANGLER_SEND_METRICS:"false",CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV:"false",NO_COLOR:"1"});}
   const wr=(...w)=>exec(process.execPath,[wranglerJs,...w,...(c1a&&!w.includes("--config")?["--config",expectedCfg]:[])],{cwd:repo,env:wenv,...(c1a?{timeout:420000}:{})});
   // G6 conta Cloudflare
   const who=jsonOut(wr("whoami","--json"),"WHOAMI_ILEGIVEL");
@@ -253,6 +189,7 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
    try{writeFileSync(marker,head+"\n",{flag:"wx"});}catch{fail("C1A_PUBLICACAO_JA_INICIADA");}
   }
   report.deployIniciado=now().toISOString();
+  report.possivelAlteracao=true;
   const dep=wr("deploy","--config",expectedCfg,"--name",policy.worker,"--message",msg,...(c1a?["--keep-vars"]:[]),...vars);
   const vid=/Current Version ID:\s*([0-9a-f-]{36})/.exec(dep)?.[1]||null;
   // Pos-deploy: versao ativa nova a 100% com bindings conforme a politica (inclui flags de deploy).
@@ -281,6 +218,6 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const r=await runGuard({argv:process.argv.slice(2),log:(id,s)=>console.error(id+" "+s)});
- console.log(JSON.stringify({resultado:r.resultado,modo:r.modo,erro:r.erro||null,versaoAnterior:r.versaoAnterior||null,versaoNova:r.versaoNova||null,commit:r.commit||null}));
+ console.log(JSON.stringify({resultado:r.resultado,modo:r.modo,erro:r.erro||null,versaoAnterior:r.versaoAnterior||null,versaoNova:r.versaoNova||null,commit:r.commit||null,possivelAlteracao:r.possivelAlteracao}));
  process.exitCode=/APROVADO$/.test(r.resultado)?0:1;
 }

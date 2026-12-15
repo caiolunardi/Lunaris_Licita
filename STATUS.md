@@ -1,3 +1,7 @@
+## 15/12/2026 — C1A-R2 candidata
+
+Auditoria do 9f3cbc8: parte documental aprovada; N01 ciclo TLA no CLI bloqueia publicação. R2 autorizada: módulo puro de validações, ambiente Wrangler, relatório de efeito remoto e diagnóstico M023. Testes de subprocessos isolados e CI pendentes. Sem alteração da main ou produção.
+
 ## 15/12/2026 — C1A-R1 candidata (sem merge/deploy)
 
 Revisão independente do SHA 44f4dff: 204/204 CI, 64 PDFs aceitos, dois bloqueios. Gestor autorizou R1 e confirmou prod-deploy.mjs oficial. Delta: 415 para octet-stream não-PDF, retry piso, testes, perfil protegido no runGuard com main remota e CI oficial. Pendente CI, revisão delta, nova sonda e autorização específica de fast-forward e publicação. Nenhuma alteração remota de produção.

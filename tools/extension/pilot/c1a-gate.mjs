@@ -3,7 +3,7 @@ import {readFileSync} from "node:fs";
 import {isAbsolute} from "node:path";
 import {createHash} from "node:crypto";
 import {check} from "../h0/plan.mjs";
-import {checkBindings,checkConfig} from "../../deploy/prod-deploy.mjs";
+import {checkBindings,checkConfig} from "../../deploy/prod-validation.mjs";
 export const sha=b=>createHash("sha256").update(b).digest("hex");
 const hex=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
 export const baseline="245f9a3041a283a2f439b6f99861d6d3e0dee500",branch="main";

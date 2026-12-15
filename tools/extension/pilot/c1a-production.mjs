@@ -28,7 +28,10 @@ export async function preparePilot({wr,policy,prior,active,deployments,ctx,send,
   const path=join(dir,name+".sql");wr("d1","export",policy.d1.nome,"--remote","--output",path);
   const bytes=readFileSync(path),digest=sha(bytes);writeFileSync(join(dir,name+".sha256"),digest+"  "+name+".sql\n");
   const db=restore(bytes.toString("utf8"));
-  try{validate(db,23);verifyRemote(db,query);const fingerprint=pins(db,ctx.emails);return {path,digest,db,fingerprint};}catch(e){db.close();throw e;}
+  try{const expected=db.prepare("SELECT name FROM d1_migrations ORDER BY id").all();
+   check(expected.length===23,"C1A_MIGRACOES_QUANTIDADE");
+   check(expected.at(-1)?.name==="0023_extensao_documental.sql","C1A_M023_AUSENTE");
+   validate(db,23);verifyRemote(db,query);const fingerprint=pins(db,ctx.emails);return {path,digest,db,fingerprint};}catch(e){db.close();throw e;}
  }
  const before=exportDb("antes");
  try{validatePrior("corrigir-c1a",prior.resources.bindings,23,before.fingerprint);}finally{before.db.close();}
