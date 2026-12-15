@@ -78,7 +78,9 @@ child.execFileSync=(cmd,args,opts)=>{
  if(a[0]==="deploy"){
   s.deploys++;s.current=s.next;save(s);
   if(scenario==="sinal_pos")process.kill(process.pid,"SIGTERM");
-  if(scenario==="sinal_ativador")process.kill(process.ppid,"SIGTERM");
+  // O ativador recebe o sinal e o repassa enquanto a "publicação" ainda está em curso (upload simulado
+  // de 2 s, síncrono como o execFileSync real); o lançador deve parar no ponto seguro seguinte.
+  if(scenario==="sinal_ativador"){process.kill(process.ppid,"SIGTERM");Atomics.wait(new Int32Array(new SharedArrayBuffer(4)),0,0,2000);}
   if(scenario==="deploy_falha")throw Object.assign(Error("simulated upload interruption"),{status:1});
   return "Current Version ID: "+(scenario==="id"?"dddddddd-0000-4000-8000-000000000004":s.next);
  }
