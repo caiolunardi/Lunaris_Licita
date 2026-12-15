@@ -82,6 +82,8 @@ function pdf(bytes,declared,onCancel) {
 test("F08: PDF fragmentado, alocação proporcional, bytes e hash exatos inclusive com 8 MiB",async()=>{
  for(const size of [4096,32769,262145,2097153,MAX]){
   const bytes=new Uint8Array(size).fill(17);bytes.set(new TextEncoder().encode("%PDF-"));
+  // Synthetic complete envelope; keep the exact allocation, length and hash assertions.
+  bytes.set(new TextEncoder().encode("\n%%EOF"),size-6);
   const hash=createHash("sha256").update(bytes).digest("hex");
   for(const declared of [null,size]){
    const out=await readSelectedPdf(entry,{fetchFn:async()=>pdf(bytes,declared)});
