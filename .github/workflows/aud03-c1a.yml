@@ -19,6 +19,18 @@ jobs:
       - run: npm --prefix web/ui ci --no-audit --no-fund
       - run: npm --prefix web/ui run build
       - run: npx --prefix web/ui playwright install --with-deps chromium
-      - run: LICITA_NATIVE_CONSENT=1 node --test tools/extension/{h0,h1,h2,hml-next,pilot}/*.test.mjs web/tests/hml-prep3.test.mjs web/tests/r164*.test.mjs web/tests/r160-pncp-core.test.mjs
+      - name: Reconstruir e verificar pacote congelado 0.8.0
+        run: |
+          out="$RUNNER_TEMP/licita-c1a-panel"
+          python3 -B tools/extension/pilot/build-prospect.py "$out"
+          python3 -m zipfile -e "$out/Lunaris_Licita_0.8.0_Manual.zip" "$out/manual"
+          node tools/extension/pilot/check-prospect.mjs "$out/manual"
+          echo "LICITA_PANEL_DIR=$out/manual" >> "$GITHUB_ENV"
+      - name: Regressões com jornada obrigatória do painel e consentimento
+        run: |
+          test -f "$LICITA_PANEL_DIR/manifest.json"
+          LICITA_NATIVE_CONSENT=1 node --test tools/extension/{h0,h1,h2,hml-next,pilot}/*.test.mjs web/tests/hml-prep3.test.mjs web/tests/r164*.test.mjs web/tests/r160-pncp-core.test.mjs
       - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
       - run: LICITA_PYTHON=python3 node --test web/integration/r164b2-document-import.test.mjs web/integration/r164c1-workerd-parity.test.mjs web/integration/r160-pncp-cache-d1.test.mjs
+      - name: Chromium MV3 real em laboratório isolado (contrato anterior)
+        run: node web/ui/tests/r164d-extension-browser.mjs
