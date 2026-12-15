@@ -207,7 +207,7 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   report.resultado="DEPLOY_APROVADO";
   return report;
  }catch(e){
-  if(!(e instanceof GuardError))report.erro={codigo:/^(C1A_|[A-Z_]{3,80}$)/.test(String(e?.message||""))&&/^[A-Z0-9_]+$/.test(e.message)?e.message:"FALHA_INESPERADA",detalhe:null};
+  if(!(e instanceof GuardError))report.erro={codigo:/^(C1A_|ESQUEMA_M\d+$|DDL_M\d+$|[A-Z_]{3,80}$)/.test(String(e?.message||""))&&/^[A-Z0-9_]+$/.test(e.message)?e.message:"FALHA_INESPERADA",detalhe:null};
   else report.erro={codigo:e.code,detalhe:e.detail??null};
   return report;
  }finally{

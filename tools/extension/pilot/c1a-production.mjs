@@ -29,6 +29,7 @@ export async function preparePilot({wr,policy,prior,active,deployments,ctx,send,
   const bytes=readFileSync(path),digest=sha(bytes);writeFileSync(join(dir,name+".sha256"),digest+"  "+name+".sql\n");
   const db=restore(bytes.toString("utf8"));
   try{const expected=db.prepare("SELECT name FROM d1_migrations ORDER BY id").all();
+   for(let i=1;i<=23;i++){const n=String(i).padStart(4,"0");check(expected.some(x=>x.name.startsWith(n+"_")),"C1A_MIGRACAO_AUSENTE_"+n);}
    check(expected.length===23,"C1A_MIGRACOES_QUANTIDADE");
    check(expected.at(-1)?.name==="0023_extensao_documental.sql","C1A_M023_AUSENTE");
    validate(db,23);verifyRemote(db,query);const fingerprint=pins(db,ctx.emails);return {path,digest,db,fingerprint};}catch(e){db.close();throw e;}
