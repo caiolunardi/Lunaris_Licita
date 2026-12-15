@@ -1,0 +1,45 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {approval,probeGate,checkout,published,sha,required,baseline,branch,generalConfig,generalVersion} from "./c1a-gate.mjs";
+import {validatePrior} from "./preflight.mjs";
+const commit="a".repeat(40),confirmation="PUBLICAR lunaris-licita "+commit;
+const sample=()=>({format:"LICITA-C1A-PNCP-1",commit,intervalMs:3000,maxAttempts:1,complete:true,records:Array.from({length:30},(_,i)=>({id:i<3?"00394452000103-1-026170/2026":String(10000000000000+Math.floor(i/3))+"-1-000001/2026",n:i%3+1,result:"PDF",status:200,mime:"application/octet-stream",magic:"%PDF-",eof:true,lengthOk:true,size:100,sha256:i<3?required[i]:sha(String(i))}))});
+const encode=x=>Buffer.from(JSON.stringify(x));
+test("C1A exige 30 PDFs distintos, diversidade, EOF e hashes do caso real",()=>{
+ assert.equal(probeGate(sample(),commit).pdfs,30);
+ for(const change of [p=>p.records.pop(),p=>p.records[8].eof=false,p=>p.records[8].sha256=p.records[7].sha256,p=>p.records[8].mime="text/html",p=>p.records[8].id=p.records[5].id,p=>p.records[0].sha256="f".repeat(64),p=>p.commit="b".repeat(40),p=>p.complete=false,p=>p.records[5].integrityConflict=true]){
+  const p=sample();change(p);assert.throws(()=>probeGate(p,commit),/C1A_/);
+ }
+});
+test("C1A vincula revisão e autorização à sonda e ao SHA",()=>{
+ const pb=encode(sample()),r={format:"LICITA-C1A-REVIEW-1",commit,probeSha256:sha(pb),verdict:"APTO",blockers:0,ciConclusion:"success",ciRunId:"123",reportSha256:"f".repeat(64)},rb=encode(r),a={format:"LICITA-C1A-APPROVAL-1",commit,probeSha256:sha(pb),reviewSha256:sha(rb),confirmation};
+ assert.equal(approval(commit,pb,rb,encode(a)).pdfs,30);
+ assert.throws(()=>approval(commit,pb,encode({...r,blockers:1}),encode(a)),/C1A_REVISAO/);
+ assert.throws(()=>approval(commit,pb,rb,encode({...a,commit:"b".repeat(40)})),/C1A_AUTORIZACAO/);
+ assert.throws(()=>approval(commit,pb,rb,encode({})),/C1A_AUTORIZACAO/);
+});
+test("C1A recusa checkout divergente e exige versão efetivamente ativa",()=>{
+ const commands={"rev-parse HEAD":commit,"rev-parse --abbrev-ref HEAD":branch,["merge-base "+baseline+" "+commit]:baseline,"status --porcelain --untracked-files=no":"","remote get-url origin":"https://github.com/caiolunardi/Lunaris_Licita.git"};
+ const git=(...a)=>commands[a.join(" ")],env={LICITA_C1A_CONFIRM:confirmation};
+ checkout(commit,git,env);assert.throws(()=>checkout(commit,git,{}),/C1A_/);
+ for(const k of Object.keys(commands)){const prev=commands[k];commands[k]="wrong";assert.throws(()=>checkout(commit,git,env),/C1A_/);commands[k]=prev;}
+ const active="12345678-1234-1234-1234-123456789012",old="87654321-1234-1234-1234-123456789012";
+ published(old,active,"Current Version ID: "+active);
+ assert.throws(()=>published(old,active,"Current Version ID: "+old),/C1A_/);
+});
+test("C1A preserva M023, pins, quatro flags, política geral e F11",()=>{
+ const pins="a".repeat(64)+","+"b".repeat(64),prior=Object.entries({LICITA_PILOT_ENABLED:"pncp_v1",LICITA_PILOT_CLIENTS:"ogomjlkpncpcecpkpgmkobgaikkflgjp",LICITA_PILOT_PINS:pins,LICITA_PILOT_PANEL:"prospect_v1"}).map(([name,text])=>({name,text}));
+ validatePrior("corrigir-c1a",prior,23,pins);
+ assert.throws(()=>validatePrior("corrigir-c1a",prior,22,pins),/M023/);
+ assert.throws(()=>validatePrior("corrigir-c1a",prior.slice(1),23,pins),/DIVERGENTE/);
+ const policy=JSON.parse(readFileSync("tools/deploy/prod-deploy-policy.json")),cfg=JSON.parse(readFileSync("wrangler.jsonc")),gate=readFileSync(policy.arquivoTravaF11,"utf8");
+ generalConfig(cfg,policy,gate);
+ assert.throws(()=>generalConfig({...cfg,workers_dev:true},policy,gate),/C1A_/);
+ assert.throws(()=>generalConfig(cfg,policy,'const F11_GATE_MODE="LAB";'),/C1A_/);
+ const names={...policy.bindingsObrigatorios,...policy.emailNotificacoes.bindingsIntroduzidos,...Object.fromEntries(Object.keys(policy.flagsDeDeploy).map(n=>[n,"plain_text"]))};
+ const values={...policy.valoresPublicosEsperados,...policy.flagsDeDeploy,...policy.emailNotificacoes.valores};
+ const v={resources:{script_runtime:{limits:{cpu_ms:policy.cpuMs}},bindings:Object.entries(names).map(([name,type])=>({name,type,text:values[name],...(type==="d1"?{id:policy.d1.uuid}:{})}))}};
+ generalVersion(v,policy);
+ assert.throws(()=>generalVersion({resources:{...v.resources,bindings:v.resources.bindings.slice(1)}},policy),/C1A_/);
+});

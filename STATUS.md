@@ -1,3 +1,7 @@
+## 15/12/2026 — C1A-FINAL candidata
+
+CI 49452653046, 245f9a3: 165+32 testes, MV3 laboratório PASS; hashes 0.8.0 preservados. Preparação do modo protegido específico C1A com evidências e política geral, sem deploy. Pendente sonda real, CI do novo SHA, revisão independente e autorização.
+
 ## 15/12/2026 — AUD03 C1A candidata (sem deploy)
 
 AUD-03 REV2 aceita com ressalvas de escopo; causa MIME demonstrada pelo auditor. Base 9b652e0, Worker 61c98a91 informado. [C1A](docs/extension/AUD03-C1A.md): leitor restrito PDF/octet-stream, retry compartilhado R160, EOF candidato, códigos existentes, testes. Sem alteração da extensão ou migrations. Pendente CI, sonda ≥30, auditoria, lançador protegido integrado e autorização. Não declarar homologação.

@@ -5,6 +5,7 @@ import {join} from "node:path";
 import {readdirSync,writeFileSync,existsSync} from "node:fs";
 import {root,check,hash} from "../h0/plan.mjs";
 import {verifyProvenance} from "../../deploy/build-provenance.mjs";
+import {checkout,readApproval,evidenceKeys} from "./c1a-gate.mjs";
 
 const [mode,sha,...extra]=process.argv.slice(2);
 const dir=join(root,"tools/extension/pilot");
@@ -12,9 +13,11 @@ const marker=join(root,".git","licita-piloto-iniciado");
 const popts={cwd:root,encoding:"utf8"};
 let phase="CHECKOUT";
 try{
- check(["preparar","ativar","atualizar","migrar-cliente","corrigir-painel","corrigir-drive"].includes(mode)&&/^[a-f0-9]{40}$/.test(sha)&&!extra.length,"MODO");
+ check(["preparar","ativar","atualizar","migrar-cliente","corrigir-painel","corrigir-drive","corrigir-c1a"].includes(mode)&&/^[a-f0-9]{40}$/.test(sha)&&!extra.length,"MODO");
  const git=(...args)=>execFileSync("git",args,{...popts,stdio:"pipe"}).trim();
  check(git("rev-parse","HEAD")===sha&&git("status","--porcelain")===""&&!existsSync(marker),"CHECKOUT");
+ const c1a=mode==="corrigir-c1a";
+ if(c1a){phase="C1A_AUTORIZACAO";checkout(sha,git,process.env);readApproval(process.env,sha);}
  const env={...process.env};
  for(const k of Object.keys(env))if(/^(CF_|CLOUDFLARE_|LICITA_|WRANGLER_)/i.test(k))delete env[k];
  const run=(cmd,args,vars=env)=>execFileSync(cmd,args,{...popts,env:vars,stdio:"inherit"});
@@ -42,7 +45,7 @@ try{
  if(mode!=="preparar"){
   phase="ATIVADOR";
   writeFileSync(marker,sha+"\n",{flag:"wx"});
-  run(process.execPath,[join(dir,"activate.mjs"),mode,sha],{...env,LICITA_TESTERS:process.env.LICITA_TESTERS});
+  run(process.execPath,[join(dir,"activate.mjs"),mode,sha],{...env,LICITA_TESTERS:process.env.LICITA_TESTERS,...(c1a?Object.fromEntries(evidenceKeys.map(k=>[k,process.env[k]])):{})});
  }
 }catch{
  if(phase!=="ATIVADOR")console.log(JSON.stringify({etapa:"PILOTO_PREPARACAO_INTERROMPIDA",fase:phase,possivelAlteracao:false}));
