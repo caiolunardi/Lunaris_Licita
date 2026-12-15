@@ -32,21 +32,29 @@ export function buildInputs(repo){
   tsconfigSha256:fileHash(join(repo,"web","ui","tsconfig.json"))
  };
 }
-export function createProvenance({repo,commit,dirty,environment,tools}){
+// C1A-R3: `tree` = objeto de árvore Git do commit (git rev-parse <sha>^{tree}); `dirty` deve vir da
+// conferência de integridade (tools/deploy/git-integrity.mjs), não apenas de `git status`.
+export function createProvenance({repo,commit,dirty,environment,tools,tree=null}){
  const assets=assetHashes(repo);
  if(!assets||!assets["index.html"])throw Error("PROVENIENCIA_SEM_ASSETS");
- return {formato:PROVENANCE_FORMAT,commit,arvoreLimpa:!dirty,ambiente:environment,ferramentas:tools,
+ return {formato:PROVENANCE_FORMAT,commit,...(tree?{arvoreGit:tree}:{}),arvoreLimpa:!dirty,ambiente:environment,ferramentas:tools,
   entradas:buildInputs(repo),assetsManifestSha256:manifestHash(assets),assets,
   geradoEm:new Date().toISOString()};
 }
-/** Verificação usada pelo deploy protegido. Devolve null (ok) ou o código de recusa. */
-export function verifyProvenance(repo,head){
+/**
+ * Verificação usada pelo deploy protegido. Devolve null (ok) ou o código de recusa.
+ * `arvore()` devolve a árvore Git do commit aprovado: se o manifesto registra `arvoreGit`, ela tem de
+ * coincidir; com `exigirArvore` (perfil C1A) o registro é obrigatório.
+ */
+export function verifyProvenance(repo,head,{arvore=null,exigirArvore=false}={}){
  const path=join(repo,...PROVENANCE_RELATIVE.split("/"));
  if(!existsSync(path))return "PROVENIENCIA_AUSENTE";
  let p;try{p=JSON.parse(readFileSync(path,"utf8"));}catch{return "PROVENIENCIA_ILEGIVEL";}
  if(p?.formato!==PROVENANCE_FORMAT||typeof p.commit!=="string"||!p.assets)return "PROVENIENCIA_ILEGIVEL";
  if(p.commit!==head)return "PROVENIENCIA_COMMIT_DIVERGENTE";
  if(p.arvoreLimpa!==true)return "PROVENIENCIA_BUILD_SUJO";
+ if(exigirArvore&&typeof p.arvoreGit!=="string")return "PROVENIENCIA_SEM_ARVORE";
+ if(p.arvoreGit!==undefined&&(typeof arvore!=="function"||p.arvoreGit!==arvore()))return "PROVENIENCIA_ARVORE_DIVERGENTE";
  const now=buildInputs(repo);
  for(const k of Object.keys(now))if((p.entradas?.[k]??null)!==now[k])return "PROVENIENCIA_DEPENDENCIAS_DIVERGENTES";
  const assets=assetHashes(repo);

@@ -3,10 +3,11 @@
 // `wrangler deploy` (publicacao) foi chamado; os cenarios positivos provam o formato exato da chamada.
 import test from "node:test";
 import assert from "node:assert/strict";
-import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,copyFileSync,rmSync} from "node:fs";
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,copyFileSync,rmSync,existsSync,readdirSync} from "node:fs";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
-import {runGuard,stripJsonc} from "../../tools/deploy/prod-deploy.mjs";
+import {runGuard,stripJsonc,wranglerEnv,REPORT_NAME,sha256} from "../../tools/deploy/prod-deploy.mjs";
+import {blobId} from "../../tools/deploy/git-integrity.mjs";
 import {createProvenance} from "../../tools/deploy/build-provenance.mjs";
 
 const POLICY=JSON.parse(readFileSync("tools/deploy/prod-deploy-policy.json","utf8"));
@@ -40,13 +41,21 @@ function prodBindings(extra=[],drop=[]){
  }
  return [...b,...extra];
 }
+// Arquivos versionados da fixture. O "commit" é o estado dos arquivos quando o mundo é criado; o
+// git simulado responde ls-files/ls-tree a partir dele e o lançador relê os bytes do disco (C1A-R3).
+const TRACKED=["tools/deploy/prod-deploy-policy.json","wrangler.jsonc","wrangler.hml.jsonc","web/ui/wrangler.jsonc","web/ui/worker/f11-prod-release-gate.mjs"];
 function world(root,o={}){
  const calls=[];
  const st={deployed:false};
+ const tree=TRACKED.filter(p=>existsSync(join(root,p))).map(p=>({p,id:blobId(readFileSync(join(root,p)))}));
  const exec=(cmd,args,opts)=>{
   calls.push({cmd,args,opts});
   if(cmd==="git"){
    const g=args.slice(2).join(" ");
+   if(g==="ls-files -v -z")return tree.map(t=>(o.flags?.[t.p]??"H")+" "+t.p+"\0").join("");
+   if(g==="ls-tree -r -z --full-tree "+HEAD)return tree.map(t=>"100644 blob "+t.id+"\t"+t.p+"\0").join("");
+   if(g==="ls-files -o -z -- web/ui/worker web/src")return "";
+   if(g==="rev-parse "+HEAD+"^{tree}")return "c".repeat(40)+"\n";
    if(g==="rev-parse --show-toplevel")return (o.top??root)+"\n";
    if(g==="remote get-url origin")return (o.remote??"https://github.com/caiolunardi/Lunaris_Licita.git")+"\n";
    if(g==="rev-parse --abbrev-ref HEAD")return (o.branch??"main")+"\n";
@@ -56,6 +65,7 @@ function world(root,o={}){
    throw Error("git inesperado "+g);
   }
   const w=args.slice(1);
+  if(w[0]==="whoami")o.onWhoami?.(args);
   if(w[0]==="whoami")return JSON.stringify({accounts:[{id:o.account??POLICY.contaCloudflare,name:"conta"}]});
   if(w[0]==="d1")return JSON.stringify({uuid:o.d1??POLICY.d1.uuid,name:POLICY.d1.nome});
   if(w[0]==="deployments"){
@@ -64,7 +74,7 @@ function world(root,o={}){
    return JSON.stringify([{versions:[{version_id:v,percentage:100}]}]);
   }
   if(w[0]==="versions"){
-   const after=st.deployed;
+   const after=st.deployed&&!o.postBroken;
    const flags=after?Object.entries(POLICY.flagsDeDeploy).map(([name,text])=>({name,type:"plain_text",text})):[];
    // R158: após o deploy a versão nova traz o binding de e-mail e as flags exatas da política.
    if(after)for(const [name,type] of Object.entries(POLICY.emailNotificacoes.bindingsIntroduzidos))
@@ -74,11 +84,14 @@ function world(root,o={}){
   }
   if(w[0]==="deploy"){
    if(w.includes("--dry-run")){
+    o.onDry?.();
     const out=w[w.indexOf("--outdir")+1];
     writeFileSync(join(out,"index.js"),'var F11_GATE_MODE = "'+(o.bundleMode??"ENCERRADO")+'";');
     return "Your Worker has access to the following bindings:\nenv.DB (lunaris-licita-prod)  D1 Database\n--dry-run: exiting now.";
    }
    st.deployed=true;
+   o.onPublish?.();
+   if(o.publishThrows)throw Error("conexao interrompida durante o upload");
    return "Uploaded lunaris-licita\nCurrent Version ID: bbbbbbbb-0000-4000-8000-000000000002\n";
   }
   throw Error("wrangler inesperado "+w.join(" "));
@@ -246,4 +259,110 @@ test("R1: perfil C1A exige evidências mesmo quando chamado diretamente",async()
   assert.equal(r.resultado,"RECUSADO");assert.equal(anyDeploy(calls).length,0);
   assert.equal(calls.some(c=>c.cmd!=="git"),false);
  }finally{rmSync(root,{recursive:true,force:true});}
+});
+
+// ---------------- C1A-R3 ----------------
+const SECRETS={GH_TOKEN:"SYNTH-gh",GITHUB_TOKEN:"SYNTH-github",NODE_OPTIONS:"--require /tmp/x.js",AWS_ACCESS_KEY_ID:"SYNTH",AWS_SECRET_ACCESS_KEY:"SYNTH",
+ AWS_SESSION_TOKEN:"SYNTH",NPM_TOKEN:"SYNTH",NODE_AUTH_TOKEN:"SYNTH",SSH_AUTH_SOCK:"/tmp/agent",OPENAI_API_KEY:"SYNTH",DATABASE_URL:"postgres://u:p@127.0.0.1/x",
+ GIT_ASKPASS:"/tmp/askpass",CLOUDFLARE_API_TOKEN:"SYNTH-cf",CLOUDFLARE_API_BASE_URL:"http://127.0.0.1:9/client/v4",CLOUDFLARE_API_KEY:"SYNTH",CLOUDFLARE_EMAIL:"x@invalid.test",
+ CF_API_TOKEN:"SYNTH",WRANGLER_AUTH_DOMAIN:"127.0.0.1",WRANGLER_LOG_PATH:"/tmp/log",HTTPS_PROXY:"http://127.0.0.1:9",HTTP_PROXY:"http://127.0.0.1:9",
+ NODE_EXTRA_CA_CERTS:"/tmp/ca.pem",LICITA_C1A_CONFIRM:"SYNTH",SLACK_TOKEN:"SYNTH",AZURE_CLIENT_SECRET:"SYNTH",GOOGLE_APPLICATION_CREDENTIALS:"/tmp/g.json"};
+const ALLOWED=new Set(["PATH","SYSTEMROOT","WINDIR","TEMP","TMP","TMPDIR","HOME","USERPROFILE","HOMEDRIVE","HOMEPATH","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME",
+ "CLOUDFLARE_ACCOUNT_ID","CI","WRANGLER_SEND_METRICS","CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV","NO_COLOR"]);
+const wranglerCalls=calls=>calls.filter(c=>c.cmd!=="git");
+async function guarded(fn,{fx={},w={},args={},opts={}}={}){
+ const root=fixture(fx);
+ try{const x=world(root,typeof w==="function"?w(root):w);const r=await runGuard({argv:argv(root,args),exec:x.exec,fetchFn:x.fetchFn,...opts});return await fn(r,x.calls,root);}
+ finally{rmSync(root,{recursive:true,force:true});}
+}
+test("R3 C1AR2-04: skip-worktree, assume-unchanged e bytes divergentes com status limpo são recusados antes da Cloudflare",async()=>{
+ const path="web/ui/worker/f11-prod-release-gate.mjs";
+ for(const [flags,code] of [[{[path]:"S"},"GIT_SKIP_WORKTREE"],[{[path]:"h"},"GIT_ASSUME_UNCHANGED"],[{[path]:"M"},"GIT_INDICE_INESPERADO"]]){
+  await guarded((r,calls)=>{assert.equal(r.erro.codigo,code);assert.equal(r.resultado,"RECUSADO");assert.equal(wranglerCalls(calls).length,0);},{w:{flags}});
+ }
+});
+test("R3 C1AR2-04: arquivo do Worker alterado depois do world (status limpo) e durante dry-run/publicação",async()=>{
+ const path=join("web","ui","worker","f11-prod-release-gate.mjs");
+ const root=fixture();
+ try{
+  const x=world(root);writeFileSync(join(root,path),'const F11_GATE_MODE="ENCERRADO";\n// alterado\n');
+  // O git simulado responde status limpo; o lançador relê o disco e compara com a árvore do SHA.
+  const r=await runGuard({argv:argv(root),exec:x.exec,fetchFn:x.fetchFn});
+  assert.equal(r.erro.codigo,"GIT_ARQUIVO_DIVERGENTE");assert.deepEqual(r.erro.detalhe,["web/ui/worker/f11-prod-release-gate.mjs"]);assert.equal(wranglerCalls(x.calls).length,0);
+ }finally{rmSync(root,{recursive:true,force:true});}
+ await guarded((r,calls)=>{assert.equal(r.erro.codigo,"BUILD_ALTERADO");assert.equal(r.erro.detalhe.causa,"GIT_ARQUIVO_DIVERGENTE");
+  assert.equal(publishCalls(calls).length,0);assert.equal(r.possivelAlteracao,false);assert.equal(r.resultado,"RECUSADO");},
+  {w:root=>({onDry:()=>writeFileSync(join(root,path),'const F11_GATE_MODE="ENCERRADO";//x\n')})});
+ await guarded((r,calls)=>{assert.equal(r.erro.codigo,"POS_DEPLOY_ARVORE_ALTERADA");assert.equal(publishCalls(calls).length,1);
+  assert.equal(r.possivelAlteracao,true);assert.equal(r.resultado,"POS_DEPLOY_FALHOU");},
+  {w:root=>({onPublish:()=>writeFileSync(join(root,path),'const F11_GATE_MODE="ENCERRADO";//y\n')})});
+});
+test("R3 C1AR2-08: estados distintos para recusa, publicação iniciada sem retorno e falha pós-deploy",async()=>{
+ await guarded((r,calls,root)=>{
+  assert.equal(r.resultado,"DEPLOY_ESTADO_INCERTO");assert.equal(r.fase,"DEPLOY_INICIADO");assert.equal(r.possivelAlteracao,true);assert.ok(r.deployIniciado);
+  assert.equal(r.erro.codigo,"FALHA_INESPERADA");assert.equal(publishCalls(calls).length,1);
+  const files=readdirSync(join(root,"saida"));assert.equal(files.filter(f=>f.startsWith("tentativa-")).length,1);
+  const t=JSON.parse(readFileSync(join(root,"saida",files.find(f=>f.startsWith("tentativa-"))),"utf8"));
+  assert.equal(t.commit,HEAD);assert.equal(t.versaoAnterior,"aaaaaaaa-0000-4000-8000-000000000001");
+ },{w:{publishThrows:true}});
+ await guarded(r=>{assert.equal(r.resultado,"POS_DEPLOY_FALHOU");assert.equal(r.fase,"POS_DEPLOY");assert.equal(r.erro.codigo,"POS_DEPLOY_BINDINGS_DIVERGENTES");assert.equal(r.possivelAlteracao,true);},
+  {w:{postBroken:true}});
+ await guarded(r=>{assert.equal(r.resultado,"RECUSADO");assert.equal(r.possivelAlteracao,false);assert.equal(r.deployIniciado,undefined);},{w:{account:"f".repeat(32)}});
+});
+test("R3 C1AR2-01: relatório atômico com SHA-256, saída inválida e falha de gravação",async()=>{
+ await guarded((r,calls,root)=>{
+  assert.equal(r.resultado,"DEPLOY_APROVADO");assert.equal(r.gravacao.ok,true);
+  const files=readdirSync(join(root,"saida"));
+  assert.deepEqual(files.filter(f=>f.startsWith(".")),[],"nenhum temporário remanescente");
+  const rep=files.filter(f=>f.startsWith("prod-deploy-"));assert.equal(rep.length,1);assert.match(rep[0],REPORT_NAME);
+  const bytes=readFileSync(join(root,"saida",rep[0]));
+  assert.equal(sha256(bytes),r.gravacao.sha256);assert.equal(r.gravacao.caminho,join(root,"saida",rep[0]));
+  assert.deepEqual(JSON.parse(bytes),JSON.parse(JSON.stringify(r)));
+ });
+ // Saída que é um arquivo: recusa antes de qualquer comando (nem git), relatório não gravado.
+ const root=fixture();
+ try{
+  writeFileSync(join(root,"arquivo"),"x");
+  const x=world(root);const r=await runGuard({argv:argv(root,{saida:join(root,"arquivo","sub")}),exec:x.exec,fetchFn:x.fetchFn});
+  assert.equal(r.erro.codigo,"SAIDA_INVALIDA");assert.equal(x.calls.length,0);assert.equal(r.gravacao.ok,false);assert.equal(r.gravacao.codigo,"RELATORIO_NAO_GRAVADO");
+ }finally{rmSync(root,{recursive:true,force:true});}
+ // Falha na gravação final depois da publicação: possível alteração preservada, gravação reprovada.
+ const failing=(dir,name,bytes)=>{if(name.startsWith("prod-deploy-"))throw Object.assign(Error("disco cheio"),{code:"ENOSPC"});return {arquivo:name};};
+ await guarded(r=>{assert.equal(r.resultado,"DEPLOY_APROVADO");assert.equal(r.possivelAlteracao,true);assert.equal(r.gravacao.ok,false);assert.equal(r.gravacao.detalhe,"ENOSPC");},{opts:{writeFile:failing}});
+ // Sem registro da tentativa não há publicação.
+ const noAttempt=(dir,name)=>{throw Object.assign(Error("negado"),{code:"EACCES"});};
+ await guarded((r,calls)=>{assert.equal(r.erro.codigo,"TENTATIVA_NAO_REGISTRADA");assert.equal(publishCalls(calls).length,0);assert.equal(r.possivelAlteracao,false);},{opts:{writeFile:noAttempt}});
+});
+test("R3 C1AR2-03/02: ambiente do Wrangler por allowlist (26 variáveis sintéticas) e --env-file vazio fora do repositório",async()=>{
+ assert.ok(Object.keys(SECRETS).length>=22);
+ const base={PATH:"/bin",HOME:"/home/x",APPDATA:"C:/x",XDG_CONFIG_HOME:"/home/x/.config",...SECRETS};
+ const env=wranglerEnv(base,POLICY);
+ for(const k of Object.keys(SECRETS))assert.ok(!Object.hasOwn(env,k),k);
+ for(const k of Object.keys(env))assert.ok(ALLOWED.has(k.toUpperCase()),k);
+ assert.equal(env.HOME,"/home/x");assert.equal(env.CLOUDFLARE_ACCOUNT_ID,POLICY.contaCloudflare);
+ assert.equal(wranglerEnv({Path:"C:/w",gh_token:"x"},POLICY).Path,"C:/w");assert.equal(wranglerEnv({gh_token:"x"},POLICY).gh_token,undefined);
+ await guarded((r,calls,root)=>{
+  assert.equal(r.resultado,"DEPLOY_APROVADO",JSON.stringify(r.erro));
+  const wc=wranglerCalls(calls);assert.ok(wc.length>=6);
+  for(const c of wc){
+   for(const k of Object.keys(c.opts.env))assert.ok(ALLOWED.has(k.toUpperCase()),k);
+   const f=c.args[c.args.indexOf("--env-file")+1];
+   assert.ok(c.args.includes("--env-file")&&f&&!f.startsWith(root),"env-file fora do repositório");
+   assert.equal(c.opts.cwd,root);
+  }
+  assert.equal(existsSync(wc[0].args[wc[0].args.indexOf("--env-file")+1]),false,"diretório temporário removido ao final");
+ },{opts:{env:{...base}}});
+ // Arquivo de ambiente alterado no meio do caminho: recusa antes da próxima chamada.
+ await guarded((r,calls)=>{assert.equal(r.erro.codigo,"ENV_FILE_ALTERADO");assert.equal(publishCalls(calls).length,0);assert.equal(wranglerCalls(calls).length,1);},
+  {w:{onWhoami:args=>writeFileSync(args[args.indexOf("--env-file")+1],"CLOUDFLARE_API_TOKEN=SYNTH\n")}});
+});
+test("R3 C1AR2-06: sinal registrado interrompe no próximo ponto seguro sem nunca virar recusa após a publicação",async()=>{
+ let sig=null;
+ await guarded((r,calls)=>{assert.equal(r.erro.codigo,"INTERROMPIDO_POR_SINAL");assert.equal(r.resultado,"RECUSADO");assert.equal(publishCalls(calls).length,0);},
+  {opts:{interrupted:()=>"SIGINT"}});
+ await guarded((r,calls)=>{
+  assert.equal(r.erro.codigo,"INTERROMPIDO_POR_SINAL");assert.equal(r.erro.detalhe,"SIGTERM");assert.equal(r.resultado,"POS_DEPLOY_FALHOU");assert.equal(r.possivelAlteracao,true);
+  assert.equal(publishCalls(calls).length,1);
+  const after=calls.slice(calls.indexOf(publishCalls(calls)[0])+1).filter(c=>c.cmd!=="git");assert.equal(after.length,0,"nenhuma chamada depois do sinal");
+ },{w:{onPublish:()=>{sig="SIGTERM";}},opts:{interrupted:()=>sig}});
 });

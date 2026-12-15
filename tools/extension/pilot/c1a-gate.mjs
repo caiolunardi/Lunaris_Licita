@@ -4,12 +4,18 @@ import {isAbsolute} from "node:path";
 import {createHash} from "node:crypto";
 import {check} from "../h0/plan.mjs";
 import {checkBindings,checkConfig} from "../../deploy/prod-validation.mjs";
+import {verifyGitIntegrity} from "../../deploy/git-integrity.mjs";
 export const sha=b=>createHash("sha256").update(b).digest("hex");
 const hex=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
 export const baseline="245f9a3041a283a2f439b6f99861d6d3e0dee500",branch="main";
 export const required=["0c3e50f453edd399a720401bccfbe35055621ba447b9c4e31fa05c56f78fbdb6","afc53962bba57d1033de2213e3a47f5369818ec010ba8ec68a7c0997c0eb7c5d","939386fe28b5b38f573fd02101c1dfdbf8a9693e7805d952a9314c87cb87dce2"];
-export function checkout(commit,git,env){
- check(/^[a-f0-9]{40}$/.test(commit)&&git("rev-parse","HEAD")===commit&&git("rev-parse","--abbrev-ref","HEAD")===branch&&git("merge-base",baseline,commit)===baseline&&!git("status","--porcelain","--untracked-files=no"),"C1A_CHECKOUT");
+// C1A-R3 (C1AR2-04): `repo` obrigatório; além do status, índice sem skip-worktree/assume-unchanged
+// e bytes do disco iguais à árvore do SHA (git-integrity.mjs), também na reconferência.
+export function checkout(commit,git,env,repo){
+ check(/^[a-f0-9]{40}$/.test(commit)&&typeof repo==="string"&&repo.length>0&&git("rev-parse","HEAD")===commit&&git("rev-parse","--abbrev-ref","HEAD")===branch&&git("merge-base",baseline,commit)===baseline&&!git("status","--porcelain","--untracked-files=no"),"C1A_CHECKOUT");
+ let integ;
+ try{integ=verifyGitIntegrity({repo,git,commit});}catch(e){throw new Error("C1A_INTEGRIDADE_GIT_ILEGIVEL",{cause:e});}
+ check(!integ,"C1A_"+(integ?.codigo||"INTEGRIDADE_GIT"));
  check(/^(?:https:\/\/github\.com\/|git@github\.com:)caiolunardi\/Lunaris_Licita(?:\.git)?$/i.test(git("remote","get-url","origin")),"C1A_REPOSITORIO");
  check(git("ls-remote","--exit-code","origin","refs/heads/main").split(/\s+/)[0]===commit,"C1A_MAIN_REMOTA");
  check(env.LICITA_C1A_CONFIRM==="PUBLICAR lunaris-licita "+commit,"C1A_AUTORIZACAO");

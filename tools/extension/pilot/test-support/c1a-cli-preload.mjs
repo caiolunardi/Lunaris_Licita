@@ -1,34 +1,55 @@
-// TEST ONLY. All external commands and fetch are simulated. No production bypass.
+// TEST ONLY. Cloudflare (Wrangler), gh, `git ls-remote` (rede), o merge-base com a baseline histórica
+// (ausente no sandbox) e fetch são simulados. Todos os demais comandos git são executados pelo git
+// REAL no repositório-sandbox temporário: `git status`, `ls-files`, `ls-tree` etc. refletem o estado
+// verdadeiro do índice e do disco (C1A-R3). Nenhum caminho de produção.
 import child from "node:child_process";
+import fs from "node:fs";
 import {syncBuiltinESMExports} from "node:module";
-import {readFileSync,writeFileSync,mkdirSync} from "node:fs";
-import {join,resolve} from "node:path";
+import {join,resolve,basename} from "node:path";
 import {pathToFileURL} from "node:url";
 const root=process.env.C1A_TEST_ROOT,dir=process.env.C1A_TEST_STATE,scenario=process.env.C1A_TEST_SCENARIO,head=process.env.C1A_TEST_HEAD;
 if(!root||!dir||resolve(process.cwd())!==resolve(root))throw Error("sandbox required");
-const policy=JSON.parse(readFileSync(join(root,"tools/deploy/prod-deploy-policy.json"),"utf8"));
-const stateFile=join(dir,"state.json"),read=()=>JSON.parse(readFileSync(stateFile,"utf8")),save=s=>writeFileSync(stateFile,JSON.stringify(s));
-const originalSpawn=child.spawnSync;
-child.spawnSync=(cmd,args,opts)=>{
+const policy=JSON.parse(fs.readFileSync(join(root,"tools/deploy/prod-deploy-policy.json"),"utf8"));
+const stateFile=join(dir,"state.json"),read=()=>JSON.parse(fs.readFileSync(stateFile,"utf8")),save=s=>fs.writeFileSync(stateFile,JSON.stringify(s));
+const isGuard=resolve(process.argv[1]||"")===resolve(root,"tools/deploy/prod-deploy.mjs");
+// Variáveis que o Wrangler pode receber (allowlist do lançador + valores fixos). Qualquer outra é vazamento.
+const ALLOWED=new Set(["PATH","SYSTEMROOT","WINDIR","TEMP","TMP","TMPDIR","HOME","USERPROFILE","HOMEDRIVE","HOMEPATH","APPDATA","LOCALAPPDATA","XDG_CONFIG_HOME",
+ "CLOUDFLARE_ACCOUNT_ID","CI","WRANGLER_SEND_METRICS","CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV","NO_COLOR"]);
+const realExec=child.execFileSync,realSpawn=child.spawn,realSpawnSync=child.spawnSync,realRename=fs.renameSync;
+const guardOnly=(cmd,args,opts)=>{
  if(cmd!==process.execPath||resolve(args[0])!==resolve(root,"tools/deploy/prod-deploy.mjs")||resolve(opts.cwd)!==resolve(root))throw Error("sandbox spawn denied");
- return originalSpawn(cmd,args,opts);
+};
+child.spawnSync=(cmd,args,opts)=>{guardOnly(cmd,args,opts);return realSpawnSync(cmd,args,opts);};
+child.spawn=(cmd,args,opts)=>{guardOnly(cmd,args,opts);return realSpawn(cmd,args,opts);};
+if(isGuard&&scenario==="gravacao")fs.renameSync=(from,to)=>{
+ if(/prod-deploy-[^\\/]*\.json$/.test(String(to)))throw Object.assign(Error("simulated rename failure"),{code:"EIO"});
+ return realRename(from,to);
 };
 child.execFileSync=(cmd,args,opts)=>{
  const s=read(),out=x=>typeof x==="string"?x:JSON.stringify(x);s.commands.push(cmd==="git"?"git":cmd==="gh"?"gh":"wrangler");save(s);
  if(cmd==="git"){
   const a=args[0]==="-C"?args.slice(2):args,g=a.join(" ");
-  const answers={"rev-parse --show-toplevel":root,"remote get-url origin":"https://github.com/caiolunardi/Lunaris_Licita.git","rev-parse --abbrev-ref HEAD":scenario==="branch"?"fix/aud03-c1a-documentos":"main","rev-parse HEAD":head,["merge-base "+process.env.C1A_TEST_BASELINE+" "+head]:process.env.C1A_TEST_BASELINE,"status --porcelain --untracked-files=no":"","status --porcelain":"","log -1 --format=%ct -- web/ui":"1700000000","ls-remote --exit-code origin refs/heads/main":(scenario==="remota"?"b".repeat(40):head)+"\trefs/heads/main"};
-  if(!Object.hasOwn(answers,g))throw Error("unexpected git");return answers[g]+"\n";
+  if(args[0]==="-C"&&resolve(args[1])!==resolve(root))throw Error("git outside sandbox");
+  // Rede e histórico externo: únicos pontos simulados do git.
+  if(g==="ls-remote --exit-code origin refs/heads/main")return (scenario==="remota"?"b".repeat(40):head)+"\trefs/heads/main\n";
+  if(g==="merge-base "+process.env.C1A_TEST_BASELINE+" "+head)return process.env.C1A_TEST_BASELINE+"\n";
+  if(["push","fetch","pull","clone","ls-remote","config","update-index","checkout","reset"].some(x=>g.startsWith(x)))throw Error("unexpected git "+g);
+  return realExec("git",args,{...opts,cwd:root});
  }
  if(cmd==="gh"){
   if(args[0]!=="api"||!args[1].startsWith("repos/caiolunardi/Lunaris_Licita/actions/runs/123"))throw Error("unexpected gh");
   return out(args[1].includes("/jobs?")?{total_count:1,jobs:[{name:"contract",head_sha:head,status:"completed",conclusion:"success",steps:["Regressões com jornada obrigatória do painel e consentimento","Chromium MV3 real em laboratório isolado (contrato anterior)"].map(name=>({name,conclusion:"success"}))}]}:{id:123,head_sha:scenario==="ci_sha"?"b".repeat(40):head,status:"completed",conclusion:scenario==="ci_falha"?"failure":"success",event:"push",head_branch:"fix/aud03-c1a-documentos",path:".github/workflows/aud03-c1a.yml",repository:{full_name:"caiolunardi/Lunaris_Licita"}});
  }
  if(cmd!==process.execPath||!["node_modules/wrangler/bin/wrangler.js","web/ui/node_modules/wrangler/bin/wrangler.js"].some(p=>resolve(args[0])===resolve(root,p)))throw Error("unexpected child");
- // Generic profile is intentionally denied before deployment; its environment is outside N02.
- if(scenario!=="generico"&&Object.keys(opts.env).some(k=>/^(GH_|GITHUB_)/i.test(k)))s.ghLeak=true;
- save(s);const a=args.slice(1),dump=()=>readFileSync(join(dir,"dump.sql"),"utf8");
- if(a[0]==="whoami")return out({loggedIn:true,accounts:[{id:policy.contaCloudflare}]});
+ // Allowlist (C1AR2-03) e --env-file vazio fora do repositório (C1AR2-02) em TODA chamada Wrangler.
+ for(const k of Object.keys(opts.env||{}))if(!ALLOWED.has(k.toUpperCase())){s.ghLeak=true;s.leaks=[...new Set([...(s.leaks||[]),k])];}
+ const ef=args.indexOf("--env-file"),envFile=ef>0?args[ef+1]:null;
+ if(!envFile||resolve(envFile).startsWith(resolve(root))||fs.statSync(envFile).size!==0)s.envFileProblem=true;
+ save(s);const a=args.slice(1),dump=()=>fs.readFileSync(join(dir,"dump.sql"),"utf8");
+ if(a[0]==="whoami"){
+  if(scenario==="sinal_pre")process.kill(process.pid,"SIGTERM");
+  return out({loggedIn:true,accounts:[{id:policy.contaCloudflare}]});
+ }
  if(a[0]==="d1"&&a[1]==="info")return out({uuid:policy.d1.uuid});
  if(a[0]==="deployments"){
   let current=scenario==="versao"?"eeeeeeee-0000-4000-8000-000000000005":s.current;
@@ -43,22 +64,41 @@ child.execFileSync=(cmd,args,opts)=>{
   s.exports++;save(s);let data=dump();
   if(scenario==="m022"||scenario==="m023"){const n=scenario==="m022"?"0022":"0023";data=data.split("\n").filter(l=>!(l.startsWith("INSERT INTO d1_migrations(")&&l.includes(n+"_"))).join("\n");}
   if(scenario==="conteudo"&&s.exports===2)data=data.replace("'Pasta a'","'Pasta alterada'");
-  writeFileSync(a[a.indexOf("--output")+1],data);return "";
+  fs.writeFileSync(a[a.indexOf("--output")+1],data);return "";
  }
  if(a[0]==="d1"&&a[1]==="execute"){
   const db=restore(dump());try{return out([{success:true,results:db.prepare(a[a.indexOf("--command")+1]).all()}]);}finally{db.close();}
  }
  if(a[0]==="deploy"&&a.includes("--dry-run")){
-  const p=a[a.indexOf("--outdir")+1];mkdirSync(p,{recursive:true});writeFileSync(join(p,"index.js"),'const F11_GATE_MODE="'+(scenario==="bundle"?"LAB":"ENCERRADO")+'";');
+  // Alteração de arquivo do Worker entre o dry-run e a publicação (deve ser pega na reconferência).
+  if(scenario==="d_janela")fs.appendFileSync(join(root,"web/ui/worker/index.mjs"),"\n// alterado durante a janela\n");
+  const p=a[a.indexOf("--outdir")+1];fs.mkdirSync(p,{recursive:true});fs.writeFileSync(join(p,"index.js"),'const F11_GATE_MODE="'+(scenario==="bundle"?"LAB":"ENCERRADO")+'";');
   return "env.DB (lunaris-licita-prod)";
  }
- if(a[0]==="deploy"){s.deploys++;s.current=s.next;save(s);return "Current Version ID: "+(scenario==="id"?"dddddddd-0000-4000-8000-000000000004":s.next);}
+ if(a[0]==="deploy"){
+  s.deploys++;s.current=s.next;save(s);
+  if(scenario==="sinal_pos")process.kill(process.pid,"SIGTERM");
+  if(scenario==="sinal_ativador")process.kill(process.ppid,"SIGTERM");
+  if(scenario==="deploy_falha")throw Object.assign(Error("simulated upload interruption"),{status:1});
+  return "Current Version ID: "+(scenario==="id"?"dddddddd-0000-4000-8000-000000000004":s.next);
+ }
  throw Error("unapproved wrangler command");
 };
 syncBuiltinESMExports();
+// Adulterações do relatório final DEPOIS que o lançador imprimiu o hash (o ativador deve detectar).
+if(isGuard&&/^a_/.test(scenario))process.on("exit",()=>{
+ const out=process.argv[process.argv.indexOf("--saida")+1],name=fs.readdirSync(out).find(f=>/^prod-deploy-.*\.json$/.test(f));
+ if(!name)return;
+ const file=join(out,name);
+ if(scenario==="a_ausente")fs.rmSync(file);
+ if(scenario==="a_truncado")fs.truncateSync(file,Math.floor(fs.statSync(file).size/2));
+ if(scenario==="a_hash")fs.appendFileSync(file," ");
+ if(scenario==="a_duplicado")fs.copyFileSync(file,join(out,name.replace("prod-deploy-","prod-deploy-copia-")));
+ if(scenario==="a_symlink"){const copy=join(dir,"copia-"+basename(file));fs.copyFileSync(file,copy);fs.rmSync(file);fs.symlinkSync(copy,file);}
+});
 globalThis.fetch=async input=>{
  const u=new URL(String(input?.url||input));if(u.origin!==policy.dominio)throw Error("network disabled");
- if(u.pathname==="/privacidade/")return scenario==="privacidade"?new Response("not found",{status:404}):new Response(readFileSync(join(root,"web/ui/public/privacidade/index.html"),"utf8"),{headers:{"content-type":"text/html"}});
+ if(u.pathname==="/privacidade/")return scenario==="privacidade"?new Response("not found",{status:404}):new Response(fs.readFileSync(join(root,"web/ui/public/privacidade/index.html"),"utf8"),{headers:{"content-type":"text/html"}});
  if(scenario==="access")return new Response("open");
  return Response.redirect("https://test.cloudflareaccess.com/cdn-cgi/access/login/"+u.hostname);
 };

@@ -17,7 +17,7 @@ try{
  const git=(...args)=>execFileSync("git",args,{...popts,stdio:"pipe"}).trim();
  check(git("rev-parse","HEAD")===sha&&git("status","--porcelain")===""&&!existsSync(marker),"CHECKOUT");
  const c1a=mode==="corrigir-c1a";
- if(c1a){phase="C1A_AUTORIZACAO";checkout(sha,git,process.env);readApproval(process.env,sha);}
+ if(c1a){phase="C1A_AUTORIZACAO";checkout(sha,git,process.env,root);readApproval(process.env,sha);}
  const env={...process.env};
  for(const k of Object.keys(env))if(/^(CF_|CLOUDFLARE_|LICITA_|WRANGLER_)/i.test(k))delete env[k];
  const run=(cmd,args,vars=env)=>execFileSync(cmd,args,{...popts,env:vars,stdio:"inherit"});

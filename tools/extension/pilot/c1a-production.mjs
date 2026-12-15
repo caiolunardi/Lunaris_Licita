@@ -6,13 +6,13 @@ import {checkout,readApproval,verifyOfficialCI,generalVersion,sha} from "./c1a-g
 import {check} from "../h0/plan.mjs";
 import {validatePrior,checkAccess,checkPolicy} from "./preflight.mjs";
 import {restore,validate,verifyRemote,verifyContents,pins} from "./rehearsal.mjs";
-export function prepareC1a({commit,git,env,api}){
- checkout(commit,git,env);
+export function prepareC1a({commit,git,env,api,repo}){
+ checkout(commit,git,env,repo);
  const evidence=readApproval(env,commit);
  verifyOfficialCI(commit,evidence.ciRunId,api);
  const emails=JSON.parse(env.LICITA_TESTERS||"null");
  check(Array.isArray(emails)&&emails.length===2&&sha(emails.join("\n"))==="dbcb11fc15a9fb22349539802b7238f95c46401fd716f833bcb28f65377661c2","C1A_TESTADORES");
- return {evidence,emails,recheck:()=>{checkout(commit,git,env);check(JSON.stringify(readApproval(env,commit))===JSON.stringify(evidence),"C1A_EVIDENCIA_ALTERADA");}};
+ return {evidence,emails,recheck:()=>{checkout(commit,git,env,repo);check(JSON.stringify(readApproval(env,commit))===JSON.stringify(evidence),"C1A_EVIDENCIA_ALTERADA");}};
 }
 export async function preparePilot({wr,policy,prior,active,deployments,ctx,send,repo,env}){
  const matching=deployments.flatMap(d=>d.versions||[]).map(v=>v.version_id).filter(v=>v?.startsWith("61c98a91"));

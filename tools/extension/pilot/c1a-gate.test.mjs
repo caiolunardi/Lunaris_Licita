@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {readFileSync} from "node:fs";
+import {readFileSync,mkdtempSync,writeFileSync,rmSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {blobId} from "../../deploy/git-integrity.mjs";
 import {approval,probeGate,checkout,published,sha,required,baseline,branch,generalConfig,generalVersion,verifyOfficialCI} from "./c1a-gate.mjs";
 import {validatePrior} from "./preflight.mjs";
 const commit="a".repeat(40),confirmation="PUBLICAR lunaris-licita "+commit;
@@ -19,11 +22,21 @@ test("C1A vincula revisão e autorização à sonda e ao SHA",()=>{
  assert.throws(()=>approval(commit,pb,rb,encode({...a,commit:"b".repeat(40)})),/C1A_AUTORIZACAO/);
  assert.throws(()=>approval(commit,pb,rb,encode({})),/C1A_AUTORIZACAO/);
 });
-test("C1A recusa checkout divergente e exige versão efetivamente ativa",()=>{
- const commands={"rev-parse HEAD":commit,"rev-parse --abbrev-ref HEAD":branch,["merge-base "+baseline+" "+commit]:baseline,"status --porcelain --untracked-files=no":"","remote get-url origin":"https://github.com/caiolunardi/Lunaris_Licita.git","ls-remote --exit-code origin refs/heads/main":commit+"\trefs/heads/main"};
+test("C1A recusa checkout divergente e exige versão efetivamente ativa",t=>{
+ const repo=mkdtempSync(join(tmpdir(),"c1a-gate-"));t.after(()=>rmSync(repo,{recursive:true,force:true}));
+ writeFileSync(join(repo,"a.txt"),"conteudo\n");
+ const commands={"rev-parse HEAD":commit,"rev-parse --abbrev-ref HEAD":branch,["merge-base "+baseline+" "+commit]:baseline,"status --porcelain --untracked-files=no":"","remote get-url origin":"https://github.com/caiolunardi/Lunaris_Licita.git","ls-remote --exit-code origin refs/heads/main":commit+"\trefs/heads/main",
+  "ls-files -v -z":"H a.txt\0",["ls-tree -r -z --full-tree "+commit]:"100644 blob "+blobId(Buffer.from("conteudo\n"))+"\ta.txt\0","ls-files -o -z -- web/ui/worker web/src":""};
  const git=(...a)=>commands[a.join(" ")],env={LICITA_C1A_CONFIRM:confirmation};
- checkout(commit,git,env);assert.throws(()=>checkout(commit,git,{}),/C1A_/);
- for(const k of Object.keys(commands)){const prev=commands[k];commands[k]="wrong";assert.throws(()=>checkout(commit,git,env),/C1A_/);commands[k]=prev;}
+ checkout(commit,git,env,repo);assert.throws(()=>checkout(commit,git,{},repo),/C1A_/);
+ assert.throws(()=>checkout(commit,git,env),/C1A_CHECKOUT/);
+ for(const k of Object.keys(commands)){const prev=commands[k];commands[k]="wrong";assert.throws(()=>checkout(commit,git,env,repo),/C1A_/);commands[k]=prev;}
+ // Índice manipulado ou bytes divergentes da árvore, mesmo com `git status` limpo.
+ for(const [flags,code] of [["S a.txt\0",/C1A_GIT_SKIP_WORKTREE/],["h a.txt\0",/C1A_GIT_ASSUME_UNCHANGED/]]){
+  const prev=commands["ls-files -v -z"];commands["ls-files -v -z"]=flags;assert.throws(()=>checkout(commit,git,env,repo),code);commands["ls-files -v -z"]=prev;
+ }
+ writeFileSync(join(repo,"a.txt"),"alterado\n");assert.throws(()=>checkout(commit,git,env,repo),/C1A_GIT_ARQUIVO_DIVERGENTE/);
+ writeFileSync(join(repo,"a.txt"),"conteudo\r\n");checkout(commit,git,env,repo);
  const active="12345678-1234-1234-1234-123456789012",old="87654321-1234-1234-1234-123456789012";
  published(old,active,"Current Version ID: "+active);
  assert.throws(()=>published(old,active,"Current Version ID: "+old),/C1A_/);
