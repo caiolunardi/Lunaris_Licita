@@ -61,7 +61,7 @@ export async function main(args){
  try{
   for(const id of targets){
    if(blocked)break;
-   try{const r=await get(origin+"/pncp-api/v1"+parse(id).tail,"application/json");if(r.status!==200){await r.body?.cancel();report.catalogs.push({id,status:r.status});continue;}
+   try{const r=await get(origin+"/api/pncp/v1"+parse(id).tail,"application/json");if(r.status!==200){await r.body?.cancel();report.catalogs.push({id,status:r.status});continue;}
     const raw=JSON.parse((await readBounded(r,512000)).toString("utf8"));const rows=Array.isArray(raw)?raw:raw?.data??raw?.arquivos;
     const entries=catalogEntries(id,rows).slice(0,10);groups.push({id,entries});report.catalogs.push({id,status:200,count:entries.length});
    }catch{report.catalogs.push({id,result:"UNAVAILABLE"});}
