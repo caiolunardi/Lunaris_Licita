@@ -1,3 +1,7 @@
+## 15/12/2026 — C1A-R3 candidata (sem merge/deploy)
+
+Correções da auditoria C1A-R2-REV sobre a0d9e3a: relatório atômico com SHA-256 e validação completa no ativador (publicado, interrompido ou estado incerto), `--env-file` vazio provado com o Wrangler real em loopback, ambiente do Wrangler por allowlist, integridade Git contra a árvore do SHA (skip-worktree, assume-unchanged, bytes), sinais e estados pós-início. [C1A](docs/extension/AUD03-C1A.md). Pendente CI, auditoria C1A-R3-REV, sonda e autorização. Nenhuma alteração de produção.
+
 ## 15/12/2026 — C1A-R2 candidata
 
 Auditoria do 9f3cbc8: parte documental aprovada; N01 ciclo TLA no CLI bloqueia publicação. R2 autorizada: módulo puro de validações, ambiente Wrangler, relatório de efeito remoto e diagnóstico M023. Testes de subprocessos isolados e CI pendentes. Sem alteração da main ou produção.
