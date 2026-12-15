@@ -21,7 +21,7 @@ export async function preparePilot({wr,policy,prior,active,deployments,ctx,send,
  await checkAccess(policy.dominio,send);
  await checkPolicy(policy.dominio,send);
  const base=env.LOCALAPPDATA||homedir();
- const rel=relative(repo,base);check(rel.startsWith("..")||isAbsolute(rel),"C1A_BACKUP_FORA_REPO");
+ const rel=relative(repo,base);check(rel===".."||rel.startsWith(".."+(process.platform==="win32"?"\\":"/"))||isAbsolute(rel),"C1A_BACKUP_FORA_REPO");
  const dir=mkdtempSync(join(base,"Licita-C1A-Backup-"));
  const query=sql=>{const r=JSON.parse(wr("d1","execute",policy.d1.nome,"--remote","--json","--command",sql));check(r.length===1&&r[0].success&&Array.isArray(r[0].results),"C1A_LEITURA");return r[0].results;};
  function exportDb(name){

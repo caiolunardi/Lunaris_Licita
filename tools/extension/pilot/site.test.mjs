@@ -618,6 +618,7 @@ test("R165B · suspensão durante envio retoma sem repetir o cadastro ou o PDF",
 if(process.env.LICITA_PANEL_DIR)test("R165 · navegador, portal, painel, worker, D1, Drive, Central e cotação",async t=>{
  const f=await fixture(t);
  f.env.LICITA_PILOT_PANEL="prospect_v1";
+ f.stub.mime="application/octet-stream";
  const {exercise}=await import("../../../web/ui/tests/prospect-browser.mjs");
  await exercise(t,f,browserFor(f,"a"),device());
 });
@@ -782,8 +783,22 @@ test("C1A · piloto importa binário octet-stream e mantém erro definitivo por 
  const grant=await f.call("a",{action:"confirm",box:await f.call("a"),selection:[1,2]});
  assert.equal((await f.call("a",{action:"upload",box:grant.box,n:1})).estado,"IMPORTADO");
  const before=f.files.size;
- f.stub.mime="text/html";
+ f.stub.reply=u=>u.pathname.endsWith("/arquivos/2")?new Response("PK\x03\x04archive",{headers:{"content-type":"application/octet-stream"}}):null;
  const denied=await f.call("a",{action:"upload",box:grant.box,n:2});
  assert.equal(denied.error,415);assert.equal(JSON.parse(denied.info).error,"document_format_not_supported");
  assert.equal(f.files.size,before);
+});
+
+test("C1A-R1 · PDF, ZIP octet-stream, PDF: fila preserva os dois documentos",async t=>{
+ const f=await fixture(t);f.env.LICITA_PILOT_PANEL="prospect_v1";f.stub.mime="application/octet-stream";
+ f.stub.reply=u=>u.pathname.endsWith("/arquivos/2")?new Response("PK\x03\x04archive",{headers:{"content-type":"application/octet-stream"}}):null;
+ const {api}=browserFor(f,"a"),{session,scope}=await api.connect(),browser=device(),sessionKey="account:5",q=createQueue(browser,api);
+ await browser.storage.session.set({[sessionKey]:session});
+ const p=await api.account(session).preview({pncpId:uf});
+ await q.enqueue({scope,pncpId:uf,box:p.box,selection:[1,2,3],sessionKey,label:"Teste"});
+ await q.wake();
+ const [job]=jobsOf(await browser.storage.local.get(null));
+ assert.equal(job.stage,"partial");assert.deepEqual(job.results,[{n:1,state:"IMPORTADO"},{n:2,state:"INCOMPATIBLE"},{n:3,state:"IMPORTADO"}]);
+ assert.equal(f.files.size,2);
+ assert.equal(f.sql.prepare("SELECT count(*) n FROM pncp_document_jobs").get().n,2);
 });

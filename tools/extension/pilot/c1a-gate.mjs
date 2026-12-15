@@ -64,5 +64,5 @@ export function verifyOfficialCI(commit,id,api){
  check(String(run.id)===String(id)&&run.head_sha===commit&&run.status==="completed"&&run.conclusion==="success"&&run.event==="push"&&["fix/aud03-c1a-documentos","main"].includes(run.head_branch)&&run.path===".github/workflows/aud03-c1a.yml"&&run.repository?.full_name==="caiolunardi/Lunaris_Licita","C1A_CI_OFICIAL");
  const jobs=api(base+"/jobs?filter=latest&per_page=100");
  const j=jobs.jobs?.find(x=>x.name==="contract");
- check(jobs.total_count===1&&j?.conclusion==="success"&&j.status==="completed"&&j.head_sha===commit&&j.steps?.filter(x=>x.name.startsWith("Post ")===false).every(x=>x.conclusion==="success")&&["Regressões com jornada obrigatória do painel e consentimento","Chromium MV3 real em laboratório isolado (contrato anterior)"].every(n=>j.steps.some(s=>s.name===n&&s.conclusion==="success")),"C1A_CI_JOBS");
+ check(jobs.total_count===1&&j?.conclusion==="success"&&j.status==="completed"&&j.head_sha===commit&&Array.isArray(j.steps)&&j.steps.filter(x=>x.name.startsWith("Post ")===false).every(x=>x.conclusion==="success")&&["Regressões com jornada obrigatória do painel e consentimento","Chromium MV3 real em laboratório isolado (contrato anterior)"].every(n=>j.steps.some(s=>s.name===n&&s.conclusion==="success")),"C1A_CI_JOBS");
 }

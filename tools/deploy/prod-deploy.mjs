@@ -188,6 +188,7 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   ok("G5c_proveniencia_build");
   let c1aCtx=null,pilot=null;
   if(c1a){
+   if(existsSync(join(repo,".git","licita-c1a-publicacao-iniciada")))fail("C1A_PUBLICACAO_JA_INICIADA");
    const {prepareC1a}=await import("../extension/pilot/c1a-production.mjs");
    c1aCtx=prepareC1a({commit:head,git,env,api:path=>jsonOut(exec("gh",["api",path],{cwd:repo,env}),"C1A_CI_API")});
    ok("C1A_evidencias_CI",{ciRunId:c1aCtx.evidence.ciRunId,probeSha256:c1aCtx.evidence.probeSha256,reviewSha256:c1aCtx.evidence.reviewSha256});
@@ -247,7 +248,10 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   // Deploy: confirmacao textual exata.
   if(a.confirmar!=="PUBLICAR "+policy.worker+" "+(c1a?head:head.slice(0,7)))fail("CONFIRMACAO_AUSENTE_OU_INCORRETA");
   const msg=("deploy protegido "+(c1a?head:head.slice(0,7))+" "+(a.mensagem||"")).slice(0,100);
-  if(c1a){ok("C1A_reconferencia",await pilot.verify());if(verifyProvenance(repo,head)||git("rev-parse","HEAD")!==head||git("status","--porcelain","--untracked-files=no"))fail("C1A_BUILD_ALTERADO");}
+  if(c1a){ok("C1A_reconferencia",await pilot.verify());if(verifyProvenance(repo,head)||git("rev-parse","HEAD")!==head||git("status","--porcelain","--untracked-files=no"))fail("C1A_BUILD_ALTERADO");
+   const marker=join(repo,".git","licita-c1a-publicacao-iniciada");
+   try{writeFileSync(marker,head+"\n",{flag:"wx"});}catch{fail("C1A_PUBLICACAO_JA_INICIADA");}
+  }
   report.deployIniciado=now().toISOString();
   const dep=wr("deploy","--config",expectedCfg,"--name",policy.worker,"--message",msg,...(c1a?["--keep-vars"]:[]),...vars);
   const vid=/Current Version ID:\s*([0-9a-f-]{36})/.exec(dep)?.[1]||null;

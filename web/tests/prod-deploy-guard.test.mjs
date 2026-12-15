@@ -237,3 +237,13 @@ test("R1: perfil C1A recusa branch de trabalho e SHA abreviado antes da rede",as
  await refused("C1A_MAIN_SHA",{args:{perfil:"corrigir-c1a"}});
  await refused("C1A_MAIN_SHA",{w:{branch:"fix/aud03-c1a-documentos"},args:{perfil:"corrigir-c1a",commit:HEAD}});
 });
+
+test("R1: perfil C1A exige evidências mesmo quando chamado diretamente",async()=>{
+ const root=fixture();
+ try{
+  const {exec,fetchFn,calls}=world(root);
+  const r=await runGuard({argv:argv(root,{perfil:"corrigir-c1a",commit:HEAD,confirmar:"PUBLICAR lunaris-licita "+HEAD}),exec,fetchFn,env:{}});
+  assert.equal(r.resultado,"RECUSADO");assert.equal(anyDeploy(calls).length,0);
+  assert.equal(calls.some(c=>c.cmd!=="git"),false);
+ }finally{rmSync(root,{recursive:true,force:true});}
+});
