@@ -39,7 +39,7 @@ export function createDocumentLimiter() {
    }
    try {
     checkDeadline();
-    return await run(checkDeadline, controller.signal);
+    return await run(checkDeadline, controller.signal, deadline);
    } finally {
     clearTimeout(timer);
    }

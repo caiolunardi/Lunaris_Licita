@@ -1,3 +1,7 @@
+## 15/12/2026 — AUD03 C1A candidata (sem deploy)
+
+AUD-03 REV2 aceita com ressalvas de escopo; causa MIME demonstrada pelo auditor. Base 9b652e0, Worker 61c98a91 informado. [C1A](docs/extension/AUD03-C1A.md): leitor restrito PDF/octet-stream, retry compartilhado R160, EOF candidato, códigos existentes, testes. Sem alteração da extensão ou migrations. Pendente CI, sonda ≥30, auditoria, lançador protegido integrado e autorização. Não declarar homologação.
+
 ## 13/12/2026 — R165E · candidata de integração Drive
 
 R165D publicada pelo operador em d1462af6 (72abd07), CI 130/130; login Brave e Central confirmados visualmente para ANCINE 78/2026 sem anexos. Dispensa 224/2026 com PDF falha no preflight Drive; causa real ainda não observada. R165E aceita drive.file com escopos de identidade conhecidos, conserva bloqueios de acesso e acrescenta motivo enumerado à resposta de erro. Modo corrigir-drive exige piloto atual e destinos intactos. [R165E](docs/extension/R165E.md). CI pendente; nenhum deploy ou alteração de D1, extensão ou Google Drive nesta rodada.

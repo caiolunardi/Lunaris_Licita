@@ -54,12 +54,13 @@ export function createExtensionHandler({fetchKeys,pncpFetch,documentDriveFetch,c
      await limitExtension(env.DB,"documents-import",[actor.userId,actor.companyId],20);
      if(path.endsWith("/documents-pending")||path.endsWith("/documents-abandon"))return json(await adminPendingDocument(env.DB,await body(request,"application/json"),{authorize,abandon:path.endsWith("/documents-abandon")}));
      const input=await body(request,"application/json");
-     const result=await withDocumentCapacity(env.DB,actor.userId,(checkDeadline,signal)=>
+     const result=await withDocumentCapacity(env.DB,actor.userId,(checkDeadline,signal,deadline)=>
       importOneDocument(env.DB,env,input,{
        // Retain PNCP's shorter per-request timeout. Bound Drive I/O as well.
        authorize:()=>{checkDeadline();return authorize();},
        pncpFetch:(url,options)=>{checkDeadline();return sourceFetch(url,options);},
        driveFetch:(url,options)=>{checkDeadline();return driveFetch(url,{...options,signal});},
+       pdfReadOptions:{signal,deadline},
        reconcile:path.endsWith("/documents-reconcile")
       })
      );

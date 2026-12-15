@@ -68,7 +68,7 @@ const pncpFetch=async url=>{
  if(u.pathname.endsWith("/itens/quantidade"))return Response.json(1);
  if(u.pathname.endsWith("/itens"))return Response.json(mode==="large"?Array.from({length:50},(_,i)=>({numeroItem:i+1,descricao:"x".repeat(9000)})):[{numeroItem:1,descricao:"Papel",quantidade:10}]);
  if(u.pathname.endsWith("/arquivos"))return Response.json([1,2,3,4,5].map(n=>({sequencialDocumento:n,titulo:"Anexo "+n,url:"https://pncp.gov.br/pncp-api/v1/orgaos/11222333000144/compras/2026/1/arquivos/"+n})));
- if(/\/arquivos\/\d+$/.test(u.pathname)){const n=Number(u.pathname.split("/").at(-1));downloaded.push(n);return new Response("%PDF-1.7\nAnexo "+n+" revisao "+(n===1?revision:1)+"\n%%EOF",{headers:{"content-type":"application/pdf"}});}
+ if(/\/arquivos\/\d+$/.test(u.pathname)){const n=Number(u.pathname.split("/").at(-1));downloaded.push(n);return new Response("%PDF-1.7\nAnexo "+n+" revisao "+(n===1?revision:1)+"\n%%EOF",{headers:{"content-type":"application/octet-stream"}});}
  return Response.json({numeroControlePNCP:mode==="wrong"?"11222333000144-1-000002/2026":ctl,anoCompra:2026,sequencialCompra:1,objetoCompra:"Papel",orgaoEntidade:{cnpj:"11222333000144",razaoSocial:"Teste"},numeroCompra:"314",unidadeOrgao:{ufSigla:"SP",codigoUnidade:"113205"}});
 };
 const buy="11320505003142026";
@@ -359,7 +359,8 @@ test("F08 workerd: duas credenciais, uma transferência de 8 MiB, sem bloqueio d
   await release.promise;
   const bytes=new Uint8Array(size);
   bytes.set(new TextEncoder().encode("%PDF-1.7\n"));
-  return new Response(bytes,{headers:{"content-type":"application/pdf","content-length":String(size)}});
+  bytes.set(new TextEncoder().encode("\n%%EOF"),size-6);
+  return new Response(bytes,{headers:{"content-type":"application/octet-stream"}});
  };
  const attempt={pncpId:ctl,sequencial:5,attemptId:crypto.randomUUID()};
  const first=api("documents-import",one,attempt);

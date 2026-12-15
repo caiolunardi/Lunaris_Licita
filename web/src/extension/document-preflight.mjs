@@ -3,6 +3,8 @@
 import {parsePncpId} from "./pncp.mjs";
 import {identityKey} from "../pncp/endpoints.mjs";
 import {SecurityError} from "../r7/security.mjs";
+import {retryAfterSeconds,retryDelay} from "../pncp/retry.mjs";
+import {codigoParaHttp,isRetryable} from "../pncp/errors.mjs";
 const bad=(code="invalid_document_selection",status=400)=>new SecurityError(code,status);
 const MAX=8*1024*1024;
 const PDF_CAPACITIES=[32*1024,256*1024,2*1024*1024,MAX];
@@ -26,18 +28,55 @@ export function prepareSelectedDocuments(envelope,input){
  });
 }
 // Fetch only an already prepared entry, independently revalidate exact identity/path.
-export async function readSelectedPdf(entry,{fetchFn=fetch}={}){
+export async function readSelectedPdf(entry,{fetchFn=fetch,signal,deadline=Infinity,now=Date.now,
+ sleep=waitFor,random=Math.random}={}){
+ const stop=Math.min(now()+45000,deadline-20000);
+ let last;
+ for(let attempt=1;attempt<=3;attempt++){
+  if(signal?.aborted||stop-now()<15000)throw last??bad("document_source_unavailable",503);
+  try{return await readOnce(entry,fetchFn,signal);}
+  catch(e){
+   last=e;
+   if(!e.retryDocument||attempt===3||signal?.aborted)throw e;
+   const sec=e.retryAfterSec;
+   if(sec!=null&&sec>10)throw e;
+   const delay=retryDelay(attempt,sec,{bases:[2000,6000],maxRetryAfterMs:10000,random});
+   if(stop-now()-delay<15000)throw e;
+   await sleep(delay,signal);
+  }
+ }
+ throw last;
+}
+function waitFor(ms,signal){
+ return new Promise((resolve,reject)=>{
+  if(signal?.aborted){reject(bad("document_source_unavailable",503));return;}
+  const abort=()=>{clearTimeout(timer);signal?.removeEventListener("abort",abort);reject(bad("document_source_unavailable",503));};
+  const timer=setTimeout(()=>{signal?.removeEventListener("abort",abort);resolve();},ms);
+  signal?.addEventListener("abort",abort,{once:true});
+ });
+}
+const transient=(code="document_source_unavailable",status=503,sec=null)=>Object.assign(bad(code,status),{retryDocument:true,retryAfterSec:sec});
+async function readOnce(entry,fetchFn,signal){
  const m=/^pncp:(\d{14}):(\d{4}):(\d{1,8})$/.exec(entry?.identity||"");
  const n=entry?.sequencial;
  if(!m||!Number.isSafeInteger(n)||n<1||Number(m[2])<2000||Number(m[2])>2100||Number(m[3])<1)throw bad();
  const tail="/orgaos/"+m[1]+"/compras/"+m[2]+"/"+Number(m[3])+"/arquivos/"+n;
  if(!["https://pncp.gov.br/pncp-api/v1"+tail,"https://pncp.gov.br/api/pncp/v1"+tail].includes(entry.url))throw bad("document_source_unconfirmed",409);
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);
- let reader;
+ const abort=()=>controller.abort();
+ signal?.addEventListener("abort",abort,{once:true});if(signal?.aborted)abort();
+ let reader,response;
  try{
-  const r=await fetchFn(entry.url,{method:"GET",redirect:"manual",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal,headers:{accept:"application/pdf"}});
-  if(!r.ok||r.redirected)throw bad("document_source_unavailable",503);
-  if((r.headers.get("content-type")||"").split(";")[0].trim().toLowerCase()!=="application/pdf")throw bad("document_format_not_supported",415);
+  const r=response=await fetchFn(entry.url,{method:"GET",redirect:"manual",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal,headers:{accept:"application/pdf"}});
+  if(r.redirected||r.status!==200){
+   if(!r.redirected&&[429,502,503,504].includes(r.status)&&isRetryable(codigoParaHttp(r.status),r.status)){
+    const sec=retryAfterSeconds(r.headers.get("retry-after"));
+    if(r.status!==429||sec!==null)throw transient("document_source_unavailable",503,sec);
+   }
+   throw bad("document_source_unavailable",503);
+  }
+  const mime=(r.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
+  if(!["application/pdf","application/octet-stream"].includes(mime))throw bad("document_format_not_supported",415);
   const raw=r.headers.get("content-length");
   if(raw!==null&&(!/^\d+$/.test(raw)||Number(raw)<5||Number(raw)>MAX))throw bad("document_size_not_supported",413);
   reader=r.body?.getReader();if(!reader)throw bad("document_source_unavailable",503);
@@ -60,9 +99,14 @@ export async function readSelectedPdf(entry,{fetchFn=fetch}={}){
    buffer.set(value,size);
    size=end;
   }
-  if(size<5||(declared!==null&&declared!==size)||new TextDecoder().decode(buffer.subarray(0,5))!=="%PDF-")throw bad("document_integrity_unconfirmed",409);
+  if(size<5||(declared!==null&&declared!==size))throw transient("document_integrity_unconfirmed",409);
+  if(new TextDecoder().decode(buffer.subarray(0,5))!=="%PDF-")throw bad("document_integrity_unconfirmed",409);
+  // C1A candidate: EOF enforcement requires the 30-PDF external acceptance gate.
+  if(!new TextDecoder().decode(buffer.subarray(Math.max(0,size-1024),size)).includes("%%EOF"))throw transient("document_integrity_unconfirmed",409);
   const bytes=buffer.subarray(0,size),digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));
   return {bytes,size,mime:"application/pdf",sha256:Array.from(digest,x=>x.toString(16).padStart(2,"0")).join(""),name:"PNCP-"+m[1]+"-"+m[2]+"-"+Number(m[3])+"-anexo-"+n+".pdf"};
- }catch(e){controller.abort();if(reader)try{await reader.cancel();}catch{}if(e instanceof SecurityError)throw e;throw bad("document_source_unavailable",503);}
- finally{clearTimeout(timer);reader?.releaseLock();}
+ }catch(e){controller.abort();try{if(reader)await reader.cancel();else await response?.body?.cancel();}catch{}
+  if(e instanceof SecurityError)throw e;
+  throw transient();
+ }finally{clearTimeout(timer);signal?.removeEventListener("abort",abort);reader?.releaseLock();}
 }

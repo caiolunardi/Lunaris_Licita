@@ -775,3 +775,15 @@ test("R165E · diagnóstico restrito antes de qualquer ficha, pasta ou PDF",asyn
   assert.equal(f.sql.prepare("SELECT count(*) n FROM extensao_credenciais WHERE revogado IS NULL").get().n,0);
  });
 });
+
+test("C1A · piloto importa binário octet-stream e mantém erro definitivo por arquivo",async t=>{
+ const f=await fixture(t);
+ f.stub.mime="application/octet-stream";
+ const grant=await f.call("a",{action:"confirm",box:await f.call("a"),selection:[1,2]});
+ assert.equal((await f.call("a",{action:"upload",box:grant.box,n:1})).estado,"IMPORTADO");
+ const before=f.files.size;
+ f.stub.mime="text/html";
+ const denied=await f.call("a",{action:"upload",box:grant.box,n:2});
+ assert.equal(denied.error,415);assert.equal(JSON.parse(denied.info).error,"document_format_not_supported");
+ assert.equal(f.files.size,before);
+});

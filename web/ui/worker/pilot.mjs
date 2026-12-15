@@ -112,6 +112,7 @@ export function createPilot({send=fetch,keys=fetch}={}){
      const n=d.sequencialDocumento;
      let enabled=false;
      try{prepareSelectedDocuments(preview,{pncpId,sequenciais:[n]});enabled=true;}catch{}
+     if(/\.(?:7z|zip|rar|ods|xlsx?|docx?|pptx?|csv|txt|gz|tar|exe|html?)$/i.test(String(d.titulo||"").trim()))enabled=false;
      return {n,title:d.titulo||d.tipo||"Anexo",enabled};
     });
     const box=await wrap("preview",{verifier,req,ticket,review:await reviewDigest(preview,current),catalog:await catalogDigest(preview),until:now()+300,available:documents.filter(d=>d.enabled).map(d=>d.n)});
@@ -169,7 +170,7 @@ export function createPilot({send=fetch,keys=fetch}={}){
    await limitExtension(db,"pilot-file",[actor.userId],30);
    const getActor=authorize(grant.token);
    await getActor();
-   const out=await capacity(db,actor.userId,async(checkTime,signal)=>{
+   const out=await capacity(db,actor.userId,async(checkTime,signal,deadline)=>{
     const auth=async()=>{checkTime();const a=await getActor();checkTime();return a;};
     const lid=await existing(db,actor,item);
     check(lid&&grant.lid===lid,"preview_changed",409);
@@ -177,7 +178,7 @@ export function createPilot({send=fetch,keys=fetch}={}){
     const drive=restrictedDrive(db,{...dest,folderTitle:grant.folderTitle},send,auth);
     const source=publicTransport(send,[item],data.n);
     return importOneDocument(db,env,{pncpId,sequencial:data.n,attemptId:crypto.randomUUID()},{
-     authorize:auth,reconcile:data.action==="recover",
+     authorize:auth,reconcile:data.action==="recover",pdfReadOptions:{signal,deadline},
      verifyCatalog:async preview=>{
       check(preview.cobertura.arquivos==="completa"&&await catalogDigest(preview)===grant.catalog,"preview_changed",409);
      },
@@ -190,7 +191,7 @@ export function createPilot({send=fetch,keys=fetch}={}){
    return json({estado:out.estado,folder:folder?.folder_id});
   }catch(e){
    const status=[400,401,403,404,405,409,413,415,429,503].includes(e.status)?e.status:503;
-   const code=/^(expired|disabled|drive_folder_required|drive_root_unavailable|unconfirmed|document_upload_uncertain|document_reconciliation_required|incomplete_items|site_item_limit|site_document_limit|preview_changed|pncp_unavailable|pncp_not_found|drive_connection_conflict)$/.test(e.code)?e.code:"unavailable";
+   const code=/^(expired|disabled|drive_folder_required|drive_root_unavailable|unconfirmed|document_upload_uncertain|document_reconciliation_required|incomplete_items|site_item_limit|site_document_limit|preview_changed|pncp_unavailable|pncp_not_found|drive_connection_conflict|document_format_not_supported|document_size_not_supported|document_source_unavailable|document_integrity_unconfirmed|document_source_unconfirmed|document_selection_stale|document_catalog_unconfirmed)$/.test(e.code)?e.code:"unavailable";
    const reason=rootDiagnostic(e);
    if(!get&&!login)return json(reason?{error:code,reason}:{error:code},status);
    const message=code==="unconfirmed"?"O Compras não confirmou o vínculo com o PNCP. Abra o edital diretamente no PNCP.":code==="disabled"?"O piloto está desativado.":login&&status===403?"Confira a conta usada no Google, a permissão de importação da empresa e a pasta do Drive cadastrada para o piloto.":status===403?"Use uma das duas contas do piloto com a pasta cadastrada no Licita.":status===429?"Aguarde um minuto antes de consultar novamente.":"Não foi possível confirmar o edital e o destino. Abra o Licita, confira a conta e tente novamente.";

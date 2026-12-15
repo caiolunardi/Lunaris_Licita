@@ -1,0 +1,28 @@
+{
+  "source": "LICITA-AUD-03-COMP E1, 2026-12-14, captured by independent auditor; no real PDF stored in repository",
+  "pncpId": "00394452000103-1-026170/2026",
+  "headers": {
+    "content-type": "application/octet-stream",
+    "content-length": null,
+    "content-encoding": null,
+    "transfer-encoding": "chunked"
+  },
+  "files": [
+    {
+      "n": 1,
+      "size": 66328,
+      "sha256": "0c3e50f453edd399a720401bccfbe35055621ba447b9c4e31fa05c56f78fbdb6"
+    },
+    {
+      "n": 2,
+      "size": 151359,
+      "sha256": "afc53962bba57d1033de2213e3a47f5369818ec010ba8ec68a7c0997c0eb7c5d"
+    },
+    {
+      "n": 3,
+      "size": 310855,
+      "sha256": "939386fe28b5b38f573fd02101c1dfdbf8a9693e7805d952a9314c87cb87dce2"
+    }
+  ],
+  "syntheticFixture": "%PDF-...%%EOF; header contract replicated; not source bytes"
+}

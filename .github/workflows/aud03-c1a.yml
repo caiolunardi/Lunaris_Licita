@@ -1,0 +1,24 @@
+name: AUD03 C1A — contrato binário e regressões
+on:
+  push:
+    branches: [fix/aud03-c1a-documentos]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: npm --prefix web/ui ci --no-audit --no-fund
+      - run: npm --prefix web/ui run build
+      - run: npx --prefix web/ui playwright install --with-deps chromium
+      - run: LICITA_NATIVE_CONSENT=1 node --test tools/extension/{h0,h1,h2,hml-next,pilot}/*.test.mjs web/tests/hml-prep3.test.mjs web/tests/r164*.test.mjs web/tests/r160-pncp-core.test.mjs
+      - run: npm install --no-save --no-package-lock --no-audit --no-fund miniflare@4.20260730.0
+      - run: LICITA_PYTHON=python3 node --test web/integration/r164b2-document-import.test.mjs web/integration/r164c1-workerd-parity.test.mjs web/integration/r160-pncp-cache-d1.test.mjs

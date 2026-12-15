@@ -25,5 +25,37 @@ test("R164B.2: leitura PDF limitada, hash e nome determinístico",async()=>{
 test("R164B.2: bloqueia URL forjada, MIME incompatível, conteúdo falso e tamanho",async()=>{
  const [entry]=select([doc(1)],[1]);
  await assert.rejects(()=>readSelectedPdf({...entry,url:"https://evil.invalid"},{fetchFn:async()=>assert.fail("unexpected fetch")}));
- for(const [body,headers,status] of [["%PDF-1.7",{"content-type":"text/html"},415],["<html>",{"content-type":"application/pdf"},409],["%PDF-1.7",{"content-type":"application/pdf","content-length":"8388609"},413],["%PDF-1.7",{"content-type":"application/pdf","content-length":"99"},409],[new Uint8Array(8388609),{"content-type":"application/pdf"},413]])await assert.rejects(()=>readSelectedPdf(entry,{fetchFn:async()=>new Response(body,{headers})}),{status});
+ for(const [body,headers,status] of [["%PDF-1.7",{"content-type":"text/html"},415],["<html>",{"content-type":"application/pdf"},409],["%PDF-1.7",{"content-type":"application/pdf","content-length":"8388609"},413],["%PDF-1.7",{"content-type":"application/pdf","content-length":"99"},409],[new Uint8Array(8388609),{"content-type":"application/pdf"},413]])await assert.rejects(()=>readSelectedPdf(entry,{fetchFn:async()=>new Response(body,{headers}),sleep:async()=>{}}),{status});
+});
+
+test("C1A: PNCP octet-stream chunked, MIME allowlist and completeness",async()=>{
+ const [entry]=select([doc(1)],[1]);
+ const payload="%PDF-1.5\nsynthetic\n%%EOF\n";
+ for(const mime of ["application/octet-stream","Application/PDF; charset=binary"]){
+  const file=await readSelectedPdf(entry,{fetchFn:async()=>new Response(new TextEncoder().encode(payload),{headers:{"content-type":mime}})});
+  assert.equal(file.size,payload.length);
+  assert.equal(file.mime,"application/pdf");
+ }
+ for(const mime of [null,"text/html","application/json","application/zip"]){
+  let calls=0;await assert.rejects(readSelectedPdf(entry,{fetchFn:async()=>{calls++;return new Response(new TextEncoder().encode(payload),{headers:mime?{"content-type":mime}:{}});}}),{status:415});assert.equal(calls,1);
+ }
+ let calls=0;
+ await assert.rejects(readSelectedPdf(entry,{sleep:async()=>{},fetchFn:async()=>{calls++;return new Response("%PDF-1.5\ntruncated",{headers:{"content-type":"application/octet-stream"}});}}),{code:"document_integrity_unconfirmed"});
+ assert.equal(calls,3);
+ calls=0;await assert.rejects(readSelectedPdf(entry,{fetchFn:async()=>{calls++;return new Response("PKfake%%EOF",{headers:{"content-type":"application/octet-stream"}});}}),{status:409});assert.equal(calls,1);
+});
+test("C1A: retry scoped to binary GET, deadlines and Retry-After",async()=>{
+ const [entry]=select([doc(1)],[1]);const pdf=()=>new Response("%PDF-1.5\n%%EOF",{headers:{"content-type":"application/octet-stream"}});
+ let t=0,calls=0;const waits=[];
+ const options={now:()=>t,random:()=>0.5,sleep:async ms=>{waits.push(ms);t+=ms;}};
+ await readSelectedPdf(entry,{...options,fetchFn:async()=>++calls<3?new Response(null,{status:503}):pdf()});
+ assert.equal(calls,3);assert.deepEqual(waits,[2000,6000]);
+ for(const [status,headers] of [[403,{}],[302,{location:"https://evil.invalid"}],[429,{"retry-after":"11"}],[429,{}],[500,{}]]){
+  calls=0;await assert.rejects(readSelectedPdf(entry,{...options,fetchFn:async()=>{calls++;return new Response(null,{status,headers});}}),{status:503});assert.equal(calls,1);
+ }
+ calls=0;t=0;waits.length=0;
+ await readSelectedPdf(entry,{...options,fetchFn:async()=>++calls===1?new Response(null,{status:429,headers:{"retry-after":"3"}}):pdf()});
+ assert.deepEqual(waits,[3000]);
+ calls=0;t=0;await assert.rejects(readSelectedPdf(entry,{...options,deadline:34000,fetchFn:async()=>{calls++;return pdf();}}),{status:503});assert.equal(calls,0);
+ calls=0;t=0;await assert.rejects(readSelectedPdf(entry,{...options,fetchFn:async()=>{calls++;t+=15000;return new Response(null,{status:503});}}),{status:503});assert.equal(calls,2);
 });

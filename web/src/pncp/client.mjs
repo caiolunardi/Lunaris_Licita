@@ -6,6 +6,7 @@
 // Não contorna bloqueio da fonte: 401/403 não são repetidos e 429 respeita o tempo pedido.
 import {assertOfficialUrl} from "./endpoints.mjs";
 import {PncpError,codigoParaHttp} from "./errors.mjs";
+import {retryAfterSeconds,retryDelay} from "./retry.mjs";
 export const PNCP_LIMITS=Object.freeze({timeoutMs:15_000,maxBytes:2_000_000,maxAttempts:3,
  maxConcurrency:2,maxRetryAfterMs:30_000,callBudget:40});
 const USER_AGENT="LunarisLicita/1.0 (consulta publica PNCP)";
@@ -16,14 +17,8 @@ export function createPncpClient({fetchFn=fetch,sleep=ms=>new Promise(r=>setTime
  const acquire=()=>active<L.maxConcurrency?(active++,Promise.resolve()):new Promise(r=>queue.push(()=>{active++;r();}));
  const release=()=>{active--;const n=queue.shift();if(n)n();};
  const record=e=>{const x={...e,mensagem:String(e.mensagem||"").slice(0,240)};logs.push(x);log(x);};
- function backoff(attempt,retryAfterSec){
-  if(retryAfterSec!=null&&Number.isFinite(retryAfterSec)&&retryAfterSec>=0)return Math.min(retryAfterSec*1000,L.maxRetryAfterMs);
-  return Math.min(1000*2**(attempt-1),8000)+Math.floor(random()*200);
- }
- function retryAfter(h){
-  if(!h)return null;const n=Number(h);if(Number.isFinite(n)&&n>=0)return n;
-  const t=Date.parse(h);return Number.isNaN(t)?null:Math.max(0,Math.ceil((t-now())/1000));
- }
+ const backoff=(attempt,sec)=>retryDelay(attempt,sec,{maxRetryAfterMs:L.maxRetryAfterMs,random});
+ const retryAfter=h=>retryAfterSeconds(h,now);
  async function readCapped(res){
   const declared=Number(res.headers.get("content-length"));
   if(Number.isFinite(declared)&&declared>L.maxBytes)
