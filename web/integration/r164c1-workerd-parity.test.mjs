@@ -360,7 +360,7 @@ test("F08 workerd: duas credenciais, uma transferência de 8 MiB, sem bloqueio d
   const bytes=new Uint8Array(size);
   bytes.set(new TextEncoder().encode("%PDF-1.7\n"));
   bytes.set(new TextEncoder().encode("\n%%EOF"),size-6);
-  return new Response(bytes,{headers:{"content-type":"application/octet-stream"}});
+  return new Response(bytes,{headers:{"content-type":"application/octet-stream","content-length":String(size)}});
  };
  const attempt={pncpId:ctl,sequencial:5,attemptId:crypto.randomUUID()};
  const first=api("documents-import",one,attempt);

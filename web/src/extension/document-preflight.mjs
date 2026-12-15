@@ -34,7 +34,7 @@ export async function readSelectedPdf(entry,{fetchFn=fetch,signal,deadline=Infin
  let last;
  for(let attempt=1;attempt<=3;attempt++){
   if(signal?.aborted||stop-now()<15000)throw last??bad("document_source_unavailable",503);
-  try{return await readOnce(entry,fetchFn,signal);}
+  try{return await readOnce(entry,fetchFn,signal,now);}
   catch(e){
    last=e;
    if(!e.retryDocument||attempt===3||signal?.aborted)throw e;
@@ -56,7 +56,7 @@ function waitFor(ms,signal){
  });
 }
 const transient=(code="document_source_unavailable",status=503,sec=null)=>Object.assign(bad(code,status),{retryDocument:true,retryAfterSec:sec});
-async function readOnce(entry,fetchFn,signal){
+async function readOnce(entry,fetchFn,signal,now){
  const m=/^pncp:(\d{14}):(\d{4}):(\d{1,8})$/.exec(entry?.identity||"");
  const n=entry?.sequencial;
  if(!m||!Number.isSafeInteger(n)||n<1||Number(m[2])<2000||Number(m[2])>2100||Number(m[3])<1)throw bad();
@@ -70,8 +70,9 @@ async function readOnce(entry,fetchFn,signal){
   const r=response=await fetchFn(entry.url,{method:"GET",redirect:"manual",credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:controller.signal,headers:{accept:"application/pdf"}});
   if(r.redirected||r.status!==200){
    if(!r.redirected&&[429,502,503,504].includes(r.status)&&isRetryable(codigoParaHttp(r.status),r.status)){
-    const sec=retryAfterSeconds(r.headers.get("retry-after"));
-    if(r.status!==429||sec!==null)throw transient("document_source_unavailable",503,sec);
+    const rawRetry=r.headers.get("retry-after");
+    const sec=retryAfterSeconds(rawRetry,now);
+    if(r.status!==429||sec!==null)throw transient("document_source_unavailable",503,sec===null?null:Math.max(1,sec));
    }
    throw bad("document_source_unavailable",503);
   }
@@ -100,7 +101,7 @@ async function readOnce(entry,fetchFn,signal){
    size=end;
   }
   if(size<5||(declared!==null&&declared!==size))throw transient("document_integrity_unconfirmed",409);
-  if(new TextDecoder().decode(buffer.subarray(0,5))!=="%PDF-")throw bad("document_integrity_unconfirmed",409);
+  if(new TextDecoder().decode(buffer.subarray(0,5))!=="%PDF-")throw mime==="application/octet-stream"?bad("document_format_not_supported",415):bad("document_integrity_unconfirmed",409);
   // C1A candidate: EOF enforcement requires the 30-PDF external acceptance gate.
   if(!new TextDecoder().decode(buffer.subarray(Math.max(0,size-1024),size)).includes("%%EOF"))throw transient("document_integrity_unconfirmed",409);
   const bytes=buffer.subarray(0,size),digest=new Uint8Array(await crypto.subtle.digest("SHA-256",bytes));

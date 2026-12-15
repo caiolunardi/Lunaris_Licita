@@ -8,7 +8,7 @@
     },
     "web/src/extension/document-preflight.mjs": {
       "before": "e8323fdaa9398d609db4bf287860d50b779786fb43bf4aa6fbac716e1df2ce90",
-      "after": "0b0f6ef85104d7ac4fc48a0623802262b164007db8b16efaa7cf2f772c102e5c"
+      "after": "d747616c44e0cbde1ed8c238d759636dc50fdca08bc7e7cb6fd24c228e309f34"
     },
     "web/src/pncp/client.mjs": {
       "before": "a8bbb88998e233711161a8683d03b544076d2a72580d214048bb53bb79aa204b",

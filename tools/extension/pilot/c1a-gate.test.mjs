@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {approval,probeGate,checkout,published,sha,required,baseline,branch,generalConfig,generalVersion} from "./c1a-gate.mjs";
+import {approval,probeGate,checkout,published,sha,required,baseline,branch,generalConfig,generalVersion,verifyOfficialCI} from "./c1a-gate.mjs";
 import {validatePrior} from "./preflight.mjs";
 const commit="a".repeat(40),confirmation="PUBLICAR lunaris-licita "+commit;
 const sample=()=>({format:"LICITA-C1A-PNCP-1",commit,intervalMs:3000,maxAttempts:1,complete:true,records:Array.from({length:30},(_,i)=>({id:i<3?"00394452000103-1-026170/2026":String(10000000000000+Math.floor(i/3))+"-1-000001/2026",n:i%3+1,result:"PDF",status:200,mime:"application/octet-stream",magic:"%PDF-",eof:true,lengthOk:true,size:100,sha256:i<3?required[i]:sha(String(i))}))});
@@ -20,7 +20,7 @@ test("C1A vincula revisão e autorização à sonda e ao SHA",()=>{
  assert.throws(()=>approval(commit,pb,rb,encode({})),/C1A_AUTORIZACAO/);
 });
 test("C1A recusa checkout divergente e exige versão efetivamente ativa",()=>{
- const commands={"rev-parse HEAD":commit,"rev-parse --abbrev-ref HEAD":branch,["merge-base "+baseline+" "+commit]:baseline,"status --porcelain --untracked-files=no":"","remote get-url origin":"https://github.com/caiolunardi/Lunaris_Licita.git"};
+ const commands={"rev-parse HEAD":commit,"rev-parse --abbrev-ref HEAD":branch,["merge-base "+baseline+" "+commit]:baseline,"status --porcelain --untracked-files=no":"","remote get-url origin":"https://github.com/caiolunardi/Lunaris_Licita.git","ls-remote --exit-code origin refs/heads/main":commit+"\trefs/heads/main"};
  const git=(...a)=>commands[a.join(" ")],env={LICITA_C1A_CONFIRM:confirmation};
  checkout(commit,git,env);assert.throws(()=>checkout(commit,git,{}),/C1A_/);
  for(const k of Object.keys(commands)){const prev=commands[k];commands[k]="wrong";assert.throws(()=>checkout(commit,git,env),/C1A_/);commands[k]=prev;}
@@ -42,4 +42,13 @@ test("C1A preserva M023, pins, quatro flags, política geral e F11",()=>{
  const v={resources:{script_runtime:{limits:{cpu_ms:policy.cpuMs}},bindings:Object.entries(names).map(([name,type])=>({name,type,text:values[name],...(type==="d1"?{id:policy.d1.uuid}:{})}))}};
  generalVersion(v,policy);
  assert.throws(()=>generalVersion({resources:{...v.resources,bindings:v.resources.bindings.slice(1)}},policy),/C1A_/);
+});
+
+test("C1A-R1: CI oficial exige SHA, repo, workflow, job e jornada exatos",()=>{
+ const run={id:123,head_sha:commit,status:"completed",conclusion:"success",event:"push",head_branch:"fix/aud03-c1a-documentos",path:".github/workflows/aud03-c1a.yml",repository:{full_name:"caiolunardi/Lunaris_Licita"}};
+ const jobs={total_count:1,jobs:[{name:"contract",head_sha:commit,status:"completed",conclusion:"success",steps:["Regressões com jornada obrigatória do painel e consentimento","Chromium MV3 real em laboratório isolado (contrato anterior)"].map(name=>({name,conclusion:"success"}))}]};
+ const api=p=>p.includes("/jobs?")?jobs:run;
+ verifyOfficialCI(commit,"123",api);
+ for(const patch of [{head_sha:"b".repeat(40)},{id:1},{conclusion:"failure"},{path:"other.yml"},{head_branch:"other"}])assert.throws(()=>verifyOfficialCI(commit,"123",p=>p.includes("/jobs?")?jobs:{...run,...patch}),/C1A_CI/);
+ assert.throws(()=>verifyOfficialCI(commit,"123",p=>p.includes("/jobs?")?{...jobs,jobs:[]}:run),/C1A_CI/);
 });

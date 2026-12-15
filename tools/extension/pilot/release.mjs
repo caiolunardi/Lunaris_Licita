@@ -13,7 +13,7 @@ const marker=join(root,".git","licita-piloto-iniciado");
 const popts={cwd:root,encoding:"utf8"};
 let phase="CHECKOUT";
 try{
- check(["preparar","ativar","atualizar","migrar-cliente","corrigir-painel","corrigir-drive","corrigir-c1a"].includes(mode)&&/^[a-f0-9]{40}$/.test(sha)&&!extra.length,"MODO");
+ check(["preparar","corrigir-c1a"].includes(mode)&&/^[a-f0-9]{40}$/.test(sha)&&!extra.length,"MODO");
  const git=(...args)=>execFileSync("git",args,{...popts,stdio:"pipe"}).trim();
  check(git("rev-parse","HEAD")===sha&&git("status","--porcelain")===""&&!existsSync(marker),"CHECKOUT");
  const c1a=mode==="corrigir-c1a";
@@ -32,7 +32,7 @@ try{
  phase="TESTES";
  const tests=readdirSync(dir).filter(f=>f.endsWith(".test.mjs")).sort();
  check(tests.includes("site.test.mjs")&&tests.includes("preflight.test.mjs")&&tests.includes("rehearsal.test.mjs"),"TESTES");
- run(process.execPath,["--test",...tests.map(f=>join(dir,f))]);
+ run(process.execPath,["--test",...tests.map(f=>join(dir,f)),join(root,"web/tests/prod-deploy-guard.test.mjs")]);
  for(const [stage,args] of [["DEPENDENCIAS",["ci","--no-audit","--no-fund"]],["BUILD",["run","build"]]]){
   phase=stage;
   const command=["--prefix","web/ui",...args];

@@ -1,3 +1,7 @@
+## 15/12/2026 — C1A-R1 candidata (sem merge/deploy)
+
+Revisão independente do SHA 44f4dff: 204/204 CI, 64 PDFs aceitos, dois bloqueios. Gestor autorizou R1 e confirmou prod-deploy.mjs oficial. Delta: 415 para octet-stream não-PDF, retry piso, testes, perfil protegido no runGuard com main remota e CI oficial. Pendente CI, revisão delta, nova sonda e autorização específica de fast-forward e publicação. Nenhuma alteração remota de produção.
+
 ## 15/12/2026 — C1A-FINAL candidata
 
 CI 49452653046, 245f9a3: 165+32 testes, MV3 laboratório PASS; hashes 0.8.0 preservados. Preparação do modo protegido específico C1A com evidências e política geral, sem deploy. Pendente sonda real, CI do novo SHA, revisão independente e autorização.

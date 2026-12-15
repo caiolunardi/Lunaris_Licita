@@ -42,7 +42,7 @@ test("C1A: PNCP octet-stream chunked, MIME allowlist and completeness",async()=>
  let calls=0;
  await assert.rejects(readSelectedPdf(entry,{sleep:async()=>{},fetchFn:async()=>{calls++;return new Response("%PDF-1.5\ntruncated",{headers:{"content-type":"application/octet-stream"}});}}),{code:"document_integrity_unconfirmed"});
  assert.equal(calls,3);
- calls=0;await assert.rejects(readSelectedPdf(entry,{fetchFn:async()=>{calls++;return new Response("PKfake%%EOF",{headers:{"content-type":"application/octet-stream"}});}}),{status:409});assert.equal(calls,1);
+ calls=0;await assert.rejects(readSelectedPdf(entry,{fetchFn:async()=>{calls++;return new Response("PKfake%%EOF",{headers:{"content-type":"application/octet-stream"}});}}),{status:415,code:"document_format_not_supported"});assert.equal(calls,1);
 });
 test("C1A: retry scoped to binary GET, deadlines and Retry-After",async()=>{
  const [entry]=select([doc(1)],[1]);const pdf=()=>new Response("%PDF-1.5\n%%EOF",{headers:{"content-type":"application/octet-stream"}});
@@ -58,4 +58,13 @@ test("C1A: retry scoped to binary GET, deadlines and Retry-After",async()=>{
  assert.deepEqual(waits,[3000]);
  calls=0;t=0;await assert.rejects(readSelectedPdf(entry,{...options,deadline:34000,fetchFn:async()=>{calls++;return pdf();}}),{status:503});assert.equal(calls,0);
  calls=0;t=0;await assert.rejects(readSelectedPdf(entry,{...options,fetchFn:async()=>{calls++;t+=15000;return new Response(null,{status:503});}}),{status:503});assert.equal(calls,2);
+});
+
+test("C1A-R1: retry-after zero ou passado tem piso, data usa relógio injetado",async()=>{
+ const [entry]=select([doc(1)],[1]);let t=Date.UTC(2026,11,15),calls=0;const waits=[];
+ for(const h of ["0","-1",new Date(t-10000).toUTCString()]){
+  calls=0;waits.length=0;
+  await readSelectedPdf(entry,{now:()=>t,sleep:async ms=>{waits.push(ms);t+=ms;},fetchFn:async()=>++calls===1?new Response(null,{status:429,headers:{"retry-after":h}}):new Response("%PDF-1.5\n%%EOF",{headers:{"content-type":"application/octet-stream"}})});
+  assert.equal(calls,2);assert.deepEqual(waits,[1000]);
+ }
 });

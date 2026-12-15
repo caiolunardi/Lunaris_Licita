@@ -229,3 +229,11 @@ test("N12 proveniência do build: ausente, de outro commit, suja ou com bytes tr
   }finally{rmSync(root,{recursive:true,force:true});}
  }
 });
+
+test("R1: piloto ativo não pode ser publicado pelo perfil genérico",async()=>{
+ await refused("PILOTO_EXIGE_PERFIL_PROTEGIDO",{w:{extraBindings:[{name:"LICITA_PILOT_ENABLED",type:"plain_text",text:"pncp_v1"}]}});
+});
+test("R1: perfil C1A recusa branch de trabalho e SHA abreviado antes da rede",async()=>{
+ await refused("C1A_MAIN_SHA",{args:{perfil:"corrigir-c1a"}});
+ await refused("C1A_MAIN_SHA",{w:{branch:"fix/aud03-c1a-documentos"},args:{perfil:"corrigir-c1a",commit:HEAD}});
+});

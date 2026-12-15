@@ -6,11 +6,12 @@ import {check} from "../h0/plan.mjs";
 import {checkBindings,checkConfig} from "../../deploy/prod-deploy.mjs";
 export const sha=b=>createHash("sha256").update(b).digest("hex");
 const hex=s=>typeof s==="string"&&/^[a-f0-9]{64}$/.test(s);
-export const baseline="245f9a3041a283a2f439b6f99861d6d3e0dee500",branch="fix/aud03-c1a-documentos";
+export const baseline="245f9a3041a283a2f439b6f99861d6d3e0dee500",branch="main";
 export const required=["0c3e50f453edd399a720401bccfbe35055621ba447b9c4e31fa05c56f78fbdb6","afc53962bba57d1033de2213e3a47f5369818ec010ba8ec68a7c0997c0eb7c5d","939386fe28b5b38f573fd02101c1dfdbf8a9693e7805d952a9314c87cb87dce2"];
 export function checkout(commit,git,env){
  check(/^[a-f0-9]{40}$/.test(commit)&&git("rev-parse","HEAD")===commit&&git("rev-parse","--abbrev-ref","HEAD")===branch&&git("merge-base",baseline,commit)===baseline&&!git("status","--porcelain","--untracked-files=no"),"C1A_CHECKOUT");
  check(/^(?:https:\/\/github\.com\/|git@github\.com:)caiolunardi\/Lunaris_Licita(?:\.git)?$/i.test(git("remote","get-url","origin")),"C1A_REPOSITORIO");
+ check(git("ls-remote","--exit-code","origin","refs/heads/main").split(/\s+/)[0]===commit,"C1A_MAIN_REMOTA");
  check(env.LICITA_C1A_CONFIRM==="PUBLICAR lunaris-licita "+commit,"C1A_AUTORIZACAO");
 }
 export function probeGate(p,commit){
@@ -35,11 +36,13 @@ export function approval(commit,pb,rb,ab){
  check(a.format==="LICITA-C1A-APPROVAL-1"&&a.commit===commit&&a.probeSha256===sha(pb)&&a.reviewSha256===sha(rb)&&a.confirmation==="PUBLICAR lunaris-licita "+commit,"C1A_AUTORIZACAO");
  return {...stats,ciRunId:String(r.ciRunId),probeSha256:sha(pb),reviewSha256:sha(rb)};
 }
-export const evidenceKeys=["LICITA_C1A_PROBE","LICITA_C1A_REVIEW","LICITA_C1A_APPROVAL","LICITA_C1A_CONFIRM"];
+export const evidenceKeys=["LICITA_C1A_PROBE","LICITA_C1A_REVIEW","LICITA_C1A_APPROVAL","LICITA_C1A_CONFIRM","LICITA_C1A_REPORT"];
 export function readApproval(env,commit){
  const paths=evidenceKeys.slice(0,3);
  check(paths.every(k=>typeof env[k]==="string"&&isAbsolute(env[k])),"C1A_EVIDENCIAS");
- return approval(commit,...paths.map(k=>readFileSync(env[k])));
+ const bytes=paths.map(k=>readFileSync(env[k]));
+ check(typeof env.LICITA_C1A_REPORT==="string"&&isAbsolute(env.LICITA_C1A_REPORT)&&sha(readFileSync(env.LICITA_C1A_REPORT))===JSON.parse(bytes[1]).reportSha256,"C1A_RELATORIO");
+ return approval(commit,...bytes);
 }
 export function generalConfig(cfg,policy,gate){
  check(!checkConfig(cfg,policy).length,"C1A_CONFIG_GERAL");
@@ -53,4 +56,13 @@ export function generalVersion(d,policy){
 export function published(old,active,output){
  const ids=[...output.matchAll(/Current Version ID:\s*([0-9a-f-]{36})/g)].map(m=>m[1]);
  check(ids.length===1&&ids[0]===active&&active!==old,"C1A_VERSAO_PUBLICADA");
+}
+
+export function verifyOfficialCI(commit,id,api){
+ const base="repos/caiolunardi/Lunaris_Licita/actions/runs/"+id;
+ const run=api(base);
+ check(String(run.id)===String(id)&&run.head_sha===commit&&run.status==="completed"&&run.conclusion==="success"&&run.event==="push"&&["fix/aud03-c1a-documentos","main"].includes(run.head_branch)&&run.path===".github/workflows/aud03-c1a.yml"&&run.repository?.full_name==="caiolunardi/Lunaris_Licita","C1A_CI_OFICIAL");
+ const jobs=api(base+"/jobs?filter=latest&per_page=100");
+ const j=jobs.jobs?.find(x=>x.name==="contract");
+ check(jobs.total_count===1&&j?.conclusion==="success"&&j.status==="completed"&&j.head_sha===commit&&j.steps?.filter(x=>x.name.startsWith("Post ")===false).every(x=>x.conclusion==="success")&&["Regressões com jornada obrigatória do painel e consentimento","Chromium MV3 real em laboratório isolado (contrato anterior)"].every(n=>j.steps.some(s=>s.name===n&&s.conclusion==="success")),"C1A_CI_JOBS");
 }
