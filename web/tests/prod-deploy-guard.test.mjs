@@ -54,7 +54,12 @@ function world(root,o={}){
    const g=args.slice(2).join(" ");
    if(g==="ls-files -v -z")return tree.map(t=>(o.flags?.[t.p]??"H")+" "+t.p+"\0").join("");
    if(g==="ls-tree -r -z --full-tree "+HEAD)return tree.map(t=>"100644 blob "+t.id+"\t"+t.p+"\0").join("");
-   if(g==="ls-files -o -z -- web/ui/worker web/src")return "";
+   // C1A-R4: listagem de arquivos fora do índice (inclusive ignorados). Por padrão, só as exceções
+   // esperadas; com pathspec (forma da R3), filtra pelos diretórios pedidos.
+   if(/^(-c \S+ )*ls-files (-o|--others)/.test(g)){
+    const list=o.untracked??["node_modules/","web/ui/dist/"],spec=args.includes("--")?args.slice(args.indexOf("--")+1):null;
+    return list.filter(p=>!spec||spec.some(s=>p.startsWith(s+"/"))).map(p=>p+"\0").join("");
+   }
    if(g==="rev-parse "+HEAD+"^{tree}")return "c".repeat(40)+"\n";
    if(g==="rev-parse --show-toplevel")return (o.top??root)+"\n";
    if(g==="remote get-url origin")return (o.remote??"https://github.com/caiolunardi/Lunaris_Licita.git")+"\n";
@@ -365,4 +370,15 @@ test("R3 C1AR2-06: sinal registrado interrompe no próximo ponto seguro sem nunc
   assert.equal(publishCalls(calls).length,1);
   const after=calls.slice(calls.indexOf(publishCalls(calls)[0])+1).filter(c=>c.cmd!=="git");assert.equal(after.length,0,"nenhuma chamada depois do sinal");
  },{w:{onPublish:()=>{sig="SIGTERM";}},opts:{interrupted:()=>sig}});
+});
+test("C1A-R4 C1AR3-01: perfil geral recusa entrada de build fora do índice (inclusive ignorada) antes de qualquer Wrangler e na janela do dry-run",async()=>{
+ for(const p of ["web/ui/public/sintetico.html","web/ui/public/sintetico.db","web/ui/public/.oculto","web/ui/.env.production","web/ui/src/novo.ts"]){
+  const {r,calls}=await refused("GIT_FONTE_NAO_VERSIONADA",{w:{untracked:["node_modules/","web/ui/dist/",p]}});
+  assert.deepEqual(r.erro.detalhe,[p]);assert.equal(r.possivelAlteracao,false);assert.equal(r.fase,"PRE_DEPLOY");
+  assert.equal(calls.filter(c=>c.cmd!=="git").length,0,"nenhuma chamada ao Wrangler");
+ }
+ const untracked=["node_modules/","web/ui/dist/"];
+ const {r,calls}=await refused("BUILD_ALTERADO",{w:{untracked,onDry:()=>untracked.push("web/ui/public/janela.html")}});
+ assert.equal(r.erro.detalhe.causa,"GIT_FONTE_NAO_VERSIONADA");assert.deepEqual(r.erro.detalhe.arquivos,["web/ui/public/janela.html"]);
+ assert.equal(r.possivelAlteracao,false);assert.equal(anyDeploy(calls).length,1,"somente o dry-run");
 });

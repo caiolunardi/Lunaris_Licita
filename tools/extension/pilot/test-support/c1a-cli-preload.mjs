@@ -72,11 +72,14 @@ child.execFileSync=(cmd,args,opts)=>{
  if(a[0]==="deploy"&&a.includes("--dry-run")){
   // Alteração de arquivo do Worker entre o dry-run e a publicação (deve ser pega na reconferência).
   if(scenario==="d_janela")fs.appendFileSync(join(root,"web/ui/worker/index.mjs"),"\n// alterado durante a janela\n");
+  // C1A-R4: arquivo NÃO versionado incluído em web/ui/public na mesma janela (git status sem não rastreados fica limpo).
+  if(scenario==="d_janela_public"||scenario==="geral_janela_public")fs.writeFileSync(join(root,"web/ui/public/janela.html"),"<!doctype html>sintetico");
   const p=a[a.indexOf("--outdir")+1];fs.mkdirSync(p,{recursive:true});fs.writeFileSync(join(p,"index.js"),'const F11_GATE_MODE="'+(scenario==="bundle"?"LAB":"ENCERRADO")+'";');
   return "env.DB (lunaris-licita-prod)";
  }
  if(a[0]==="deploy"){
   s.deploys++;s.current=s.next;save(s);
+  if(scenario==="geral_pos_public")fs.writeFileSync(join(root,"web/ui/public/publicacao.html"),"<!doctype html>sintetico");
   if(scenario==="sinal_pos")process.kill(process.pid,"SIGTERM");
   // O ativador recebe o sinal e o repassa enquanto a "publicação" ainda está em curso (upload simulado
   // de 2 s, síncrono como o execFileSync real); o lançador deve parar no ponto seguro seguinte.

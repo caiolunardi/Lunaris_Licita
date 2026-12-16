@@ -26,7 +26,7 @@ test("C1A recusa checkout divergente e exige versão efetivamente ativa",t=>{
  const repo=mkdtempSync(join(tmpdir(),"c1a-gate-"));t.after(()=>rmSync(repo,{recursive:true,force:true}));
  writeFileSync(join(repo,"a.txt"),"conteudo\n");
  const commands={"rev-parse HEAD":commit,"rev-parse --abbrev-ref HEAD":branch,["merge-base "+baseline+" "+commit]:baseline,"status --porcelain --untracked-files=no":"","remote get-url origin":"https://github.com/caiolunardi/Lunaris_Licita.git","ls-remote --exit-code origin refs/heads/main":commit+"\trefs/heads/main",
-  "ls-files -v -z":"H a.txt\0",["ls-tree -r -z --full-tree "+commit]:"100644 blob "+blobId(Buffer.from("conteudo\n"))+"\ta.txt\0","ls-files -o -z -- web/ui/worker web/src":""};
+  "ls-files -v -z":"H a.txt\0",["ls-tree -r -z --full-tree "+commit]:"100644 blob "+blobId(Buffer.from("conteudo\n"))+"\ta.txt\0","-c core.fsmonitor=false -c core.untrackedCache=false ls-files --others --directory --no-empty-directory -z":"node_modules/\0web/ui/dist/\0"};
  const git=(...a)=>commands[a.join(" ")],env={LICITA_C1A_CONFIRM:confirmation};
  checkout(commit,git,env,repo);assert.throws(()=>checkout(commit,git,{},repo),/C1A_/);
  assert.throws(()=>checkout(commit,git,env),/C1A_CHECKOUT/);

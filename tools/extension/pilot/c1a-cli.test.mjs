@@ -65,7 +65,8 @@ function prepareRepo(dir){
  const file=join(root,"tools/extension/pilot/c1a-production.mjs"),original=readFileSync(file,"utf8"),needle="dbcb11fc15a9fb22349539802b7238f95c46401fd716f833bcb28f65377661c2";
  assert.equal(original.split(needle).length,2);
  writeFileSync(file,original.replace(needle,sha(emails.join("\n"))));
- writeFileSync(join(root,".gitignore"),"node_modules/\nweb/ui/dist/\n");
+ // C1A-R4: mesmas classes de regra do repositório real (dependências, saída do build, *.db, .env*, .wrangler/).
+ writeFileSync(join(root,".gitignore"),"node_modules/\nweb/ui/dist/\nweb/ui/.wrangler/\n*.db\n.env\n.env.*\n");
  g("init","-q","-b","main");g("add","-A");g(...SANDBOX_ID,"commit","-q","-m","sandbox C1A-R3");
  g("remote","add","origin","https://github.com/caiolunardi/Lunaris_Licita.git");
  const head=g("rev-parse","HEAD"),tree=g("rev-parse","HEAD^{tree}");
@@ -75,6 +76,9 @@ function prepareRepo(dir){
  writeFileSync(join(root,"web/ui/node_modules/wrangler/package.json"),JSON.stringify({name:"wrangler",version}));
  writeFileSync(join(root,"web/ui/node_modules/wrangler/wrangler-dist/cli.js"),"// synthetic");
  writeFileSync(join(root,"web/ui/dist/client/index.html"),"<!doctype html>synthetic");
+ // Artefato gerado pelo @cloudflare/vite-plugin no build (exceção exata da C1A-R4).
+ mkdirSync(join(root,"web/ui/.wrangler/deploy"),{recursive:true});
+ writeFileSync(join(root,"web/ui/.wrangler/deploy/config.json"),JSON.stringify({configPath:"../../dist/worker/wrangler.json",auxiliaryWorkers:[]}));
  const provenance=JSON.stringify(createProvenance({repo:root,commit:head,tree,dirty:false,environment:{},tools:{}}));
  writeFileSync(join(root,"web/ui/dist/build-provenance.json"),provenance);
  assert.equal(g("status","--porcelain"),"","sandbox começa limpo");
@@ -94,12 +98,15 @@ function run(sb,f,scenario,entry="official",reuse=null,{saida=null,env:extra={}}
  const marker=join(root,".git/licita-c1a-publicacao-iniciada");
  if(!reuse){
   rmSync(marker,{force:true});
-  writeFileSync(join(dir,"state.json"),JSON.stringify({current:active,next,bindings:f.prior.resources.bindings,exports:0,deploys:0,commands:[],ghLeak:false}));
+  // C1A-R4: cenários geral_* usam uma versão ativa sem o piloto, para o perfil geral poder publicar.
+  const bindings=scenario.startsWith("geral_")?f.prior.resources.bindings.filter(b=>!b.name.startsWith("LICITA_PILOT_")):f.prior.resources.bindings;
+  writeFileSync(join(dir,"state.json"),JSON.stringify({current:active,next,bindings,exports:0,deploys:0,commands:[],ghLeak:false}));
   writeFileSync(join(dir,"dump.sql"),f.dump);
  }
  const env={...Object.fromEntries(["PATH","Path","SystemRoot","SYSTEMROOT","WINDIR","TEMP","TMP"].filter(k=>process.env[k]).map(k=>[k,process.env[k]])),...SECRETS,...gitIso(f.dir),HOME:home,USERPROFILE:home,LOCALAPPDATA:home,NODE_OPTIONS:'--import "'+pathToFileURL(resolve("tools/extension/pilot/test-support/c1a-cli-preload.mjs")).href+'"',C1A_TEST_ROOT:root,C1A_TEST_STATE:dir,C1A_TEST_SCENARIO:scenario,C1A_TEST_HEAD:HEAD,C1A_TEST_BASELINE:baseline,LICITA_TESTERS:JSON.stringify(scenario==="testadores"?["x@invalid.test","y@invalid.test"]:emails),LICITA_C1A_CONFIRM:scenario==="confirmacao"?"PUBLICAR lunaris-licita "+HEAD.slice(0,7):confirmation,...evidence(dir,scenario,HEAD),...extra};
- const profile=scenario==="generico"?[]:["--perfil",scenario==="perfil"?"corrigir-drive":"corrigir-c1a"];
- const args=entry==="activate"?[join(root,activator),scenario==="historico"?"corrigir-drive":"corrigir-c1a",HEAD]:entry==="release"?[join(root,"tools/extension/pilot/release.mjs"),"corrigir-drive",HEAD]:[join(root,official),"--modo",scenario==="dry"?"dry-run":"deploy",...profile,"--repo",root,"--config",join(root,"wrangler.jsonc"),"--worker","lunaris-licita","--commit",scenario==="generico"?HEAD.slice(0,7):HEAD,"--saida",out,"--confirmar",scenario==="generico"?"PUBLICAR lunaris-licita "+HEAD.slice(0,7):env.LICITA_C1A_CONFIRM];
+ const geral=scenario==="generico"||scenario.startsWith("geral_"),modo=["dry","geral_dry","geral_dry_public"].includes(scenario)?"dry-run":"deploy";
+ const profile=geral?[]:["--perfil",scenario==="perfil"?"corrigir-drive":"corrigir-c1a"];
+ const args=entry==="activate"?[join(root,activator),scenario==="historico"?"corrigir-drive":"corrigir-c1a",HEAD]:entry==="release"?[join(root,"tools/extension/pilot/release.mjs"),"corrigir-drive",HEAD]:[join(root,official),"--modo",modo,...profile,"--repo",root,"--config",join(root,"wrangler.jsonc"),"--worker","lunaris-licita","--commit",geral?HEAD.slice(0,7):HEAD,"--saida",out,"--confirmar",geral?"PUBLICAR lunaris-licita "+HEAD.slice(0,7):env.LICITA_C1A_CONFIRM];
  const result=spawnSync(process.execPath,args,{cwd:root,env,encoding:"utf8",timeout:30000});
  assert.ifError(result.error);assert.notEqual(result.status,13,"unsettled top-level await");assert.equal(result.signal,null);
  const dirs=entry==="official"?[out]:existsSync(home)?readdirSync(home).filter(x=>x.startsWith("Licita-C1A-Deploy-")).map(x=>join(home,x)):[];
@@ -212,4 +219,66 @@ test("C1A-R3 A01–A05: ativador só aceita relatório final íntegro; demais ca
   const fw=run(sb,f,"sinal_ativador","activate"),mf=fw.messages.at(-1);
   assert.equal(mf.etapa,"PILOTO_ESTADO_INCERTO");assert.equal(mf.sinal,"SIGTERM");assert.equal(fw.state.deploys,1);assert.equal(fw.r.erro.codigo,"INTERROMPIDO_POR_SINAL");
  }
+});
+// C1A-R4 (C1AR3-01): arquivos fora do índice nas entradas do build, pelo CLI oficial (C1A e geral) e pelo
+// ativador, com git REAL. Arquivo criado depois do "build" (a proveniência do sandbox já existe) e antes do deploy.
+test("C1A-R4: entradas de build fora do índice são recusadas antes do Wrangler nos dois perfis; fluxos positivos preservados",{timeout:600000},async t=>{
+ const f=await fixture(t),sb=prepareRepo(f.dir),{root,g}=sb;
+ const html="web/ui/public/sintetico-nao-aprovado.html",db="web/ui/public/sintetico.db";
+ const put=p=>writeFileSync(join(root,p),p.endsWith(".db")?"SQLite format 3\0sintetico":"<!doctype html><script>/*sintetico*/</script>");
+ const clean=()=>{for(const p of [html,db,"web/ui/public/janela.html","web/ui/public/publicacao.html"])rmSync(join(root,p),{force:true});
+  assert.equal(g("status","--porcelain","--ignored"),["!! node_modules/","!! web/ui/.wrangler/","!! web/ui/dist/","!! web/ui/node_modules/"].join("\n"));};
+ clean();
+ const refusedBefore=(x,label,code)=>{
+  assert.equal(x.result.status,1,label+" "+x.result.stderr);assert.equal(x.r?.erro?.codigo,code,label+" "+JSON.stringify(x.r?.erro));
+  assert.equal(x.r.resultado,"RECUSADO",label);assert.equal(x.r.possivelAlteracao,false,label);assert.equal(x.messages.at(-1).possivelAlteracao,false,label);
+  assert.equal(x.state.deploys,0,label);noLeak(x,label);
+ };
+ const cases=[
+  // [nome, cenário, entrada, arquivo criado antes, código esperado, Wrangler chamado (somente leituras e dry-run)?]
+  ["C1A: HTML não rastreado em public","d_public","official",html,"GIT_FONTE_NAO_VERSIONADA",false],
+  ["C1A: .db ignorado em public","d_public_db","official",db,"GIT_FONTE_NAO_VERSIONADA",false],
+  ["C1A pelo ativador: HTML não rastreado em public","d_public","activate",html,null,false],
+  ["C1A: arquivo incluído entre o dry-run e a publicação","d_janela_public","official",null,"C1A_GIT_FONTE_NAO_VERSIONADA",true],
+  ["geral (deploy): HTML não rastreado em public","geral_deploy_public","official",html,"GIT_FONTE_NAO_VERSIONADA",false],
+  ["geral (dry-run): .db ignorado em public","geral_dry_public","official",db,"GIT_FONTE_NAO_VERSIONADA",false],
+  ["geral: arquivo incluído entre o dry-run e a publicação","geral_janela_public","official",null,"BUILD_ALTERADO",true]
+ ];
+ for(const [name,scenario,entry,file,code,wrangler] of cases)await t.test(name,()=>{
+  if(file){put(file);if(file===db)assert.equal(g("status","--porcelain"),"","o .db é ignorado pelo git status");assert.equal(g("status","--porcelain","--untracked-files=no"),"");}
+  try{
+   const x=run(sb,f,scenario,entry);
+   if(entry==="activate"){
+    const m=x.messages.at(-1);assert.equal(x.result.status,1,x.result.stderr);assert.equal(m.etapa,"PILOTO_INTERROMPIDO",JSON.stringify(m));assert.equal(m.possivelAlteracao,false);
+    assert.equal(x.r?.erro?.codigo,"GIT_FONTE_NAO_VERSIONADA");assert.equal(x.state.deploys,0);assert.equal(x.state.commands.includes("wrangler"),false);noLeak(x,name);
+    return;
+   }
+   refusedBefore(x,name,code);
+   assert.equal(x.state.commands.includes("wrangler"),wrangler,name+": "+(wrangler?"só leituras e dry-run":"recusa antes de qualquer chamada Cloudflare"));
+   if(wrangler)assert.ok(x.r.checks.some(c=>c.id==="G11_dry_run"),name);
+  }finally{clean();}
+ });
+ await t.test("geral: arquivo incluído durante a publicação vira POS_DEPLOY_FALHOU (nunca aprovado)",()=>{
+  try{
+   const x=run(sb,f,"geral_pos_public");
+   assert.equal(x.result.status,1);assert.equal(x.r.erro.codigo,"POS_DEPLOY_ARVORE_ALTERADA");assert.equal(x.r.resultado,"POS_DEPLOY_FALHOU");
+   assert.equal(x.r.possivelAlteracao,true);assert.equal(x.state.deploys,1);noLeak(x,"geral_pos_public");
+  }finally{clean();}
+ });
+ await t.test("geral: fluxos positivos (dry-run e deploy) com dependências e artefatos esperados",()=>{
+  const dry=run(sb,f,"geral_dry");
+  assert.equal(dry.result.status,0,dry.result.stderr+" "+JSON.stringify(dry.r?.erro));assert.equal(dry.r.resultado,"DRY_RUN_APROVADO");assert.equal(dry.r.perfil,"geral");
+  assert.equal(dry.state.deploys,0);assert.equal(dry.r.possivelAlteracao,false);noLeak(dry,"geral_dry");
+  const dep=run(sb,f,"geral_deploy");
+  assert.equal(dep.result.status,0,dep.result.stderr+" "+JSON.stringify(dep.r?.erro));assert.equal(dep.r.resultado,"DEPLOY_APROVADO");assert.equal(dep.r.perfil,"geral");
+  assert.equal(dep.state.deploys,1);assert.equal(dep.r.versaoNova,next);noLeak(dep,"geral_deploy");
+  for(const id of ["G3b_integridade_git","G5c_proveniencia_build","G11_dry_run","G11b_reconferencia_git_build","G12_pos_deploy"])assert.ok(dep.r.checks.some(c=>c.id===id),id);
+ });
+ await t.test("C1A: CLI oficial e ativador positivos com o artefato do plugin presente",()=>{
+  for(const entry of ["official","activate"]){
+   const x=run(sb,f,"positivo",entry);
+   assert.equal(x.result.status,0,x.result.stderr+" "+JSON.stringify(x.r?.erro));assert.equal(x.r.resultado,"DEPLOY_APROVADO");assert.equal(x.state.deploys,1);noLeak(x,"positivo "+entry);
+   if(entry==="activate")assert.equal(x.messages.at(-1).etapa,"PILOTO_PUBLICADO");
+  }
+ });
 });
