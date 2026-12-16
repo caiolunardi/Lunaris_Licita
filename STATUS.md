@@ -1,6 +1,10 @@
+## 16/12/2026 — C1A-R4 candidata (sem merge/deploy)
+
+Correção do achado C1AR3-01 da C1A-R3-REV sobre 311c429: a integridade Git do build e do deploy passa a cobrir o checkout inteiro, inclusive arquivos ignorados (`web/ui/public`, `.env*` do Vite, configs, Worker), com exceções exatas para dependências instaladas, `web/ui/dist/` e o redirecionamento gerado pelo plugin do Vite. Mensagens e documentação do Ctrl+C corrigidas: interromper durante a publicação pode deixar estado incerto e exige conciliação. Testes RED→GREEN com git real nos dois perfis. [C1A](docs/extension/AUD03-C1A.md). Pendente CI deste SHA, revisão independente, sonda e autorização. Nenhuma alteração de produção.
+
 ## 15/12/2026 — C1A-R3 candidata (sem merge/deploy)
 
-Correções da auditoria C1A-R2-REV sobre a0d9e3a: relatório atômico com SHA-256 e validação completa no ativador (publicado, interrompido ou estado incerto), `--env-file` vazio provado com o Wrangler real em loopback, ambiente do Wrangler por allowlist, integridade Git contra a árvore do SHA (skip-worktree, assume-unchanged, bytes), sinais e estados pós-início. [C1A](docs/extension/AUD03-C1A.md). Pendente CI, auditoria C1A-R3-REV, sonda e autorização. Nenhuma alteração de produção.
+Correções da auditoria C1A-R2-REV sobre a0d9e3a: relatório atômico com SHA-256 e validação completa no ativador (publicado, interrompido ou estado incerto), `--env-file` vazio provado com o Wrangler real em loopback, ambiente do Wrangler por allowlist, integridade Git contra a árvore do SHA (skip-worktree, assume-unchanged, bytes), sinais e estados pós-início. [C1A](docs/extension/AUD03-C1A.md). CI 49578556041 aprovada no 311c429; auditoria C1A-R3-REV concluída (achado C1AR3-01 tratado na C1A-R4). Nenhuma alteração de produção.
 
 ## 15/12/2026 — C1A-R2 candidata
 
