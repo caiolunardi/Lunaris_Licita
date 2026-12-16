@@ -12,9 +12,11 @@ import {classify,parseSummary} from "./c1a-report.mjs";
 const [mode,commit,...rest]=process.argv.slice(2);
 let out=null,signal=null,child=null;
 const forward=s=>{
- if(!signal){signal=s;console.error("SINAL "+s+": repassado ao lancador oficial; aguardando o encerramento para classificar a tentativa");}
+ if(!signal){signal=s;console.error("SINAL "+s+": repassado ao lancador oficial; aguardando o encerramento para classificar a tentativa. "+
+  "O Ctrl+C do terminal tambem chega ao Wrangler e pode abortar uma publicacao em curso: o resultado pode ser estado INCERTO, que exige conciliacao.");}
  // No Windows, kill() encerra o filho de forma abrupta (sem relatorio); o Ctrl+C do console ja chega
- // ao filho pelo mesmo console, entao nao repassamos.
+ // ao filho pelo mesmo console, entao nao repassamos. Em qualquer plataforma o Ctrl+C do terminal atinge
+ // tambem o Wrangler (mesmo grupo de processos/console): uma interrupcao pode deixar estado incerto (C1AR3-02).
  if(child&&child.exitCode===null&&process.platform!=="win32")child.kill(s);
 };
 for(const s of ["SIGINT","SIGTERM","SIGHUP"])process.on(s,()=>forward(s));

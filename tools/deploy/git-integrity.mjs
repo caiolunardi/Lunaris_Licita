@@ -8,14 +8,28 @@
 //  3. cada arquivo da árvore do SHA aprovado é lido do disco e o ID do blob é recalculado aqui
 //     (SHA-1 "blob <n>\0" + bytes), comparado ao objeto da árvore. Única tolerância: a mesma
 //     normalização de fim de linha do Git (CRLF do checkout volta a LF, como em core.autocrlf);
-//  4. nenhum arquivo não versionado (inclusive ignorado) nos diretórios de onde o Worker é
-//     empacotado (o Worker só importa caminhos relativos destes diretórios; sem pacotes npm).
+//  4. C1A-R4 (C1AR3-01): nenhum arquivo fora do índice em NENHUM ponto do checkout, inclusive os
+//     ignorados por .gitignore, .git/info/exclude ou core.excludesFile local/global (sem
+//     --exclude-standard, o Git não aplica regra de exclusão alguma). A R3 olhava só o código do
+//     Worker; as entradas do build da interface (web/ui/public, copiado inteiro para dist/client,
+//     web/ui/src, web/ui/index.html, .env* lidos pelo Vite, configs descobertas por convenção) e
+//     qualquer entrada futura ficavam de fora. Únicas exceções, por entrada exata:
+//       - dependências instaladas: node_modules/ (Wrangler do perfil geral) e web/ui/node_modules/;
+//       - saída do build: web/ui/dist/ (dist/client é conferido byte a byte pela proveniência, G5c;
+//         o Vite esvazia dist a cada build);
+//       - web/ui/.wrangler/deploy/config.json, gerado pelo @cloudflare/vite-plugin, somente com o
+//         conteúdo esperado (o deploy protegido usa --config explícito e não o consulta).
+//     Diretórios vazios não contêm bytes e não são listados.
 // Módulo puro: recebe a função `git` do chamador; não importa o lançador nem o piloto (N01).
 import {lstatSync,readFileSync} from "node:fs";
 import {join} from "node:path";
 import {createHash} from "node:crypto";
 
-export const WORKER_SOURCE_DIRS=["web/ui/worker","web/src"];
+export const UNTRACKED_ALLOWED_DIRS=Object.freeze(["node_modules/","web/ui/node_modules/","web/ui/dist/"]);
+export const VITE_DEPLOY_REDIRECT="web/ui/.wrangler/deploy/config.json";
+// fsmonitor e untracked cache desligados só nesta listagem: a resposta não pode vir de cache nem de
+// programa configurado localmente.
+const NO_CACHE=["-c","core.fsmonitor=false","-c","core.untrackedCache=false"];
 export const blobId=bytes=>createHash("sha1").update("blob "+bytes.length+"\0").update(bytes).digest("hex");
 const entries=out=>String(out).split("\0").filter(Boolean);
 const sample=list=>list.slice(0,5);
@@ -55,7 +69,7 @@ export function sameBlob(bytes,id){
  * Confere o checkout em `repo` contra a árvore de `commit`. Devolve null (íntegro) ou
  * {codigo, detalhe}. `git(...args)` executa `git -C repo ...` e devolve stdout (pode vir com trim).
  */
-export function verifyGitIntegrity({repo,git,commit,sourceDirs=WORKER_SOURCE_DIRS}){
+export function verifyGitIntegrity({repo,git,commit}){
  if(!/^[0-9a-f]{40}$/.test(String(commit||"")))return {codigo:"GIT_COMMIT_INVALIDO",detalhe:null};
  const {paths,flagged}=indexFlags(git("ls-files","-v","-z"));
  if(flagged.skip.length)return {codigo:"GIT_SKIP_WORKTREE",detalhe:sample(flagged.skip)};
@@ -79,10 +93,36 @@ export function verifyGitIntegrity({repo,git,commit,sourceDirs=WORKER_SOURCE_DIR
  if(absent.length)return {codigo:"GIT_ARQUIVO_AUSENTE",detalhe:sample(absent)};
  if(irregular.length)return {codigo:"GIT_ARQUIVO_NAO_REGULAR",detalhe:sample(irregular)};
  if(changed.length)return {codigo:"GIT_ARQUIVO_DIVERGENTE",detalhe:sample(changed)};
- // Sem --exclude-standard: arquivos ignorados também contam (ex.: .env dentro do código do Worker).
- const loose=entries(git("ls-files","-o","-z","--",...sourceDirs));
+ const loose=untrackedEntries({repo,git});
  if(loose.length)return {codigo:"GIT_FONTE_NAO_VERSIONADA",detalhe:sample(loose)};
  return null;
+}
+/** O redirecionamento gerado pelo @cloudflare/vite-plugin tem exatamente o conteúdo esperado? */
+export function viteRedirectOk(repo){
+ const file=join(repo,...VITE_DEPLOY_REDIRECT.split("/"));
+ let st;try{st=lstatSync(file);}catch{return false;}
+ if(!st.isFile()||st.isSymbolicLink()||st.size>4096)return false;
+ let j;try{j=JSON.parse(readFileSync(file,"utf8"));}catch{return false;}
+ return !!j&&typeof j==="object"&&!Array.isArray(j)&&Object.keys(j).sort().join()==="auxiliaryWorkers,configPath"&&
+  typeof j.configPath==="string"&&j.configPath.replaceAll("\\","/")==="../../dist/worker/wrangler.json"&&
+  Array.isArray(j.auxiliaryWorkers)&&j.auxiliaryWorkers.length===0;
+}
+/**
+ * Caminhos fora do índice (inclusive ignorados) no checkout inteiro, menos as exceções exatas acima.
+ * `--directory` agrupa um diretório inteiramente fora do índice numa entrada "dir/".
+ */
+export function untrackedEntries({repo,git}){
+ const loose=[];
+ for(const p of entries(git(...NO_CACHE,"ls-files","--others","--directory","--no-empty-directory","-z"))){
+  if(UNTRACKED_ALLOWED_DIRS.includes(p))continue;
+  if(p==="web/ui/.wrangler/"){
+   const inner=entries(git(...NO_CACHE,"ls-files","--others","-z","--","web/ui/.wrangler"));
+   if(inner.length===1&&inner[0]===VITE_DEPLOY_REDIRECT&&viteRedirectOk(repo))continue;
+   loose.push(...(inner.length?inner:[p]));continue;
+  }
+  loose.push(p);
+ }
+ return loose;
 }
 /** Identificador da árvore do commit (registrado na proveniência do build). */
 export const treeOf=(git,commit)=>git("rev-parse",commit+"^{tree}").trim();

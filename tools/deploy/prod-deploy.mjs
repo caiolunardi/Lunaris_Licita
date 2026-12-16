@@ -19,7 +19,9 @@
 // process.env), `--env-file` vazio fora do repositorio em toda chamada Wrangler (o Wrangler 4 carrega
 // .env/.env.local do cwd), integridade Git contra a arvore do SHA aprovado (sem confiar em `git
 // status`) antes do dry-run, antes e depois da publicacao, e sinais registrados com parada no
-// proximo ponto seguro. Resultados: RECUSADO (nenhuma publicacao iniciada), DEPLOY_ESTADO_INCERTO
+// proximo ponto seguro (C1A-R4: o Ctrl+C do terminal tambem chega ao Wrangler, que pode abortar uma
+// publicacao em curso; o estado fica incerto e exige conciliacao). C1A-R4: a integridade Git cobre o
+// checkout inteiro (arquivos nao versionados e ignorados, nao so o codigo do Worker). Resultados: RECUSADO (nenhuma publicacao iniciada), DEPLOY_ESTADO_INCERTO
 // (publicacao iniciada sem retorno confiavel), POS_DEPLOY_FALHOU (publicou, verificacao reprovou ou
 // nao concluiu) e *_APROVADO. RECUSADO nunca e usado depois que uma alteracao remota foi possivel.
 import {readFileSync,writeFileSync,mkdirSync,existsSync,realpathSync,mkdtempSync,readdirSync,rmSync,statSync,
@@ -158,8 +160,9 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
  const report={formato:REPORT_FORMAT,inicio:now().toISOString(),checks:[],resultado:"RECUSADO",fase:"PRE_DEPLOY",possivelAlteracao:false};
  const stamp=report.inicio.replace(/[:.]/g,"")+"-"+randomBytes(4).toString("hex");
  const ok=(id,detail={})=>{report.checks.push({id,ok:true,...detail});log(id,"OK");};
- // C1AR2-06: o sinal e registrado pelo CLI; a parada ocorre no proximo ponto seguro (nunca no meio
- // de uma chamada Wrangler, o que tornaria o estado remoto ainda mais incerto).
+ // C1AR2-06: o sinal e registrado pelo CLI; a parada ocorre no proximo ponto seguro. O lancador nao
+ // interrompe uma chamada Wrangler, mas o Ctrl+C do terminal e entregue ao grupo de processos inteiro
+ // (Wrangler incluido): a publicacao em curso pode ser abortada e o estado remoto fica incerto (C1AR3-02).
  const checkpoint=async()=>{await new Promise(r=>setImmediate(r));const s=interrupted();if(s)fail("INTERROMPIDO_POR_SINAL",s);};
  let saida=null,envFile=null;
  const gravacao={ok:false,codigo:"RELATORIO_NAO_GRAVADO",arquivo:null,caminho:null,sha256:null,detalhe:null};
@@ -374,7 +377,9 @@ export function summary(r){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  let sinal=null;
  for(const s of ["SIGINT","SIGTERM","SIGHUP"])process.on(s,()=>{if(!sinal){sinal=s;
-  console.error("SINAL "+s+": interrompe no proximo ponto seguro; a chamada Wrangler em curso nao e abortada");}});
+  console.error("SINAL "+s+": o lancador para no proximo ponto seguro. ATENCAO: o Ctrl+C do terminal tambem chega ao Wrangler e "+
+   "pode abortar uma publicacao em curso; o estado remoto pode ficar INCERTO. Nao repita: confira tentativa-*.json e "+
+   "prod-deploy-*.json no diretorio de saida e concilie com o estado da Cloudflare antes de qualquer nova tentativa.");}});
  const r=await runGuard({argv:process.argv.slice(2),log:(id,s)=>console.error(id+" "+s),interrupted:()=>sinal});
  console.log(JSON.stringify(summary(r)));
  process.exitCode=r.gravacao.ok&&APPROVED.has(r.resultado)?0:1;
