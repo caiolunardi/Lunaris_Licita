@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
 
@@ -26,31 +26,36 @@ describe("Laboratório F0", () => {
     fireEvent.click(screen.getByRole("link", { name: "Desempenho" }));
     expect(screen.getByText("Rápida por arquitetura.")).toBeTruthy();
   });
-  it("agrupa rotas operacionais sem perder nenhum link ou duplicar destinos", () => {
+  it("mostra as sete etapas do Apps Script sem perder nenhum link ou duplicar destinos", () => {
     const {container}=render(<App />);
     expect(screen.getByRole("link",{name:"Visão geral"}).getAttribute("href")).toBe("/");
     expect(screen.getByRole("link",{name:"Central de ajuda"}).getAttribute("href")).toBe("/ajuda");
     const allLinks=Array.from(container.querySelectorAll(".sidebar-nav a[href]"))
       .map(a=>a.getAttribute("href"));
-    expect(allLinks).toHaveLength(23); // R161: + Radar de licitações
+    expect(allLinks).toHaveLength(24); // UX-01: mesmas 24 rotas; só a organização do menu mudou
     expect(new Set(allLinks).size).toBe(allLinks.length);
+    const steps=within(screen.getByRole("group",{name:"ETAPAS DO PROCESSO"})).getAllByRole("link")
+      .map(a=>[a.textContent,a.getAttribute("href")]);
+    expect(steps).toEqual([
+      ["1. Licitações","/licitacoes"],["2. Empenhos","/empenhos"],["3. Compras","/compras"],
+      ["4. Envios","/envios"],["5. Notas fiscais","/notas-fiscais"],
+      ["6. Boletos e contas","/contas-pagar"],["7. Recebimentos na conta","/contas-receber"]]);
 
     fireEvent.click(screen.getByRole("button",{name:/Comercial/}));
     expect(screen.getByRole("link",{name:"Radar de licitações"}).getAttribute("href")).toBe("/radar");
-    expect(screen.getByRole("link",{name:"Licitações"}).getAttribute("href")).toBe("/licitacoes");
+    expect(screen.getByRole("link",{name:"Oportunidades"}).getAttribute("href")).toBe("/oportunidades");
     expect(screen.getByRole("link",{name:"Calculadora e cotações"}).getAttribute("href")).toBe("/cotacoes");
-    expect(screen.getByRole("link",{name:"Órgãos"})).toBeTruthy();
-    expect(screen.getByRole("link",{name:"Fornecedores"})).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("button",{name:/Operação/}));
+    fireEvent.click(screen.getByRole("button",{name:/Cadastros e documentos/}));
     expect(screen.getByRole("button",{name:/Comercial/}).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("link",{name:"Empenhos"})).toBeTruthy();
-    expect(screen.getByRole("link",{name:"Compras"})).toBeTruthy();
+    expect(screen.getByRole("link",{name:"Órgãos"}).getAttribute("href")).toBe("/orgaos");
+    expect(screen.getByRole("link",{name:"Fornecedores"})).toBeTruthy();
     expect(screen.getByRole("link",{name:"Documentos"}).getAttribute("href")).toBe("/documentos");
 
     fireEvent.click(screen.getByRole("button",{name:/Financeiro/}));
-    expect(screen.getByRole("link",{name:"Contas a pagar"})).toBeTruthy();
-    expect(screen.getByRole("button",{name:/Operação/}).getAttribute("aria-expanded")).toBe("false");
+    expect(screen.getByRole("link",{name:"Fluxo mensal"}).getAttribute("href")).toBe("/financeiro");
+    expect(screen.getByRole("link",{name:"Recorrências"}).getAttribute("href")).toBe("/recorrencias");
+    expect(screen.getByRole("button",{name:/Cadastros e documentos/}).getAttribute("aria-expanded")).toBe("false");
 
     fireEvent.click(screen.getByRole("button",{name:/Administração/}));
     expect(screen.getByRole("link",{name:"Avisos"}).getAttribute("href")).toBe("/notificacoes");
@@ -60,19 +65,25 @@ describe("Laboratório F0", () => {
     fireEvent.click(screen.getByRole("button",{name:/Administração/}));
     expect(screen.getByRole("button",{name:/Administração/}).getAttribute("aria-expanded")).toBe("false");
   });
-  it("abre grupo da rota acessada diretamente e atualiza em voltar/avançar",async()=>{
+  it("marca a etapa da rota acessada diretamente e atualiza em voltar/avançar",async()=>{
     window.history.replaceState(null,"","/compras");
     const fetchSpy=vi.spyOn(globalThis,"fetch").mockImplementation(()=>
       Promise.reject(new Error("teste sem API")));
     render(<App/>);
-    expect(screen.getByRole("button",{name:/Operação/}).getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByRole("link",{name:"Compras"}).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link",{name:"3. Compras"}).getAttribute("aria-current")).toBe("page");
+    for(const group of [/Comercial/,/Cadastros e documentos/,/Financeiro/,/Administração/])
+      expect(screen.getByRole("button",{name:group}).getAttribute("aria-expanded")).toBe("false");
+    window.history.pushState(null,"","/cotacoes");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(()=>
+      expect(screen.getByRole("button",{name:/Comercial/}).getAttribute("aria-expanded")).toBe("true"));
+    expect(screen.getByRole("link",{name:"Calculadora e cotações"}).getAttribute("aria-current")).toBe("page");
+    expect(screen.getByRole("link",{name:"3. Compras"}).getAttribute("aria-current")).toBeNull();
     window.history.pushState(null,"","/contas-pagar");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await waitFor(()=>
-      expect(screen.getByRole("button",{name:/Financeiro/}).getAttribute("aria-expanded")).toBe("true"));
-    expect(screen.getByRole("button",{name:/Operação/}).getAttribute("aria-expanded")).toBe("false");
-    expect(screen.getByRole("link",{name:"Contas a pagar"}).getAttribute("aria-current")).toBe("page");
+      expect(screen.getByRole("link",{name:"6. Boletos e contas"}).getAttribute("aria-current")).toBe("page"));
+    expect(screen.getByRole("button",{name:/Comercial/}).getAttribute("aria-expanded")).toBe("false");
     fetchSpy.mockRestore();
   });
   it("altera preferência visual sem armazenar dados comerciais", async () => {

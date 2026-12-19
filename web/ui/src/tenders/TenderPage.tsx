@@ -19,16 +19,22 @@ import {blankItemPricing,estimatePurchaseTax,formatPurchaseTaxRate,parseItemPric
  type ItemPricingQuote} from "./pricing";
 type Choice="list"|"detail"|"new"|"edit"|"item-new"|"item-edit"|"award"|"close"|"reopen"|"document"|"pricing";
 type F4Error=Error&{status?:number};
-const DATA_ERROR=(status?:number)=>{
- if(status===401)return "Sua sessão expirou ou foi revogada. Valide sua identidade novamente.";
- if(status===403)return "Você não tem autorização para executar esta operação.";
- if(status===404)return "Registro, item ou documento indisponível para suas permissões.";
- if(status===409)return "Conflito de estado/versão ou operação já registrada. Recarregue a ficha antes de tentar novamente.";
- if(status===400||status===413||status===415)return "Verifique os campos e limites informados.";
- return "Serviço não disponível ou resposta incerta. Confira a ficha antes de repetir o comando.";
+const DATA_ERROR=(status?:number,write=false)=>{
+ if(status===401)return "Sua sessão expirou. Entre de novo em Identidade e acesso.";
+ if(status===403)return "Seu usuário não tem permissão para fazer isso nesta empresa.";
+ if(status===404)return "Não encontramos esta ficha. Ela pode ser de outra empresa ou ter saído da sua permissão.";
+ if(status===409)return "Esta ficha mudou desde que foi aberta, ou o mesmo pedido já foi salvo. Volte à ficha e confira antes de tentar de novo.";
+ if(status===400||status===413||status===415)return "Confira os campos preenchidos. Algum valor está fora do formato aceito.";
+ return write?"Não foi possível confirmar se foi salvo. Clique de novo no mesmo botão, sem mudar os campos: o Licita reconhece o mesmo pedido e não duplica.":
+  "Não foi possível carregar agora. Clique em Atualizar em instantes.";
 };
 const STATUS=["EM_ANALISE","EM_PREPARACAO","AGUARDANDO_DISPUTA","RESULTADO_PENDENTE","CANCELADA"] as const;
 const DECISIONS=["PENDENTE","PARTICIPAR","NAO_PARTICIPAR"] as const;
+const DECISION_OPTION:Record<string,string>={PENDENTE:"Ainda não decidimos",PARTICIPAR:"Sim",NAO_PARTICIPAR:"Não"};
+const decisionText=(d:string|null)=>({PENDENTE:"Ainda não decidimos",PARTICIPAR:"Vamos participar",
+ NAO_PARTICIPAR:"Não vamos participar"} as Record<string,string>)[d||""]||"Ainda não decidimos";
+const nextItemNumber=(n:string)=>/^\d{1,6}$/.test(n.trim())?String(Number(n.trim())+1):"";
+const HML_AGENCY=/^TESTE - [^\s]/i;
 // Preserva a classificação gravada (texto) no D1; tipos legados fora da lista
 // seguem selecionáveis na edição e nunca são normalizados silenciosamente.
 const PROCUREMENT_TYPES=[
@@ -61,12 +67,12 @@ const isDetail=(v:unknown):v is TenderDetail=>{
  return !!d&&isTender(d.item)&&Array.isArray(d.items)&&
   Array.isArray(d.cycles)&&Array.isArray(d.documents)&&Array.isArray(d.commitments);
 };
-function Field({label,children,value,onChange,required=false,type="text",maxLength=240,hint}:{
+function Field({label,children,value,onChange,required=false,type="text",maxLength=240,hint,placeholder}:{
  label:string;children?:ReactNode;value?:string;onChange?:(v:string)=>void;
- required?:boolean;type?:string;maxLength?:number;hint?:ReactNode
+ required?:boolean;type?:string;maxLength?:number;hint?:ReactNode;placeholder?:string
 }){
  return <label className="f4-field"><span>{label}</span>
-  {children||<input type={type} maxLength={maxLength} value={value||""}
+  {children||<input type={type} maxLength={maxLength} value={value||""} placeholder={placeholder}
    onChange={e=>onChange?.(e.target.value)} required={required} autoComplete="off"/>}
   {hint&&<small className="f4-note">{hint}</small>}
  </label>;
@@ -91,7 +97,7 @@ const fieldItem=(i:TenderItem):TenderItemForm=>({
  produtoOfertado:i.produto_ofertado||"",marcaOfertada:i.marca_ofertada||"",
  modeloOfertado:i.modelo_ofertado||"",observacoes:i.observacoes||""
 });
-export default function TenderPage({identity,onIdentity,onNewQuote,opportunities=false}:TenderProps){
+export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders,opportunities=false}:TenderProps){
  const company=identity.active;
  const verified=identity.source==="server"&&identity.stage==="verified"&&!!company;
  const demo=identity.source==="fixture"&&identity.stage==="preview"&&!!company;
@@ -123,6 +129,10 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false);
  const [error,setError]=useState<string|null>(null),[message,setMessage]=useState<string|null>(null);
  const [refresh,setRefresh]=useState(0);
+ const [highlight,setHighlight]=useState<string|null>(null);
+ const [agencyDraft,setAgencyDraft]=useState<string|null>(null),[agencyBusy,setAgencyBusy]=useState(false);
+ const [agencyError,setAgencyError]=useState<string|null>(null);
+ const agencyIntent=useRef<string|null>(null),addAnother=useRef(false);
  const listGeneration=useRef(0),detailGeneration=useRef(0),agencyGeneration=useRef(0),pricingGeneration=useRef(0);
  const listAbort=useRef<AbortController|null>(null);
  const detailAbort=useRef<AbortController|null>(null),pricingAbort=useRef<AbortController|null>(null);
@@ -131,6 +141,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
  const purchaseTaxPreview=estimatePurchaseTax(pricingFields);
  const chooseScreen=(next:Choice)=>{
   intent.current=null;setScreen(next);setError(null);setMessage(null);
+  setAgencyDraft(null);setAgencyError(null);agencyIntent.current=null;
  };
  const requestJSON=useCallback(async<T,>(url:string,signal?:AbortSignal):Promise<T>=>{
   const response=await fetch(url,{credentials:"same-origin",cache:"no-store",signal,
@@ -212,6 +223,42 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
   },230);
   return ()=>{clearTimeout(timer);ctrl.abort();agencyGeneration.current++;};
  },[verified,base,agencyQuery,requestJSON]);
+ const agencyDuplicate=agencyDraft!==null&&!!agencyDraft.trim()&&
+  agencies.some(a=>normalize(a.nome).trim()===normalize(agencyDraft).trim());
+ async function createAgency(){
+  const name=(agencyDraft||"").trim().replace(/\s+/g," ");
+  if(!canWrite||agencyBusy||!name||agencyDuplicate)return;
+  if(name.length>180){setAgencyError("Use até 180 letras no nome do órgão.");return;}
+  if(a2SyntheticOrigin(window.location.origin)&&!HML_AGENCY.test(name)){
+   setAgencyError("Neste ambiente de teste, o nome do órgão precisa começar com TESTE - ");return;
+  }
+  setAgencyError(null);
+  if(demo){
+   const created={id:"f4-demo-org-"+crypto.randomUUID(),nome:name};
+   setAgencies(old=>[created,...old]);setForm(o=>({...o,orgaoId:created.id}));
+   setAgencyDraft(null);setMessage("Órgão "+name+" cadastrado só nesta demonstração e escolhido nesta licitação.");return;
+  }
+  const intentId=agencyIntent.current||crypto.randomUUID();agencyIntent.current=intentId;
+  setAgencyBusy(true);
+  try{
+   // Mesmo contrato da tela Órgãos (F2): somente o nome; os demais dados são completados depois.
+   const res=await post(base+"/orgaos",{intentId,nome:name});
+   if(res.intentId!==intentId)throw new Error("intent_not_confirmed");
+   let id=res.id;
+   if(!id){// pedido repetido: o servidor confirma sem devolver o código, então localizamos pelo nome
+    const found=await requestJSON<{items:Agency[]}>(base+"/orgaos?"+
+     new URLSearchParams({state:"active",limit:"50",q:name.slice(0,80)}));
+    id=Array.isArray(found.items)?found.items.find(a=>normalize(a.nome).trim()===normalize(name))?.id:undefined;
+    if(!id)throw new Error("agency_not_found");
+   }
+   const createdId=id;
+   agencyIntent.current=null;
+   setAgencies(old=>[{id:createdId,nome:name},...old.filter(a=>a.id!==createdId)]);
+   setForm(o=>({...o,orgaoId:createdId}));
+   setAgencyDraft(null);setMessage("Órgão "+name+" cadastrado e escolhido nesta licitação.");
+  }catch(e){setAgencyError(DATA_ERROR((e as F4Error).status,true));}
+  finally{setAgencyBusy(false);}
+ }
  const loadItemPricing=async(itemId:string)=>{
   if(!verified||!detail)return;
   const generation=++pricingGeneration.current;pricingAbort.current?.abort();
@@ -254,7 +301,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
    if(result.intentId!==intentId)throw Error();
    setMessage(archived?"Oportunidade restaurada para análise.":"Oportunidade arquivada. Você pode restaurá-la em Arquivadas.");
    setRefresh(x=>x+1);
-  }catch(e){setError(DATA_ERROR((e as F4Error).status));}
+  }catch(e){setError(DATA_ERROR((e as F4Error).status,true));}
   finally{setSaving(false);}
  }
  const editTender=()=>{
@@ -321,7 +368,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
    setPricingResult(result.calculation);
    await loadItemPricing(itemTarget.id);
    success("Análise de preço registrada no histórico da licitação. Não é venda nem receita.");
-  }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
+  }catch(e){setError(DATA_ERROR((e as F4Error).status,true));setSaving(false);}
  }
 
  const createIntent=()=>{const value=intent.current||a2SyntheticIntent(crypto.randomUUID());intent.current=value;return value;};
@@ -339,12 +386,12 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
   event.preventDefault();
   if(saving||!canWrite)return;
   const editing=screen==="edit",id=detail?.item.id;
-  if(!editing&&(!form.orgaoId||!form.numero.trim())){setError("Informe órgão e número.");return;}
+  if(!editing&&(!form.orgaoId||!form.numero.trim())){setError("Escolha o órgão comprador e informe o número do edital.");return;}
   const year=Number(form.ano);
-  if(!Number.isInteger(year)||year<1900||year>9999){setError("Ano inválido.");return;}
+  if(!Number.isInteger(year)||year<1900||year>9999){setError("Confira o ano: use quatro números, por exemplo 2027.");return;}
   const deadline=toISO(form.limitePropostaEm),dispute=toISO(form.inicioDisputaEm);
   if((form.limitePropostaEm&&!deadline)||(form.inicioDisputaEm&&!dispute)){
-   setError("Data e horário inválidos.");return;
+   setError("Confira as datas e os horários informados.");return;
   }
   const intentId=createIntent(),payload={
    intentId,modalidade:form.modalidade||null,objeto:form.objeto||null,
@@ -370,26 +417,37 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
     setDemoDetails(all=>[d,...all]);setEntries(all=>[d.item,...all]);
     current.current=d.item.id;setSelectedId(d.item.id);setDetail(d);
    }
-   success("Alteração demonstrativa: nenhum dado foi gravado.");setScreen("detail");return;
+   setHighlight(null);
+   success(editing?"Alterações salvas só nesta demonstração.":"Licitação salva só nesta demonstração. Agora adicione os itens do edital.");setScreen("detail");return;
   }
   try{
    const response=await post(editing?endpoint+"/"+encodeURIComponent(id!):endpoint,payload,editing?"PATCH":"POST");
    if(response.intentId!==intentId)throw new Error("intent_not_confirmed");
    const recordId=editing?id!:response.id;
    if(!recordId)throw new Error("record_id_missing");
-   current.current=recordId;setSelectedId(recordId);
-   success(response.replayed?"Intenção anterior reconhecida.":"Licitação registrada e auditada no D1 autorizado.");
+   current.current=recordId;setSelectedId(recordId);setHighlight(null);
+   success(editing?"Alterações salvas.":response.replayed?"Esta licitação já estava salva. Nada foi duplicado.":
+    "Licitação salva. Agora adicione os itens do edital.");
    setScreen("detail");setRefresh(n=>n+1);
-  }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
+  }catch(e){setError(DATA_ERROR((e as F4Error).status,true));setSaving(false);}
  }
  async function submitItem(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!canWrite||saving||!detail)return;
   const q=integerMil(itemForm.quantidadePrevista),val=itemForm.valorProposta.trim()?
     parseMoneyBRL(itemForm.valorProposta):null;
   if(q===null||(itemForm.valorProposta.trim()&&val===null)){
-   setError("Quantidade até três casas e valor em reais até duas casas decimais.");return;
+   setError("Confira a quantidade (até 3 casas depois da vírgula, por exemplo 1,5) e o preço (por exemplo 1.250,00).");return;
   }
-  const editing=screen==="item-edit",target=itemTarget;
+  const editing=screen==="item-edit",target=itemTarget,another=!editing&&addAnother.current;
+  addAnother.current=false;
+  const savedNote="Item "+itemForm.numeroItem.trim()+" salvo.";
+  const afterSave=()=>{
+   setHighlight(itemForm.numeroItem.trim());
+   if(another){
+    setItemForm(old=>({...blankItem(),unidade:old.unidade,lote:old.lote,numeroItem:nextItemNumber(old.numeroItem)}));
+    setMessage(savedNote+" Preencha o próximo item.");
+   }else setScreen("detail");
+  };
   const intentId=createIntent(),payload={
    intentId,numeroItem:itemForm.numeroItem,lote:itemForm.lote||null,
    descricaoExigida:itemForm.descricaoExigida,unidade:itemForm.unidade,
@@ -412,15 +470,15 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
     valor_final_unit_cent:null,origem_dado:"NATIVO",conferencia:"VALIDADO",
     versao:editing?target!.versao+1:1};
    mutateDemo(id,d=>({...d,items:editing?d.items.map(i=>i.id===it.id?it:i):[...d.items,it]}));
-   success("Item de demonstração atualizado sem persistência.");setScreen("detail");return;
+   success(savedNote+" (somente nesta demonstração)");afterSave();return;
   }
   try{
    const result=await post(editing?endpoint+"/"+id+"/items/"+target!.id:endpoint+"/"+id+"/items",
     payload,editing?"PATCH":"POST");
    if(result.intentId!==intentId)throw new Error("intent_not_confirmed");
-   success("Item registrado com trilha de auditoria.");setScreen("detail");
-   setRefresh(n=>n+1);
-  }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
+   success(result.replayed?savedNote+" Nada foi duplicado.":savedNote);afterSave();
+   void loadDetail(id,true);
+  }catch(e){setError(DATA_ERROR((e as F4Error).status,true));setSaving(false);}
  }
  async function submitAward(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!canWrite||saving||!detail||!itemTarget)return;
@@ -437,18 +495,18 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
    mutateDemo(id,d=>({...d,items:d.items.map(x=>x.id===it.id?
     {...x,resultado:outcome,quantidade_ganha_mil:payload.quantidadeGanhaMil,
      valor_final_unit_cent:payload.valorFinalUnitCent,versao:x.versao+1}:x)}));
-   success("Decisão simulada, nenhum empenho ou recebimento criado.");setScreen("detail");return;
+   success("Resultado do item salvo só nesta demonstração.");setScreen("detail");return;
   }
   try{
    const result=await post(endpoint+"/"+id+"/items/"+it.id+"/award",payload);
    if(result.intentId!==intentId)throw new Error("intent_not_confirmed");
-   success("Resultado do item registrado pela R7, sem criar empenho.");setScreen("detail");
+   success("Resultado do item "+it.numero_item+" salvo.");setScreen("detail");
    setRefresh(n=>n+1);
-  }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
+  }catch(e){setError(DATA_ERROR((e as F4Error).status,true));setSaving(false);}
  }
  async function submitCycle(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!canWrite||saving||!detail)return;
-  if(reason.trim().length<6){setError("Informe uma justificativa de pelo menos seis caracteres.");return;}
+  if(reason.trim().length<6){setError("Escreva o motivo com pelo menos seis letras.");return;}
   const id=detail.item.id,reopen=screen==="reopen";
   const cycle=detail.cycles.find(c=>!c.reaberta_em);
   if(reopen&&!cycle){setError("Ciclo não encontrado.");return;}
@@ -463,21 +521,21 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
       [...d.cycles,{id:"f4-demo-cycle-"+crypto.randomUUID(),encerrada_em:stamp,reaberta_em:null,
        motivo:reason,motivo_reabertura:null,versao:1}]};
    });
-   success("Ciclo alterado somente na demonstração.");setScreen("detail");return;
+   success(reopen?"Processo reaberto só nesta demonstração.":"Processo encerrado só nesta demonstração.");setScreen("detail");return;
   }
   try{
    const url=endpoint+"/"+id+"/cycle/"+(reopen?cycle!.id+"/reopen":"close");
    const response=await post(url,payload);
    if(response.intentId!==intentId)throw new Error("intent_not_confirmed");
-   success("Ciclo comercial registrado pela R7, sem baixa financeira.");setScreen("detail");
+   success(reopen?"Processo reaberto.":"Processo encerrado. Contas e recebimentos não mudam com isso.");setScreen("detail");
    setRefresh(n=>n+1);
-  }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
+  }catch(e){setError(DATA_ERROR((e as F4Error).status,true));setSaving(false);}
  }
  async function submitDocument(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(!canWrite||saving||!detail)return;
-  if(!documentId.trim()){setError("Informe o identificador do documento já cadastrado.");return;}
+  if(!documentId.trim()){setError("Informe o código do documento que já está em Documentos.");return;}
   if(demo){
-   setMessage("Vínculo documental não simulado: requer documento real autorizado em D1 autorizado.");
+   setMessage("A demonstração não tem documentos para vincular.");
    setScreen("detail");return;
   }
   const intentId=createIntent();
@@ -486,9 +544,9 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
    const res=await post(endpoint+"/"+detail.item.id+"/documents",
     {intentId,documentoId:documentId.trim(),papel:documentRole});
    if(res.intentId!==intentId)throw new Error("intent_not_confirmed");
-   success("Vínculo de metadados autorizado; nenhum PDF foi enviado.");
+   success("Documento vinculado à licitação.");
    setScreen("detail");setRefresh(n=>n+1);
-  }catch(e){setError(DATA_ERROR((e as F4Error).status));setSaving(false);}
+  }catch(e){setError(DATA_ERROR((e as F4Error).status,true));setSaving(false);}
  }
  const chosen=detail?.item||null,mutable=!!(chosen&&operableRecord(chosen)&&!chosen.encerrada_em);
  const reviewed=(msg:string)=>{success(msg);if(chosen)void loadDetail(chosen.id,true);setRefresh(n=>n+1);};
@@ -496,15 +554,14 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
  const active=screen==="list";
  const years=Array.from(new Set(entries.map(x=>x.ano))).sort((a,b)=>b-a);
  return <div className="f4-page">
-  <div className="page-intro"><div><p className="eyebrow">F4 · Gestão comercial</p>
+  <div className="page-intro"><div><p className="eyebrow">{opportunities?"Comercial":"Etapa 1 de 7"}</p>
    <h1>{opportunities?"Central de oportunidades":"Licitações"}</h1>
-   <p>{opportunities?"Revise os editais do PNCP por prazo. Abra uma ficha para precificar os itens ou iniciar uma cotação.":"Da análise do edital à decisão por item, sem inventar empenhos ou receitas."}</p></div>
+   <p>{opportunities?"Revise os editais do PNCP por prazo. Abra uma ficha para precificar os itens ou iniciar uma cotação.":"Cadastre o edital e os itens, registre o resultado de cada item e acompanhe os empenhos."}</p></div>
    <span className="intro-decoration" aria-hidden="true"><BriefcaseBusiness size={36}/></span></div>
-  {(!opportunities||!verified)&&<Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — licitações no D1 HML":demo?"Dados fictícios — somente nesta sessão":verified?"Licitações conectadas ao D1":"Acesso protegido"}>
+  {(a2SyntheticOrigin(window.location.origin)||!verified)&&<Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — licitações no D1 HML":demo?"Dados fictícios — somente nesta sessão":"Escolha a empresa"}>
    {a2SyntheticOrigin(window.location.origin)?"Registre apenas licitações e itens TESTE -, sem documentos, URLs ou dados de órgãos reais. Escritas exigem JWT, permissão e autorização sintética no Worker. Vinculação de documentos aguarda A3.":
     demo?"As licitações, decisões e alterações são simuladas em memória. Não persistem após atualizar.":
-    verified?"As consultas e operações exigem empresa, sessão e permissão válidas no Worker.":
-    "Escolha uma empresa na Identidade e acesso. Sem contexto autorizado não carregamos processos."}
+    "Escolha uma empresa em Identidade e acesso para ver as licitações dela."}
   </Notice>}
   {!ready?<Card className="f4-unavailable">
    <ShieldAlert size={26}/><h2>Selecione uma empresa autorizada</h2>
@@ -513,9 +570,11 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
   </Card>:<>
    <div className="f4-company"><span className="f4-company-icon"><Landmark size={19}/></span>
     <div><small>Empresa ativa</small><strong>{company!.name}</strong></div>
-    <Badge tone={demo?"warning":"info"}>{demo?"Simulação":"D1 autorizado"}</Badge>
+    {demo&&<Badge tone="warning">Simulação</Badge>}
     <Button variant="ghost" onClick={onIdentity}>Trocar empresa</Button>
    </div>
+   {opportunities&&onGoToTenders&&<p className="f4-note f4-hint">Para cadastrar uma licitação à mão, use{" "}
+    <button type="button" className="f4-link-button" onClick={onGoToTenders}>1. Licitações → Nova licitação</button>.</p>}
    {error&&<p className="f4-error" role="alert">{error}</p>}
    {message&&<p className="f4-success" role="status">{message}</p>}
    {!active&&screen!=="pricing"&&<div className="f4-back">
@@ -525,9 +584,9 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
     {opportunities?<SectionHeading eyebrow="PNCP · ordem de prazo" title={archived?"Arquivadas":"Para analisar"}>
      <Button variant={archived?"secondary":"primary"} aria-pressed={!archived} disabled={saving} onClick={()=>{setArchived(false);setMessage(null);}}>Para analisar</Button>
      <Button variant={archived?"primary":"secondary"} aria-pressed={archived} disabled={saving} onClick={()=>{setArchived(true);setMessage(null);}}>Arquivadas</Button>
-    </SectionHeading>:<>    <SectionHeading eyebrow="Processos e prazos" title="Licitações cadastradas">
+    </SectionHeading>:<SectionHeading eyebrow="Comece por aqui" title="Licitações cadastradas">
      <Button disabled={!canWrite||saving} onClick={newTender}><Plus size={16}/> Nova licitação</Button>
-    </SectionHeading></>}
+    </SectionHeading>}
     <div className="f4-filters">
      <label className="f4-search"><Search size={16}/><input type="search" aria-label="Buscar licitações"
       value={searchText} onChange={e=>setSearchText(e.target.value)} maxLength={80}
@@ -542,7 +601,10 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
       <RefreshCcw size={15}/> Atualizar</Button>
     </div>
     {loading?<Skeleton lines={4}/>:display.length===0?
-     <EmptyState title={opportunities?"Nenhuma oportunidade encontrada":"Nenhuma licitação encontrada"} message={opportunities?"Confira os filtros ou importe um edital pela extensão.":"Ajuste os filtros ou cadastre uma licitação na empresa selecionada."}/>:
+     (opportunities?<EmptyState title="Nenhuma oportunidade encontrada" message="Confira os filtros ou importe um edital pela extensão."/>:
+      !query&&yearFilter==="all"&&stateFilter==="active"?
+      <EmptyState title="Nenhuma licitação cadastrada ainda" message="Clique em Nova licitação. Você vai informar o órgão, o número do edital e, depois, os itens."/>:
+      <EmptyState title="Nenhuma licitação encontrada" message="Nenhuma licitação combina com a busca e os filtros. Limpe a busca ou escolha Todas em Situação."/>):
      <div className="table-scroll"><table className="f4-table"><thead><tr>
       <th>Processo</th><th>Órgão</th><th>Ano</th><th>{opportunities?"Prazo em Brasília":"Situação"}</th><th>Detalhes</th>
      </tr></thead><tbody>{display.map(t=><tr key={t.id}>
@@ -557,42 +619,46 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
      </tr>)}</tbody></table></div>}
     {cursor&&!demo&&<div className="f4-pagination"><Button disabled={loading} variant="secondary"
       onClick={()=>void loadList(cursor)}>Carregar mais</Button></div>}
-    <p className="f4-note">{opportunities?"Arquivar registra a decisão de não participar. A ficha e os arquivos permanecem disponíveis.":"Consultas paginadas, até 25 linhas por página. Dados fictícios não são enviados ao servidor."}</p>
+    {opportunities&&<p className="f4-note">Arquivar registra a decisão de não participar. A ficha e os arquivos permanecem disponíveis.</p>}
    </Card>}
    {screen==="detail"&&<>
     {loading?<Card><Skeleton lines={5}/></Card>:chosen?<Card className="f4-detail">
-     <SectionHeading eyebrow={"Licitação · "+chosen.ano} title={chosen.numero}>
-      {canWrite&&mutable&&<Button variant="secondary" onClick={editTender}>Editar processo</Button>}
+     <SectionHeading eyebrow={"Etapa 1 de 7 · Licitação "+chosen.ano} title={chosen.numero+" · "+chosen.orgao_nome}>
+      {canWrite&&mutable&&<Button variant="secondary" onClick={editTender}>Editar licitação</Button>}
      </SectionHeading>
      <div className="f4-detail-grid">
-      <div><small>Órgão</small><strong>{chosen.orgao_nome}</strong></div>
+      <div><small>Órgão comprador</small><strong>{chosen.orgao_nome}</strong></div>
       <div><small>Modalidade</small><strong>{chosen.modalidade||"Não informada"}</strong></div>
-      <div><small>Participação</small><strong>{chosen.decisao_participacao}</strong></div>
-      <div><small>Estado</small><Badge tone={chosen.encerrada_em?"success":"info"}>
+      <div><small>Participação</small><strong>{decisionText(chosen.decisao_participacao)}</strong></div>
+      <div><small>Situação</small><Badge tone={chosen.encerrada_em?"success":"info"}>
        {chosen.encerrada_em?"Comercial encerrado":tenderStatus(chosen.situacao_participacao)}</Badge></div>
      </div>
-     <div className="f4-object"><strong>Objeto</strong><p>{chosen.objeto||"Sem descrição cadastrada."}</p></div>
+     <div className="f4-object"><strong>O que o órgão quer comprar</strong><p>{chosen.objeto||"Não informado."}</p></div>
      <div className="f4-dates">
-      <span><strong>Prazo da proposta:</strong> {chosen.limite_proposta_em?new Date(chosen.limite_proposta_em).toLocaleString("pt-BR"):"Não informado"}</span>
-      <span><strong>Início da disputa:</strong> {chosen.inicio_disputa_em?new Date(chosen.inicio_disputa_em).toLocaleString("pt-BR"):"Não informado"}</span>
+      <span><strong>Prazo para enviar a proposta:</strong> {chosen.limite_proposta_em?new Date(chosen.limite_proposta_em).toLocaleString("pt-BR"):"Não informado"}</span>
+      <span><strong>Data e hora da disputa:</strong> {chosen.inicio_disputa_em?new Date(chosen.inicio_disputa_em).toLocaleString("pt-BR"):"Não informada"}</span>
      </div>
      {pendingLegacy(chosen)&&(canWrite&&verified?<LegacyReviewPanel what="Licitação" fem
        url={endpoint+"/"+encodeURIComponent(chosen.id)+"/confirm-legacy"} version={chosen.versao} onDone={reviewed}/>:
        <p className="f4-warning">Licitação migrada do sistema anterior, ainda não conferida.</p>)}
      {chosen.origem_dado==="LEGADO"&&chosen.conferencia==="VALIDADO"&&<p className="f4-note">Migrada do sistema anterior e conferida.</p>}
-    </Card>:<Card><EmptyState title="Ficha indisponível" message="Selecione novamente uma licitação autorizada."/></Card>}
+    </Card>:<Card><EmptyState title="Ficha indisponível" message="Volte à lista e abra a licitação de novo. Se ela for de outra empresa, troque a empresa primeiro."/></Card>}
     {detail&&<Card className="f4-section">
-     <SectionHeading eyebrow="Resultado individual; nunca cria empenho automaticamente" title="Itens da licitação">
-      {canWrite&&mutable&&chosen.situacao_participacao!=="CANCELADA"&&
-       <Button onClick={newItem}><Plus size={16}/> Novo item</Button>}
+     <SectionHeading eyebrow="Cada item tem seu próprio resultado" title="Itens da licitação">
+      {canWrite&&mutable&&chosen.situacao_participacao!=="CANCELADA"&&detail.items.length>0&&
+       <Button onClick={newItem}><Plus size={16}/> Adicionar item</Button>}
      </SectionHeading>
-     {detail.items.length===0?<EmptyState title="Ainda sem itens" message="Cadastre itens, quantidades e valores antes de registrar o resultado."/>:
+     {detail.items.length===0?(canWrite&&mutable&&chosen.situacao_participacao!=="CANCELADA"?
+      <div className="f4-next" role="note"><strong>Próximo passo: agora adicione os itens do edital.</strong>
+       <p>Para cada item, informe o número, o produto pedido, a unidade e a quantidade pedida no edital.</p>
+       <Button onClick={newItem}><Plus size={16}/> Adicionar item</Button></div>:
+      <EmptyState title="Ainda sem itens" message="Esta licitação não tem itens cadastrados."/>):
       <div className="table-scroll"><table className="f4-table"><thead><tr>
-       <th>Item</th><th>Descrição</th><th>Previsto</th><th>Resultado</th><th>Ganho</th><th>Valor final unit.</th><th>Ações</th>
-      </tr></thead><tbody>{detail.items.map(it=><tr key={it.id}>
+       <th>Item</th><th>Produto pedido</th><th>Quantidade pedida</th><th>Resultado</th><th>Ganhamos</th><th>Preço final por unidade</th><th>Ações</th>
+      </tr></thead><tbody>{detail.items.map(it=><tr key={it.id} className={highlight===it.numero_item?"f4-row--saved":undefined}>
        <td>{it.lote?it.lote+" / ":""}{it.numero_item}</td>
        <td className="f4-name"><strong>{it.descricao_exigida}</strong>
-        <small>{it.produto_ofertado||"Oferta não informada"}</small></td>
+        <small>{it.produto_ofertado?"Vamos oferecer: "+it.produto_ofertado:"Produto oferecido não informado"}</small></td>
        <td className="f4-num">{milToText(it.quantidade_prevista_mil)} {it.unidade}</td>
        <td><Badge tone={renderDecision(it.resultado)}>{itemResult(it.resultado)}</Badge></td>
        <td className="f4-num">{it.quantidade_ganha_mil===null?"—":milToText(it.quantidade_ganha_mil)}</td>
@@ -610,15 +676,15 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
          </>}
        </td>
       </tr>)}</tbody></table></div>}
-     <p className="f4-note">Ganho parcial usa milésimos para quantidade e centavos por unidade. Resultado ganho não é faturamento; empenhos seguem a F5.</p>
+     {detail.items.length>0&&<p className="f4-note">Depois da disputa, use Resultado em cada item. Ganhou só parte? Informe a quantidade que ganhamos. O empenho é registrado quando o órgão enviar a nota de empenho.</p>}
     </Card>}
     {detail&&<div className="f4-two">
      <Card className="f4-section">
-      <SectionHeading eyebrow="Edital, proposta e anexos" title="Documentos vinculados">
+      <SectionHeading eyebrow="Edital, proposta e anexos" title="Documentos da licitação">
        {canWrite&&mutable&&<Button variant="secondary" onClick={beginDocument}>
         <Link2 size={15}/> Vincular existente</Button>}
       </SectionHeading>
-      {detail.documents.length===0?<EmptyState title="Nenhum documento vinculado" message="Nenhum anexo disponível nesta ficha."/>:
+      {detail.documents.length===0?<EmptyState title="Nenhum documento vinculado" message="O edital e a proposta aparecem aqui quando forem vinculados."/>:
        <div className="f4-links">{detail.documents.map((doc:TenderDocument)=><div key={doc.vinculo_id}>
         <FileText size={19}/><div><strong>{doc.papel==="ANEXO_PNCP"?"Anexo PNCP":doc.papel}: {doc.titulo||doc.nome_original||"Documento sem título"}</strong>
          <small>{doc.estado_integridade||"Integridade não verificada"}</small>
@@ -628,21 +694,21 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
       <p className="f4-note">O acesso aos arquivos depende das permissões da empresa.</p>
      </Card>
      <Card className="f4-section">
-      <SectionHeading eyebrow="F5 em diante" title="Empenhos relacionados"/>
+      <SectionHeading eyebrow="Etapa 2" title="Empenhos desta licitação"/>
       {detail.commitments.length===0?
-       <EmptyState title="Nenhum empenho gerado" message="Registrar resultado ganho não cria empenho automaticamente. Essa operação pertence à F5."/>:
+       <EmptyState title="Nenhum empenho ainda" message="Os empenhos aparecem aqui depois que o órgão enviar a nota de empenho."/>:
        <div className="f4-links">{detail.commitments.map(x=><div key={x.id}>
         <ClipboardList size={19}/><div><strong>{x.numero}</strong><small>{x.situacao||"Situação não informada"}</small></div>
        </div>)}</div>}
      </Card>
     </div>}
     {detail&&<Card className="f4-section">
-     <SectionHeading eyebrow="Histórico auditável" title="Ciclo comercial">
-      {canWrite&&mutable&&<Button onClick={()=>beginReason("close")}><FileCheck2 size={16}/> Encerrar</Button>}
+     <SectionHeading eyebrow="Fim do processo" title="Encerramento">
+      {canWrite&&mutable&&<Button variant="secondary" onClick={()=>beginReason("close")}><FileCheck2 size={16}/> Encerrar</Button>}
       {canApprove&&chosen?.encerrada_em&&<Button variant="secondary" onClick={()=>beginReason("reopen")}>
        <Undo2 size={16}/> Reabrir</Button>}
      </SectionHeading>
-     {detail.cycles.length===0?<p className="f4-note">Sem encerramentos. Concluir disputa não gera baixa ou receita automaticamente.</p>:
+     {detail.cycles.length===0?<p className="f4-note">Encerre quando não houver mais nada a fazer nesta licitação. Encerrar não dá baixa em contas nem registra recebimentos.</p>:
       <div className="f4-cycles">{detail.cycles.map(c=><div key={c.id}>
        <CheckCircle2 size={18}/><div><strong>Encerramento: {new Date(c.encerrada_em).toLocaleString("pt-BR")}</strong>
         <p>{c.motivo}</p>{c.reaberta_em&&<small>Reaberto em {new Date(c.reaberta_em).toLocaleString("pt-BR")} — {c.motivo_reabertura}</small>}
@@ -650,32 +716,58 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
     </Card>}
    </>}
    {formScreen&&screen!=="pricing"&&<Card className="f4-form-card">
-    <SectionHeading eyebrow="Versão controlada, trilha no servidor" title={
+    <SectionHeading eyebrow={screen==="new"?"Etapa 1 de 7":chosen?chosen.numero+" · "+chosen.orgao_nome:undefined} title={
      screen==="new"?"Nova licitação":screen==="edit"?"Editar licitação":
-     screen==="item-new"?"Novo item":screen==="item-edit"?"Editar item":
-     screen==="award"?"Registrar resultado do item":
-     screen==="close"?"Encerrar ciclo comercial":
-     screen==="reopen"?"Reabrir ciclo comercial":"Vincular documento existente"
+     screen==="item-new"?"Adicionar item":screen==="item-edit"?"Editar item":
+     screen==="award"?"Resultado do item":
+     screen==="close"?"Encerrar processo":
+     screen==="reopen"?"Reabrir processo":"Vincular documento existente"
     }>
      <Button variant="ghost" onClick={()=>setScreen(detail?"detail":"list")} disabled={saving}>
       Cancelar</Button>
     </SectionHeading>
     {(screen==="new"||screen==="edit")&&<form className="f4-form" onSubmit={e=>void submitTender(e)}>
+     <p className="f4-wide f4-guide">{screen==="new"?"Escolha o órgão e identifique o edital. Depois de salvar, adicione os itens.":
+      "Órgão, número e ano identificam a licitação e não mudam na edição."}</p>
      {screen==="new"&&<>
-      <Field label="Buscar órgão"><input aria-label="Buscar órgão" type="search"
-       value={agencyQuery} onChange={e=>setAgencyQuery(e.target.value)}
-       placeholder="Digite o começo do nome"/></Field>
-      <Field label="Órgão *"><select aria-label="Órgão *" value={form.orgaoId}
-       required onChange={e=>setForm(o=>({...o,orgaoId:e.target.value}))}>
-       <option value="">Escolha o órgão</option>{agencies.map(a=><option key={a.id} value={a.id}>{a.nome}</option>)}</select></Field>
-      <Field label="Número do processo *" value={form.numero} required
-       onChange={v=>setForm(o=>({...o,numero:v}))} maxLength={100}/>
+      <div className="f4-field f4-wide f4-agency">
+       <span>Órgão comprador *</span>
+       <input aria-label="Buscar órgão" type="search" value={agencyQuery}
+        onChange={e=>setAgencyQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault();}}
+        placeholder="Digite o começo do nome do órgão" autoComplete="off"/>
+       <select aria-label="Órgão comprador *" value={form.orgaoId}
+        required onChange={e=>setForm(o=>({...o,orgaoId:e.target.value}))}>
+        <option value="">{agencies.length?"Escolha o órgão na lista":"Nenhum órgão encontrado com esse começo de nome"}</option>
+        {agencies.map(a=><option key={a.id} value={a.id}>{a.nome}</option>)}</select>
+       {agencyDraft===null?canWrite&&<small className="f4-note">Não encontrou o órgão?{" "}
+        <button type="button" className="f4-link-button" disabled={saving}
+         onClick={()=>{setAgencyDraft(agencyQuery.trim());setAgencyError(null);}}>Cadastrar novo órgão</button></small>:
+        <div className="f4-agency-new">
+         <label className="f4-field"><span>Nome do novo órgão *</span>
+          <input aria-label="Nome do novo órgão *" value={agencyDraft} maxLength={180} autoComplete="off"
+           onChange={e=>{setAgencyDraft(e.target.value);setAgencyError(null);agencyIntent.current=null;}}
+           onKeyDown={e=>{if(e.key==="Enter"){e.preventDefault();void createAgency();}}}/></label>
+         {agencyDuplicate&&<p className="f4-warning">Já existe um órgão com este nome. Escolha-o na lista acima.</p>}
+         {agencyError&&<p className="f4-error" role="alert">{agencyError}</p>}
+         <div className="f4-inline">
+          <Button type="button" disabled={agencyBusy||!agencyDraft.trim()||!canWrite||agencyDuplicate}
+           onClick={()=>void createAgency()}>{agencyBusy?"Salvando…":"Salvar órgão"}</Button>
+          <Button type="button" variant="ghost" disabled={agencyBusy}
+           onClick={()=>{setAgencyDraft(null);setAgencyError(null);agencyIntent.current=null;}}>Cancelar</Button>
+         </div>
+         <small className="f4-note">Basta o nome. CNPJ, contato e endereço podem ser completados depois em Órgãos.</small>
+        </div>}
+      </div>
+      <Field label="Número do edital ou processo *" value={form.numero} required
+       onChange={v=>setForm(o=>({...o,numero:v}))} maxLength={100} placeholder="Ex.: Pregão 90012/2027"/>
       <Field label="Ano *" type="number" value={form.ano} required
        onChange={v=>setForm(o=>({...o,ano:v}))}/>
      </>}
-     {screen==="edit"&&<p className="f4-wide f4-note">Órgão, número e ano são a identidade do processo e não podem ser alterados nesta edição. Versão atual: {detail?.item.versao}.</p>}
-     <Field label="Modalidade / forma de contratação">
-      <select aria-label="Modalidade / forma de contratação" value={form.modalidade}
+     <Field label="O que o órgão quer comprar?"><textarea rows={3} maxLength={2000} value={form.objeto}
+      aria-label="O que o órgão quer comprar?" placeholder="Copie o objeto do edital"
+      onChange={e=>setForm(o=>({...o,objeto:e.target.value}))}/></Field>
+     <Field label="Modalidade">
+      <select aria-label="Modalidade" value={form.modalidade}
        onChange={e=>setForm(o=>({...o,modalidade:e.target.value}))}>
        <option value="">Não informada</option>
        {PROCUREMENT_TYPES.map(group=><optgroup key={group.label} label={group.label}>
@@ -686,82 +778,98 @@ export default function TenderPage({identity,onIdentity,onNewQuote,opportunities
         <option value={form.modalidade}>{form.modalidade} (valor já cadastrado)</option>}
       </select>
      </Field>
-     <Field label="Portal" value={form.portal} onChange={v=>setForm(o=>({...o,portal:v}))}/>
-     <Field label="URL HTTPS do processo" value={form.urlProcesso}
-      onChange={v=>setForm(o=>({...o,urlProcesso:v}))} maxLength={1000}/>
-     <Field label="Responsável" value={form.responsavelTexto}
-      onChange={v=>setForm(o=>({...o,responsavelTexto:v}))}/>
-     <Field label="Prazo para proposta" type="datetime-local" value={form.limitePropostaEm}
+     <Field label="Prazo para enviar a proposta" type="datetime-local" value={form.limitePropostaEm}
       onChange={v=>setForm(o=>({...o,limitePropostaEm:v}))}/>
-     <Field label="Início da disputa" type="datetime-local" value={form.inicioDisputaEm}
+     <Field label="Data e hora da disputa" type="datetime-local" value={form.inicioDisputaEm}
       onChange={v=>setForm(o=>({...o,inicioDisputaEm:v}))}/>
-     <Field label="Decisão de participar"><select aria-label="Decisão de participar"
+     <Field label="Vamos participar?"><select aria-label="Vamos participar?"
       value={form.decisaoParticipacao} onChange={e=>setForm(o=>({...o,decisaoParticipacao:e.target.value as TenderForm["decisaoParticipacao"]}))}>
-      {DECISIONS.map(x=><option key={x} value={x}>{x.replaceAll("_"," ")}</option>)}</select></Field>
-     <Field label="Situação da participação"><select aria-label="Situação da participação"
+      {DECISIONS.map(x=><option key={x} value={x}>{DECISION_OPTION[x]}</option>)}</select></Field>
+     <Field label="Situação"><select aria-label="Situação"
       value={form.situacaoParticipacao} onChange={e=>setForm(o=>({...o,situacaoParticipacao:e.target.value as TenderForm["situacaoParticipacao"]}))}>
       {STATUS.map(x=><option key={x} value={x}>{tenderStatus(x)}</option>)}</select></Field>
-     <Field label="Objeto da licitação"><textarea rows={3} maxLength={2000} value={form.objeto}
-      onChange={e=>setForm(o=>({...o,objeto:e.target.value}))}/></Field>
-     <Field label="Observações"><textarea rows={3} maxLength={3000} value={form.observacoes}
-      onChange={e=>setForm(o=>({...o,observacoes:e.target.value}))}/></Field>
-     <div className="f4-submit"><span>Identidade, autor e proveniência são conferidos no Worker.</span>
+     <details className="f4-more f4-wide" open={screen==="edit"&&!!(form.portal||form.urlProcesso||form.responsavelTexto||form.observacoes)}>
+      <summary>Mais detalhes: portal, link do edital, responsável e observações</summary>
+      <div className="f4-form f4-form--nested">
+       <Field label="Portal" value={form.portal} onChange={v=>setForm(o=>({...o,portal:v}))}
+        placeholder="Ex.: Compras.gov.br"/>
+       <Field label="Link do edital" value={form.urlProcesso} maxLength={1000}
+        onChange={v=>setForm(o=>({...o,urlProcesso:v}))} placeholder="https://…"
+        hint="Cole o endereço completo, começando com https://"/>
+       <Field label="Responsável" value={form.responsavelTexto}
+        onChange={v=>setForm(o=>({...o,responsavelTexto:v}))}/>
+       <Field label="Observações"><textarea rows={3} maxLength={3000} value={form.observacoes}
+        aria-label="Observações" onChange={e=>setForm(o=>({...o,observacoes:e.target.value}))}/></Field>
+      </div>
+     </details>
+     <div className="f4-submit"><span>Campos com * são obrigatórios.</span>
       <Button disabled={saving||!canWrite} type="submit">{saving?"Salvando…":"Salvar licitação"} <ArrowRight size={16}/></Button></div>
     </form>}
     {(screen==="item-new"||screen==="item-edit")&&<form className="f4-form" onSubmit={e=>void submitItem(e)}>
+     <p className="f4-wide f4-guide">Copie do edital o número do item, o produto pedido, a unidade e a quantidade. Depois informe o que vamos oferecer.</p>
      <Field label="Número do item *" value={itemForm.numeroItem} required
-      onChange={v=>setItemForm(o=>({...o,numeroItem:v}))}/>
-     <Field label="Lote" value={itemForm.lote} onChange={v=>setItemForm(o=>({...o,lote:v}))}/>
-     <Field label="Descrição exigida *" value={itemForm.descricaoExigida} required maxLength={2000}
-      onChange={v=>setItemForm(o=>({...o,descricaoExigida:v}))}/>
+      onChange={v=>setItemForm(o=>({...o,numeroItem:v}))} placeholder="Ex.: 1"/>
      <Field label="Unidade *" value={itemForm.unidade} required
-      onChange={v=>setItemForm(o=>({...o,unidade:v}))}/>
-     <Field label="Quantidade prevista *" value={itemForm.quantidadePrevista} required
-      onChange={v=>setItemForm(o=>({...o,quantidadePrevista:v}))}/>
-     <Field label="Valor de proposta unitário R$" value={itemForm.valorProposta}
-      onChange={v=>setItemForm(o=>({...o,valorProposta:v}))}/>
-     <Field label="Produto ofertado" value={itemForm.produtoOfertado} maxLength={400}
+      onChange={v=>setItemForm(o=>({...o,unidade:v}))} hint="Ex.: UN, CX, KG, PCT"/>
+     <div className="f4-wide"><Field label="Produto pedido no edital *" value={itemForm.descricaoExigida} required maxLength={2000}
+      onChange={v=>setItemForm(o=>({...o,descricaoExigida:v}))}/></div>
+     <Field label="Quantidade pedida no edital *" value={itemForm.quantidadePrevista} required
+      onChange={v=>setItemForm(o=>({...o,quantidadePrevista:v}))} hint="Use vírgula para frações: 1,5"/>
+     <Field label="Preço que vamos oferecer por unidade (R$)" value={itemForm.valorProposta}
+      onChange={v=>setItemForm(o=>({...o,valorProposta:v}))} placeholder="Ex.: 1.250,00"/>
+     <Field label="Produto que vamos oferecer" value={itemForm.produtoOfertado} maxLength={400}
       onChange={v=>setItemForm(o=>({...o,produtoOfertado:v}))}/>
      <Field label="Marca" value={itemForm.marcaOfertada} onChange={v=>setItemForm(o=>({...o,marcaOfertada:v}))}/>
      <Field label="Modelo" value={itemForm.modeloOfertado} onChange={v=>setItemForm(o=>({...o,modeloOfertado:v}))}/>
      <Field label="Observações"><textarea rows={3} maxLength={2000} value={itemForm.observacoes}
-      onChange={e=>setItemForm(o=>({...o,observacoes:e.target.value}))}/></Field>
-     <div className="f4-submit"><span>Quantidade aceita até 3 casas decimais: 1,500 = 1,5 unidade.</span>
-      <Button disabled={!canWrite||saving} type="submit">{saving?"Salvando…":"Salvar item"}</Button></div>
+      aria-label="Observações" onChange={e=>setItemForm(o=>({...o,observacoes:e.target.value}))}/></Field>
+     <details className="f4-more f4-wide" open={!!itemForm.lote}>
+      <summary>Mais detalhes: lote</summary>
+      <div className="f4-form f4-form--nested">
+       <Field label="Lote" value={itemForm.lote} onChange={v=>setItemForm(o=>({...o,lote:v}))}
+        hint="Preencha só se o edital agrupar os itens em lotes."/>
+      </div>
+     </details>
+     <div className="f4-submit"><span>Campos com * são obrigatórios.</span>
+      <div className="f4-inline">
+       {screen==="item-new"&&<Button variant="secondary" disabled={!canWrite||saving} type="submit"
+        onClick={()=>{addAnother.current=true;}}>{saving?"Salvando…":"Salvar e adicionar outro"}</Button>}
+       <Button disabled={!canWrite||saving} type="submit" onClick={()=>{addAnother.current=false;}}>{saving?"Salvando…":"Salvar item"}</Button>
+      </div></div>
     </form>}
     {screen==="award"&&itemTarget&&<form className="f4-form" onSubmit={e=>void submitAward(e)}>
-     <p className="f4-wide f4-note">Item {itemTarget.numero_item}: {itemTarget.descricao_exigida}. Quantidade licitada: {milToText(itemTarget.quantidade_prevista_mil)} {itemTarget.unidade}. Registro de resultado não cria empenho automaticamente.</p>
+     <p className="f4-wide f4-guide">Item {itemTarget.numero_item}: {itemTarget.descricao_exigida}. Quantidade pedida no edital: {milToText(itemTarget.quantidade_prevista_mil)} {itemTarget.unidade}. O empenho é registrado depois, quando o órgão enviar a nota de empenho.</p>
      <Field label="Resultado"><select aria-label="Resultado" value={outcome}
       onChange={e=>setOutcome(e.target.value as ItemResult)}>
       <option value="GANHO">Ganho (total ou parcial)</option>
       <option value="PERDIDO">Perdido</option><option value="CANCELADO">Cancelado</option>
      </select></Field>
      {outcome==="GANHO"&&<>
-      <Field label="Quantidade ganha *" value={wonQuantity} required
-       onChange={setWonQuantity}/>
-      <Field label="Preço final unitário R$ *" value={finalPrice} required
+      <Field label="Quantidade que ganhamos *" value={wonQuantity} required
+       onChange={setWonQuantity} hint="Ganhou só parte? Informe a quantidade ganha."/>
+      <Field label="Preço final por unidade (R$) *" value={finalPrice} required
        onChange={setFinalPrice}/>
      </>}
-     <div className="f4-submit"><span>Confirme o resultado real por item. Não cria compromissos financeiros.</span>
+     <div className="f4-submit"><span>Confira com a ata ou o portal antes de salvar.</span>
       <Button disabled={!canWrite||saving} type="submit">{saving?"Registrando…":"Confirmar resultado"}</Button></div>
     </form>}
     {(screen==="close"||screen==="reopen")&&<form className="f4-form" onSubmit={e=>void submitCycle(e)}>
-     <p className="f4-wide f4-note">O encerramento comercial é independente da quitação financeira. Reabertura exige papel ADMIN.</p>
-     <Field label="Motivo do ciclo *"><textarea rows={3} required minLength={6} maxLength={2000}
+     <p className="f4-wide f4-guide">Encerrar não paga contas nem registra recebimentos. Somente administradores podem reabrir.</p>
+     <Field label="Motivo *"><textarea rows={3} required minLength={6} maxLength={2000}
       value={reason} onChange={e=>setReason(e.target.value)}/></Field>
-     <div className="f4-submit"><span>Registra marco e autor no servidor, sem apagar histórico.</span>
+     <div className="f4-submit"><span>O motivo, a data e quem fez ficam no histórico.</span>
       <Button disabled={saving||!canWrite||(screen==="reopen"&&!canApprove)} type="submit">
        {saving?"Executando…":screen==="close"?"Encerrar processo":"Reabrir processo"}</Button></div>
     </form>}
     {screen==="document"&&<form className="f4-form" onSubmit={e=>void submitDocument(e)}>
-     <p className="f4-wide f4-note">Vincula um documento já existente, previamente autorizado no D1 autorizado. Envio de novos PDFs aguarda homologação documental E5/E6.</p>
-     <Field label="ID do documento já autorizado *" required value={documentId} onChange={setDocumentId}/>
+     <p className="f4-wide f4-guide">Liga a esta licitação um documento que já está guardado no Licita. Informe o código do documento.</p>
+     <Field label="Código do documento *" required value={documentId} onChange={setDocumentId}/>
      <Field label="Papel do documento"><select aria-label="Papel do documento" value={documentRole}
       onChange={e=>setDocumentRole(e.target.value as "EDITAL"|"PROPOSTA")}>
       <option value="EDITAL">Edital</option><option value="PROPOSTA">Proposta</option>
      </select></Field>
-     <div className="f4-submit"><span>Não faz upload ou download de arquivo.</span>
-      <Button disabled={!canWrite||saving} type="submit">{saving?"Vinculando…":"Vincular metadados"}</Button></div>
+     <div className="f4-submit"><span>Nenhum arquivo é enviado ou baixado nesta tela.</span>
+      <Button disabled={!canWrite||saving} type="submit">{saving?"Vinculando…":"Vincular documento"}</Button></div>
     </form>}
    </Card>}
    {screen==="pricing"&&itemTarget&&<Card className="f4-form-card">

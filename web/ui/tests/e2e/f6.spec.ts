@@ -9,7 +9,7 @@ for(const width of [390,768,1280]){
    if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
    await page.getByRole("link",{name:label,exact:true}).click();
   };
-  await nav("Envios");
+  await nav("4. Envios");
   await expect(page.getByRole("heading",{name:"Envios",level:1})).toBeVisible();
   await expect(page.getByText(/Demonstração sintética; sem persistência/)).toBeVisible();
   await page.getByRole("button",{name:"Abrir ficha"}).first().click();
@@ -41,7 +41,7 @@ for(const width of [390,768,1280]){
   await page.getByRole("button",{name:"Registrar remessa"}).click();
   await expect(page.getByText(/Registro criado apenas na demonstração sintética/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
-  await nav("Notas fiscais");
+  await nav("5. Notas fiscais");
   await expect(page.getByRole("heading",{name:"Notas fiscais",level:1})).toBeVisible();
   await page.getByRole("button",{name:"Abrir ficha"}).first().click();
   await expect(page.getByText(/NF DEMO 001/)).toBeVisible();
@@ -59,13 +59,13 @@ for(const width of [390,768,1280]){
   await expect(page.getByText(/Registro criado apenas na demonstração sintética/)).toBeVisible();
   await page.getByRole("button",{name:"Acompanhar parcelas na F7"}).click();
   await expect(page.getByRole("heading",{name:"Dinheiro que falta receber"})).toBeVisible();
-  await nav("Notas fiscais");
+  await nav("5. Notas fiscais");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth)).toBe(false);
   expect(await page.evaluate(()=>Object.keys(localStorage).filter(x=>/remessa|envio|invoice|nota|company|empresa|tenant|jwt/i.test(x)))).toEqual([]);
   await page.screenshot({path:"test-results/f6-"+width+"px.png",fullPage:true});
   await nav("Identidade e acesso");
   await page.getByRole("button",{name:/Empresa Horizonte \(fictícia\)/}).click();
-  await nav("Notas fiscais");
+  await nav("5. Notas fiscais");
   await expect(page.getByText(/NF DEMO 001/)).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Registrar nota fiscal"})).toBeDisabled();
   await page.reload();

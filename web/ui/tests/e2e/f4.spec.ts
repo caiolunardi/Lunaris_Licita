@@ -9,7 +9,7 @@ for(const width of [390,768,1280]){
    if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
    await page.getByRole("link",{name,exact:true}).click();
   };
-  await nav("Licitações");
+  await nav("1. Licitações");
   await expect(page.getByRole("heading",{name:"Licitações",exact:true})).toBeVisible();
   // Regressão: o selo de empresa não pode herdar a largura de 40px do ícone.
   const badge=page.locator(".f4-company > .badge");
@@ -93,7 +93,7 @@ for(const width of [390,768,1280]){
   await page.screenshot({path:"test-results/f4-"+width+"px.png",fullPage:true});
   await nav("Identidade e acesso");
   await page.getByRole("button",{name:/Empresa Horizonte \(fictícia\)/}).click();
-  await nav("Licitações");
+  await nav("1. Licitações");
   await expect(page.getByText("Pregão F4 "+width)).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Nova licitação"})).toBeDisabled();
   await page.reload();

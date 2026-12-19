@@ -14,7 +14,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByRole("heading",{name:"Fluxo de compromissos"})).toBeVisible();
   await expect(page.getByText("Total conhecido de compromissos")).toBeVisible();
   await expect(page.getByText("Informação incompleta")).toBeVisible();
-  await nav("Contas a pagar");
+  await nav("6. Boletos e contas");
   await expect(page.getByRole("heading",{name:"Contas a pagar",exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Nova conta"}).click();
   await page.getByRole("textbox",{name:"Beneficiário *"}).fill("Despesa exemplo F3 "+width);
@@ -54,7 +54,7 @@ for(const width of [390,768,1280]){
   await page.screenshot({path:`test-results/f3-${width}px.png`,fullPage:true});
   await nav("Identidade e acesso");
   await page.getByRole("button",{name:/Empresa Horizonte \(fictícia\)/}).click();
-  await nav("Contas a pagar");
+  await nav("6. Boletos e contas");
   await expect(page.getByText("Despesa exemplo F3 "+width)).toHaveCount(0);
   await page.reload();
   await expect(page.getByText("Nenhuma empresa ativa")).toBeVisible();

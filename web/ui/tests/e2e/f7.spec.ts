@@ -17,7 +17,7 @@ for(const width of [390,768,1280]){
   await page.getByRole("textbox",{name:"Reserva que não quero gastar"}).fill("1.000,00");
   await page.getByRole("checkbox").check();
   await expect(page.getByText("R$ 2.771,20",{exact:true})).toBeVisible();
-  await nav("A receber");
+  await nav("7. Recebimentos na conta");
   await expect(page.getByRole("heading",{name:"Dinheiro que falta receber"})).toBeVisible();
   await page.getByRole("button",{name:"Abrir parcela"}).first().click();
   await expect(page.getByRole("heading",{name:"Dinheiro que realmente entrou"})).toBeVisible();
@@ -38,7 +38,7 @@ for(const width of [390,768,1280]){
   await page.screenshot({path:"test-results/f7-"+width+"px.png",fullPage:true});
   await nav("Identidade e acesso");
   await page.getByRole("button",{name:/Empresa Horizonte \(fictícia\)/}).click();
-  await nav("A receber");
+  await nav("7. Recebimentos na conta");
   await expect(page.getByText("NF FICTÍCIA 001")).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Corrigir lançamento"})).toHaveCount(0);
   await page.reload();

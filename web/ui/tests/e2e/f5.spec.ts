@@ -9,7 +9,7 @@ for(const width of [390,768,1280]){
    if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
    await page.getByRole("link",{name,exact:true}).click();
   };
-  await nav("Empenhos");
+  await nav("2. Empenhos");
   await expect(page.getByRole("heading",{name:"Empenhos",exact:true})).toBeVisible();
   await expect(page.getByText(/Demonstração sintética; sem persistência/)).toBeVisible();
   await expect(page.getByRole("row",{name:/NE 042\/2027/})).toBeVisible();
@@ -25,7 +25,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByRole("heading",{name:"NE Nova F5 "+width})).toBeVisible();
   await expect(page.getByText(/Registro criado apenas na demonstração/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
-  await nav("Compras");
+  await nav("3. Compras");
   await expect(page.getByRole("heading",{name:"Compras",exact:true})).toBeVisible();
   await expect(page.getByRole("row",{name:/PED 010\/2027/})).toBeVisible();
   await page.getByRole("button",{name:"Registrar compra"}).click();
@@ -59,7 +59,7 @@ for(const width of [390,768,1280]){
   await page.screenshot({path:"test-results/f5-"+width+"px.png",fullPage:true});
   await nav("Identidade e acesso");
   await page.getByRole("button",{name:/Empresa Horizonte \(fictícia\)/}).click();
-  await nav("Empenhos");
+  await nav("2. Empenhos");
   await expect(page.getByText("NE Nova F5 "+width)).toHaveCount(0);
   await expect(page.getByRole("button",{name:"Registrar empenho"})).toBeDisabled();
   await page.reload();
