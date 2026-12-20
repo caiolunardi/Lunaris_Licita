@@ -1151,3 +1151,23 @@ td .legacy-review-panel{margin:4px 0;min-width:260px}
 .f6-pay{border-style:dashed}
 .f7-origin{margin:14px 0 0}
 @media(max-width:1050px){.f6-steps{grid-template-columns:1fr}}
+/* UX-01 etapa 4: Início · O que fazer agora */
+.home-page{max-width:1280px}.home-page .page-intro{margin-bottom:20px}
+.home-queue,.home-steps{margin-bottom:18px}
+.home-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+.home-item{display:grid;grid-template-columns:118px minmax(0,1fr) auto;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.home-item--now{border-left-color:#c0533f}.home-item--soon{border-left-color:var(--accent)}
+.home-tag{font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.home-item--now .home-tag{color:#a33933}
+.home-text{display:grid;gap:3px;min-width:0}.home-text strong{color:var(--ink);font-size:13px}
+.home-text small{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.home-more{margin-top:10px}
+.home-failed{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.home-failed p{margin:0}
+.home-note{margin:12px 0 0;font-size:12px;color:var(--muted);line-height:1.55}
+.home-step-list{list-style:none;margin:6px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.home-step{width:100%;height:100%;display:grid;gap:4px;text-align:left;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);cursor:pointer}
+.home-step:hover{border-color:var(--accent);background:var(--accent-soft)}
+.home-step strong{color:var(--ink);font-size:13px}.home-step small{font-size:12px;color:var(--muted);line-height:1.45}
+.f7-page--embedded{margin-top:30px;padding-top:26px;border-top:1px solid var(--line)}
+.f7-embedded-title{margin:0 0 6px;font-size:26px;color:var(--ink)}
+@media(max-width:760px){.home-item{grid-template-columns:1fr;gap:8px}.home-item .button{justify-self:start}.home-failed{flex-direction:column;align-items:flex-start}}

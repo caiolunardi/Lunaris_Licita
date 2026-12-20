@@ -21,13 +21,14 @@ const CashPage = lazy(() => import("./cash/CashPage"));
 const DocumentsPage = lazy(() => import("./documents/DocumentsPage"));
 const ToolsPage = lazy(() => import("./tools/ToolsPage"));
 const RadarPage = lazy(() => import("./radar/RadarPage"));
+const HomePage = lazy(() => import("./home/HomePage"));
 type Page = "opportunities" | "overview" | "radar" | "identity" | "orgaos" | "fornecedores" | "tenders" | "commitments" | "purchases" | "shipments" | "invoices" | "receivables" | "documents" | "pricing" | "notifications" | "settings" | "team" | "audit" | "help" | "finance" | "titles" | "recurrences" | "components" | "performance";
 type Theme = "system" | "light" | "dark";
 
 // UX-01: as sete etapas do Apps Script voltam a ser a navegação principal.
 // As rotas continuam as mesmas; muda somente o rótulo e a ordem do menu.
 const nav = [
-  { page: "overview" as const, label: "Visão geral", icon: LayoutDashboard },
+  { page: "overview" as const, label: "Início", icon: LayoutDashboard },
   { page: "tenders" as const, label: "1. Licitações", icon: Gavel },
   { page: "commitments" as const, label: "2. Empenhos", icon: ClipboardCheck },
   { page: "purchases" as const, label: "3. Compras", icon: ShoppingCart },
@@ -223,7 +224,7 @@ export default function App() {
   const [expandedGroup,setExpandedGroup] = useState<NavigationGroupId|null>(()=>groupForPage(getRoute(window.location.pathname).page));
   const identity = useIdentity();
   useEffect(() => {
-    // UX-01: na produção a Visão geral também carrega a empresa, como o Apps Script fazia ao abrir.
+    // UX-01: na produção o Início também carrega a empresa, como o Apps Script fazia ao abrir.
     if (([...(isLocalDemo?[]:["overview"]),"opportunities","orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"] as string[]).includes(page) && identity.state.stage === "idle") void identity.load();
   }, [page, identity.state.stage, identity.load]);
   useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);setPayablesSearch(null);setRoute(getRoute(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
@@ -344,9 +345,14 @@ export default function App() {
       <main className="main-content" id="conteudo"><div className="main-inner">
         {page === "overview" ? (identity.state.active?
   <Suspense fallback={<Skeleton lines={3}/>}>
+    {/* UX-01 etapa 4: Início mostra primeiro o que fazer agora; o resumo do dinheiro vem logo abaixo. */}
+    <HomePage key={"home:" + identity.state.active.id + ":" + identity.state.source}
+      identity={identity.state} onIdentity={()=>goTo("identity")} onGoTo={goTo}
+      onOpenRecord={(target,id)=>goTo(target,id)}
+      onOpenPayables={search=>{goTo("titles");setPayablesSearch(search.slice(0,80));}}/>
     <CashPage key={"dashboard:" + identity.state.active.id + ":" + identity.state.source}
       mode="dashboard" identity={identity.state} onIdentity={()=>goTo("identity")}
-      onNavigate={goTo}/>
+      onNavigate={goTo} embedded/>
   </Suspense> : isA1Hml?<Card><SectionHeading title="Homologação A2 — F1–F7"/><Notice title="Banco HML sintético">Entre em Identidade e acesso para escolher uma empresa de teste antes de usar o financeiro.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade <ArrowRight size={16}/></Button></Card>:isLocalDemo?<Dashboard/>:<Card><SectionHeading title="Acesso ao espaço de trabalho"/><Notice title="Identidade e empresa necessárias">O painel será carregado com seus dados reais após a validação do usuário e a seleção de uma empresa autorizada. Nenhuma informação demonstrativa é apresentada neste ambiente.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade <ArrowRight size={16}/></Button></Card>) : page === "identity" ?
           <Suspense fallback={<Skeleton lines={3}/>}><IdentityPage state={identity.state} onLoad={identity.load} onPreview={identity.preview}
               onSelect={identity.selectCompany} onLogout={identity.logout}

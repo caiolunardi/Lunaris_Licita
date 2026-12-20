@@ -14,7 +14,7 @@ it("F7 identifica a demonstração sem apresentar dados como produção",()=>{
  vi.stubGlobal("fetch",fetchSpy);
  render(<CashPage mode="dashboard" identity={base("preview","fixture")}
   onIdentity={vi.fn()} onNavigate={vi.fn()}/>);
- expect(screen.getByText("Seu financeiro · F7 demonstração")).toBeTruthy();
+ expect(screen.getByText("Dinheiro da empresa · demonstração")).toBeTruthy();
  expect(screen.getByText(/Todos os valores são exemplos/)).toBeTruthy();
  expect(fetchSpy).not.toHaveBeenCalled();
 });
@@ -24,6 +24,6 @@ it("F7 autenticado não anuncia falsamente um laboratório",()=>{
  vi.stubGlobal("fetch",fetchSpy);
  render(<CashPage mode="dashboard" identity={base("verified","server")}
   onIdentity={vi.fn()} onNavigate={vi.fn()}/>);
- expect(screen.getByText("Seu financeiro · F7 acesso autenticado")).toBeTruthy();
+ expect(screen.getByText("Dinheiro da empresa")).toBeTruthy();
  expect(screen.queryByText(/F7 em laboratório/)).toBeNull();
 });
