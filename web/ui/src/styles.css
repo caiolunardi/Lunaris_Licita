@@ -60,6 +60,10 @@ h1,h2,h3{color:var(--ink)}
 .sidebar-scroll{overflow:auto;padding:0 13px 18px;flex:1}
 .nav-heading{font-size:10px;letter-spacing:.14em;font-weight:800;color:#8ba0b0;padding:0 14px;margin:0 0 13px}
 .nav-heading--later{margin-top:34px}
+.nav-heading--inline{margin:16px 0 4px}
+.nav-steps{display:flex;flex-direction:column;gap:1px;min-width:0}
+.nav-link--step{height:40px;margin:1px 0}
+.nav-link--step>span:not(.nav-marker){min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .nav-link{height:42px;border:0;display:flex;align-items:center;gap:12px;text-decoration:none;padding:0 14px;border-radius:9px;color:#c0cdd7;font-weight:550;margin:3px 0;position:relative}
 .nav-link svg{flex:none}
 .nav-link:hover:not(.nav-link--disabled){background:#1e394a;color:#fff}
@@ -490,6 +494,33 @@ tbody tr:last-child td{border-bottom:0}
  display:flex;align-items:center;justify-content:space-between;gap:12px}
 .f4-submit>span{font-size:11px;color:var(--muted);max-width:370px}
 .f4-form .f4-note{margin:3px 0}
+/* UX-01: orientação de cada ficha, próximo passo e detalhes opcionais, como no Apps Script. */
+.f4-guide{margin:0;padding:11px 13px;border-left:3px solid var(--accent);background:var(--accent-soft);
+ color:var(--ink);font-size:12px;line-height:1.55;border-radius:0 8px 8px 0}
+.f4-hint{margin:0 0 14px}
+.f4-link-button{background:none;border:0;padding:0;color:var(--accent);font:inherit;font-weight:750;
+ text-decoration:underline;cursor:pointer}
+.f4-link-button:disabled{opacity:.55;cursor:default}
+.f4-agency{gap:7px}
+.f4-agency-new{display:grid;gap:9px;padding:12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-soft)}
+.f4-agency-new .f4-inline{flex-wrap:wrap}
+.f4-next{display:grid;gap:8px;justify-items:start;padding:16px;border:1px solid var(--accent);
+ border-radius:12px;background:var(--accent-soft)}
+.f4-next strong{color:var(--ink);font-size:13px}
+.f4-next p{margin:0;font-size:12px;color:var(--text)}
+.f4-row--saved td{background:var(--accent-soft)}
+.f4-more{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--surface-soft)}
+.f4-more>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--ink)}
+.f4-form--nested{margin-top:12px}
+.f4-link-row{display:flex;gap:11px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;
+ background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.f4-link-row:hover:not(:disabled){border-color:var(--accent)}
+.f4-link-row:disabled{cursor:default}
+.f4-link-row>div{flex:1;min-width:0}
+.f4-link-row .f4-link-arrow{color:var(--muted)}
+.f4-next--compact{margin-top:12px;padding:13px}
+.f4-origin{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px;font-size:12px;color:var(--text)}
+.f4-origin strong{color:var(--ink)}
 @media(max-width:1050px){
  .f4-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .f4-two{grid-template-columns:1fr}
@@ -1097,3 +1128,26 @@ td .legacy-review-panel{margin:4px 0;min-width:260px}
 .f9-quote-detail dt{font-weight:600}
 .f9-quote-detail dd{margin:0}
 @media(max-width:500px){.f9-quote-actions .f9-quote-delete,.f9-quote-actions .f9-quote-primary{margin-left:0}.f9-quote-dialog{padding:.75rem}}
+.f5-fixed-parent{display:block;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+ background:var(--surface-soft);color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+.f5-page .f4-guide{margin:12px 0 0}
+/* UX-01 etapa 3: andamento do empenho, conferência do envio e pagamentos ao fornecedor separados. */
+.f6-accept-row td{border-top:0;padding-top:0}
+.f6-accept-row .f6-accept{align-items:flex-end;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-soft)}
+.f6-accept-title{flex-basis:100%;font-size:11px;color:var(--ink)}
+.f6-accept-field{display:grid;gap:3px}
+.f6-accept-field input:not(.f5-cell-input){min-width:200px}
+.f6-accept-field small{font-size:10px;color:var(--muted)}
+.f6-progress-table th{white-space:nowrap}
+.f6-progress-table td{min-width:72px}
+.f6-todo{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.f6-todo>strong{color:var(--ink);font-size:13px}
+.f6-todo ul{margin:8px 0 6px;padding-left:18px;display:grid;gap:4px;font-size:12px;color:var(--text)}
+.f6-todo .f6-todo-unknown{color:var(--muted)}
+.f6-next-actions{display:flex;flex-wrap:wrap;gap:8px}
+.f6-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.f6-steps h3{margin:0 0 8px;font-size:12px;color:var(--ink)}
+.f6-receive .f4-links{margin-top:12px}
+.f6-pay{border-style:dashed}
+.f7-origin{margin:14px 0 0}
+@media(max-width:1050px){.f6-steps{grid-template-columns:1fr}}

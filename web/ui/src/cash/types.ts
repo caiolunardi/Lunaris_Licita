@@ -1,6 +1,6 @@
 import type {IdentityState} from "../identity/session";
 export type Mode="dashboard"|"receivables";
-export type PageProps={mode:Mode;identity:IdentityState;onIdentity:()=>void;
+export type PageProps=import("../navigation").RecordNavigation&{mode:Mode;identity:IdentityState;onIdentity:()=>void;
  onNavigate:(target:"receivables"|"titles"|"invoices"|"overview")=>void};
 export type CashLine={id:string;due:string;name:string;amountCent:number;
  overdue:boolean;kind?:string};

@@ -41,7 +41,7 @@ describe("F6 fonte de remessa, vários fornecedores e paginação",()=>{
   });
   vi.stubGlobal("fetch",request);
   render(<FulfillmentPage kind="shipments" identity={identity} onIdentity={vi.fn()}/>);
-  fireEvent.click(screen.getByRole("button",{name:"Registrar remessa"}));
+  fireEvent.click(screen.getByRole("button",{name:"Registrar envio"}));
   fireEvent.click(await screen.findByRole("button",{name:"Carregar mais empenhos"}));
   await waitFor(()=>expect(screen.getByRole("option",{name:"NE B"})).toBeTruthy());
   expect(screen.queryByRole("button",{name:"Carregar mais empenhos"})).toBeNull();
@@ -66,7 +66,7 @@ describe("F6 fonte de remessa, vários fornecedores e paginação",()=>{
   });
   vi.stubGlobal("fetch",request);
   render(<FulfillmentPage kind="shipments" identity={identity} onIdentity={vi.fn()}/>);
-  fireEvent.click(screen.getByRole("button",{name:"Registrar remessa"}));
+  fireEvent.click(screen.getByRole("button",{name:"Registrar envio"}));
   await waitFor(()=>expect(screen.getByRole("option",{name:"NE B"})).toBeTruthy());
   const selector=screen.getByRole("combobox",{name:"Empenho de origem"});
   fireEvent.change(selector,{target:{value:"ep1"}});
@@ -90,7 +90,7 @@ describe("F6 → F7 sem criar créditos bancários",()=>{
   });
   vi.stubGlobal("fetch",request);
   render(<FulfillmentPage kind="invoices" identity={identity} onIdentity={vi.fn()} onNavigate={navigate}/>);
-  fireEvent.click(await screen.findByRole("button",{name:"Acompanhar parcelas na F7"}));
+  fireEvent.click(await screen.findByRole("button",{name:"Ver parcelas a receber"}));
   expect(navigate).toHaveBeenCalledTimes(1);
   expect(navigate).toHaveBeenCalledWith("receivables");
   expect(request.mock.calls.every(([,init])=>!init||!init.method||init.method==="GET")).toBe(true);

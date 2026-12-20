@@ -1,14 +1,15 @@
 import type {QuotePrefill,PurchasePrefill} from "./tools/types";
 import { lazy, Suspense, useDeferredValue, useEffect, useState, type CSSProperties, type MouseEvent } from "react";
 import {
-  ArrowRight, BarChart3, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown,
-  ClipboardList, FileText, Gauge, LayoutDashboard, Layers3, Menu, PanelLeft, Calculator, UsersRound, History,
-  Search, Settings2, ShieldCheck, TrendingUp, Truck, UserRound, WalletCards, X
+  ArrowRight, BadgeDollarSign, Barcode, BarChart3, Bell, BookOpen, BriefcaseBusiness, Building2, CalendarDays, Check, ChevronDown,
+  ClipboardCheck, ClipboardList, FileText, FolderOpen, Gauge, Gavel, LayoutDashboard, Layers3, Menu, PanelLeft, Calculator, UsersRound, History,
+  Search, Settings2, ShieldCheck, ShoppingCart, Store, TrendingUp, Truck, UserRound, WalletCards, X
 } from "lucide-react";
 import { Badge, Button, Card, EmptyState, IconButton, Notice, ProgressPill, SearchInput, SectionHeading, Skeleton, StatCard } from "./components/UI";
 import { exampleBars, exampleProcesses, phases } from "./fixtures";
 import { useIdentity } from "./identity/session";
 import {isIdentityDemoHost} from "./identity/preview-mode";
+import type {RecordPage,StartFrom} from "./navigation";
 
 const IdentityPage = lazy(() => import("./identity/IdentityPage"));
 const CatalogPage = lazy(() => import("./catalog/CatalogPage"));
@@ -23,20 +24,23 @@ const RadarPage = lazy(() => import("./radar/RadarPage"));
 type Page = "opportunities" | "overview" | "radar" | "identity" | "orgaos" | "fornecedores" | "tenders" | "commitments" | "purchases" | "shipments" | "invoices" | "receivables" | "documents" | "pricing" | "notifications" | "settings" | "team" | "audit" | "help" | "finance" | "titles" | "recurrences" | "components" | "performance";
 type Theme = "system" | "light" | "dark";
 
+// UX-01: as sete etapas do Apps Script voltam a ser a navegação principal.
+// As rotas continuam as mesmas; muda somente o rótulo e a ordem do menu.
 const nav = [
   { page: "overview" as const, label: "Visão geral", icon: LayoutDashboard },
+  { page: "tenders" as const, label: "1. Licitações", icon: Gavel },
+  { page: "commitments" as const, label: "2. Empenhos", icon: ClipboardCheck },
+  { page: "purchases" as const, label: "3. Compras", icon: ShoppingCart },
+  { page: "shipments" as const, label: "4. Envios", icon: Truck },
+  { page: "invoices" as const, label: "5. Notas fiscais", icon: FileText },
+  { page: "titles" as const, label: "6. Boletos e contas", icon: Barcode },
+  { page: "receivables" as const, label: "7. Recebimentos na conta", icon: BadgeDollarSign },
   { page: "identity" as const, label: "Identidade e acesso", icon: UserRound },
   { page: "orgaos" as const, label: "Órgãos", icon: Building2 },
-  { page: "fornecedores" as const, label: "Fornecedores", icon: Truck },
+  { page: "fornecedores" as const, label: "Fornecedores", icon: Store },
   { page: "radar" as const, label: "Radar de licitações", icon: Search },
   { page: "opportunities" as const, label: "Oportunidades", icon: ClipboardList },
-  { page: "tenders" as const, label: "Licitações", icon: BriefcaseBusiness },
-  { page: "commitments" as const, label: "Empenhos", icon: ClipboardList },
-  { page: "purchases" as const, label: "Compras", icon: Truck },
-  { page: "shipments" as const, label: "Envios", icon: Truck },
-  { page: "invoices" as const, label: "Notas fiscais", icon: FileText },
-  { page: "receivables" as const, label: "A receber", icon: WalletCards },
-  { page: "documents" as const, label: "Documentos", icon: FileText },
+  { page: "documents" as const, label: "Documentos", icon: FolderOpen },
   { page: "pricing" as const, label: "Calculadora e cotações", icon: Calculator },
   { page: "notifications" as const, label: "Avisos", icon: Bell },
   { page: "settings" as const, label: "Configurações", icon: Settings2 },
@@ -44,7 +48,6 @@ const nav = [
   { page: "audit" as const, label: "Auditoria", icon: History },
   { page: "help" as const, label: "Central de ajuda", icon: BookOpen },
   { page: "finance" as const, label: "Fluxo mensal", icon: BarChart3 },
-  { page: "titles" as const, label: "Contas a pagar", icon: WalletCards },
   { page: "recurrences" as const, label: "Recorrências", icon: CalendarDays },
   { page: "components" as const, label: "Componentes", icon: Layers3 },
   { page: "performance" as const, label: "Desempenho", icon: Gauge }
@@ -54,26 +57,27 @@ const isLocalDemo=isIdentityDemoHost(window.location.hostname);
 const navigation=isA1Hml?nav.filter(item=>["overview","identity","orgaos","fornecedores",
   "finance","titles","recurrences","tenders","commitments","purchases",
   "shipments","invoices","receivables","documents","settings"].includes(item.page)):nav;
+const STEPS:ReadonlyArray<Page>=["tenders","commitments","purchases","shipments","invoices","titles","receivables"];
 
-type NavigationGroupId = "comercial" | "operacao" | "financeiro" | "administracao" | "desenvolvimento";
+type NavigationGroupId = "comercial" | "cadastros" | "financeiro" | "administracao" | "desenvolvimento";
 const navigationSections: ReadonlyArray<{
   id:NavigationGroupId; label:string; icon:typeof BriefcaseBusiness; pages:ReadonlyArray<Page>;
 }> = [
   {id:"comercial",label:"Comercial",icon:BriefcaseBusiness,
-    pages:["radar","opportunities","tenders","pricing","orgaos","fornecedores"]},
-  {id:"operacao",label:"Operação",icon:Truck,
-    pages:["commitments","purchases","shipments","invoices","documents"]},
+    pages:["radar","opportunities","pricing"]},
+  {id:"cadastros",label:"Cadastros e documentos",icon:Building2,
+    pages:["orgaos","fornecedores","documents"]},
   {id:"financeiro",label:"Financeiro",icon:WalletCards,
-    pages:["finance","receivables","titles","recurrences"]},
+    pages:["finance","recurrences"]},
   {id:"administracao",label:"Administração",icon:Settings2,
     pages:["identity","team","notifications","settings","audit"]},
   {id:"desenvolvimento",label:"Desenvolvimento",icon:Layers3,
     pages:["components","performance"]}
 ];
-// As rotas continuam inalteradas: apenas a apresentação do menu muda.
 // HML mantém seus itens autorizados e páginas de laboratório não aparecem no menu PROD.
 const visibleNav = navigation.filter(item=>
   !["components","performance"].includes(item.page) || isLocalDemo);
+const stepNav = STEPS.flatMap(page=>visibleNav.filter(item=>item.page===page));
 const navigationGrouped = navigationSections
   .filter(section=>section.id!=="desenvolvimento"||isLocalDemo)
   .map(section=>({
@@ -83,6 +87,7 @@ const navigationGrouped = navigationSections
       return item?[item]:[];
     })
   })).filter(section=>section.entries.length>0);
+const pageLabel=(page:Page)=>nav.find(item=>item.page===page)?.label??"Lunaris Licita";
 function groupForPage(page:Page):NavigationGroupId|null{
   return navigationGrouped.find(section=>section.entries.some(item=>item.page===page))?.id??null;
 }
@@ -113,6 +118,22 @@ function getPage(path: string): Page {
   if (path === "/desempenho" || path === "/desempenho/") return "performance";
   return "overview";
 }
+// UX-01: cada ficha tem endereço próprio; recarregar ou voltar reabre a mesma ficha.
+const RECORD_SEGMENTS:Record<RecordPage,string>={tenders:"licitacoes",opportunities:"oportunidades",
+  commitments:"empenhos",purchases:"compras",shipments:"envios",invoices:"notas-fiscais",receivables:"contas-receber"};
+type Route={page:Page;record:string|null};
+function getRoute(path:string):Route{
+  const match=/^\/([a-z-]+)\/([^/]+)\/?$/.exec(path);
+  if(match){
+    const page=(Object.keys(RECORD_SEGMENTS) as RecordPage[]).find(key=>RECORD_SEGMENTS[key]===match[1]);
+    let id=match[2];
+    try{id=decodeURIComponent(id);}catch{/* endereço malformado cai na lista */}
+    if(page&&/^[A-Za-z0-9_-]{1,128}$/.test(id))return {page,record:id};
+  }
+  return {page:getPage(path),record:null};
+}
+const routePath=(page:Page,record:string|null)=>
+  record&&page in RECORD_SEGMENTS?links[page]+"/"+encodeURIComponent(record):links[page];
 function getTheme(): Theme {
   try {
     const value = localStorage.getItem("licita-f0-theme");
@@ -191,31 +212,53 @@ function Performance() {
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>(() => getPage(window.location.pathname));
+  const [route, setRoute] = useState<Route>(() => getRoute(window.location.pathname));
+  const page=route.page, record=route.record;
+  const [startFrom,setStartFrom]=useState<StartFrom|null>(null);
+  const [payablesSearch,setPayablesSearch]=useState<string|null>(null);
   const [initialQuote,setInitialQuote]=useState<QuotePrefill|null>(null),[purchasePrefill,setPurchasePrefill]=useState<PurchasePrefill|null>(null);
   const [theme, setTheme] = useState<Theme>(getTheme);
   const [isMenuOpen, setMenuOpen] = useState(false);
   // Padrão GRADIP: somente um grupo aberto e a rota ativa sempre revelada.
-  const [expandedGroup,setExpandedGroup] = useState<NavigationGroupId|null>(()=>groupForPage(getPage(window.location.pathname)));
+  const [expandedGroup,setExpandedGroup] = useState<NavigationGroupId|null>(()=>groupForPage(getRoute(window.location.pathname).page));
   const identity = useIdentity();
   useEffect(() => {
-    if (["opportunities","orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"].includes(page) && identity.state.stage === "idle") void identity.load();
+    // UX-01: na produção a Visão geral também carrega a empresa, como o Apps Script fazia ao abrir.
+    if (([...(isLocalDemo?[]:["overview"]),"opportunities","orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"] as string[]).includes(page) && identity.state.stage === "idle") void identity.load();
   }, [page, identity.state.stage, identity.load]);
-  useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setPage(getPage(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
+  useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);setPayablesSearch(null);setRoute(getRoute(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
   useEffect(()=>{setExpandedGroup(groupForPage(page));},[page]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("licita-f0-theme", theme); } catch { /* preferência opcional */ }
   }, [theme]);
-  useEffect(() => { document.title = `${page === "overview" ? "Visão geral" : page === "identity" ? "Identidade" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "opportunities" ? "Oportunidades" : page === "radar" ? "Radar de licitações" : page === "tenders" ? "Licitações" : page === "commitments" ? "Empenhos" : page === "purchases" ? "Compras" : page === "shipments" ? "Envios" : page === "invoices" ? "Notas fiscais" : page === "receivables" ? "A receber" : page === "documents" ? "Documentos" : page === "pricing" ? "Calculadora e cotações" :
-    page === "notifications" ? "Avisos" : page === "settings" ? "Configurações" :
-    page === "team" ? "Equipe" : page === "audit" ? "Auditoria" : page === "help" ? "Central de ajuda" : page === "finance" ? "Fluxo mensal" : page === "titles" ? "Contas a pagar" : page === "recurrences" ? "Recorrências" : page === "components" ? "Componentes" : "Desempenho"} · Lunaris Licita`; }, [page]);
-  function goTo(destination: Page) {
-    setInitialQuote(null);setPurchasePrefill(null);
-    if (window.location.pathname !== links[destination]) window.history.pushState(null, "", links[destination]);
-    setPage(destination); setMenuOpen(false);
+  useEffect(() => { document.title = `${pageLabel(page)} · Lunaris Licita`; }, [page]);
+  function goTo(destination: Page, recordId: string|null = null) {
+    setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);setPayablesSearch(null);
+    const path=routePath(destination,recordId);
+    if (window.location.pathname !== path) window.history.pushState(null, "", path);
+    setRoute({page:destination,record:recordId}); setMenuOpen(false);
     window.scrollTo(0, 0);
   }
+  // A página abriu ou fechou uma ficha: muda só o endereço, sem recarregar a página.
+  function setRecord(destination: Page, recordId: string|null) {
+    const path=routePath(destination,recordId);
+    if (window.location.pathname !== path) window.history.pushState(null, "", path);
+    setRoute(current=>current.page===destination&&current.record===recordId?current:{page:destination,record:recordId});
+    if(recordId)window.scrollTo(0, 0);
+  }
+  const recordNavigation=(current:Page)=>({
+    recordId:record,
+    onRecord:(id:string|null)=>setRecord(current,id),
+    onOpenRecord:(target:RecordPage,id:string)=>goTo(target,id),
+    onStartFrom:(from:Omit<StartFrom,"companyId">)=>{
+      const companyId=identity.state.active?.id;
+      goTo(from.page);
+      if(companyId)setStartFrom({...from,companyId});
+    },
+    startFrom:startFrom?.page===current?startFrom:null,
+    onOpenPayables:(search:string)=>{goTo("titles");setPayablesSearch(search.slice(0,80));}
+  });
   function navigate(event: MouseEvent<HTMLAnchorElement>, destination: Page) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
@@ -227,7 +270,6 @@ export default function App() {
       <div className="brand-line"><div className="brand-mark" aria-hidden="true"><span/></div><div><span className="brand-overline">LUNARIS</span><strong>Licita<span className="brand-dot">.</span></strong></div><IconButton label="Fechar menu" className="sidebar-close" onClick={() => setMenuOpen(false)}><X size={18}/></IconButton></div>
       <div className="workspace-select"><span className="workspace-symbol">L</span><div><small>Espaço de trabalho</small><strong>{identity.state.active?.name ?? (isA1Hml?"Homologação A2":"Lunaris Licita")}</strong></div><ChevronDown size={16} aria-hidden="true"/></div>
       <div className="sidebar-scroll">
-        <p className="nav-heading">EXPERIÊNCIA</p>
         <nav className="sidebar-nav" aria-label="Navegação">
           {visibleNav.filter(item=>item.page==="overview").map(item=>
             <a key={item.page} href={links[item.page]} onClick={e=>navigate(e,item.page)}
@@ -236,6 +278,17 @@ export default function App() {
               <item.icon size={19} aria-hidden="true"/>{item.label}
               {page===item.page&&<span className="nav-marker"/>}
             </a>)}
+          <p className="nav-heading nav-heading--inline" id="nav-etapas">ETAPAS DO PROCESSO</p>
+          <div className="nav-steps" role="group" aria-labelledby="nav-etapas">
+            {stepNav.map(item=>
+              <a key={item.page} href={links[item.page]} onClick={e=>navigate(e,item.page)}
+                aria-current={page===item.page?"page":undefined}
+                className={`nav-link nav-link--step ${page===item.page?"nav-link--active":""}`}>
+                <item.icon size={18} aria-hidden="true"/><span>{item.label}</span>
+                {page===item.page&&<span className="nav-marker"/>}
+              </a>)}
+          </div>
+          <p className="nav-heading nav-heading--inline">APOIO</p>
           {navigationGrouped.map(section=>{
             const isOpen=expandedGroup===section.id;
             const isActive=section.entries.some(entry=>entry.page===page);
@@ -275,13 +328,11 @@ export default function App() {
             </a>)}
         </nav>
       </div>
-      <div className="sidebar-bottom"><div className="sidebar-version"><span className="alive-dot"/> {isA1Hml?"A2 • F1–F7 em homologação":"F9 • Operação"}</div></div>
+      <div className="sidebar-bottom"><div className="sidebar-version"><span className="alive-dot"/> {isA1Hml?"Homologação A2":"Operação"}</div></div>
     </aside>
     <div className="main-column">
       <header className="topbar">
-        <div className="topbar-start"><IconButton label="Abrir navegação" className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={21}/></IconButton><span className="topbar-breadcrumb">Espaço de trabalho <span>/</span> <strong>{page === "overview" ? "Visão geral" : page === "identity" ? "Identidade e acesso" : page === "orgaos" ? "Órgãos" : page === "fornecedores" ? "Fornecedores" : page === "finance" ? "Fluxo mensal" : page === "titles" ? "Contas a pagar" : page === "recurrences" ? "Recorrências" : page === "commitments" ? "Empenhos" : page === "purchases" ? "Compras" : page === "shipments" ? "Envios" : page === "invoices" ? "Notas fiscais" : page === "receivables" ? "A receber" : page === "documents" ? "Documentos" : page === "pricing" ? "Cotações" :
-    page === "notifications" ? "Avisos" : page === "settings" ? "Configurações" :
-    page === "team" ? "Equipe" : page === "audit" ? "Auditoria" : page === "help" ? "Central de ajuda" : page === "opportunities" ? "Oportunidades" : page === "radar" ? "Radar de licitações" : page === "tenders" ? "Licitações" : page === "components" ? "Componentes" : "Desempenho"}</strong></span></div>
+        <div className="topbar-start"><IconButton label="Abrir navegação" className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={21}/></IconButton><span className="topbar-breadcrumb">Espaço de trabalho <span>/</span> <strong>{pageLabel(page)}</strong></span></div>
         <div className="topbar-actions">
           <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? (isA1Hml?"Sessão HML validada":"Sessão de produção validada") : (isA1Hml?"Homologação A2":"Lunaris Licita")}</span>
           <label className="theme-control"><span className="sr-only">Aparência</span><select aria-label="Aparência" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
@@ -312,20 +363,23 @@ export default function App() {
           page === "tenders" || page === "opportunities" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <TenderPage opportunities={page==="opportunities"} key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
-                identity={identity.state} onIdentity={()=>goTo("identity")} onNewQuote={source=>{goTo("pricing");setInitialQuote(source);}}/>
+                {...recordNavigation(page)}
+                identity={identity.state} onIdentity={()=>goTo("identity")} onNewQuote={source=>{goTo("pricing");setInitialQuote(source);}}
+                onGoToTenders={()=>goTo("tenders")}/>
             </Suspense> :
           page === "commitments" || page === "purchases" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <CommercialPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 kind={page} identity={identity.state} onIdentity={()=>goTo("identity")}
-                onNavigate={goTo} purchasePrefill={purchasePrefill}/>
+                onNavigate={goTo} purchasePrefill={purchasePrefill} {...recordNavigation(page)}/>
             </Suspense> :
           ["pricing","notifications","settings","team","audit","help"].includes(page) ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <ToolsPage key={"tools:"+page+":"+(identity.state.active?.id??"none")+":"+identity.state.source}
                 mode={page as "pricing"|"notifications"|"settings"|"team"|"audit"|"help"}
                 identity={identity.state} onIdentity={()=>goTo("identity")} initialQuote={initialQuote}
-                onGeneratePurchase={source=>{goTo("purchases");setPurchasePrefill(source);}}/>
+                onGeneratePurchase={source=>{goTo("purchases");setPurchasePrefill(source);}}
+                onBackToTender={tenderId=>goTo("tenders",tenderId)}/>
             </Suspense> :
           page === "documents" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
@@ -336,22 +390,24 @@ export default function App() {
             <Suspense fallback={<Skeleton lines={3}/>}>
               <CashPage key={"receivables:" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 mode="receivables" identity={identity.state} onIdentity={()=>goTo("identity")}
-                onNavigate={goTo}/>
+                onNavigate={goTo} {...recordNavigation(page)}/>
             </Suspense> :
           page === "shipments" || page === "invoices" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <FulfillmentPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
-                kind={page} identity={identity.state} onIdentity={()=>goTo("identity")} onNavigate={goTo}/>
+                kind={page} identity={identity.state} onIdentity={()=>goTo("identity")} onNavigate={goTo}
+                {...recordNavigation(page)}/>
             </Suspense> :
           page === "finance" || page === "titles" || page === "recurrences" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <FinancePage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 mode={page === "finance" ? "overview" : page}
                 identity={identity.state} onIdentity={()=>goTo("identity")}
+                initialSearch={page === "titles" ? payablesSearch : null}
                 onNavigate={mode=>goTo(mode === "overview" ? "finance" : mode)}/>
             </Suspense> :
           page === "components" ? <ComponentGallery/> : <Performance/>}
-        <footer className="page-footer"><span>{isA1Hml?"Lunaris Licita · A2 homologação F1–F7":"Lunaris Licita · Fundação F0/F1/F2/F3/F4/F5/F6/F7/F8/F9"}</span><span>{isA1Hml?"D1 HML · somente dados sintéticos":identity.state.stage==="verified"?"Empresa e sessão verificadas":"Conexão de dados em implantação"} <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
+        <footer className="page-footer"><span>{isA1Hml?"Lunaris Licita · homologação A2":"Lunaris Licita"}</span><span>{isA1Hml?"D1 HML · somente dados sintéticos":identity.state.stage==="verified"?"Empresa e sessão verificadas":"Aguardando identificação"} <span className="footer-divider">·</span> <span>Identidade inspirada no Órbita</span></span></footer>
       </div></main>
     </div>
   </div>

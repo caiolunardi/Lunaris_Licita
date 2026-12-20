@@ -76,7 +76,7 @@ function Memory({calc,lines}:{calc:Pricing;lines:PriceLines}){
    para cima ao centavo. Impostos da compra incidem só sobre quantidade × custo, não sobre o frete.</p>
  </details>;
 }
-export default function PricingTool({identity,onIdentity,initialQuote,onGeneratePurchase}:ToolsProps){
+export default function PricingTool({identity,onIdentity,initialQuote,onGeneratePurchase,onBackToTender}:ToolsProps){
  const company=identity.active,preview=!!company&&identity.stage==="preview"&&identity.source==="fixture";
  const verified=!!company&&identity.stage==="verified"&&identity.source==="server";
  const canSave=!!company?.permissions.canWrite;
@@ -303,7 +303,7 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
   <p>As cotações ficam separadas por empresa.</p>
   <Button onClick={onIdentity}>Escolher empresa</Button></Card>;
  return <div className="f9-page">
-  <div className="page-intro"><div><p className="eyebrow">F9 · Ferramentas</p>
+  <div className="page-intro"><div><p className="eyebrow">Comercial</p>
    <h1>Calcule preços com confiança.</h1>
    <p>Saiba por quanto vender, o lucro previsto e se sua margem está adequada.</p></div>
    <Calculator size={34} aria-hidden="true"/></div>
@@ -313,6 +313,9 @@ export default function PricingTool({identity,onIdentity,initialQuote,onGenerate
   </Notice>
   {error&&<div className="f4-error" role="alert">{error}</div>}
   {message&&<div className="f4-success" role="status">{message}</div>}
+  {initialQuote&&initialQuote.companyId===company.id&&onBackToTender&&<p className="f4-note f4-hint">
+   Cotação aberta a partir de um item da licitação.{" "}
+   <button type="button" className="f4-link-button" onClick={()=>onBackToTender(initialQuote.tenderId)}>Voltar à licitação</button></p>}
   <div ref={formRef} tabIndex={-1}><Card className="f9-card"><SectionHeading eyebrow="Passo 1" title={editing?"Editar cotação":"Informe os custos e sua meta"}/>
    {editing?<Notice title={"Editando "+desc+" · versão "+editing.revision}>Os dados anteriores permanecem no histórico. <Button type="button" variant="secondary" disabled={busy} onClick={cancelEdit}>Cancelar edição</Button></Notice>:<p className="f9-muted">Começamos com valores de exemplo. Altere os números conforme seu caso.</p>}
    {editWarning&&<Notice title="Conferência da fórmula anterior">{editWarning}<label><input type="checkbox" checked={reviewed} disabled={busy} onChange={e=>{setReviewed(e.target.checked);clearCalc();}}/> Conferi os valores e aceito recalcular na fórmula vigente.</label></Notice>}

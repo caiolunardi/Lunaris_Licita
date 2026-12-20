@@ -2,7 +2,7 @@ import type {PurchasePrefill,Quote} from "../tools/types";
 import {simulateItemPricing,type ItemPricingCalculation} from "../tenders/pricing";
 import type {IdentityState} from "../identity/session";
 export type Kind="commitments"|"purchases";
-export type CommercialProps={kind:Kind;identity:IdentityState;onIdentity:()=>void;onNavigate:(kind:Kind)=>void;purchasePrefill?:PurchasePrefill|null};
+export type CommercialProps=import("../navigation").RecordNavigation&{kind:Kind;identity:IdentityState;onIdentity:()=>void;onNavigate:(kind:Kind)=>void;purchasePrefill?:PurchasePrefill|null};
 export type RecordRow={
  id:string;numero:string|null;numero_pedido?:string|null;situacao:string;
  licitacao_id?:string;licitacao_numero?:string;orgao_nome?:string;
@@ -90,3 +90,16 @@ export function importedDraft(q:Quote,row:AvailableLine){
  if(!Number.isSafeInteger(entry.extraCostCent)||entry.extraCostCent<0)throw Error("Custos da cotação inválidos.");
  return {line:{id:row.id,quantity:String(quantity/1000).replace(".",","),price:(q.custo_unit_cent/100).toFixed(2).replace(".",",")},extra:quantity===q.quantidade_mil?(entry.extraCostCent/100).toFixed(2).replace(".",","):""};
 }
+export const isRecord=(x:unknown):x is RecordRow=>{
+ const r=x as Partial<RecordRow>|null;
+ return !!r&&typeof r.id==="string"&&typeof r.versao==="number"&&
+  typeof r.situacao==="string"&&typeof r.origem_dado==="string";
+};
+export const isAvailable=(x:unknown):x is ParentAvailable=>{
+ const d=x as Partial<ParentAvailable>|null;
+ return !!d&&!!d.parent&&typeof d.parent.id==="string"&&
+  Number.isSafeInteger(d.parent.versao)&&Array.isArray(d.items)&&
+  d.items.length<=100&&d.items.every(y=>typeof y.id==="string"&&
+    typeof y.remaining_mil==="number"&&y.remaining_mil>=0&&
+    Number.isSafeInteger(y.remaining_mil));
+};

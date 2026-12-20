@@ -32,7 +32,7 @@ function Metric({title,value,detail,emphasis}:{title:string;value:number|null;de
 function Information({title,items}:{title:string;items:string[]}){
  return <div className="f7-explain"><strong>{title}</strong><ul>{items.map(x=><li key={x}>{x}</li>)}</ul></div>;
 }
-export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps){
+export default function CashPage({mode,identity,onIdentity,onNavigate,recordId=null,onRecord,onOpenRecord}:PageProps){
  const company=identity.active;
  const preview=!!company&&identity.stage==="preview"&&identity.source==="fixture";
  const verified=!!company&&identity.stage==="verified"&&identity.source==="server";
@@ -126,7 +126,8 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
     k?.toLowerCase().includes(filter.toLowerCase()));
  }).map(x=>x.item):[];
  const displayedRows=preview?visibleDemo:rows;
- function open(id:string){
+ function open(id:string,push=true){
+  if(push)onRecord?.(id);
   resetAction();setSelected(id);setScreen("detail");setAmount("");setDate(localDate());
   setRetention("");setAttestationId("");setAccountDst("");setReference("");
   setCreditConfirmed(false);setReverseId(null);setReverseConfirmed(false);
@@ -135,7 +136,13 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
    setSchedule(d?.item.vencimento||"");
   }
  }
- const back=()=>{setScreen("list");setSelected(null);setDetail(null);resetAction();};
+ const back=(push=true)=>{setScreen("list");setSelected(null);setDetail(null);resetAction();if(push)onRecord?.(null);};
+ // UX-01: /contas-receber/<id> abre a ficha da parcela; voltar/avançar do navegador acompanha.
+ useEffect(()=>{
+  if(mode!=="receivables"||(!verified&&!preview))return;
+  if(recordId&&recordId!==selected)open(recordId,false);
+  else if(!recordId&&selected)back(false);
+ },[recordId,mode,verified,preview]);// eslint-disable-line react-hooks/exhaustive-deps
  function recomputePreview(replacement:AccountDetail){
   setDemo(old=>old.map(x=>x.item.id===replacement.item.id?replacement:x));
   setDetail(replacement);
@@ -155,7 +162,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
     {intentId:id,expectedVersion:detail.item.versao,vencimento:schedule,
      motivo:scheduleReason.trim()},"PATCH");
    if(result.intentId!==id)throw Error("unconfirmed_intent");
-   intent.current=null;setRefresh(x=>x+1);setSuccess("Vencimento previsto atualizado no D1 autorizado.");
+   intent.current=null;setRefresh(x=>x+1);setSuccess("Data prevista salva.");
   }catch(err){setError(help((err as {status?:number}).status));}
   finally{setBusy(false);}
  }
@@ -185,7 +192,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
   try{const result=await send(root+"/receivables/"+encodeURIComponent(target)+"/credits",payload);
    if(result.intentId!==id)throw Error("unconfirmed_intent");
    intent.current=null;setCreditConfirmed(false);setAmount("");setRefresh(x=>x+1);
-   setSuccess("Recebimento registrado no D1 autorizado. Confira também seu extrato bancário.");
+   setSuccess("Recebimento registrado. Confira também seu extrato bancário.");
   }catch(err){setError(help((err as {status?:number}).status));}
   finally{setBusy(false);}
  }
@@ -221,7 +228,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
   try{const r=await send(root+"/receivables/"+encodeURIComponent(detail.item.id)+"/retentions",
     {intentId:id,documentoVersaoId:attestDoc.trim(),valorConfirmadoCent:cents});
    if(r.intentId!==id)throw Error("unconfirmed_intent");
-   intent.current=null;setAttestationId(String(r.atestadoId||""));setSuccess("Atestado registrado no D1 autorizado. Revise o recebimento antes de confirmar.");
+   intent.current=null;setAttestationId(String(r.atestadoId||""));setSuccess("Atestado registrado. Revise o recebimento antes de confirmar.");
   }catch(err){setError(help((err as {status?:number}).status));}
   finally{setBusy(false);}
  }
@@ -230,7 +237,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
   <p>Selecione uma empresa autorizada para consultar valores sem misturar os dados de outra.</p>
   <Button onClick={onIdentity}>Escolher empresa</Button></Card>;
  return <div className="f7-page">
-  <div className="page-intro"><div><p className="eyebrow">{preview?"Seu financeiro · F7 demonstração":a2SyntheticOrigin(window.location.origin)?"Seu financeiro · F7 homologação":"Seu financeiro · F7 acesso autenticado"}</p>
+  <div className="page-intro"><div><p className="eyebrow">{mode==="receivables"?"Etapa 7 de 7 · dinheiro que o órgão deve à empresa":preview?"Seu financeiro · F7 demonstração":a2SyntheticOrigin(window.location.origin)?"Seu financeiro · F7 homologação":"Seu financeiro · F7 acesso autenticado"}</p>
    <h1>{mode==="dashboard"?"Seu dinheiro, sem complicação":"Dinheiro que falta receber"}</h1>
    <p>{mode==="dashboard"?
     "Veja o que já entrou, o que ainda vai sair e planeje o mês com calma.":
@@ -239,9 +246,9 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
   <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — fluxo de caixa D1 HML":preview?"Simulação com valores fictícios":"Fluxo de caixa com acesso autenticado"}>
    {a2SyntheticOrigin(window.location.origin)?"Os valores exibidos são somente testes no D1 HML. Nenhum crédito bancário é realizado. Movimentos usam empresa e permissão verificadas, com confirmação e histórico; documentos e retenções atestadas aguardam A3.":
     preview?"Todos os valores são exemplos. Não há dinheiro, boleto ou banco conectado.":
-    "Os valores vêm do D1 da empresa. Confirme o crédito bancário antes de registrar recebimentos."}</Notice>
+    "Confira o crédito no extrato do banco antes de marcar uma parcela como recebida."}</Notice>
   <div className="f4-company"><span><WalletCards size={21}/></span>
-   <div><small>Empresa selecionada</small><strong>{company.name} · {company.role}</strong></div>
+   <div><small>Empresa selecionada</small><strong>{company.name}</strong></div>
    <Button variant="secondary" onClick={onIdentity}>Trocar empresa</Button></div>
   {error&&<div className="f4-error" role="alert">{error}</div>}
   {success&&<div className="f4-success" role="status">{success}</div>}
@@ -394,10 +401,11 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
     {!!cursor&&!preview&&<Button variant="secondary" disabled={loading}
      onClick={()=>void loadList(cursor)}>Carregar mais</Button>}
    </Card>}
-   {screen==="detail"&&<><Button variant="ghost" className="f4-back" onClick={back}>
+   {screen==="detail"&&<><Button variant="ghost" className="f4-back" onClick={()=>back()}>
      <ArrowLeft size={16}/>Voltar às parcelas</Button>
     {loading&&<Card><Skeleton lines={4}/></Card>}
-    {detail&&<><Card className="f7-section"><SectionHeading eyebrow="Ficha da parcela"
+    {!detail&&!loading&&!error&&<Card><EmptyState title="Ficha indisponível" message="Volte às parcelas e abra de novo. Se for de outra empresa, troque a empresa primeiro."/></Card>}
+    {detail&&<><Card className="f7-section"><SectionHeading eyebrow="Etapa 7 de 7 · Ficha da parcela"
       title={label(detail.item)+" · parcela "+detail.item.parcela}>
       <Badge tone={receiptStatus(detail.item)==="done"?"success":"warning"}>
        {receiptStatus(detail.item)==="done"?"Liquidada":"A conferir / receber"}</Badge></SectionHeading>
@@ -409,11 +417,19 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
       </div>
       <div className="f7-detail-tags">
        <span><strong>Data prevista:</strong> {detail.item.vencimento?dayLabel(detail.item.vencimento):"não informada"}</span>
-       <span><strong>Origem:</strong> {detail.item.origem_dado}</span>
-       <span><strong>Versão:</strong> {detail.item.versao}</span>
+       {detail.item.origem_dado==="LEGADO"&&<span>Trazida do sistema anterior</span>}
       </div>
-      <Button variant="secondary" onClick={()=>onNavigate("invoices")}>
-       Consultar notas fiscais <ChevronRight size={15}/></Button></Card>
+      <div className="f4-origin f7-origin">
+       <span>Nota fiscal: <strong>{label(detail.item)}</strong></span>
+       {onOpenRecord&&detail.item.nota_fiscal_id&&!preview?<button type="button" className="f4-link-button"
+        onClick={()=>onOpenRecord("invoices",detail.item.nota_fiscal_id)}>Abrir nota fiscal</button>:
+        <button type="button" className="f4-link-button" onClick={()=>onNavigate("invoices")}>Ver notas fiscais <ChevronRight size={13}/></button>}
+       <span>Empenho: <strong>{detail.item.empenho_numero||"—"}</strong></span>
+       {onOpenRecord&&detail.item.empenho_id&&!preview&&<button type="button" className="f4-link-button"
+        onClick={()=>onOpenRecord("commitments",detail.item.empenho_id)}>Abrir empenho</button>}
+       {onOpenRecord&&detail.item.licitacao_id&&!preview&&<button type="button" className="f4-link-button"
+        onClick={()=>onOpenRecord("tenders",detail.item.licitacao_id)}>Abrir licitação</button>}
+      </div></Card>
       <Card className="f7-section"><SectionHeading eyebrow="Documentos financeiros"
        title="Comprovantes desta parcela"/>
        <FinancialEvidence identity={identity} type="conta" id={detail.item.id}/>
@@ -469,7 +485,7 @@ export default function CashPage({mode,identity,onIdentity,onNavigate}:PageProps
       </Card>}
       {admin&&<details className="f7-admin">
        <summary>Administração: atestar uma retenção com documento verificado</summary>
-       <p>Esta opção exige comprovante de retenção com integridade VERIFICADA no D1/R2/Drive.
+       <p>Esta opção exige comprovante de retenção já verificado em Documentos.
         O simples número de uma nota não serve como atestado.</p>
        <form className="f7-form" onSubmit={e=>void attest(e)}>
         <label><span>Versão do documento verificado</span><input value={attestDoc}
