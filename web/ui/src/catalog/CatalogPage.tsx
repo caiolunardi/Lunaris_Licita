@@ -200,10 +200,10 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
   }
 
   return <div className="catalog-page">
-    <div className="page-intro"><div><p className="eyebrow">F2 · Base de cadastros</p><h1>{info.title}</h1>
+    <div className="page-intro"><div><p className="eyebrow">Cadastros</p><h1>{info.title}</h1>
       <p>{info.description}</p></div><span className="intro-decoration"><info.icon size={34}/></span></div>
-    <Notice title={demo?"Demonstração sem persistência":live?(hml?"Homologação A1 — persistência no D1 HML":"Cadastro integrado à produção"):"Acesso protegido"}>
-      {demo?sourceNotice:live?(hml?"As operações são gravadas no banco de homologação, somente com nomes iniciados por TESTE - e sem contatos ou outros dados pessoais. Produção segue bloqueada.":"Consultas e alterações passam pelo Worker e pelo D1 da empresa; gravações autorizadas são versionadas e auditadas."):"Abra Identidade e acesso, valide sua sessão e selecione uma empresa autorizada antes de consultar cadastros."}
+    <Notice title={demo?"Demonstração sem persistência":live?(hml?"Homologação A1 — persistência no D1 HML":"Cadastros da empresa"):"Escolha a empresa"}>
+      {demo?sourceNotice:live?(hml?"As operações são gravadas no banco de homologação, somente com nomes iniciados por TESTE - e sem contatos ou outros dados pessoais. Produção segue bloqueada.":"Os cadastros ficam salvos na empresa escolhida, com o histórico de quem alterou cada um."):"Abra Identidade e acesso, valide sua sessão e selecione uma empresa autorizada antes de consultar cadastros."}
     </Notice>
     {!company||!(demo||live)?
       <Card className="catalog-locked"><ShieldAlert size={28} aria-hidden="true"/><h2>Nenhuma empresa autorizada ativa</h2><p>Os registros não são carregados fora de um contexto permitido. Você pode abrir uma simulação claramente fictícia na tela de identidade.</p>
@@ -285,7 +285,7 @@ export default function CatalogPage({kind,identity,onIdentity}:CatalogProps){
         <SectionHeading eyebrow={editor.id?"Edição controlada por versão":"Novo cadastro"} title={editor.id?`Editar ${info.singular}`:`Cadastrar ${info.singular}`}>
           <Button variant="ghost" disabled={saving} onClick={cancelEdit}>Cancelar</Button>
         </SectionHeading>
-        <p className="catalog-help">Campos com asterisco são obrigatórios. {demo?"Nesta simulação as alterações não são gravadas.":hml?"Somente cadastros fictícios: informe TESTE - no início do nome. Os demais campos ficam indisponíveis no HML; toda alteração será gravada no D1 de homologação e auditada.":"Toda gravação real exige autorização do Worker e gera trilha de auditoria."}</p>
+        <p className="catalog-help">Campos com asterisco são obrigatórios. {demo?"Nesta simulação as alterações não são gravadas.":hml?"Somente cadastros fictícios: informe TESTE - no início do nome. Os demais campos ficam indisponíveis no HML; toda alteração será gravada no D1 de homologação e auditada.":"As alterações ficam no histórico do cadastro."}</p>
         <form onSubmit={e=>void save(e)} className="catalog-form">
           <Field label="Nome *" value={draft.nome} onChange={v=>editField("nome",v)} required/>
           {!hml&&<><Field label="CNPJ" value={draft.cnpj} onChange={v=>editField("cnpj",v)} maxLength={25}/>

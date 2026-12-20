@@ -34,7 +34,7 @@ export default function SettingsTool({identity}:ToolsProps){
    const out=await apiSend<{key:string;value:string}>(root,"PATCH",{
     intentId:newIntent(),key,value,expectedValue:previous?.valor_texto??null});
    if(out.key!==key||out.value!==value)throw Error("Configuração não confirmada.");
-   setMessage("Preferência da empresa registrada no D1 local e auditada.");
+   setMessage("Preferência salva. A mudança fica no histórico.");
    await load();
   }catch(e){setError(e instanceof Error?e.message:"Alteração não confirmada.");}
   finally{setBusy(false);}
@@ -58,7 +58,7 @@ export default function SettingsTool({identity}:ToolsProps){
    backups e exclusões continuam indisponíveis.</Notice>
   <DriveStoragePanel identity={identity}/>
  </div>;
- return <div className="f9-page"><div className="page-intro"><div><p className="eyebrow">F9 · Preferências</p>
+ return <div className="f9-page"><div className="page-intro"><div><p className="eyebrow">Preferências</p>
   <h1>Ajustes sem riscos.</h1><p>Defina como a empresa prefere visualizar lembretes e orientações.</p>
  </div><Settings2 size={35} aria-hidden="true"/></div>
  <Notice title="Essas opções não mudam dinheiro nem permissões">
@@ -105,10 +105,7 @@ export default function SettingsTool({identity}:ToolsProps){
      <Badge tone="neutral">Configurável</Badge></div>
     <div className="f9-list-line"><div><strong>Armazenamento Google Drive</strong>
      <small>Configure na seção acima, por empresa</small></div>
-     <Badge tone="warning">Bloqueada</Badge></div>
-    <div className="f9-list-line"><div><strong>Banco D1 em produção</strong>
-     <small>Nenhuma alteração remota nesta fase</small></div>
-     <Badge tone="neutral">Somente laboratório</Badge></div>
+     <Badge tone="neutral">Na seção acima</Badge></div>
    </div>
    <p className="f9-muted"><ShieldCheck size={17} aria-hidden="true"/>
     Configurações sensíveis de infraestrutura não podem ser alteradas por este painel.</p>

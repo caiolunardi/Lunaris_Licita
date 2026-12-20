@@ -102,7 +102,7 @@ export default function NotificationsTool({identity}:Pick<ToolsProps,"identity">
   setWorking(true);setError(null);setMessage(null);
   try{await apiSend(root+"/recipients/"+encodeURIComponent(target.id),"POST",{
    intentId:newIntent(),expectedVersion:target.versao,motivo:disableReason.trim()});
-   setDisableId("");setDisableReason("");setMessage("Destinatário desativado e auditado.");
+   setDisableId("");setDisableReason("");setMessage("Destinatário desativado. A mudança fica no histórico.");
    await load();
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível desativar.");}
   finally{setWorking(false);}
@@ -121,7 +121,7 @@ export default function NotificationsTool({identity}:Pick<ToolsProps,"identity">
  const op=data?.operational;
  const s=preview?.summary;
  return <div className="f9-page"><div className="page-intro"><div>
-  <p className="eyebrow">F9 · Comunicação segura</p><h1>Avisos sem surpresas.</h1>
+  <p className="eyebrow">Avisos por e-mail</p><h1>Avisos sem surpresas.</h1>
   <p>Escolha quando quer receber o resumo de boletos e confira exatamente o que seria informado.</p>
   </div><Bell size={35} aria-hidden="true"/></div>
   <Notice title={op?op.label:data?.dispatchEnabled?"Avisos automáticos configurados":

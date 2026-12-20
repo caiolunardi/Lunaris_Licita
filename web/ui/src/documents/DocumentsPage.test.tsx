@@ -26,7 +26,7 @@ describe("F8 - backend decides whether upload is allowed",()=>{
   vi.stubGlobal("fetch",request);
   render(<DocumentsPage identity={identity} onIdentity={vi.fn()}/>);
   expect(screen.getByRole("button",{name:/Anexar documento/}).hasAttribute("disabled")).toBe(true);
-  expect(await screen.findByText(/A F8 ainda não tem armazenamento autorizado/)).toBeTruthy();
+  expect(await screen.findByText(/Os documentos ainda não têm onde ser guardados/)).toBeTruthy();
   await waitFor(()=>expect(request).toHaveBeenCalled());
   expect(request.mock.calls.some(([url])=>url.endsWith("/capabilities"))).toBe(true);
  });

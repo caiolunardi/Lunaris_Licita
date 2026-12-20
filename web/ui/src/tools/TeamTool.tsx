@@ -73,7 +73,7 @@ export default function TeamTool({identity}:ToolsProps){
   finally{setBusy(false);}
  }
  return <div className="f9-page"><div className="page-intro"><div>
-  <p className="eyebrow">F9 · Pessoas e segurança</p><h1>Equipe e permissões.</h1>
+  <p className="eyebrow">Equipe</p><h1>Equipe e permissões.</h1>
   <p>Confira quem pode acessar esta empresa e controle situações que precisam de proteção.</p>
  </div><UsersRound size={35} aria-hidden="true"/></div>
  <Notice title="Cada empresa tem seu próprio acesso">

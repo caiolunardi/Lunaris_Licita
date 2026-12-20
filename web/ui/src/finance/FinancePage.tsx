@@ -10,6 +10,9 @@ import {validSummary as validCashSummary,type Summary as CashSummary} from "../c
 import FlowMonthDashboard from "./FlowMonthDashboard";
 import FinancialEvidence,{uploadFinanceEvidence,EVIDENCE_ACCEPT} from "../cash/FinancialEvidence";
 import ActionDialog from "../components/ActionDialog";
+import {roleText} from "../navigation";
+/** AAAA-MM-DD em dd/mm/aaaa; outro formato aparece como veio. */
+const brDate=(v:string|null|undefined)=>v&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v.slice(8,10)+"/"+v.slice(5,7)+"/"+v.slice(0,4):v||"Sem data";
 import {dueForMonth,emptyRecurrence,emptyTitle,formatMoney,monthLocal,parseMoneyBRL,
  titleName,awaitingLegacyReview,awaitingPaidLegacyReview,pendingCents,titleOperable,titleEconomicsEditable,
  titleRevisable,ruleAwaitingLegacyReview,ruleOperable,todayLocal,financeMessage,
@@ -271,7 +274,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate,initial
    const outcome=await post(newKind==="title"?titlesURL:recURL,payload);
    if(outcome.intentId!==intentId)throw Error("write_not_confirmed");
    writeSuccess(outcome.replayed?"Lançamento já confirmado; lista atualizada.":
-      "Compromisso registrado e auditado no D1 autorizado.");
+      "Conta registrada.");
   }catch(error){setError(failMessage(error));}
   finally{setSaving(false);}
  }
@@ -406,10 +409,10 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate,initial
   <div className="page-intro"><div><p className="eyebrow">{mode==="titles"?"Etapa 6 de 7 · ":""}{labels[mode].eyebrow}</p>
    <h1>{labels[mode].title}</h1><p>{labels[mode].sub}</p></div>
    <span className="intro-decoration"><WalletCards size={34}/></span></div>
-  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — financeiro no D1 HML":demo?"Laboratório fictício — sem persistência":verified?"Financeiro conectado ao D1":"Financeiro protegido"}>
+  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — financeiro no D1 HML":demo?"Demonstração com valores fictícios":verified?"Contas da empresa":"Escolha a empresa"}>
    {a2SyntheticOrigin(window.location.origin)?"Somente dados fictícios: nomes, descrições e motivos precisam começar com TESTE -. Sem pagamentos bancários, dados pessoais ou documentos reais. Operações autorizadas são registradas no D1 de homologação.":
     demo?"Valores e pagamentos demonstrativos, sem movimento real ou dados bancários.":
-    verified?"Sessão e empresa verificadas. Os lançamentos e as baixas autorizadas são persistidos e auditados no D1.":
+    verified?"O que você registra aqui fica salvo, com o histórico de quem lançou, pagou ou alterou.":
     "Valide sua identidade e escolha uma empresa para consultar o financeiro. Prévia fictícia disponível no seletor de identidade."}
   </Notice>
   <div className="f3-navigation" aria-label="Módulos financeiros">
@@ -425,8 +428,8 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate,initial
    <Button onClick={onIdentity}>Abrir identidade e acesso <ArrowRight size={16}/></Button></Card>:
    <>
     <div className="f3-company-strip"><span className="f3-company-symbol"><Landmark size={20}/></span>
-     <div><small>Empresa ativa</small><strong>{company!.name}</strong><span>{demo?"Simulação local":"Empresa validada pelo Worker"} · {company!.role}</span></div>
-     <Badge tone={demo?"warning":"info"}>{demo?"Fictício":"D1 autorizado"}</Badge>
+     <div><small>Empresa ativa</small><strong>{company!.name}</strong><span>{demo?"Demonstração":"Empresa escolhida"} · {roleText(company!.role)}</span></div>
+     {demo&&<Badge tone="warning">Fictício</Badge>}
      <Button variant="ghost" onClick={onIdentity}>Trocar empresa <ChevronRight size={16}/></Button>
     </div>
     {mode==="titles"&&<p className="f4-note">Aqui ficam os boletos e as contas que a empresa paga, inclusive aos fornecedores. O dinheiro que o órgão deve à empresa fica em 7. Recebimentos na conta.</p>}
@@ -474,7 +477,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate,initial
         <tbody>{mode==="titles"?displayedTitles.map(t=><tr key={t.id}>
          <td className="f3-primary-cell"><strong>{titleName(t)}</strong>
           <small>{t.tipo==="FORNECEDOR"?"Fornecedor":t.categoria_despesa||"Despesas diversas"}</small></td>
-         <td>{t.vencimento||"Sem data"}</td>
+         <td>{t.vencimento?brDate(t.vencimento):"Sem data"}</td>
          <td className="f3-money">{formatMoney(pendingCents(t))}
           {pendingCents(t)!==t.valor_nominal_cent&&<small>saldo de {formatMoney(t.valor_nominal_cent)}</small>}</td>
          <td>{awaitingLegacyReview(t)?<Badge tone="warning">Migrado · em aberto, a conferir</Badge>:
@@ -505,7 +508,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate,initial
         <strong>{formatMoney(detail.kind==="title"?detail.item.valor_nominal_cent:detail.item.valor_atual_cent)}</strong></div>
        <div><small>Versão</small><strong>{detail.item.versao}</strong></div>
        <div><small>{detail.kind==="title"?"Vencimento":"Primeiro vencimento"}</small>
-        <strong>{detail.kind==="title"?detail.item.vencimento:detail.item.primeiro_vencimento}</strong></div>
+        <strong>{brDate(detail.kind==="title"?detail.item.vencimento:detail.item.primeiro_vencimento)}</strong></div>
        <div><small>Origem</small><strong>{detail.item.origem_dado} · {detail.item.conferencia}</strong></div>
       </div>
       {detail.kind==="title"?<>

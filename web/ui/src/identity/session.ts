@@ -229,7 +229,7 @@ export function useIdentity(){
       const body=await response.json() as {revoked?:boolean};
       if(body.revoked!==true)throw new Error("logout_confirmation_missing");
       if(generation.current===current)
-        setState(blank("signed-out","server","JWT revogado no servidor. O logout completo do Cloudflare Access depende da sessão do provedor."));
+        setState(blank("signed-out","server","Sessão encerrada no Licita. Para sair também do login Google, saia da conta Google ou feche o navegador."));
     }catch(error){
       if(generation.current===current&&!abort.signal.aborted)
         setState(blank(errorStage(error)==="denied"?"denied":"unavailable","server",
