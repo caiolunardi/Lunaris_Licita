@@ -10,6 +10,7 @@ import {blankLine,moneyText,sumValue,parseParentOption,type CommercialProps,type
  type Detail,type RecordRow,type ParentAvailable,type ParentOption,
  type Supplier,type DraftLine,importableQuote,importedDraft,importedPurchaseEstimate,matchSupplier} from "./types";
 import {demoCommercial,demoSuppliers,demoParents,demoAvailable,type DemoState} from "./fixtures";
+import {statusText,type StartFrom} from "../navigation";
 
 const isRecord=(x:unknown):x is RecordRow=>{
  const r=x as Partial<RecordRow>|null;
@@ -28,18 +29,19 @@ const isAvailable=(x:unknown):x is ParentAvailable=>{
     typeof y.remaining_mil==="number"&&y.remaining_mil>=0&&
     Number.isSafeInteger(y.remaining_mil));
 };
-const errors=(n:number|undefined)=>{
- if(n===401)return "Sessão expirada. Confirme sua identidade novamente.";
- if(n===403)return "Você não tem autorização para esta empresa ou operação.";
- if(n===404)return "Registro ou item indisponível sob suas permissões.";
- if(n===409)return "Conflito de quantidade, versão ou intenção. Confira os saldos e recarregue antes de repetir.";
- if(n===400||n===413||n===415)return "Revise quantidade, valor, campos e limites.";
- return "Serviço indisponível ou resposta incerta. Recarregue e confira se o registro existe antes de repetir a ação.";
+const errors=(n:number|undefined,write=false)=>{
+ if(n===401)return "Sua sessão expirou. Entre de novo em Identidade e acesso.";
+ if(n===403)return "Seu usuário não tem permissão para fazer isso nesta empresa.";
+ if(n===404)return "Não encontramos esta ficha. Ela pode ser de outra empresa ou ter saído da sua permissão.";
+ if(n===409)return "A quantidade passou do disponível, a ficha mudou ou o mesmo pedido já foi salvo. Confira os saldos antes de tentar de novo.";
+ if(n===400||n===413||n===415)return "Confira quantidades, valores e campos preenchidos.";
+ return write?"Não foi possível confirmar se foi salvo. Clique de novo no mesmo botão, sem mudar os campos: o Licita reconhece o mesmo pedido e não duplica.":
+  "Não foi possível carregar agora. Clique em Atualizar em instantes.";
 };
-const names={commitments:{title:"Empenhos",singular:"Empenho",parent:"Licitação",
- action:"Registrar empenho",description:"Do item ganho ao compromisso formal — com saldo quantitativo verificável.",
- partner:"Órgão"},purchases:{title:"Compras",singular:"Compra",parent:"Empenho",
- action:"Registrar compra",description:"Controle os pedidos aos fornecedores sem comprar acima do empenhado.",
+const names={commitments:{title:"Empenhos",singular:"Empenho",parent:"Licitação",step:"Etapa 2 de 7",
+ action:"Registrar empenho",description:"Registre a nota de empenho enviada pelo órgão, item por item, dentro do que foi ganho.",
+ partner:"Órgão"},purchases:{title:"Compras",singular:"Compra",parent:"Empenho",step:"Etapa 3 de 7",
+ action:"Registrar compra",description:"Registre o pedido ao fornecedor, sem comprar mais do que foi empenhado.",
  partner:"Fornecedor"}} as const;
 const demoId=()=>crypto.randomUUID();
 const parseCents=(raw:string)=>{
@@ -57,7 +59,8 @@ const displayName=(row:RecordRow)=>row.numero||row.numero_pedido||"Registro sem 
 const isWriteable=(kind:Kind,a:ParentAvailable)=>(a.parent.origem_dado==="NATIVO"||(kind==="purchases"&&a.parent.conferencia==="VALIDADO"))&&
  (kind==="commitments"?!a.parent.encerrada_em&&a.parent.situacao_participacao!=="CANCELADA":
  a.parent.situacao==="CONFIRMADO");
-export default function CommercialPage({kind,identity,onIdentity,onNavigate,purchasePrefill}:CommercialProps){
+export default function CommercialPage({kind,identity,onIdentity,onNavigate,purchasePrefill,
+ recordId=null,onRecord,onOpenRecord,onStartFrom,startFrom}:CommercialProps){
  const company=identity.active,verified=identity.stage==="verified"&&identity.source==="server"&&!!company;
  const demo=identity.stage==="preview"&&identity.source==="fixture"&&!!company;
  const ready=verified||demo,canWrite=!!company?.permissions.canWrite;
@@ -77,7 +80,11 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
  const [supplierId,setSupplierId]=useState("");
  const [quoteOptions,setQuoteOptions]=useState<Quote[]>([]),[imported,setImported]=useState<{quote:Quote;rowId:string}|null>(null);
  const [importExtra,setImportExtra]=useState(""),[confirmLoss,setConfirmLoss]=useState(false),[quoteNotice,setQuoteNotice]=useState<string|null>(null);
- const [quotesBusy,setQuotesBusy]=useState(false),prefillHandled=useRef(false);
+ const [quotesBusy,setQuotesBusy]=useState(false),prefillHandled=useRef(false),startHandled=useRef(false);
+ // UX-01: origem escolhida na ficha anterior; aparece fixa, sem lista para escolher de novo.
+ const [fixedParent,setFixedParent]=useState<{id:string;label:string}|null>(null);
+ // Saldo do empenho aberto: empenhado, já comprado e ainda sem compra (null: carregando; "error": sem conferência).
+ const [lineBalance,setLineBalance]=useState<ParentAvailable|"error"|null>(null);
  const [costs,setCosts]=useState<CostForm>(blankCosts);
  const [loading,setLoading]=useState(false),[pending,setPending]=useState(false);
  const [error,setError]=useState<string|null>(null),[notice,setNotice]=useState<string|null>(null);
@@ -126,25 +133,49 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
  useEffect(()=>{if(verified&&screen==="detail"&&selected)void loadDetail(selected);return()=>{seq.current++;};},
   [verified,screen,selected,loadDetail,refresh]);
  const reset=()=>{intent.current=null;setError(null);setNotice(null);};
- const back=()=>{parentSeq.current++;setImported(null);setQuoteOptions([]);setQuoteNotice(null);selectedNow.current=null;setSelected(null);setDetail(null);setScreen("list");reset();};
- function open(id:string){
-  reset();selectedNow.current=id;setSelected(id);setScreen("detail");
-  if(demo)setDetail(demoState[kind].find(x=>x.item.id===id)||null);
+ const back=(push=true)=>{parentSeq.current++;setImported(null);setQuoteOptions([]);setQuoteNotice(null);selectedNow.current=null;setSelected(null);setDetail(null);setScreen("list");setFixedParent(null);reset();
+  if(push)onRecord?.(null);};
+ function open(id:string,push=true,state:DemoState=demoState){
+  reset();selectedNow.current=id;setSelected(id);setScreen("detail");setFixedParent(null);
+  if(demo)setDetail(state[kind].find(x=>x.item.id===id)||null);
+  if(push)onRecord?.(id);
  }
- async function start(initial?:typeof purchasePrefill){
+ // UX-01: /empenhos/<id> e /compras/<id> abrem a ficha; voltar/avançar do navegador acompanha.
+ useEffect(()=>{
+  if(!ready)return;
+  if(recordId&&recordId!==selectedNow.current)open(recordId,false);
+  else if(!recordId&&selectedNow.current)back(false);
+ },[recordId,ready]);// eslint-disable-line react-hooks/exhaustive-deps
+ useEffect(()=>{
+  setLineBalance(null);
+  if(kind!=="commitments"||screen!=="detail"||!detail)return;
+  if(demo){setLineBalance(demoAvailable(company!.id,"purchases",detail.item.id,demoState)??"error");return;}
+  if(!verified)return;
+  let alive=true;
+  fetchJSON<unknown>(root+"/commercial/commitments/"+encodeURIComponent(detail.item.id)+"/available")
+   .then(a=>{if(alive)setLineBalance(isAvailable(a)?a:"error");})
+   .catch(()=>{if(alive)setLineBalance("error");});
+  return ()=>{alive=false;};
+ },[kind,screen,detail,demo,verified,root,fetchJSON]);// eslint-disable-line react-hooks/exhaustive-deps
+ async function start(initial?:typeof purchasePrefill,from?:StartFrom|null){
   if(!canWrite)return;
+  if(selectedNow.current){selectedNow.current=null;setSelected(null);setDetail(null);onRecord?.(null);}
+  setFixedParent(from?{id:from.parentId,label:from.label}:null);
   reset();setNumero("");setParentId("");setAvailable(null);setDraft([]);
   setSupplierId("");setParents([]);setSupplierList([]);setScreen("new");setImported(null);setImportExtra("");setConfirmLoss(false);setQuoteOptions([]);setQuoteNotice(null);
   if(demo){
    setParents(demoParents(company!.id,kind,demoState));
-   setSupplierList(demoSuppliers(company!.id));return;
+   setSupplierList(demoSuppliers(company!.id));
+   if(from)void selectParent(from.parentId);
+   return;
   }
   setLoading(true);
   try{
    const context=initial&&kind==="purchases"?await fetchJSON<QuoteCommercialContext>(root+"/tools/quotes/"+encodeURIComponent(initial.quoteId)+"/commercial"):null;
    const parentURL=kind==="commitments"?root+"/licitacoes?limit=50&state=active":
      root+"/commercial/commitments?limit=50";
-   const options=context?{items:context.commitments.filter(x=>x.remaining_mil>0).map(x=>({...x,situacao:"CONFIRMADO"}))}:await fetchJSON<{items:unknown[]}>(parentURL);
+   // Origem fixa: lida direto pelo código na consulta de saldo, sem depender da lista das 50 primeiras.
+   const options=from?{items:[]}:context?{items:context.commitments.filter(x=>x.remaining_mil>0).map(x=>({...x,situacao:"CONFIRMADO"}))}:await fetchJSON<{items:unknown[]}>(parentURL);
    if(!Array.isArray(options.items)||options.items.length>(context?100:50))
     throw new Error("invalid_options");
    const list:ParentOption[]=options.items.map(raw=>{
@@ -153,8 +184,9 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
     return option;
    });
    setParents(list.filter((x,i)=>list.findIndex(y=>y.id===x.id)===i));
+   const all:Supplier[]=[];
    if(kind==="purchases"){
-    const all:Supplier[]=[];let after:string|null=null;
+    let after:string|null=null;
     do{const p=new URLSearchParams({state:"active",limit:"50"});if(after)p.set("after",after);
      const suppliers=await fetchJSON<{items:unknown[];nextCursor:string|null}>(root+"/fornecedores?"+p);
      if(!Array.isArray(suppliers.items)||suppliers.items.length>50)throw Error("invalid_suppliers");
@@ -169,10 +201,12 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
      else {setQuoteOptions([context.quote]);setQuoteNotice("Selecione o empenho e importe a cotação compatível.");}
     }
    }
+   if(from)await selectParent(from.parentId,undefined,kind==="purchases"?all:undefined);
   }catch(e){setError(errors((e as {status?:number}).status));}
   finally{setLoading(false);}
  }
  useEffect(()=>{if(verified&&canWrite&&kind==="purchases"&&purchasePrefill?.companyId===company?.id&&!prefillHandled.current){prefillHandled.current=true;void start(purchasePrefill);}},[verified,canWrite,kind,purchasePrefill,company?.id]);
+ useEffect(()=>{if(ready&&canWrite&&startFrom?.page===kind&&startFrom.companyId===company?.id&&!startHandled.current){startHandled.current=true;void start(undefined,startFrom);}},[ready,canWrite,kind,startFrom,company?.id]);// eslint-disable-line react-hooks/exhaustive-deps
  function applyQuote(q:Quote,a:ParentAvailable,existing:DraftLine[],suppliers:Supplier[]){
   const matches=a.items.filter(x=>x.licitacao_item_id===q.item_licitacao_id&&x.remaining_mil>0);
   if(matches.length!==1||q.licitacao_id!==a.parent.licitacao_id)throw Error("Selecione um empenho compatível com esta cotação.");
@@ -186,6 +220,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
   if(!id){setLoading(false);return;}
   if(demo){
    const a=demoAvailable(company!.id,kind,id,demoState);
+   if(!a)setError("Não encontramos os itens desta origem nesta demonstração.");
    setAvailable(a);setDraft(a?.items.map(item=>blankLine(item,kind))||[]);return;
   }
   const generation=parentSeq.current;
@@ -229,7 +264,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
  async function submit(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(pending||!canWrite||!available||!isWriteable(kind,available))return;
   if(!numero.trim()||!parentId||(kind==="purchases"&&!supplierId)){
-   setError("Informe número, origem e fornecedor quando for uma compra.");return;
+   setError(kind==="purchases"?"Informe o número do pedido, o empenho de origem e o fornecedor.":"Informe o número do empenho e a licitação de origem.");return;
   }
   const lines:typeof selectedLines=[];
   for(const row of rows){
@@ -237,12 +272,12 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
    if(!x?.quantity.trim())continue;
    const q=integerMil(x.quantity),price=parseCents(x.price);
    if(q===null||price===null||q>row.remaining_mil){
-    setError("Informe quantidade positiva até o saldo disponível e preço unitário válido.");
+    setError("Confira as linhas: a quantidade deve ser maior que zero e caber no disponível, e o preço precisa estar preenchido.");
     return;
    }
    lines.push({parentItemId:row.id,quantidadeMil:q,valorUnitCent:price});
   }
-  if(lines.length===0||lines.length>20){setError("Selecione entre 1 e 20 itens com quantidade.");return;}
+  if(lines.length===0||lines.length>20){setError("Preencha a quantidade de pelo menos um item (até 20 itens por documento).");return;}
   if(imported&&(!estimate||extra===null||lines.length!==1||lines[0].parentItemId!==imported.rowId||(estimate.profitCent<0&&!confirmLoss))){setError("Confira a cotação importada, custos adicionais e eventual confirmação de prejuízo.");return;}
   const id=intent.current||a2SyntheticIntent(crypto.randomUUID());intent.current=id;
   const payload={intentId:id,parentId,expectedParentVersion:available.parent.versao,
@@ -275,8 +310,8 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
    const detailNew:Detail={item:data,items:entries};
    setDemoState(old=>({...old,[kind]:[detailNew,...old[kind]]}));
    setRecords(old=>[data,...old]);setSelected(idNew);selectedNow.current=idNew;
-   setDetail(detailNew);setScreen("detail");intent.current=null;
-   setNotice("Registro criado apenas na demonstração. Não existe empenho ou compra real.");
+   setDetail(detailNew);setScreen("detail");intent.current=null;setFixedParent(null);onRecord?.(idNew);
+   setNotice((kind==="commitments"?"Empenho registrado":"Compra registrada")+" só nesta demonstração. Nada foi gravado.");
    setPending(false);return;
   }
   try{
@@ -288,12 +323,15 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
    if(data.intentId!==id)throw new Error("intent_unconfirmed");
    intent.current=null;
    const createdId=data.empenhoId||data.compraId;
-   setScreen("list");setSelected(null);setDetail(null);setRefresh(v=>v+1);
-   setNotice(data.replayed?"Intenção anterior reconhecida; consulte a lista.":
-    (kind==="commitments"?"Empenho confirmado pela R7.":"Compra confirmada pela R7.")+
-    (createdId?" Registro "+createdId:"")+
-    " Nenhum boleto ou nota foi criado automaticamente.");
-  }catch(err){setError(errors((err as {status?:number}).status));}
+   if(createdId&&!data.replayed){
+    open(createdId);
+    setNotice(kind==="commitments"?"Empenho registrado. Quando for comprar, use Registrar compra deste empenho.":
+     "Compra registrada. Nenhum boleto ou nota fiscal foi criado.");
+   }else{
+    setScreen("list");setSelected(null);setDetail(null);setFixedParent(null);setRefresh(v=>v+1);
+    setNotice((kind==="commitments"?"Este empenho":"Esta compra")+" já estava registrad"+(kind==="commitments"?"o":"a")+". Nada foi duplicado; confira na lista.");
+   }
+  }catch(err){setError(errors((err as {status?:number}).status,true));}
   finally{setPending(false);}
  }
  function beginCosts(){
@@ -307,7 +345,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
  async function submitCosts(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(pending||!canWrite||!detail||kind!=="purchases")return;
   const frete=costValue(costs.frete),outros=costValue(costs.outros);
-  if(frete===null||outros===null){setError("Frete e outros custos devem ser valores monetários válidos.");return;}
+  if(frete===null||outros===null){setError("Confira frete e outros custos: use valores como 150,00.");return;}
   const intentId=intent.current||a2SyntheticIntent(crypto.randomUUID());intent.current=intentId;
   const payload={intentId,expectedVersion:detail.item.versao,
    freteCent:frete,outrosCustosCent:outros,condicaoPagamento:costs.condicao.trim()||null,
@@ -323,7 +361,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
     row.item.id===updated.id?{...row,item:updated}:row)}));
    setDetail({...detail,item:updated});setRecords(prev=>prev.map(x=>x.id===updated.id?updated:x));
    intent.current=null;setScreen("detail");setPending(false);
-   setNotice("Custos alterados apenas na demonstração, sem boleto ou pagamento.");return;
+   setNotice("Custos e prazos salvos só nesta demonstração.");return;
   }
   try{
    const response=await fetch(endpoint+"/"+encodeURIComponent(detail.item.id),{
@@ -334,31 +372,30 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
    const result=await response.json() as {intentId?:string;replayed?:boolean};
    if(result.intentId!==intentId)throw new Error("intent_unconfirmed");
    intent.current=null;setScreen("detail");setRefresh(n=>n+1);
-   setNotice(result.replayed?"Reenvio da intenção anterior reconhecido.":
-    "Custos e prazos confirmados no D1 autorizado, com auditoria e sem emitir boleto.");
-  }catch(error){setError(errors((error as {status?:number}).status));}
+   setNotice(result.replayed?"Já estava salvo. Nada foi duplicado.":
+    "Custos e prazos salvos. Nenhum boleto foi criado.");
+  }catch(error){setError(errors((error as {status?:number}).status,true));}
   finally{setPending(false);}
  }
  const displayed=demo?records.filter(x=>displayName(x).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))):records;
  const chosen=detail?.item;
  return <div className="f5-page">
   <div className="page-intro">
-   <div><p className="eyebrow">F5 · Operação comercial</p><h1>{label.title}</h1>
+   <div><p className="eyebrow">{label.step}</p><h1>{label.title}</h1>
     <p>{label.description}</p></div>
    <span className="intro-decoration" aria-hidden="true">{kind==="commitments"?<ClipboardList size={34}/>:<ShoppingCart size={34}/>}</span>
   </div>
-  <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — empenhos/compras D1 HML":demo?"Demonstração sintética; sem persistência":verified?"Operações protegidas no D1 da empresa":"Acesso protegido"}>
+  {(a2SyntheticOrigin(window.location.origin)||!verified)&&<Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — empenhos/compras D1 HML":demo?"Demonstração sintética; sem persistência":"Escolha a empresa"}>
    {a2SyntheticOrigin(window.location.origin)?"Somente empenhos e compras fictícios, com números e campos textuais TESTE -. Sem fornecedores, endereços ou documentos reais; o Worker confere empresa, versões, saldos e idempotência.":
     demo?"Estes registros são fictícios e as ações existem somente na memória do navegador. Não criam dinheiro, boleto ou NF.":
-    verified?"O servidor confere empresa, JWT, ACL e quantidade restante antes de confirmar uma operação.":
-    "Selecione uma empresa autorizada em Identidade e acesso para visualizar compromissos."}
-  </Notice>
+    "Escolha uma empresa em Identidade e acesso para ver os empenhos e as compras dela."}
+  </Notice>}
   {!ready?<Card className="f4-unavailable"><ShieldAlert size={25}/><h2>Selecione uma empresa autorizada</h2>
    <p>Os compromissos só são carregados após validar identidade e empresa.</p>
    <Button onClick={onIdentity}>Identidade e acesso <ArrowRight size={16}/></Button></Card>:<>
    <div className="f4-company"><span>{kind==="commitments"?<Building2 size={19}/>:<Truck size={19}/>}</span>
     <div><small>Empresa ativa</small><strong>{company!.name}</strong></div>
-    <Badge tone={demo?"warning":"info"}>{demo?"Exemplo":"D1 autorizado"}</Badge>
+    {demo&&<Badge tone="warning">Exemplo</Badge>}
     <Button variant="ghost" onClick={onIdentity}>Trocar empresa</Button>
    </div>
    <div className="f5-switch" aria-label="Fluxo operacional">
@@ -369,10 +406,10 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
    </div>
    {error&&<p role="alert" className="f4-error">{error}</p>}
    {notice&&<p role="status" className="f4-success">{notice}</p>}
-   {screen!=="list"&&<div className="f4-back"><Button variant="ghost" onClick={back} disabled={pending}>
+   {screen!=="list"&&<div className="f4-back"><Button variant="ghost" onClick={()=>back()} disabled={pending}>
     <ArrowLeft size={16}/> Voltar à lista</Button></div>}
    {screen==="list"&&<Card className="f4-list">
-    <SectionHeading eyebrow="Documentos vinculados à origem" title={label.title+" cadastrados"}>
+    <SectionHeading eyebrow={kind==="commitments"?"Notas de empenho recebidas":"Pedidos aos fornecedores"} title={label.title+" cadastrad"+(kind==="commitments"?"os":"as")}>
      <Button onClick={()=>void start()} disabled={!canWrite}><Plus size={16}/>{label.action}</Button>
     </SectionHeading>
     <div className="f4-filters">
@@ -383,41 +420,73 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
       <RefreshCcw size={15}/> Atualizar</Button>
     </div>
     {loading?<Skeleton lines={4}/>:displayed.length===0?
-     <EmptyState title={"Nenhum "+label.singular.toLowerCase()+" encontrado"}
-      message="Cadastre a operação a partir de uma origem com quantidade disponível."/>:
+     <EmptyState title={query?"Nada encontrado com essa busca":kind==="commitments"?"Nenhum empenho cadastrado ainda":"Nenhuma compra cadastrada ainda"}
+      message={query?"Limpe a busca para ver todos.":kind==="commitments"?
+       "Abra a licitação ganha em 1. Licitações e use Registrar empenho desta licitação, ou clique em Registrar empenho aqui.":
+       "Abra o empenho em 2. Empenhos e use Registrar compra deste empenho, ou clique em Registrar compra aqui."}/>:
      <div className="table-scroll"><table className="f4-table"><thead><tr>
-      <th>Documento</th><th>Origem</th><th>{label.partner}</th><th>Estado</th><th>Ficha</th>
+      <th>Número</th><th>{kind==="commitments"?"Licitação":"Empenho"}</th><th>{label.partner}</th><th>Situação</th><th>Ficha</th>
      </tr></thead><tbody>{displayed.map(x=><tr key={x.id}>
       <td><strong>{displayName(x)}</strong></td>
       <td>{kind==="commitments"?x.licitacao_numero:x.empenho_numero}</td>
       <td>{kind==="commitments"?x.orgao_nome:x.fornecedor_nome}</td>
-      <td><Badge tone="success">{x.situacao}</Badge></td>
+      <td><Badge tone="success">{statusText(x.situacao)}</Badge></td>
       <td><Button variant="secondary" onClick={()=>open(x.id)}>Abrir ficha</Button></td>
      </tr>)}</tbody></table></div>}
     {!demo&&cursor&&<div className="f4-pagination">
      <Button variant="secondary" onClick={()=>void loadList(cursor)} disabled={loading}>Carregar mais</Button>
     </div>}
-    <p className="f4-note">Máximo de 25 documentos por página. Não exibe valores ou documentos restritos por ACL.</p>
    </Card>}
    {screen==="detail"&&<>{loading?<Card><Skeleton lines={4}/></Card>:chosen&&detail?
     <Card className="f4-detail">
-     <SectionHeading eyebrow={"F5 · "+label.singular+" confirmado"} title={displayName(chosen)}>
-      <Badge tone="success">{chosen.situacao}</Badge></SectionHeading>
+     <SectionHeading eyebrow={label.step+" · "+label.singular} title={displayName(chosen)}>
+      <Badge tone="success">{statusText(chosen.situacao)}</Badge></SectionHeading>
+     <div className="f4-origin">
+      {kind==="commitments"?<>
+       <span>Licitação de origem: <strong>{chosen.licitacao_numero||"—"}{chosen.orgao_nome?" · "+chosen.orgao_nome:""}</strong></span>
+       {chosen.licitacao_id&&onOpenRecord&&<button type="button" className="f4-link-button"
+        onClick={()=>onOpenRecord("tenders",chosen.licitacao_id!)}>Abrir licitação</button>}
+      </>:<>
+       <span>Empenho de origem: <strong>{chosen.empenho_numero||"—"}</strong></span>
+       {chosen.empenho_id&&onOpenRecord&&<button type="button" className="f4-link-button"
+        onClick={()=>onOpenRecord("commitments",chosen.empenho_id!)}>Abrir empenho</button>}
+       {chosen.licitacao_id&&onOpenRecord&&<button type="button" className="f4-link-button"
+        onClick={()=>onOpenRecord("tenders",chosen.licitacao_id!)}>Abrir licitação</button>}
+      </>}
+     </div>
      <div className="f4-detail-grid">
-      <div><small>Origem</small><strong>{kind==="commitments"?chosen.licitacao_numero:chosen.empenho_numero}</strong></div>
+      <div><small>{kind==="commitments"?"Licitação":"Empenho"}</small><strong>{kind==="commitments"?chosen.licitacao_numero:chosen.empenho_numero}</strong></div>
       <div><small>{label.partner}</small><strong>{kind==="commitments"?chosen.orgao_nome:chosen.fornecedor_nome}</strong></div>
       <div><small>Itens</small><strong>{detail.items.length}</strong></div>
       <div><small>{kind==="purchases"?"Custo dos itens (fornecedor)":"Venda dos itens (órgão)"}</small><strong>{moneyText(sumValue(detail.items))}</strong></div>
      </div>
-     <SectionHeading eyebrow="Quantidades consolidadas" title="Itens do documento"/>
+     <SectionHeading eyebrow="Item por item" title={kind==="commitments"?"Itens empenhados":"Itens comprados"}/>
      <div className="table-scroll"><table className="f4-table"><thead><tr>
-      <th>Número</th><th>Descrição</th><th>Quantidade</th><th>{kind==="purchases"?"Custo unitário de compra":"Preço unitário de venda"}</th><th>{kind==="purchases"?"Custo dos itens":"Total de venda"}</th>
-     </tr></thead><tbody>{detail.items.map(item=><tr key={item.id}>
+      <th>Item</th><th>Produto</th><th>{kind==="commitments"?"Empenhado":"Comprado"}</th>
+      {kind==="commitments"&&<><th>Já comprado</th><th>Ainda sem compra</th></>}
+      <th>{kind==="purchases"?"Custo unitário de compra":"Preço unitário de venda"}</th><th>{kind==="purchases"?"Custo dos itens":"Total de venda"}</th>
+     </tr></thead><tbody>{detail.items.map(item=>{
+      const balance=lineBalance&&lineBalance!=="error"?lineBalance.items.find(x=>x.id===item.id):undefined;
+      const unknown=lineBalance===null?"…":"Não foi possível conferir aqui";
+      return <tr key={item.id}>
       <td>{item.numero_item}</td><td className="f4-name">{item.descricao_exigida}</td>
       <td>{milToText(item.quantidade_mil)} {item.unidade}</td>
+      {kind==="commitments"&&<>
+       <td>{balance?milToText(balance.allocated_mil)+" "+item.unidade:unknown}</td>
+       <td>{balance?<strong>{milToText(balance.remaining_mil)} {item.unidade}</strong>:unknown}</td>
+      </>}
       <td>{moneyText(item.valor_unit_cent)}</td>
       <td>{moneyText(sumValue([item]))}</td>
-     </tr>)}</tbody></table></div>
+     </tr>;})}</tbody></table></div>
+     {kind==="commitments"&&canWrite&&onStartFrom&&chosen.situacao==="CONFIRMADO"&&chosen.origem_dado==="NATIVO"&&
+      (lineBalance&&lineBalance!=="error"&&lineBalance.items.every(x=>x.remaining_mil===0)?
+       <p className="f4-note">Todos os itens deste empenho já foram comprados.</p>:
+       <div className="f4-next f4-next--compact">
+        <strong>Próximo passo: registrar a compra ao fornecedor.</strong>
+        <Button onClick={()=>onStartFrom({page:"purchases",parentId:chosen.id,
+         label:displayName(chosen)+(chosen.orgao_nome?" · "+chosen.orgao_nome:"")})}>
+         <Plus size={16}/> Registrar compra deste empenho</Button>
+       </div>)}
      {kind==="purchases"&&!!detail.quoteOrigins?.length&&<section className="f9-memory"><h3>Cotação de origem</h3>{detail.quoteOrigins.map(o=><div key={o.compra_item_id}><strong>{o.descricao} · revisão {o.revisao}</strong><p>Venda formalizada: {moneyText(o.calculation.saleUnitCent)}/un. · Lucro estimado na criação: {moneyText(o.calculation.profitCent)}. Estimativa histórica, não resultado financeiro realizado.</p></div>)}</section>}
      {kind==="purchases"&&<p className="f4-note">O custo unitário exibido é o valor gravado nesta compra. Análises de precificação em Licitações são estimativas independentes e não alteram compras confirmadas. Confira os valores com o fornecedor antes de utilizá-los nos relatórios financeiros.</p>}
      {kind==="purchases"&&<section className="f5-cost-summary" aria-label="Custos da compra">
@@ -429,11 +498,11 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
       </div>
       {canWrite&&chosen.origem_dado==="NATIVO"&&<Button variant="secondary" onClick={beginCosts}>Editar custos e prazos</Button>}
      </section>}
-     <p className="f4-note">A confirmação comercial não emite boletos, notas fiscais nem recebíveis automaticamente. Entregas e faturamento entram na F6.</p>
-     {chosen.origem_dado==="LEGADO"&&<p className="f4-warning">Dados históricos: sem alteração direta até reconciliação do legado.</p>}
-    </Card>:<Card><EmptyState title="Documento indisponível" message="Confira sua autorização e atualize a ficha."/></Card>}</>}
+     <p className="f4-note">Registrar {kind==="commitments"?"o empenho":"a compra"} não cria boletos, notas fiscais nem valores a receber. Envios e notas fiscais são as etapas 4 e 5.</p>
+     {chosen.origem_dado==="LEGADO"&&<p className="f4-warning">Registro trazido do sistema anterior: não pode ser alterado aqui.</p>}
+    </Card>:<Card><EmptyState title="Ficha indisponível" message="Volte à lista e abra de novo. Se for de outra empresa, troque a empresa primeiro."/></Card>}</>}
    {screen==="costs"&&kind==="purchases"&&<Card className="f4-form-card">
-    <SectionHeading eyebrow="F5 · Reavaliação auditável" title="Custos e prazos da compra"/>
+    <SectionHeading eyebrow={"Compra "+(chosen?displayName(chosen):"")} title="Custos e prazos da compra"/>
     <Notice title="Custo não é quitação">Estes campos não geram boleto, título a pagar, pagamento nem nota fiscal.</Notice>
     <form className="f5-form" onSubmit={e=>void submitCosts(e)}>
      <label className="f4-field"><span>Frete R$ *</span><input aria-label="Frete R$ *"
@@ -448,21 +517,24 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
       value={costs.previsaoDespacho} onChange={e=>setCosts(v=>({...v,previsaoDespacho:e.target.value}))}/></label>
      <label className="f4-field"><span>Previsão de entrega</span><input aria-label="Previsão de entrega" type="date"
       value={costs.previsaoEntrega} onChange={e=>setCosts(v=>({...v,previsaoEntrega:e.target.value}))}/></label>
-     <div className="f4-submit f5-full"><span>Revisão CAS da versão {detail?.item.versao}. Não altera fornecedor nem quantidades.</span>
+     <div className="f4-submit f5-full"><span>Não altera fornecedor nem quantidades.</span>
       <Button type="submit" disabled={!canWrite||pending}>{pending?"Salvando…":"Salvar custos e prazos"}</Button>
      </div>
     </form>
    </Card>}
    {screen==="new"&&<Card className="f4-form-card">
-    <SectionHeading eyebrow={"Novo "+label.singular.toLowerCase()+" · registrado pela R7"}
-     title={label.action}><Badge tone="info">Saldo validado no D1</Badge></SectionHeading>
+    <SectionHeading eyebrow={label.step} title={label.action}/>
+    <p className="f4-guide">{kind==="commitments"?"Copie o número da nota de empenho e informe, item por item, a quantidade empenhada pelo órgão.":
+     "Informe o número do pedido, o fornecedor e, item por item, a quantidade e o custo combinados com o fornecedor."}</p>
     <form className="f5-form" onSubmit={e=>void submit(e)}>
+     {fixedParent?<div className="f4-field"><span>{label.parent} de origem</span>
+      <strong className="f5-fixed-parent">{fixedParent.label}</strong></div>:
      <label className="f4-field"><span>{label.parent} de origem *</span>
       <select aria-label={label.parent+" de origem *"} required value={parentId}
        onChange={e=>void selectParent(e.target.value)}>
        <option value="">Selecione {kind==="commitments"?"a licitação":"o empenho"}</option>
        {parents.map(p=><option value={p.id} key={p.id}>{p.label}</option>)}</select>
-     </label>
+     </label>}
      <label className="f4-field"><span>Número {kind==="purchases"?"da compra":"do empenho"} *</span>
       <input aria-label={"Número "+(kind==="purchases"?"da compra":"do empenho")+" *"} value={numero} required
        onChange={e=>setNumero(e.target.value)} maxLength={100} autoComplete="off"
@@ -476,11 +548,12 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
      {loading&&<div className="f5-full"><Skeleton lines={3}/></div>}
      {available&&<section className="f5-full" aria-label="Saldos quantitativos">
       <div className="f5-source"><Box size={18}/><div>
-       <strong>Origem: {available.parent.numero}</strong><small>Versão {available.parent.versao} · Quantidades expressas com até três casas decimais</small>
+       <strong>{label.parent}: {available.parent.numero}</strong><small>Use vírgula para frações: 1,5</small>
       </div></div>
-      {!isWriteable(kind,available)&&<p className="f4-error">Origem histórica, encerrada ou não confirmada. Não é possível criar novos compromissos.</p>}
+      {!isWriteable(kind,available)&&<p className="f4-error">{kind==="commitments"?"Esta licitação está encerrada, cancelada ou veio do sistema anterior sem conferência. Não dá para registrar empenho nela.":
+       "Este empenho não está confirmado ou veio do sistema anterior. Não dá para registrar compra nele."}</p>}
       {kind==="purchases"&&<p className="f4-note">O valor unitário do empenho é o preço de venda ao órgão, não o custo da compra. Informe o custo unitário efetivamente cobrado pelo fornecedor.</p>}
-      {kind==="purchases"&&verified&&<section className="f9-memory" aria-label="Importar cotação"><h3>Importar cotação</h3><label className="f4-field"><span>Cotações compatíveis com o empenho</span><select aria-label="Importar cotação" disabled={pending||quotesBusy} value={imported?.quote.id??""} onChange={e=>{if(!e.target.value){setImported(null);setConfirmLoss(false);setQuoteNotice("Importação removida. Confira os valores preenchidos antes de registrar manualmente.");return;}const q=quoteOptions.find(x=>x.id===e.target.value);if(q&&available)try{applyQuote(q,available,draft,supplierList);}catch(err){setQuoteNotice(err instanceof Error?err.message:"Não foi possível importar.");}}}><option value="">{quotesBusy?"Consultando…":"Preenchimento manual"}</option>{quoteOptions.map(q=><option key={q.id} value={q.id}>{q.descricao} · {q.fornecedor_texto||"Sem fornecedor"} · {moneyText(q.custo_unit_cent)}/un. · rev. {q.revision??1}</option>)}{imported&&!quoteOptions.some(x=>x.id===imported.quote.id)&&<option value={imported.quote.id}>{imported.quote.descricao} · revisão {imported.quote.revision??1}</option>}</select></label>{quoteNotice&&<p role="status">{quoteNotice}</p>}{!quotesBusy&&!quoteOptions.length&&!imported&&<p className="f4-note">Nenhuma cotação v3 ativa vinculada aos itens com saldo.</p>}{imported&&<><p><strong>{imported.quote.descricao}</strong> · Revisão {imported.quote.revision??1}</p><p>Fornecedor cotado: {imported.quote.fornecedor_texto||"Não informado"}. Uma cotação por compra importada; compras manuais continuam aceitando vários itens.</p><label className="f4-field"><span>Frete e outros custos desta compra, sem DIFAL (R$) *</span><input aria-label="Custos adicionais da cotação importada" value={importExtra} onChange={e=>{setImportExtra(e.target.value);setConfirmLoss(false);}} disabled={pending} placeholder="0,00" required/></label>{!importExtra.trim()&&<p className="f4-note">Quantidade parcial: informe o custo adicional deste pedido, sem copiar automaticamente o total da cotação.</p>}{estimate&&<div className="f4-detail-grid"><div><small>Venda simulada na cotação/un.</small><strong>{moneyText(imported.quote.preco_venda_unit_cent)}</strong></div><div><small>Venda formalizada no empenho/un.</small><strong>{moneyText(estimate.saleUnitCent)}</strong></div><div><small>Tributos sobre aquisição</small><strong>{moneyText(estimate.purchaseTaxCent)}</strong></div><div><small>Custo total estimado da compra</small><strong>{moneyText(estimate.totalCostCent)}</strong></div><div><small>Lucro estimado</small><strong>{moneyText(estimate.profitCent)}</strong></div><div><small>Margem efetiva</small><strong>{estimate.actualMarginBps===null?"—":(estimate.actualMarginBps/100).toFixed(2).replace(".",",")+"%"}</strong></div></div>}{estimate?.belowTargetMargin&&<p className="f4-warning">Preço formalizado abaixo da margem desejada.</p>}{estimate&&estimate.profitCent<0&&<label><input type="checkbox" checked={confirmLoss} onChange={e=>setConfirmLoss(e.target.checked)} disabled={pending}/> Confirmo que aceito a compra com prejuízo estimado.</label>}<p className="f4-note">Os tributos e custos adicionais conferidos serão registrados em outros custos da compra. O valor de venda vem do empenho; ajuste a proposta na cotação antes da formalização. Não gera boleto ou pagamento.</p></>}</section>}
+      {kind==="purchases"&&verified&&<section className="f9-memory" aria-label="Importar cotação"><h3>Importar cotação</h3><p className="f4-note">Escolher uma cotação só preenche este formulário. A compra é salva quando você clicar em Registrar compra.</p><label className="f4-field"><span>Cotações compatíveis com o empenho</span><select aria-label="Importar cotação" disabled={pending||quotesBusy} value={imported?.quote.id??""} onChange={e=>{if(!e.target.value){setImported(null);setConfirmLoss(false);setQuoteNotice("Importação removida. Confira os valores preenchidos antes de registrar manualmente.");return;}const q=quoteOptions.find(x=>x.id===e.target.value);if(q&&available)try{applyQuote(q,available,draft,supplierList);}catch(err){setQuoteNotice(err instanceof Error?err.message:"Não foi possível importar.");}}}><option value="">{quotesBusy?"Consultando…":"Preenchimento manual"}</option>{quoteOptions.map(q=><option key={q.id} value={q.id}>{q.descricao} · {q.fornecedor_texto||"Sem fornecedor"} · {moneyText(q.custo_unit_cent)}/un. · rev. {q.revision??1}</option>)}{imported&&!quoteOptions.some(x=>x.id===imported.quote.id)&&<option value={imported.quote.id}>{imported.quote.descricao} · revisão {imported.quote.revision??1}</option>}</select></label>{quoteNotice&&<p role="status">{quoteNotice}</p>}{!quotesBusy&&!quoteOptions.length&&!imported&&<p className="f4-note">Nenhuma cotação v3 ativa vinculada aos itens com saldo.</p>}{imported&&<><p><strong>{imported.quote.descricao}</strong> · Revisão {imported.quote.revision??1}</p><p>Fornecedor cotado: {imported.quote.fornecedor_texto||"Não informado"}. Uma cotação por compra importada; compras manuais continuam aceitando vários itens.</p><label className="f4-field"><span>Frete e outros custos desta compra, sem DIFAL (R$) *</span><input aria-label="Custos adicionais da cotação importada" value={importExtra} onChange={e=>{setImportExtra(e.target.value);setConfirmLoss(false);}} disabled={pending} placeholder="0,00" required/></label>{!importExtra.trim()&&<p className="f4-note">Quantidade parcial: informe o custo adicional deste pedido, sem copiar automaticamente o total da cotação.</p>}{estimate&&<div className="f4-detail-grid"><div><small>Venda simulada na cotação/un.</small><strong>{moneyText(imported.quote.preco_venda_unit_cent)}</strong></div><div><small>Venda formalizada no empenho/un.</small><strong>{moneyText(estimate.saleUnitCent)}</strong></div><div><small>Tributos sobre aquisição</small><strong>{moneyText(estimate.purchaseTaxCent)}</strong></div><div><small>Custo total estimado da compra</small><strong>{moneyText(estimate.totalCostCent)}</strong></div><div><small>Lucro estimado</small><strong>{moneyText(estimate.profitCent)}</strong></div><div><small>Margem efetiva</small><strong>{estimate.actualMarginBps===null?"—":(estimate.actualMarginBps/100).toFixed(2).replace(".",",")+"%"}</strong></div></div>}{estimate?.belowTargetMargin&&<p className="f4-warning">Preço formalizado abaixo da margem desejada.</p>}{estimate&&estimate.profitCent<0&&<label><input type="checkbox" checked={confirmLoss} onChange={e=>setConfirmLoss(e.target.checked)} disabled={pending}/> Confirmo que aceito a compra com prejuízo estimado.</label>}<p className="f4-note">Os tributos e custos adicionais conferidos serão registrados em outros custos da compra. O valor de venda vem do empenho; ajuste a proposta na cotação antes da formalização. Não gera boleto ou pagamento.</p></>}</section>}
       <div className="table-scroll"><table className="f4-table f5-balance-table"><thead><tr>
        <th>Item</th><th>Descrição</th><th>{kind==="commitments"?"Ganho":"Empenhado"}</th>
        <th>{kind==="commitments"?"Já empenhado":"Já comprado"}</th><th>Disponível</th>
@@ -501,11 +574,11 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
          onChange={e=>update(item.id,"price",e.target.value)} placeholder="0,00"/></td>
        </tr>;
       })}</tbody></table></div>
-      <p className="f4-note">Informe quantidade somente nos itens a utilizar. O banco rejeita operações que excedam o total, inclusive em concorrência.</p>
+      <p className="f4-note">Preencha a quantidade só nos itens deste documento. O Licita não aceita quantidade acima do disponível.</p>
      </section>}
      <div className="f4-submit f5-full">
       <div><strong>Total indicado: {moneyText(total)}</strong>
-       <p className="f4-note">Estimativa calculada a partir das linhas. Não é saldo bancário, pagamento nem título a pagar.</p>
+       <p className="f4-note">Soma das linhas preenchidas. Não é pagamento nem boleto.</p>
       </div>
       <Button type="submit" disabled={!canWrite||pending||loading||!available||
        !isWriteable(kind,available)||selectedLines.length===0||selectedLines.length>20||!!(imported&&(!estimate||selectedLines.length!==1||(estimate.profitCent<0&&!confirmLoss)))}>

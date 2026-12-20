@@ -512,6 +512,15 @@ tbody tr:last-child td{border-bottom:0}
 .f4-more{border:1px solid var(--line);border-radius:10px;padding:11px 13px;background:var(--surface-soft)}
 .f4-more>summary{cursor:pointer;font-size:12px;font-weight:700;color:var(--ink)}
 .f4-form--nested{margin-top:12px}
+.f4-link-row{display:flex;gap:11px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;
+ background:var(--surface-soft);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer}
+.f4-link-row:hover:not(:disabled){border-color:var(--accent)}
+.f4-link-row:disabled{cursor:default}
+.f4-link-row>div{flex:1;min-width:0}
+.f4-link-row .f4-link-arrow{color:var(--muted)}
+.f4-next--compact{margin-top:12px;padding:13px}
+.f4-origin{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px;font-size:12px;color:var(--text)}
+.f4-origin strong{color:var(--ink)}
 @media(max-width:1050px){
  .f4-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .f4-two{grid-template-columns:1fr}
@@ -1119,3 +1128,6 @@ td .legacy-review-panel{margin:4px 0;min-width:260px}
 .f9-quote-detail dt{font-weight:600}
 .f9-quote-detail dd{margin:0}
 @media(max-width:500px){.f9-quote-actions .f9-quote-delete,.f9-quote-actions .f9-quote-primary{margin-left:0}.f9-quote-dialog{padding:.75rem}}
+.f5-fixed-parent{display:block;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
+ background:var(--surface-soft);color:var(--ink);font-size:13px;overflow-wrap:anywhere}
+.f5-page .f4-guide{margin:12px 0 0}

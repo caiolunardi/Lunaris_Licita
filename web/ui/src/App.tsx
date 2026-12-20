@@ -9,6 +9,7 @@ import { Badge, Button, Card, EmptyState, IconButton, Notice, ProgressPill, Sear
 import { exampleBars, exampleProcesses, phases } from "./fixtures";
 import { useIdentity } from "./identity/session";
 import {isIdentityDemoHost} from "./identity/preview-mode";
+import type {RecordPage,StartFrom} from "./navigation";
 
 const IdentityPage = lazy(() => import("./identity/IdentityPage"));
 const CatalogPage = lazy(() => import("./catalog/CatalogPage"));
@@ -117,6 +118,22 @@ function getPage(path: string): Page {
   if (path === "/desempenho" || path === "/desempenho/") return "performance";
   return "overview";
 }
+// UX-01: cada ficha tem endereço próprio; recarregar ou voltar reabre a mesma ficha.
+const RECORD_SEGMENTS:Record<RecordPage,string>={tenders:"licitacoes",opportunities:"oportunidades",
+  commitments:"empenhos",purchases:"compras",shipments:"envios",invoices:"notas-fiscais",receivables:"contas-receber"};
+type Route={page:Page;record:string|null};
+function getRoute(path:string):Route{
+  const match=/^\/([a-z-]+)\/([^/]+)\/?$/.exec(path);
+  if(match){
+    const page=(Object.keys(RECORD_SEGMENTS) as RecordPage[]).find(key=>RECORD_SEGMENTS[key]===match[1]);
+    let id=match[2];
+    try{id=decodeURIComponent(id);}catch{/* endereço malformado cai na lista */}
+    if(page&&/^[A-Za-z0-9_-]{1,128}$/.test(id))return {page,record:id};
+  }
+  return {page:getPage(path),record:null};
+}
+const routePath=(page:Page,record:string|null)=>
+  record&&page in RECORD_SEGMENTS?links[page]+"/"+encodeURIComponent(record):links[page];
 function getTheme(): Theme {
   try {
     const value = localStorage.getItem("licita-f0-theme");
@@ -195,30 +212,51 @@ function Performance() {
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>(() => getPage(window.location.pathname));
+  const [route, setRoute] = useState<Route>(() => getRoute(window.location.pathname));
+  const page=route.page, record=route.record;
+  const [startFrom,setStartFrom]=useState<StartFrom|null>(null);
   const [initialQuote,setInitialQuote]=useState<QuotePrefill|null>(null),[purchasePrefill,setPurchasePrefill]=useState<PurchasePrefill|null>(null);
   const [theme, setTheme] = useState<Theme>(getTheme);
   const [isMenuOpen, setMenuOpen] = useState(false);
   // Padrão GRADIP: somente um grupo aberto e a rota ativa sempre revelada.
-  const [expandedGroup,setExpandedGroup] = useState<NavigationGroupId|null>(()=>groupForPage(getPage(window.location.pathname)));
+  const [expandedGroup,setExpandedGroup] = useState<NavigationGroupId|null>(()=>groupForPage(getRoute(window.location.pathname).page));
   const identity = useIdentity();
   useEffect(() => {
     // UX-01: na produção a Visão geral também carrega a empresa, como o Apps Script fazia ao abrir.
     if (([...(isLocalDemo?[]:["overview"]),"opportunities","orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"] as string[]).includes(page) && identity.state.stage === "idle") void identity.load();
   }, [page, identity.state.stage, identity.load]);
-  useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setPage(getPage(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
+  useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);setRoute(getRoute(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
   useEffect(()=>{setExpandedGroup(groupForPage(page));},[page]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     try { localStorage.setItem("licita-f0-theme", theme); } catch { /* preferência opcional */ }
   }, [theme]);
   useEffect(() => { document.title = `${pageLabel(page)} · Lunaris Licita`; }, [page]);
-  function goTo(destination: Page) {
-    setInitialQuote(null);setPurchasePrefill(null);
-    if (window.location.pathname !== links[destination]) window.history.pushState(null, "", links[destination]);
-    setPage(destination); setMenuOpen(false);
+  function goTo(destination: Page, recordId: string|null = null) {
+    setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);
+    const path=routePath(destination,recordId);
+    if (window.location.pathname !== path) window.history.pushState(null, "", path);
+    setRoute({page:destination,record:recordId}); setMenuOpen(false);
     window.scrollTo(0, 0);
   }
+  // A página abriu ou fechou uma ficha: muda só o endereço, sem recarregar a página.
+  function setRecord(destination: Page, recordId: string|null) {
+    const path=routePath(destination,recordId);
+    if (window.location.pathname !== path) window.history.pushState(null, "", path);
+    setRoute(current=>current.page===destination&&current.record===recordId?current:{page:destination,record:recordId});
+    if(recordId)window.scrollTo(0, 0);
+  }
+  const recordNavigation=(current:Page)=>({
+    recordId:record,
+    onRecord:(id:string|null)=>setRecord(current,id),
+    onOpenRecord:(target:RecordPage,id:string)=>goTo(target,id),
+    onStartFrom:(from:Omit<StartFrom,"companyId">)=>{
+      const companyId=identity.state.active?.id;
+      goTo(from.page);
+      if(companyId)setStartFrom({...from,companyId});
+    },
+    startFrom:startFrom?.page===current?startFrom:null
+  });
   function navigate(event: MouseEvent<HTMLAnchorElement>, destination: Page) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
@@ -323,6 +361,7 @@ export default function App() {
           page === "tenders" || page === "opportunities" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <TenderPage opportunities={page==="opportunities"} key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
+                {...recordNavigation(page)}
                 identity={identity.state} onIdentity={()=>goTo("identity")} onNewQuote={source=>{goTo("pricing");setInitialQuote(source);}}
                 onGoToTenders={()=>goTo("tenders")}/>
             </Suspense> :
@@ -330,14 +369,15 @@ export default function App() {
             <Suspense fallback={<Skeleton lines={3}/>}>
               <CommercialPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 kind={page} identity={identity.state} onIdentity={()=>goTo("identity")}
-                onNavigate={goTo} purchasePrefill={purchasePrefill}/>
+                onNavigate={goTo} purchasePrefill={purchasePrefill} {...recordNavigation(page)}/>
             </Suspense> :
           ["pricing","notifications","settings","team","audit","help"].includes(page) ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <ToolsPage key={"tools:"+page+":"+(identity.state.active?.id??"none")+":"+identity.state.source}
                 mode={page as "pricing"|"notifications"|"settings"|"team"|"audit"|"help"}
                 identity={identity.state} onIdentity={()=>goTo("identity")} initialQuote={initialQuote}
-                onGeneratePurchase={source=>{goTo("purchases");setPurchasePrefill(source);}}/>
+                onGeneratePurchase={source=>{goTo("purchases");setPurchasePrefill(source);}}
+                onBackToTender={tenderId=>goTo("tenders",tenderId)}/>
             </Suspense> :
           page === "documents" ?
             <Suspense fallback={<Skeleton lines={3}/>}>

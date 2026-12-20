@@ -3,7 +3,9 @@ import {simulateItemPricing,type ItemPricingCalculation,type ItemPricingInput} f
 export type Mode="pricing"|"notifications"|"settings"|"team"|"audit"|"help";
 export type QuotePrefill={companyId:string;tenderId:string;itemId:string;description:string;quantityMil:number;saleUnitCent:number|null};
 export type PurchasePrefill={companyId:string;quoteId:string;commitmentId?:string};
-export type ToolsProps={identity:IdentityState;mode:Mode;onIdentity:()=>void;initialQuote?:QuotePrefill|null;onGeneratePurchase?:(source:PurchasePrefill)=>void};
+export type ToolsProps={identity:IdentityState;mode:Mode;onIdentity:()=>void;initialQuote?:QuotePrefill|null;onGeneratePurchase?:(source:PurchasePrefill)=>void;
+ /** UX-01: cotação aberta a partir de um item volta à ficha da licitação. */
+ onBackToTender?:(tenderId:string)=>void};
 // Desde a R161B a calculadora avulsa usa a fórmula v3 da licitação, como a calculadora do
 // sistema antigo: linhas nomeadas de impostos sobre a COMPRA (ex.: DIFAL, base = quantidade x
 // custo) e sobre a VENDA (ex.: Simples Nacional, base = receita). O motor recebe as somas:

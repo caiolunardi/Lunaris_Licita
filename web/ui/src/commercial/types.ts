@@ -2,7 +2,7 @@ import type {PurchasePrefill,Quote} from "../tools/types";
 import {simulateItemPricing,type ItemPricingCalculation} from "../tenders/pricing";
 import type {IdentityState} from "../identity/session";
 export type Kind="commitments"|"purchases";
-export type CommercialProps={kind:Kind;identity:IdentityState;onIdentity:()=>void;onNavigate:(kind:Kind)=>void;purchasePrefill?:PurchasePrefill|null};
+export type CommercialProps=import("../navigation").RecordNavigation&{kind:Kind;identity:IdentityState;onIdentity:()=>void;onNavigate:(kind:Kind)=>void;purchasePrefill?:PurchasePrefill|null};
 export type RecordRow={
  id:string;numero:string|null;numero_pedido?:string|null;situacao:string;
  licitacao_id?:string;licitacao_numero?:string;orgao_nome?:string;

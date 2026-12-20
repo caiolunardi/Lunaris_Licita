@@ -86,6 +86,27 @@ describe("Laboratório F0", () => {
     expect(screen.getByRole("button",{name:/Comercial/}).getAttribute("aria-expanded")).toBe("false");
     fetchSpy.mockRestore();
   });
+  it("reconhece o endereço de cada ficha e mantém os endereços antigos",async()=>{
+    const fetchSpy=vi.spyOn(globalThis,"fetch").mockImplementation(()=>
+      Promise.reject(new Error("teste sem API")));
+    window.history.replaceState(null,"","/empenhos/ep-123");
+    render(<App/>);
+    expect(screen.getByRole("link",{name:"2. Empenhos"}).getAttribute("aria-current")).toBe("page");
+    expect(document.title).toBe("2. Empenhos · Lunaris Licita");
+    window.history.pushState(null,"","/licitacoes/t_9");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(()=>
+      expect(screen.getByRole("link",{name:"1. Licitações"}).getAttribute("aria-current")).toBe("page"));
+    window.history.pushState(null,"","/oportunidades");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(()=>
+      expect(screen.getByRole("link",{name:"Oportunidades"}).getAttribute("aria-current")).toBe("page"));
+    window.history.pushState(null,"","/licitacoes/a/b");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(()=>
+      expect(screen.getByRole("link",{name:"Visão geral"}).getAttribute("aria-current")).toBe("page"));
+    fetchSpy.mockRestore();
+  });
   it("altera preferência visual sem armazenar dados comerciais", async () => {
     render(<App />);
     fireEvent.change(screen.getByRole("combobox", { name: "Aparência" }), { target: { value: "dark" } });

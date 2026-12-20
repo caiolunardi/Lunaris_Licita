@@ -6,6 +6,7 @@ import {ArrowLeft,ArrowRight,BriefcaseBusiness,Calculator,CheckCircle2,Clipboard
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {formatMoney,parseMoneyBRL} from "../finance/types";
 import LegacyReviewPanel from "../components/LegacyReviewPanel";
+import {statusText} from "../navigation";
 // R159C: LEGADO é procedência; licitação/item migrado CONFERIDO segue o ciclo comercial normal.
 const operableRecord=(x:{origem_dado:string;conferencia?:string|null})=>x.origem_dado==="NATIVO"||x.conferencia==="VALIDADO";
 const pendingLegacy=(x:{origem_dado:string;conferencia?:string|null})=>x.origem_dado==="LEGADO"&&x.conferencia==="PENDENTE";
@@ -97,7 +98,8 @@ const fieldItem=(i:TenderItem):TenderItemForm=>({
  produtoOfertado:i.produto_ofertado||"",marcaOfertada:i.marca_ofertada||"",
  modeloOfertado:i.modelo_ofertado||"",observacoes:i.observacoes||""
 });
-export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders,opportunities=false}:TenderProps){
+export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders,opportunities=false,
+ recordId=null,onRecord,onOpenRecord,onStartFrom}:TenderProps){
  const company=identity.active;
  const verified=identity.source==="server"&&identity.stage==="verified"&&!!company;
  const demo=identity.source==="fixture"&&identity.stage==="preview"&&!!company;
@@ -130,6 +132,8 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
  const [error,setError]=useState<string|null>(null),[message,setMessage]=useState<string|null>(null);
  const [refresh,setRefresh]=useState(0);
  const [highlight,setHighlight]=useState<string|null>(null);
+ // Itens ganhos ainda sem empenho (-1: não foi possível conferir aqui).
+ const [uncommitted,setUncommitted]=useState<number|null>(null);
  const [agencyDraft,setAgencyDraft]=useState<string|null>(null),[agencyBusy,setAgencyBusy]=useState(false);
  const [agencyError,setAgencyError]=useState<string|null>(null);
  const agencyIntent=useRef<string|null>(null),addAnother=useRef(false);
@@ -278,12 +282,32 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
    if(generation===pricingGeneration.current)setPricingLoading(false);
   }
  };
- const chooseTender=(id:string)=>{
-  current.current=id;setSelectedId(id);
+ const chooseTender=(id:string,push=true)=>{
+  current.current=id;setSelectedId(id);setHighlight(null);
   if(demo)setDetail(demoDetails.find(x=>x.item.id===id)||null);
   chooseScreen("detail");
+  if(push)onRecord?.(id);
  };
- const onBack=()=>{current.current=null;setSelectedId(null);setDetail(null);chooseScreen("list");};
+ const onBack=(push=true)=>{current.current=null;setSelectedId(null);setDetail(null);chooseScreen("list");
+  if(push)onRecord?.(null);};
+ // UX-01: o endereço /licitacoes/<id> abre a ficha; voltar/avançar do navegador acompanha.
+ useEffect(()=>{
+  if(!ready)return;
+  if(recordId&&recordId!==current.current)chooseTender(recordId,false);
+  else if(!recordId&&current.current)onBack(false);
+ },[recordId,ready]);// eslint-disable-line react-hooks/exhaustive-deps
+ const wonItems=detail?.items.filter(i=>i.resultado==="GANHO").length??0;
+ useEffect(()=>{
+  setUncommitted(null);
+  if(!verified||!detail||wonItems===0)return;
+  const ctrl=new AbortController();
+  requestJSON<{items?:{remaining_mil?:unknown}[]}>(base+"/commercial/tenders/"+
+   encodeURIComponent(detail.item.id)+"/available",ctrl.signal).then(data=>{
+   if(!Array.isArray(data.items))throw new Error("invalid_available");
+   setUncommitted(data.items.filter(x=>typeof x.remaining_mil==="number"&&x.remaining_mil>0).length);
+  }).catch(()=>{if(!ctrl.signal.aborted)setUncommitted(-1);});
+  return ()=>ctrl.abort();
+ },[verified,detail,wonItems,base,requestJSON]);
  const display=demo&&opportunities?[]:demo?entries.filter(x=>
    (stateFilter==="all"||stateFilter==="active"&&x.situacao_participacao!=="CANCELADA"||
     stateFilter==="cancelled"&&x.situacao_participacao==="CANCELADA")&&
@@ -415,7 +439,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
     const ag=agencies.find(a=>a.id===form.orgaoId);
     const d=demoNewTender(company!.id,form,ag?.nome||"Órgão fictício");
     setDemoDetails(all=>[d,...all]);setEntries(all=>[d.item,...all]);
-    current.current=d.item.id;setSelectedId(d.item.id);setDetail(d);
+    current.current=d.item.id;setSelectedId(d.item.id);setDetail(d);onRecord?.(d.item.id);
    }
    setHighlight(null);
    success(editing?"Alterações salvas só nesta demonstração.":"Licitação salva só nesta demonstração. Agora adicione os itens do edital.");setScreen("detail");return;
@@ -425,7 +449,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
    if(response.intentId!==intentId)throw new Error("intent_not_confirmed");
    const recordId=editing?id!:response.id;
    if(!recordId)throw new Error("record_id_missing");
-   current.current=recordId;setSelectedId(recordId);setHighlight(null);
+   current.current=recordId;setSelectedId(recordId);setHighlight(null);onRecord?.(recordId);
    success(editing?"Alterações salvas.":response.replayed?"Esta licitação já estava salva. Nada foi duplicado.":
     "Licitação salva. Agora adicione os itens do edital.");
    setScreen("detail");setRefresh(n=>n+1);
@@ -578,7 +602,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
    {error&&<p className="f4-error" role="alert">{error}</p>}
    {message&&<p className="f4-success" role="status">{message}</p>}
    {!active&&screen!=="pricing"&&<div className="f4-back">
-    <Button variant="ghost" onClick={onBack}><ArrowLeft size={16}/> Voltar à lista</Button>
+    <Button variant="ghost" onClick={()=>onBack()}><ArrowLeft size={16}/> Voltar à lista</Button>
    </div>}
    {active&&<Card className="f4-list">
     {opportunities?<SectionHeading eyebrow="PNCP · ordem de prazo" title={archived?"Arquivadas":"Para analisar"}>
@@ -696,10 +720,21 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
      <Card className="f4-section">
       <SectionHeading eyebrow="Etapa 2" title="Empenhos desta licitação"/>
       {detail.commitments.length===0?
-       <EmptyState title="Nenhum empenho ainda" message="Os empenhos aparecem aqui depois que o órgão enviar a nota de empenho."/>:
-       <div className="f4-links">{detail.commitments.map(x=><div key={x.id}>
-        <ClipboardList size={19}/><div><strong>{x.numero}</strong><small>{x.situacao||"Situação não informada"}</small></div>
-       </div>)}</div>}
+       <EmptyState title="Nenhum empenho ainda" message={wonItems>0?"Os empenhos aparecem aqui depois que o órgão enviar a nota de empenho.":
+        "Registre o resultado dos itens ganhos. Depois, quando o órgão enviar a nota de empenho, registre o empenho aqui."}/>:
+       <div className="f4-links">{detail.commitments.map(x=>
+        <button type="button" className="f4-link-row" key={x.id} disabled={!onOpenRecord}
+         onClick={()=>onOpenRecord?.("commitments",x.id)} aria-label={"Abrir empenho "+x.numero}>
+         <ClipboardList size={19}/><div><strong>{x.numero}</strong><small>{statusText(x.situacao)}</small></div>
+         {onOpenRecord&&<ArrowRight size={15} className="f4-link-arrow"/>}
+        </button>)}</div>}
+      {wonItems>0&&canWrite&&onStartFrom&&!chosen?.encerrada_em&&chosen?.situacao_participacao!=="CANCELADA"&&
+       (uncommitted===0?<p className="f4-note">Todos os itens ganhos já têm empenho.</p>:
+       <div className="f4-next f4-next--compact">
+        <strong>{uncommitted&&uncommitted>0?(uncommitted===1?"1 item ganho ainda sem empenho.":uncommitted+" itens ganhos ainda sem empenho."):
+         "Chegou a nota de empenho do órgão?"}</strong>
+        <Button onClick={()=>onStartFrom({page:"commitments",parentId:chosen!.id,label:chosen!.numero+" · "+chosen!.orgao_nome})}>
+         <Plus size={16}/> Registrar empenho desta licitação</Button></div>)}
      </Card>
     </div>}
     {detail&&<Card className="f4-section">

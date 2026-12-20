@@ -29,7 +29,7 @@ export type TenderCommitment={id:string;numero:string;situacao:string|null;versa
 export type TenderDetail={item:Tender;items:TenderItem[];cycles:TenderCycle[];
  documents:TenderDocument[];commitments:TenderCommitment[]};
 export type Agency={id:string;nome:string};
-export type TenderProps={opportunities?:boolean;identity:IdentityState;onIdentity:()=>void;onNewQuote?:(source:import("../tools/types").QuotePrefill)=>void;
+export type TenderProps=import("../navigation").RecordNavigation&{opportunities?:boolean;identity:IdentityState;onIdentity:()=>void;onNewQuote?:(source:import("../tools/types").QuotePrefill)=>void;
  /** Oportunidades: leva à etapa 1 (Licitações) para cadastrar à mão. */
  onGoToTenders?:()=>void};
 export type TenderForm={
