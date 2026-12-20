@@ -1,4 +1,5 @@
 import {test,expect} from "@playwright/test";
+import {menuLink} from "./nav";
 for(const width of [390,768,1280]){
  test(`F3: fluxo e pagamento/undo, duas empresas, sem persistência ${width}px`,async({page})=>{
   await page.setViewportSize({width,height:850});
@@ -6,14 +7,11 @@ for(const width of [390,768,1280]){
   await expect(page.getByText("Serviço de identidade indisponível")).toBeVisible();
   await page.getByRole("button",{name:"Duas empresas fictícias"}).click();
   await page.getByRole("button",{name:/Empresa Aurora \(fictícia\)/}).click();
-  const nav=async(name:string)=>{
-   if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-   await page.getByRole("link",{name,exact:true}).click();
-  };
+  const nav=(name:string)=>menuLink(page,width,name);
   await nav("Fluxo mensal");
-  await expect(page.getByRole("heading",{name:"Fluxo de compromissos"})).toBeVisible();
-  await expect(page.getByText("Total conhecido de compromissos")).toBeVisible();
-  await expect(page.getByText("Informação incompleta")).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Balanço do mês"})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Quanto entra, quanto sai e quanto sobra"})).toBeVisible();
+  await expect(page.getByText("Estimativa parcial")).toBeVisible();
   await nav("6. Boletos e contas");
   await expect(page.getByRole("heading",{name:"Contas a pagar",exact:true})).toBeVisible();
   await page.getByRole("button",{name:"Nova conta"}).click();
@@ -25,16 +23,18 @@ for(const width of [390,768,1280]){
   await expect(newRow).toBeVisible();
   await newRow.getByRole("button",{name:"Abrir ficha"}).click();
   await page.getByRole("button",{name:"Registrar pagamento"}).click();
-  await page.getByRole("textbox",{name:"Valor efetivamente pago R$ *"}).fill("150,00");
-  await page.getByRole("button",{name:"Confirmar ação"}).click();
+  const payment=page.getByRole("dialog",{name:"Registrar pagamento"});
+  await payment.getByRole("textbox",{name:"Valor efetivamente pago (R$) *"}).fill("150,00");
+  await payment.getByRole("button",{name:"Confirmar pagamento"}).click();
   await page.getByRole("combobox",{name:"Situação"}).selectOption("paid");
   const paidRow=page.getByRole("row",{name:new RegExp("Despesa exemplo F3 "+width)});
   await expect(paidRow).toBeVisible();
   await paidRow.getByRole("button",{name:"Abrir ficha"}).click();
   await expect(page.getByText("Quitação",{exact:true})).toBeVisible();
-  await page.getByRole("button",{name:"Desfazer"}).click();
-  await page.getByRole("textbox",{name:/Justificativa/}).fill("Pagamento lançado incorretamente");
-  await page.getByRole("button",{name:"Confirmar ação"}).click();
+  await page.getByRole("button",{name:"Desfazer",exact:true}).click();
+  const undo=page.getByRole("dialog",{name:"Desfazer pagamento"});
+  await undo.getByRole("textbox",{name:/Justificativa/}).fill("Pagamento lançado incorretamente");
+  await undo.getByRole("button",{name:"Desfazer pagamento"}).click();
   await page.getByRole("combobox",{name:"Situação"}).selectOption("active");
   await expect(page.getByRole("row",{name:new RegExp("Despesa exemplo F3 "+width)})).toBeVisible();
   await nav("Recorrências");
@@ -47,7 +47,8 @@ for(const width of [390,768,1280]){
   await expect(ruleRow).toBeVisible();
   await ruleRow.getByRole("button",{name:"Abrir regra"}).click();
   await page.getByRole("button",{name:"Gerar mês"}).click();
-  await page.getByRole("button",{name:"Confirmar ação"}).click();
+  await page.getByRole("dialog",{name:"Gerar título da competência"})
+   .getByRole("button",{name:"Gerar mês"}).click();
   await nav("Fluxo mensal");
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth)).toBe(false);
   expect(await page.evaluate(()=>Object.keys(localStorage).filter(k=>/tenant|company|titulo|finance|boleto|recorrencia|jwt/i.test(k)))).toEqual([]);

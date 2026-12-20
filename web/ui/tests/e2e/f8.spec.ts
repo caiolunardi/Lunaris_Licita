@@ -1,12 +1,12 @@
 import {test,expect} from "@playwright/test";
+import {menuLink} from "./nav";
 for(const width of [390,768,1280]){
  test("F8 anexo guiado, versões imutáveis, guarda e isolamento "+width+"px",async({page})=>{
   await page.setViewportSize({width,height:850});
   await page.goto("/identidade");
   await page.getByRole("button",{name:"Duas empresas fictícias"}).click();
   await page.getByRole("button",{name:/Empresa Aurora \(fictícia\)/}).click();
-  if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-  await page.getByRole("link",{name:"Documentos",exact:true}).click();
+  await menuLink(page,width,"Documentos");
   await expect(page.getByRole("heading",{name:"Arquivos em ordem, sem complicação."})).toBeVisible();
   await expect(page.getByText(/Nenhum arquivo foi enviado a um serviço/)).toBeVisible();
   await page.getByRole("button",{name:/Edital de demonstração.pdf/}).click();
@@ -36,11 +36,9 @@ for(const width of [390,768,1280]){
   await page.screenshot({path:"test-results/f8-"+width+"px.png",fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
   await page.getByRole("button",{name:"Voltar à biblioteca"}).click();
-  if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-  await page.getByRole("link",{name:"Identidade e acesso"}).click();
+  await menuLink(page,width,"Identidade e acesso");
   await page.getByRole("button",{name:/Empresa Horizonte \(fictícia\)/}).click();
-  if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-  await page.getByRole("link",{name:"Documentos"}).click();
+  await menuLink(page,width,"Documentos");
   await expect(page.getByRole("button",{name:/Retencao de exemplo.pdf/})).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("heading",{name:"Escolha a empresa para ver os arquivos"})).toBeVisible();

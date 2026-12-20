@@ -1,14 +1,12 @@
 import {test,expect} from "@playwright/test";
+import {menuLink} from "./nav";
 for(const width of [390,768,1280]){
  test("F4 licitações: dois itens, ganho parcial, isolamento e responsabilidade "+width+"px",async({page})=>{
   await page.setViewportSize({width,height:850});
   await page.goto("/identidade");
   await page.getByRole("button",{name:"Duas empresas fictícias"}).click();
   await page.getByRole("button",{name:/Empresa Aurora \(fictícia\)/}).click();
-  const nav=async(name:string)=>{
-   if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-   await page.getByRole("link",{name,exact:true}).click();
-  };
+  const nav=(name:string)=>menuLink(page,width,name);
   await nav("1. Licitações");
   await expect(page.getByRole("heading",{name:"Licitações",exact:true})).toBeVisible();
   // Regressão: o selo de empresa não pode herdar a largura de 40px do ícone.
