@@ -192,9 +192,15 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   // G3 branch autorizada, commit esperado e arvore limpa
   const branch=git("rev-parse","--abbrev-ref","HEAD");
   const c1a=a.perfil==="corrigir-c1a";
-  if(a.perfil!==undefined&&!c1a)fail("PERFIL_INVALIDO");
-  report.perfil=c1a?"corrigir-c1a":"geral";
+  // atualizar-piloto: main com o piloto da extensao ja ativo (sem migration). Exige a versao ativa
+  // informada por inteiro (--versao-anterior, copiada do preflight geral) e preserva o piloto.
+  const upd=a.perfil==="atualizar-piloto",pp=c1a||upd;
+  if(a.perfil!==undefined&&!pp)fail("PERFIL_INVALIDO");
+  if(!upd&&a["versao-anterior"]!==undefined)fail("ARGUMENTO_INVALIDO","--versao-anterior");
+  report.perfil=pp?a.perfil:"geral";
   if(c1a&&(branch!=="main"||modo!=="deploy"||!(/^[a-f0-9]{40}$/.test(a.commit))))fail("C1A_MAIN_SHA");
+  if(upd&&(branch!=="main"||modo!=="deploy"||!(/^[a-f0-9]{40}$/.test(a.commit))||
+   !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(a["versao-anterior"]||"")))fail("PILOTO_MAIN_SHA_VERSAO");
   if(!policy.branchesAutorizadas.includes(branch))fail("BRANCH_NAO_AUTORIZADA",branch);
   const head=git("rev-parse","HEAD");
   if(!/^[0-9a-f]{7,40}$/.test(a.commit)||!head.startsWith(a.commit))fail("COMMIT_INESPERADO");
@@ -232,16 +238,23 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   // mesmas dependências/configuração e exatamente os bytes que serão publicados.
   // C1A-R3: a arvore Git registrada no manifesto (quando presente; obrigatoria no perfil C1A)
   // tem de ser a do SHA aprovado.
-  const provOpts={arvore:()=>treeOf(git,head),exigirArvore:c1a};
+  const provOpts={arvore:()=>treeOf(git,head),exigirArvore:pp};
   const prov=verifyProvenance(repo,head,provOpts);
   if(prov)fail(prov);
   ok("G5c_proveniencia_build");
   let c1aCtx=null,pilot=null;
+  const pilotMarker=join(repo,".git",c1a?"licita-c1a-publicacao-iniciada":"licita-piloto-publicacao-"+head);
   if(c1a){
-   if(existsSync(join(repo,".git","licita-c1a-publicacao-iniciada")))fail("C1A_PUBLICACAO_JA_INICIADA");
+   if(existsSync(pilotMarker))fail("C1A_PUBLICACAO_JA_INICIADA");
    const {prepareC1a}=await import("../extension/pilot/c1a-production.mjs");
    c1aCtx=prepareC1a({commit:head,git,env,repo,api:path=>jsonOut(exec("gh",["api",path],{cwd:repo,env}),"C1A_CI_API")});
    ok("C1A_evidencias_CI",{ciRunId:c1aCtx.evidence.ciRunId,probeSha256:c1aCtx.evidence.probeSha256,reviewSha256:c1aCtx.evidence.reviewSha256});
+  }
+  if(upd){
+   if(existsSync(pilotMarker))fail("PILOTO_PUBLICACAO_JA_INICIADA");
+   const {preparePilotUpdate}=await import("../extension/pilot/c1a-production.mjs");
+   c1aCtx=preparePilotUpdate({commit:head,git,env,repo});
+   ok("PILOTO_main_remota_testadores");
   }
   await checkpoint();
   // Wrangler: binario do proprio repo, config absoluta, conta fixada, ambiente por allowlist (N02:
@@ -257,7 +270,7 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
    report.wrangler={versao:pkg.version,cliSha256:existsSync(cli)?sha256(readFileSync(cli)):null};
   }
   envFile=isolatedEnvFile(repo);
-  const call=wranglerCall({wranglerJs,repo,expectedCfg,c1a,envFile,wenv:wranglerEnv(env,policy)});
+  const call=wranglerCall({wranglerJs,repo,expectedCfg,c1a:pp,envFile,wenv:wranglerEnv(env,policy)});
   const wr=(...w)=>{const c=call(...w);return exec(c.file,c.args,c.opts);};
   // G6 conta Cloudflare
   const who=jsonOut(wr("whoami","--json"),"WHOAMI_ILEGIVEL");
@@ -277,6 +290,7 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   const last=deps[deps.length-1];
   if(!last?.versions||last.versions.length!==1||last.versions[0].percentage!==100)fail("DEPLOY_ATIVO_AMBIGUO");
   const anterior=last.versions[0].version_id;report.versaoAnterior=anterior;
+  if(upd&&anterior!==a["versao-anterior"])fail("PILOTO_VERSAO_ANTERIOR_DIVERGENTE",anterior);
   ok("G8_worker_existente",{versaoAnterior:anterior});
   // G9 bindings, flags criticas e CPU da versao ativa
   const ver=jsonOut(wr("versions","view",anterior,"--name",policy.worker,"--json"),"VERSAO_ILEGIVEL");
@@ -285,14 +299,17 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   if(be.length)fail("BINDINGS_DIVERGENTES",be);
   report.bindingsAntes=sanitizeBindings(ver.resources.bindings,policy);
   ok("G9_bindings_flags");
-  if(modo==="deploy"&&!c1a&&ver.resources?.bindings?.some(b=>b.name.startsWith("LICITA_PILOT_")))fail("PILOTO_EXIGE_PERFIL_PROTEGIDO");
+  if(modo==="deploy"&&!pp&&ver.resources?.bindings?.some(b=>b.name.startsWith("LICITA_PILOT_")))fail("PILOTO_EXIGE_PERFIL_PROTEGIDO");
   // G10 dominio produtivo protegido por Access
   let r;try{r=await fetchFn(policy.dominio+"/",{redirect:"manual"});}catch{fail("DOMINIO_INDISPONIVEL");}
   const loc=r.headers?.get?.("location")||"";
   let host="";try{host=new URL(loc,policy.dominio).host;}catch{host="";}
   if(![301,302,303,307].includes(r.status)||!host.endsWith(policy.accessHost))fail("DOMINIO_SEM_ACCESS");
   ok("G10_dominio_access");
-  if(c1a){const {preparePilot}=await import("../extension/pilot/c1a-production.mjs");pilot=await preparePilot({wr,policy,prior:ver,active:anterior,deployments:deps,ctx:c1aCtx,send:fetchFn,repo,env});ok("C1A_backup_M023_pins");}
+  if(pp){const {preparePilot}=await import("../extension/pilot/c1a-production.mjs");
+   pilot=await preparePilot({wr,policy,prior:ver,active:anterior,deployments:deps,ctx:c1aCtx,send:fetchFn,repo,env,
+    mode:a.perfil,expectedActive:upd?a["versao-anterior"]:null});
+   ok(c1a?"C1A_backup_M023_pins":"PILOTO_backup_M023_pins");}
   await checkpoint();
   if(modo==="preflight"){report.resultado="PREFLIGHT_APROVADO";report.fase="CONCLUIDO";return;}
   // Dry-run: bundle local com a MESMA config absoluta e --name explicito, sobre a arvore conferida.
@@ -300,7 +317,7 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   const vars=Object.entries(policy.flagsDeDeploy).flatMap(([k,v])=>["--var",k+":"+v]);
   const out=mkdtempSync(join(tmpdir(),"lunaris-prod-dry-"));
   try{
-   const dry=wr("deploy","--config",expectedCfg,"--name",policy.worker,"--dry-run","--outdir",out,...(c1a?["--keep-vars",...vars]:[]));
+   const dry=wr("deploy","--config",expectedCfg,"--name",policy.worker,"--dry-run","--outdir",out,...(pp?["--keep-vars",...vars]:[]));
    if(!/env\.DB \(lunaris-licita-prod\)/.test(dry))fail("DRY_RUN_SEM_D1_PRODUTIVO");
    const bundle=readdirSync(out).filter(f=>f.endsWith(".js")).map(f=>readFileSync(join(out,f),"utf8")).join("\n");
    const bm=[...bundle.matchAll(/F11_GATE_MODE\s*=\s*"([A-Z0-9_]+)"/g)].map(m=>m[1]);
@@ -311,9 +328,9 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   await checkpoint();
   if(modo==="dry-run"){report.resultado="DRY_RUN_APROVADO";report.fase="CONCLUIDO";return;}
   // Deploy: confirmacao textual exata.
-  if(a.confirmar!=="PUBLICAR "+policy.worker+" "+(c1a?head:head.slice(0,7)))fail("CONFIRMACAO_AUSENTE_OU_INCORRETA");
-  const msg=("deploy protegido "+(c1a?head:head.slice(0,7))+" "+(a.mensagem||"")).slice(0,100);
-  if(c1a)ok("C1A_reconferencia",await pilot.verify());
+  if(a.confirmar!=="PUBLICAR "+policy.worker+" "+(pp?head:head.slice(0,7)))fail("CONFIRMACAO_AUSENTE_OU_INCORRETA");
+  const msg=("deploy protegido "+(pp?head:head.slice(0,7))+" "+(a.mensagem||"")).slice(0,100);
+  if(pp)ok(c1a?"C1A_reconferencia":"PILOTO_reconferencia",await pilot.verify());
   // Reconferencia imediatamente antes da publicacao (ambos os perfis).
   if(verifyProvenance(repo,head,provOpts)||git("rev-parse","HEAD")!==head||git("status","--porcelain","--untracked-files=no"))
    fail(c1a?"C1A_BUILD_ALTERADO":"BUILD_ALTERADO");
@@ -325,14 +342,13 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   try{report.tentativa=writeFile(saida,"tentativa-"+stamp+".json",Buffer.from(JSON.stringify({formato:ATTEMPT_FORMAT,
    commit:head,perfil:report.perfil,versaoAnterior:anterior,deployIniciado},null,1))).arquivo;}
   catch(e){fail("TENTATIVA_NAO_REGISTRADA",String(e?.code||e?.message||"ERRO"));}
-  if(c1a){
-   const marker=join(repo,".git","licita-c1a-publicacao-iniciada");
-   try{writeFileSync(marker,head+"\n",{flag:"wx"});}catch{fail("C1A_PUBLICACAO_JA_INICIADA");}
+  if(pp){
+   try{writeFileSync(pilotMarker,head+"\n",{flag:"wx"});}catch{fail(c1a?"C1A_PUBLICACAO_JA_INICIADA":"PILOTO_PUBLICACAO_JA_INICIADA");}
   }
   report.deployIniciado=deployIniciado;
   report.possivelAlteracao=true;
   report.fase="DEPLOY_INICIADO";
-  const dep=wr("deploy","--config",expectedCfg,"--name",policy.worker,"--message",msg,...(c1a?["--keep-vars"]:[]),...vars);
+  const dep=wr("deploy","--config",expectedCfg,"--name",policy.worker,"--message",msg,...(pp?["--keep-vars"]:[]),...vars);
   report.fase="POS_DEPLOY";
   const vid=/Current Version ID:\s*([0-9a-f-]{36})/.exec(dep)?.[1]||null;
   await checkpoint();
@@ -340,13 +356,13 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   const deps2=jsonOut(wr("deployments","list","--name",policy.worker,"--json"),"DEPLOYMENTS_ILEGIVEIS");
   const act=deps2[deps2.length-1]?.versions||[];
   report.versaoNova=act[0]?.version_id||null;
-  if(act.length!==1||act[0].percentage!==100||!vid||act[0].version_id!==vid||(c1a&&vid===anterior))fail("POS_DEPLOY_VERSAO_AMBIGUA");
+  if(act.length!==1||act[0].percentage!==100||!vid||act[0].version_id!==vid||(pp&&vid===anterior))fail("POS_DEPLOY_VERSAO_AMBIGUA");
   const v2=jsonOut(wr("versions","view",vid,"--name",policy.worker,"--json"),"VERSAO_ILEGIVEL");
   const be2=checkBindings(v2.resources?.bindings,policy,{exigirFlagsDeDeploy:true});
   if(v2.resources?.script_runtime?.limits?.cpu_ms!==policy.cpuMs)be2.push("cpu_ms");
   report.bindingsDepois=sanitizeBindings(v2.resources?.bindings,policy);
   if(be2.length)fail("POS_DEPLOY_BINDINGS_DIVERGENTES",be2);
-  if(c1a){await pilot.post(v2,vid);ok("C1A_pos_piloto");}
+  if(pp){await pilot.post(v2,vid);ok(c1a?"C1A_pos_piloto":"PILOTO_pos_piloto");}
   // A arvore nao pode ter mudado durante a publicacao (o Wrangler leu os arquivos nesse intervalo).
   integrity("POS_DEPLOY_ARVORE_ALTERADA");
   ok("G12_pos_deploy",{versaoNova:vid,rollback:"wrangler rollback "+anterior+" --name "+policy.worker+" (nao reverte o banco)"});
@@ -354,7 +370,7 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
  };
  try{await body();}
  catch(e){
-  if(!(e instanceof GuardError))report.erro={codigo:/^(C1A_|ESQUEMA_M\d+$|DDL_M\d+$|[A-Z_]{3,80}$)/.test(String(e?.message||""))&&/^[A-Z0-9_]+$/.test(e.message)?e.message:"FALHA_INESPERADA",detalhe:null};
+  if(!(e instanceof GuardError))report.erro={codigo:/^(C1A_|PILOTO_|ESQUEMA_M\d+$|DDL_M\d+$|[A-Z_]{3,80}$)/.test(String(e?.message||""))&&/^[A-Z0-9_]+$/.test(e.message)?e.message:"FALHA_INESPERADA",detalhe:null};
   else report.erro={codigo:e.code,detalhe:e.detail??null};
   // C1AR2-08: RECUSADO somente quando nenhuma publicacao foi iniciada.
   report.resultado=!report.possivelAlteracao?"RECUSADO":report.fase==="DEPLOY_INICIADO"?"DEPLOY_ESTADO_INCERTO":"POS_DEPLOY_FALHOU";
