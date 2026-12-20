@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useRef,useState,type FormEvent} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,type FormEvent} from "react";
 import {a2SyntheticIntent,a2SyntheticHeaders,a2SyntheticOrigin} from "../hml/a2-synthetic";
 import {ArrowLeft,ArrowRight,Box,Building2,ClipboardList,
  Plus,RefreshCcw,Search,ShieldAlert,ShoppingCart,Truck} from "lucide-react";
@@ -7,27 +7,15 @@ import {parseMoneyBRL} from "../finance/types";
 import {validatedQuoteList,type Quote,type QuoteCommercialContext} from "../tools/types";
 import {integerMil,milToText} from "../tenders/types";
 import {blankLine,moneyText,sumValue,parseParentOption,type CommercialProps,type Kind,
- type Detail,type RecordRow,type ParentAvailable,type ParentOption,
- type Supplier,type DraftLine,importableQuote,importedDraft,importedPurchaseEstimate,matchSupplier} from "./types";
+ type Detail,type RecordRow,type ParentAvailable,type ParentOption,type CommitmentLine,
+ type Supplier,type DraftLine,importableQuote,importedDraft,importedPurchaseEstimate,matchSupplier,isAvailable,isRecord} from "./types";
 import {demoCommercial,demoSuppliers,demoParents,demoAvailable,type DemoState} from "./fixtures";
 import {statusText,type StartFrom} from "../navigation";
+import CommitmentProgress,{SupplierPayments} from "./CommitmentProgress";
 
-const isRecord=(x:unknown):x is RecordRow=>{
- const r=x as Partial<RecordRow>|null;
- return !!r&&typeof r.id==="string"&&typeof r.versao==="number"&&
-  typeof r.situacao==="string"&&typeof r.origem_dado==="string";
-};
 const isDetail=(x:unknown):x is Detail=>{
  const d=x as Partial<Detail>|null;
  return !!d&&isRecord(d.item)&&Array.isArray(d.items);
-};
-const isAvailable=(x:unknown):x is ParentAvailable=>{
- const d=x as Partial<ParentAvailable>|null;
- return !!d&&!!d.parent&&typeof d.parent.id==="string"&&
-  Number.isSafeInteger(d.parent.versao)&&Array.isArray(d.items)&&
-  d.items.length<=100&&d.items.every(y=>typeof y.id==="string"&&
-    typeof y.remaining_mil==="number"&&y.remaining_mil>=0&&
-    Number.isSafeInteger(y.remaining_mil));
 };
 const errors=(n:number|undefined,write=false)=>{
  if(n===401)return "Sua sessão expirou. Entre de novo em Identidade e acesso.";
@@ -60,7 +48,7 @@ const isWriteable=(kind:Kind,a:ParentAvailable)=>(a.parent.origem_dado==="NATIVO
  (kind==="commitments"?!a.parent.encerrada_em&&a.parent.situacao_participacao!=="CANCELADA":
  a.parent.situacao==="CONFIRMADO");
 export default function CommercialPage({kind,identity,onIdentity,onNavigate,purchasePrefill,
- recordId=null,onRecord,onOpenRecord,onStartFrom,startFrom}:CommercialProps){
+ recordId=null,onRecord,onOpenRecord,onStartFrom,startFrom,onOpenPayables}:CommercialProps){
  const company=identity.active,verified=identity.stage==="verified"&&identity.source==="server"&&!!company;
  const demo=identity.stage==="preview"&&identity.source==="fixture"&&!!company;
  const ready=verified||demo,canWrite=!!company?.permissions.canWrite;
@@ -85,6 +73,8 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
  const [fixedParent,setFixedParent]=useState<{id:string;label:string}|null>(null);
  // Saldo do empenho aberto: empenhado, já comprado e ainda sem compra (null: carregando; "error": sem conferência).
  const [lineBalance,setLineBalance]=useState<ParentAvailable|"error"|null>(null);
+ // Demonstração: compras e licitação do andamento vêm da memória desta página.
+ const demoPurchases=useMemo(()=>demo?demoState.purchases.map(x=>x.item):undefined,[demo,demoState]);
  const [costs,setCosts]=useState<CostForm>(blankCosts);
  const [loading,setLoading]=useState(false),[pending,setPending]=useState(false);
  const [error,setError]=useState<string|null>(null),[notice,setNotice]=useState<string|null>(null);
@@ -379,6 +369,8 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
  }
  const displayed=demo?records.filter(x=>displayName(x).toLocaleLowerCase("pt-BR").includes(query.toLocaleLowerCase("pt-BR"))):records;
  const chosen=detail?.item;
+ const demoTender=useMemo(()=>demo&&company&&chosen?.licitacao_id?
+  demoAvailable(company.id,"commitments",chosen.licitacao_id,demoState):undefined,[demo,company?.id,chosen?.licitacao_id,demoState]);// eslint-disable-line react-hooks/exhaustive-deps
  return <div className="f5-page">
   <div className="page-intro">
    <div><p className="eyebrow">{label.step}</p><h1>{label.title}</h1>
@@ -437,7 +429,7 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
      <Button variant="secondary" onClick={()=>void loadList(cursor)} disabled={loading}>Carregar mais</Button>
     </div>}
    </Card>}
-   {screen==="detail"&&<>{loading?<Card><Skeleton lines={4}/></Card>:chosen&&detail?
+   {screen==="detail"&&<>{loading?<Card><Skeleton lines={4}/></Card>:chosen&&detail?<>
     <Card className="f4-detail">
      <SectionHeading eyebrow={label.step+" · "+label.singular} title={displayName(chosen)}>
       <Badge tone="success">{statusText(chosen.situacao)}</Badge></SectionHeading>
@@ -463,18 +455,11 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
      <SectionHeading eyebrow="Item por item" title={kind==="commitments"?"Itens empenhados":"Itens comprados"}/>
      <div className="table-scroll"><table className="f4-table"><thead><tr>
       <th>Item</th><th>Produto</th><th>{kind==="commitments"?"Empenhado":"Comprado"}</th>
-      {kind==="commitments"&&<><th>Já comprado</th><th>Ainda sem compra</th></>}
       <th>{kind==="purchases"?"Custo unitário de compra":"Preço unitário de venda"}</th><th>{kind==="purchases"?"Custo dos itens":"Total de venda"}</th>
      </tr></thead><tbody>{detail.items.map(item=>{
-      const balance=lineBalance&&lineBalance!=="error"?lineBalance.items.find(x=>x.id===item.id):undefined;
-      const unknown=lineBalance===null?"…":"Não foi possível conferir aqui";
       return <tr key={item.id}>
       <td>{item.numero_item}</td><td className="f4-name">{item.descricao_exigida}</td>
       <td>{milToText(item.quantidade_mil)} {item.unidade}</td>
-      {kind==="commitments"&&<>
-       <td>{balance?milToText(balance.allocated_mil)+" "+item.unidade:unknown}</td>
-       <td>{balance?<strong>{milToText(balance.remaining_mil)} {item.unidade}</strong>:unknown}</td>
-      </>}
       <td>{moneyText(item.valor_unit_cent)}</td>
       <td>{moneyText(sumValue([item]))}</td>
      </tr>;})}</tbody></table></div>
@@ -499,8 +484,21 @@ export default function CommercialPage({kind,identity,onIdentity,onNavigate,purc
       {canWrite&&chosen.origem_dado==="NATIVO"&&<Button variant="secondary" onClick={beginCosts}>Editar custos e prazos</Button>}
      </section>}
      <p className="f4-note">Registrar {kind==="commitments"?"o empenho":"a compra"} não cria boletos, notas fiscais nem valores a receber. Envios e notas fiscais são as etapas 4 e 5.</p>
+     {kind==="purchases"&&canWrite&&onStartFrom&&chosen.empenho_id&&chosen.situacao==="CONFIRMADA"&&
+      <div className="f4-next f4-next--compact">
+       <strong>Próximo passo: quando sair para o órgão, registrar o envio.</strong>
+       <p>O envio é registrado pelo empenho e já mostra o que falta enviar desta compra.</p>
+       <Button onClick={()=>onStartFrom({page:"shipments",parentId:chosen.empenho_id!,
+        label:(chosen.empenho_numero||"Empenho")})}><Truck size={16}/> Registrar envio deste empenho</Button>
+      </div>}
      {chosen.origem_dado==="LEGADO"&&<p className="f4-warning">Registro trazido do sistema anterior: não pode ser alterado aqui.</p>}
-    </Card>:<Card><EmptyState title="Ficha indisponível" message="Volte à lista e abra de novo. Se for de outra empresa, troque a empresa primeiro."/></Card>}</>}
+    </Card>
+    {kind==="commitments"&&company&&<CommitmentProgress root={root} companyId={company.id} commitment={chosen}
+     items={detail.items as CommitmentLine[]} purchased={lineBalance} verified={verified} demo={demo} canWrite={canWrite}
+     demoPurchases={demoPurchases} demoTender={demoTender} onOpenRecord={onOpenRecord} onStartFrom={onStartFrom}
+     onOpenPayables={onOpenPayables}/>}
+    {kind==="purchases"&&<SupplierPayments suppliers={chosen.fornecedor_nome?[chosen.fornecedor_nome]:[]} onOpenPayables={onOpenPayables}/>}
+    </>:<Card><EmptyState title="Ficha indisponível" message="Volte à lista e abra de novo. Se for de outra empresa, troque a empresa primeiro."/></Card>}</>}
    {screen==="costs"&&kind==="purchases"&&<Card className="f4-form-card">
     <SectionHeading eyebrow={"Compra "+(chosen?displayName(chosen):"")} title="Custos e prazos da compra"/>
     <Notice title="Custo não é quitação">Estes campos não geram boleto, título a pagar, pagamento nem nota fiscal.</Notice>

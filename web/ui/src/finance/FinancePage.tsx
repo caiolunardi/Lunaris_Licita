@@ -59,12 +59,12 @@ function FinancialNotes(){
   <span><strong>Previsão não é saldo bancário.</strong> Compromissos, pagamentos e recorrências têm históricos próprios. Comprovantes financeiros podem ser anexados ao Google Drive autorizado da empresa.</span>
  </div>;
 }
-export default function FinancePage({mode,identity,onIdentity,onNavigate}:FinanceProps){
+export default function FinancePage({mode,identity,onIdentity,onNavigate,initialSearch=null}:FinanceProps){
  const company=identity.active,verified=identity.source==="server"&&identity.stage==="verified"&&!!company;
  const demo=identity.source==="fixture"&&identity.stage==="preview"&&!!company;
  const enabled=verified||demo,write=Boolean(company?.permissions.canWrite);
  const [month,setMonth]=useState(monthLocal);
- const [query,setQuery]=useState(""),[search,setSearch]=useState("");
+ const [query,setQuery]=useState(initialSearch??""),[search,setSearch]=useState(initialSearch??"");
  const [stateFilter,setStateFilter]=useState("active");
  const [titles,setTitles]=useState<Payable[]>(()=>fictionalFinance(company?.id||"").titles);
  const [rules,setRules]=useState<Recurrence[]>(()=>fictionalFinance(company?.id||"").recurrences);
@@ -155,7 +155,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
   if(verified)void load();
   return ()=>{requestGeneration.current++;listAbort.current?.abort();};
  },[verified,load,refresh]);
- useEffect(()=>{setStateFilter("active");setQuery("");setSearch("");setAction(null);
+ useEffect(()=>{setStateFilter("active");setQuery(initialSearch??"");setSearch(initialSearch??"");setAction(null);
   setDetail(null);setNewKind(null);actionIntent.current=null;},[mode]);
  const normalized=(s:string)=>s.normalize("NFKD").replace(/\p{M}/gu,"").toLocaleLowerCase("pt-BR");
  const displayedTitles=demo?titles.filter(t=>
@@ -403,7 +403,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
  }[action.kind]):"";
  const noCompany=!enabled;
  return <div className="f3-page">
-  <div className="page-intro"><div><p className="eyebrow">F3 · {labels[mode].eyebrow}</p>
+  <div className="page-intro"><div><p className="eyebrow">{mode==="titles"?"Etapa 6 de 7 · ":""}{labels[mode].eyebrow}</p>
    <h1>{labels[mode].title}</h1><p>{labels[mode].sub}</p></div>
    <span className="intro-decoration"><WalletCards size={34}/></span></div>
   <Notice title={a2SyntheticOrigin(window.location.origin)?"Homologação A2 — financeiro no D1 HML":demo?"Laboratório fictício — sem persistência":verified?"Financeiro conectado ao D1":"Financeiro protegido"}>
@@ -429,6 +429,7 @@ export default function FinancePage({mode,identity,onIdentity,onNavigate}:Financ
      <Badge tone={demo?"warning":"info"}>{demo?"Fictício":"D1 autorizado"}</Badge>
      <Button variant="ghost" onClick={onIdentity}>Trocar empresa <ChevronRight size={16}/></Button>
     </div>
+    {mode==="titles"&&<p className="f4-note">Aqui ficam os boletos e as contas que a empresa paga, inclusive aos fornecedores. O dinheiro que o órgão deve à empresa fica em 7. Recebimentos na conta.</p>}
     {mode!=="overview"&&<FinancialNotes/>}
     {flash&&<p className="f3-success" role="status">{flash}</p>}
     {error&&!action&&<p className="f3-error" role="alert">{error}</p>}

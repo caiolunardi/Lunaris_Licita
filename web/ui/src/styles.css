@@ -1131,3 +1131,23 @@ td .legacy-review-panel{margin:4px 0;min-width:260px}
 .f5-fixed-parent{display:block;padding:11px 13px;border:1px solid var(--line);border-radius:10px;
  background:var(--surface-soft);color:var(--ink);font-size:13px;overflow-wrap:anywhere}
 .f5-page .f4-guide{margin:12px 0 0}
+/* UX-01 etapa 3: andamento do empenho, conferência do envio e pagamentos ao fornecedor separados. */
+.f6-accept-row td{border-top:0;padding-top:0}
+.f6-accept-row .f6-accept{align-items:flex-end;padding:10px 12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-soft)}
+.f6-accept-title{flex-basis:100%;font-size:11px;color:var(--ink)}
+.f6-accept-field{display:grid;gap:3px}
+.f6-accept-field input:not(.f5-cell-input){min-width:200px}
+.f6-accept-field small{font-size:10px;color:var(--muted)}
+.f6-progress-table th{white-space:nowrap}
+.f6-progress-table td{min-width:72px}
+.f6-todo{margin-top:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft)}
+.f6-todo>strong{color:var(--ink);font-size:13px}
+.f6-todo ul{margin:8px 0 6px;padding-left:18px;display:grid;gap:4px;font-size:12px;color:var(--text)}
+.f6-todo .f6-todo-unknown{color:var(--muted)}
+.f6-next-actions{display:flex;flex-wrap:wrap;gap:8px}
+.f6-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.f6-steps h3{margin:0 0 8px;font-size:12px;color:var(--ink)}
+.f6-receive .f4-links{margin-top:12px}
+.f6-pay{border-style:dashed}
+.f7-origin{margin:14px 0 0}
+@media(max-width:1050px){.f6-steps{grid-template-columns:1fr}}

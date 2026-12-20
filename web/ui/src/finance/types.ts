@@ -26,7 +26,9 @@ export type MonthlySummary={competencia:string;totalConhecidoCent:number;
  completo:boolean;incompletos:string[];linhas:MonthlyLine[];regraDuplicadaNoTotal:false;
  migradosAConferir?:number};
 export type FinanceProps={mode:FinancePageMode;identity:IdentityState;onIdentity:()=>void;
- onNavigate:(mode:FinancePageMode|"receivables")=>void};
+ onNavigate:(mode:FinancePageMode|"receivables")=>void;
+ /** UX-01: aberta a partir de uma compra, já busca pelo nome do fornecedor. */
+ initialSearch?:string|null};
 export type EditingAction="pay"|"undo"|"revise"|"cancel"|"notes"|"confirm-legacy"|"confirm-legacy-rule"|"materialize"|"revise-value"|"end-after";
 // R159C: LEGADO é procedência. Título migrado CONFERIDO opera pelos mesmos comandos auditados.
 export const titleOperable=(t:Payable)=>t.cancelado===0&&

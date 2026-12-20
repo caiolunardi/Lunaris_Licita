@@ -14,6 +14,8 @@ export type RecordNavigation={
  onStartFrom?:(from:Omit<StartFrom,"companyId">)=>void;
  /** Pedido de formulário com origem fixa recebido de outra etapa. */
  startFrom?:StartFrom|null;
+ /** Abre 6. Boletos e contas já buscando pelo nome do fornecedor. */
+ onOpenPayables?:(search:string)=>void;
 };
 /** Situação gravada (ex.: CONFIRMADO) em texto de leitura (Confirmado). */
 export function statusText(value:string|null|undefined):string{

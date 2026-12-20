@@ -215,6 +215,7 @@ export default function App() {
   const [route, setRoute] = useState<Route>(() => getRoute(window.location.pathname));
   const page=route.page, record=route.record;
   const [startFrom,setStartFrom]=useState<StartFrom|null>(null);
+  const [payablesSearch,setPayablesSearch]=useState<string|null>(null);
   const [initialQuote,setInitialQuote]=useState<QuotePrefill|null>(null),[purchasePrefill,setPurchasePrefill]=useState<PurchasePrefill|null>(null);
   const [theme, setTheme] = useState<Theme>(getTheme);
   const [isMenuOpen, setMenuOpen] = useState(false);
@@ -225,7 +226,7 @@ export default function App() {
     // UX-01: na produção a Visão geral também carrega a empresa, como o Apps Script fazia ao abrir.
     if (([...(isLocalDemo?[]:["overview"]),"opportunities","orgaos","fornecedores","tenders","commitments","purchases","shipments","invoices","receivables","documents","pricing","notifications","settings","team","audit","finance","titles","recurrences"] as string[]).includes(page) && identity.state.stage === "idle") void identity.load();
   }, [page, identity.state.stage, identity.load]);
-  useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);setRoute(getRoute(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
+  useEffect(() => { const callback = () => {setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);setPayablesSearch(null);setRoute(getRoute(window.location.pathname));}; window.addEventListener("popstate", callback); return () => window.removeEventListener("popstate", callback); }, []);
   useEffect(()=>{setExpandedGroup(groupForPage(page));},[page]);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -233,7 +234,7 @@ export default function App() {
   }, [theme]);
   useEffect(() => { document.title = `${pageLabel(page)} · Lunaris Licita`; }, [page]);
   function goTo(destination: Page, recordId: string|null = null) {
-    setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);
+    setInitialQuote(null);setPurchasePrefill(null);setStartFrom(null);setPayablesSearch(null);
     const path=routePath(destination,recordId);
     if (window.location.pathname !== path) window.history.pushState(null, "", path);
     setRoute({page:destination,record:recordId}); setMenuOpen(false);
@@ -255,7 +256,8 @@ export default function App() {
       goTo(from.page);
       if(companyId)setStartFrom({...from,companyId});
     },
-    startFrom:startFrom?.page===current?startFrom:null
+    startFrom:startFrom?.page===current?startFrom:null,
+    onOpenPayables:(search:string)=>{goTo("titles");setPayablesSearch(search.slice(0,80));}
   });
   function navigate(event: MouseEvent<HTMLAnchorElement>, destination: Page) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
@@ -388,18 +390,20 @@ export default function App() {
             <Suspense fallback={<Skeleton lines={3}/>}>
               <CashPage key={"receivables:" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 mode="receivables" identity={identity.state} onIdentity={()=>goTo("identity")}
-                onNavigate={goTo}/>
+                onNavigate={goTo} {...recordNavigation(page)}/>
             </Suspense> :
           page === "shipments" || page === "invoices" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <FulfillmentPage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
-                kind={page} identity={identity.state} onIdentity={()=>goTo("identity")} onNavigate={goTo}/>
+                kind={page} identity={identity.state} onIdentity={()=>goTo("identity")} onNavigate={goTo}
+                {...recordNavigation(page)}/>
             </Suspense> :
           page === "finance" || page === "titles" || page === "recurrences" ?
             <Suspense fallback={<Skeleton lines={3}/>}>
               <FinancePage key={page + ":" + (identity.state.active?.id ?? "none") + ":" + identity.state.source}
                 mode={page === "finance" ? "overview" : page}
                 identity={identity.state} onIdentity={()=>goTo("identity")}
+                initialSearch={page === "titles" ? payablesSearch : null}
                 onNavigate={mode=>goTo(mode === "overview" ? "finance" : mode)}/>
             </Suspense> :
           page === "components" ? <ComponentGallery/> : <Performance/>}

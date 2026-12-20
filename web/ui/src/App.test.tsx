@@ -97,6 +97,13 @@ describe("Laboratório F0", () => {
     window.dispatchEvent(new PopStateEvent("popstate"));
     await waitFor(()=>
       expect(screen.getByRole("link",{name:"1. Licitações"}).getAttribute("aria-current")).toBe("page"));
+    for(const [path,link] of [["/envios/sh-1","4. Envios"],["/notas-fiscais/nf_1","5. Notas fiscais"],
+      ["/contas-receber/p-1","7. Recebimentos na conta"]]){
+      window.history.pushState(null,"",path);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+      await waitFor(()=>
+        expect(screen.getByRole("link",{name:link}).getAttribute("aria-current")).toBe("page"));
+    }
     window.history.pushState(null,"","/oportunidades");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await waitFor(()=>

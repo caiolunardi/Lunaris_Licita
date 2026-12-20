@@ -91,7 +91,8 @@ it("ficha do empenho mostra a origem, o que falta comprar e abre a compra com o 
  expect(await screen.findByRole("heading",{name:"NE 2027/041"})).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:"Abrir licitação"}));
  expect(onOpenRecord).toHaveBeenCalledWith("tenders","t1");
- expect(await screen.findByText("3 CX")).toBeTruthy();
+ // Etapa 3: o que falta comprar aparece no andamento dos produtos.
+ expect(await screen.findByText("Item 1: comprar 3 CX.")).toBeTruthy();
  expect(screen.getByText("Confirmado")).toBeTruthy();
  fireEvent.click(screen.getByRole("button",{name:/Registrar compra deste empenho/}));
  expect(onStartFrom).toHaveBeenCalledWith({page:"purchases",parentId:"ep1",label:"NE 2027/041 · Prefeitura de Exemplo"});
