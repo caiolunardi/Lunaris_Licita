@@ -42,10 +42,10 @@ export function validatePrior(mode,bindings,migrations,pins){
   check(!pilot.length,"JA_ATIVO");
   return;
  }
- check((["atualizar","migrar-cliente","corrigir-painel","corrigir-drive","corrigir-c1a"].includes(mode))&&migrations===23,"ATUALIZACAO_EXIGE_M023");
+ check((["atualizar","migrar-cliente","corrigir-painel","corrigir-drive","corrigir-c1a","atualizar-piloto"].includes(mode))&&migrations===23,"ATUALIZACAO_EXIGE_M023");
  const expected={LICITA_PILOT_ENABLED:"pncp_v1",LICITA_PILOT_CLIENTS:mode==="migrar-cliente"?previousLocalClient:storeClient,LICITA_PILOT_PINS:pins};
  check(typeof pins==="string"&&/^[a-f0-9]{64},[a-f0-9]{64}$/.test(pins)&&new Set(pins.split(",")).size===2,"DESTINOS");
- if(["corrigir-painel","corrigir-drive","corrigir-c1a"].includes(mode))expected.LICITA_PILOT_PANEL="prospect_v1";
+ if(["corrigir-painel","corrigir-drive","corrigir-c1a","atualizar-piloto"].includes(mode))expected.LICITA_PILOT_PANEL="prospect_v1";
  check(pilot.length===Object.keys(expected).length&&Object.entries(expected).every(([name,value])=>
   pilot.some(b=>b.name===name&&b.text===value)),"PILOTO_DIVERGENTE");
 }

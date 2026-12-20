@@ -41,6 +41,31 @@ sanitizado (`<saida>/prod-deploy-<ts>.json`, só valores públicos de flags) reg
 comando de rollback de código `wrangler rollback <versao-anterior> --name lunaris-licita` — **o rollback não
 reverte o banco** e só pode ser executado com autorização específica do gestor.
 
+## Piloto da extensão ativo: perfil `atualizar-piloto` (20/12/2026)
+
+Com o piloto da extensão ligado (bindings `LICITA_PILOT_*` na versão ativa), o perfil geral recusa a
+publicação com `PILOTO_EXIGE_PERFIL_PROTEGIDO`. O perfil `corrigir-c1a` só vale para a versão
+`61c98a91` e para o SHA da C1A. Para publicar a `main` sem migration, mantendo o piloto como está:
+
+```powershell
+$env:LICITA_TESTERS = '["<e-mail 1>","<e-mail 2>"]'   # mesma lista e ordem das publicações anteriores do piloto
+$sha = git rev-parse HEAD
+node tools/deploy/prod-deploy.mjs --modo deploy --perfil atualizar-piloto --versao-anterior <UUID completo da versão ativa> `
+  --repo D:\Projetos\Lunaris_Licita --config D:\Projetos\Lunaris_Licita\wrangler.jsonc --worker lunaris-licita `
+  --commit $sha --saida <dir-privado> --confirmar "PUBLICAR lunaris-licita $sha" --mensagem "<motivo>"
+```
+
+Além de G1–G12, o perfil exige: branch `main`, SHA completo igual à `main` remota, somente o modo
+`deploy`, `--versao-anterior` igual à versão ativa (copiar de `versaoAnterior` do preflight geral),
+lista de testadores com a impressão registrada, M001–M023 no banco, os quatro parâmetros do piloto
+com as impressões dos dois destinos, backup D1 exportado e restaurado antes e de novo imediatamente
+antes da publicação (conteúdo, tabelas, destinos e versão ativa iguais), Access nas rotas do piloto e
+política de privacidade publicada. Publica com `--keep-vars` e confere o piloto na versão nova.
+Marca `.git/licita-piloto-publicacao-<sha>`: não repetir para o mesmo SHA. Não exige as evidências da
+C1A (sonda, parecer, CI aud03); por isso não serve para mudanças de extensão, parâmetros do piloto,
+destinos ou migrations. Durante a publicação, evitar escrever no sistema: qualquer alteração entre os
+dois backups recusa a publicação (`CONTEUDO_DIVERGENTE`).
+
 ## Testes
 
 `web/tests/prod-deploy-guard.test.mjs` (suíte `guard` do migrador): 10 cenários negativos obrigatórios

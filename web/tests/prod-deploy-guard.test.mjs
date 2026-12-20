@@ -256,6 +256,16 @@ test("R1: perfil C1A recusa branch de trabalho e SHA abreviado antes da rede",as
  await refused("C1A_MAIN_SHA",{w:{branch:"fix/aud03-c1a-documentos"},args:{perfil:"corrigir-c1a",commit:HEAD}});
 });
 
+test("Atualizar piloto: argumentos recusados antes da rede (SHA abreviado, sem versão anterior, outro modo ou branch)",async()=>{
+ const V="d3f01b36-b003-480e-85ea-76b7a6399f6a",full={perfil:"atualizar-piloto",commit:HEAD,confirmar:"PUBLICAR lunaris-licita "+HEAD};
+ for(const [w,args] of [[{},{...full,commit:HEAD.slice(0,7)}],[{},full],[{},{...full,"versao-anterior":"d3f01b36"}],
+  [{},{...full,"versao-anterior":V,modo:"dry-run"}],[{branch:"feat/outra"},{...full,"versao-anterior":V}]]){
+  const {calls}=await refused("PILOTO_MAIN_SHA_VERSAO",{w,args});
+  assert.equal(calls.some(c=>c.cmd!=="git"),false,"nenhuma chamada Cloudflare");
+ }
+ await refused("ARGUMENTO_INVALIDO",{args:{"versao-anterior":V}});
+ await refused("PERFIL_INVALIDO",{args:{perfil:"atualizar"}});
+});
 test("R1: perfil C1A exige evidências mesmo quando chamado diretamente",async()=>{
  const root=fixture();
  try{
