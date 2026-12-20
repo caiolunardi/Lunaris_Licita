@@ -1,4 +1,5 @@
 import {test,expect} from "@playwright/test";
+import {menuLink} from "./nav";
 for(const width of [390,768,1280]){
  test(`F2: cadastro e desativação fictícios, navegação e zero persistência ${width}px`,async({page})=>{
    await page.setViewportSize({width,height:850});
@@ -6,10 +7,7 @@ for(const width of [390,768,1280]){
    await expect(page.getByText("Serviço de identidade indisponível")).toBeVisible();
    await page.getByRole("button",{name:"Duas empresas fictícias"}).click();
    await page.getByRole("button",{name:/Empresa Aurora \(fictícia\)/}).click();
-   const navigate=async(name:string)=>{
-     if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-     await page.getByRole("link",{name}).click();
-   };
+   const navigate=(name:string)=>menuLink(page,width,name);
    await navigate("Órgãos");
    await expect(page.getByRole("heading",{name:"Órgãos",exact:true})).toBeVisible();
    await expect(page.getByText("Instituto Aurora — fictício")).toBeVisible();

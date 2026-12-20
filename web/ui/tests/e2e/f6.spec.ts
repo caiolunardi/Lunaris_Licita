@@ -1,14 +1,12 @@
 import {test,expect} from "@playwright/test";
+import {menuLink} from "./nav";
 for(const width of [390,768,1280]){
  test("F6 fluxo visual isolado: remessas, aceite, notas e parcelas "+width+"px",async({page})=>{
   await page.setViewportSize({width,height:850});
   await page.goto("/identidade");
   await page.getByRole("button",{name:"Duas empresas fictícias"}).click();
   await page.getByRole("button",{name:/Empresa Aurora \(fictícia\)/}).click();
-  const nav=async(label:string)=>{
-   if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-   await page.getByRole("link",{name:label,exact:true}).click();
-  };
+  const nav=(label:string)=>menuLink(page,width,label);
   await nav("4. Envios");
   await expect(page.getByRole("heading",{name:"Envios",level:1})).toBeVisible();
   await expect(page.getByText(/Demonstração sintética; sem persistência/)).toBeVisible();

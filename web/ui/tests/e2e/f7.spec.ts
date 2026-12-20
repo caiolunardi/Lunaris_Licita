@@ -1,14 +1,12 @@
 import {test,expect} from "@playwright/test";
+import {menuLink} from "./nav";
 for(const width of [390,768,1280]){
  test("F7 pessoa leiga: plano seguro, recebimento e isolamento "+width+"px",async({page})=>{
   await page.setViewportSize({width,height:850});
   await page.goto("/identidade");
   await page.getByRole("button",{name:"Duas empresas fictícias"}).click();
   await page.getByRole("button",{name:/Empresa Aurora \(fictícia\)/}).click();
-  const nav=async(name:string)=>{
-   if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-   await page.getByRole("link",{name,exact:true}).click();
-  };
+  const nav=(name:string)=>menuLink(page,width,name);
   await nav("Início");
   await expect(page.getByRole("heading",{name:"Seu dinheiro, sem complicação"})).toBeVisible();
   await expect(page.getByText("Ainda não calculado")).toBeVisible();
