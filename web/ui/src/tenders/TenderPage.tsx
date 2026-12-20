@@ -239,6 +239,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
   setAgencyError(null);
   if(demo){
    const created={id:"f4-demo-org-"+crypto.randomUUID(),nome:name};
+   agencyGeneration.current++;
    setAgencies(old=>[created,...old]);setForm(o=>({...o,orgaoId:created.id}));
    setAgencyDraft(null);setMessage("Órgão "+name+" cadastrado só nesta demonstração e escolhido nesta licitação.");return;
   }
@@ -257,6 +258,8 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
    }
    const createdId=id;
    agencyIntent.current=null;
+   // Uma busca de órgão ainda pendente foi pedida antes do cadastro: a resposta dela não pode apagar o órgão novo da lista.
+   agencyGeneration.current++;
    setAgencies(old=>[{id:createdId,nome:name},...old.filter(a=>a.id!==createdId)]);
    setForm(o=>({...o,orgaoId:createdId}));
    setAgencyDraft(null);setMessage("Órgão "+name+" cadastrado e escolhido nesta licitação.");

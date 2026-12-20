@@ -1,4 +1,4 @@
-import {cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
+import {act,cleanup,fireEvent,render,screen,waitFor} from "@testing-library/react";
 import {afterEach,expect,it,vi} from "vitest";
 import TenderPage from "./TenderPage";
 import type {IdentityState} from "../identity/session";
@@ -105,6 +105,32 @@ it("UX-01 etapa 1: cadastra licitação com órgão novo e dois itens, com os me
  expect(writes).toHaveLength(4);
  // Nenhum código interno ou valor cru na tela percorrida.
  expect(container.textContent).not.toMatch(/\bF\d\b|R7|\bD1\b|Worker|PARTICIPAR|PENDENTE|EM_ANALISE|\bACL\b/);
+});
+
+it("UX-01 etapa 1: busca de órgão que chega depois não tira o órgão recém-cadastrado",async()=>{
+ let searches=0,release:()=>void=()=>{};
+ const held=new Promise<void>(r=>{release=r;});
+ vi.stubGlobal("fetch",vi.fn(async(url:string,init?:RequestInit)=>{
+  if(init?.method==="POST"){
+   const body=JSON.parse(String(init.body)) as Record<string,unknown>;
+   return json({intentId:body.intentId,id:"o-novo",newVersion:1,replayed:false},201);
+  }
+  if(url.includes("/orgaos?")&&url.includes("q=")){searches++;await held;}
+  if(url.includes("/orgaos?"))return json({items:[{id:"o1",nome:"Prefeitura de Exemplo"}],nextCursor:null});
+  return json({items:[],nextCursor:null});
+ }));
+ render(<TenderPage identity={identity} onIdentity={vi.fn()}/>);
+ fireEvent.click(await screen.findByRole("button",{name:/Nova licitação/}));
+ fireEvent.change(screen.getByLabelText("Buscar órgão"),{target:{value:"Prefeitura Nova"}});
+ fireEvent.click(screen.getByRole("button",{name:"Cadastrar novo órgão"}));
+ fireEvent.click(screen.getByRole("button",{name:"Salvar órgão"}));
+ const agency=screen.getByLabelText("Órgão comprador *") as HTMLSelectElement;
+ await waitFor(()=>expect(agency.value).toBe("o-novo"));
+ // A busca digitada antes do cadastro só responde agora, sem o órgão novo.
+ await waitFor(()=>expect(searches).toBe(1));
+ await act(async()=>{release();await held;await new Promise(r=>setTimeout(r,0));});
+ expect(agency.value).toBe("o-novo");
+ expect(agency.querySelector('option[value="o-novo"]')?.textContent).toBe("Prefeitura Nova");
 });
 
 it("UX-01 etapa 1: incerteza ao salvar pede para repetir com o mesmo pedido",async()=>{
