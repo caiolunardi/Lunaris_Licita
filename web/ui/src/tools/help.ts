@@ -7,7 +7,7 @@ export const helpTopics:HelpTopic[]=[
  url:"/identidade",button:"Ir para Identidade e acesso"},
  {id:"painel",area:"Dinheiro",title:"Quanto ainda posso gastar neste mês?",
  intro:"O limite conservador ajuda a não comprometer o dinheiro das contas.",
- steps:["Entre em Visão geral com sua empresa selecionada.","Informe o saldo que existe hoje no banco e quanto deseja reservar.","Confira se todas as contas foram cadastradas. O sistema subtrai as contas em aberto, inclusive atrasadas.","Recebimentos esperados não são dinheiro disponível; créditos efetivos já fazem parte do saldo informado."],
+ steps:["Entre em Início com sua empresa selecionada e desça até o resumo do dinheiro.","Informe o saldo que existe hoje no banco e quanto deseja reservar.","Confira se todas as contas foram cadastradas. O sistema subtrai as contas em aberto, inclusive atrasadas.","Recebimentos esperados não são dinheiro disponível; créditos efetivos já fazem parte do saldo informado."],
  url:"/",button:"Abrir visão geral"},
  {id:"contas",area:"Dinheiro",title:"Onde ficam boletos e pagamentos?",
  intro:"Use Contas a pagar para organizar compromissos e pagamentos.",

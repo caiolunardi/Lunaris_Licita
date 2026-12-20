@@ -28,7 +28,7 @@ describe("Laboratório F0", () => {
   });
   it("mostra as sete etapas do Apps Script sem perder nenhum link ou duplicar destinos", () => {
     const {container}=render(<App />);
-    expect(screen.getByRole("link",{name:"Visão geral"}).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link",{name:"Início"}).getAttribute("href")).toBe("/");
     expect(screen.getByRole("link",{name:"Central de ajuda"}).getAttribute("href")).toBe("/ajuda");
     const allLinks=Array.from(container.querySelectorAll(".sidebar-nav a[href]"))
       .map(a=>a.getAttribute("href"));
@@ -111,7 +111,7 @@ describe("Laboratório F0", () => {
     window.history.pushState(null,"","/licitacoes/a/b");
     window.dispatchEvent(new PopStateEvent("popstate"));
     await waitFor(()=>
-      expect(screen.getByRole("link",{name:"Visão geral"}).getAttribute("aria-current")).toBe("page"));
+      expect(screen.getByRole("link",{name:"Início"}).getAttribute("aria-current")).toBe("page"));
     fetchSpy.mockRestore();
   });
   it("altera preferência visual sem armazenar dados comerciais", async () => {

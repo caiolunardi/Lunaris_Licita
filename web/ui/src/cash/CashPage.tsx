@@ -32,7 +32,7 @@ function Metric({title,value,detail,emphasis}:{title:string;value:number|null;de
 function Information({title,items}:{title:string;items:string[]}){
  return <div className="f7-explain"><strong>{title}</strong><ul>{items.map(x=><li key={x}>{x}</li>)}</ul></div>;
 }
-export default function CashPage({mode,identity,onIdentity,onNavigate,recordId=null,onRecord,onOpenRecord}:PageProps){
+export default function CashPage({mode,identity,onIdentity,onNavigate,recordId=null,onRecord,onOpenRecord,embedded=false}:PageProps){
  const company=identity.active;
  const preview=!!company&&identity.stage==="preview"&&identity.source==="fixture";
  const verified=!!company&&identity.stage==="verified"&&identity.source==="server";
@@ -236,9 +236,10 @@ export default function CashPage({mode,identity,onIdentity,onNavigate,recordId=n
   <SectionHeading title="Seu dinheiro começa com a empresa certa"/>
   <p>Selecione uma empresa autorizada para consultar valores sem misturar os dados de outra.</p>
   <Button onClick={onIdentity}>Escolher empresa</Button></Card>;
- return <div className="f7-page">
-  <div className="page-intro"><div><p className="eyebrow">{mode==="receivables"?"Etapa 7 de 7 · dinheiro que o órgão deve à empresa":preview?"Seu financeiro · F7 demonstração":a2SyntheticOrigin(window.location.origin)?"Seu financeiro · F7 homologação":"Seu financeiro · F7 acesso autenticado"}</p>
-   <h1>{mode==="dashboard"?"Seu dinheiro, sem complicação":"Dinheiro que falta receber"}</h1>
+ return <div className={"f7-page"+(embedded?" f7-page--embedded":"")}>
+  <div className="page-intro"><div><p className="eyebrow">{mode==="receivables"?"Etapa 7 de 7 · dinheiro que o órgão deve à empresa":preview?"Dinheiro da empresa · demonstração":a2SyntheticOrigin(window.location.origin)?"Dinheiro da empresa · homologação":"Dinheiro da empresa"}</p>
+   {embedded?<h2 className="f7-embedded-title">Seu dinheiro, sem complicação</h2>:
+    <h1>{mode==="dashboard"?"Seu dinheiro, sem complicação":"Dinheiro que falta receber"}</h1>}
    <p>{mode==="dashboard"?
     "Veja o que já entrou, o que ainda vai sair e planeje o mês com calma.":
     "Cada parcela da nota fiscal aparece uma única vez. Só marque recebida após conferir o banco."}</p></div>

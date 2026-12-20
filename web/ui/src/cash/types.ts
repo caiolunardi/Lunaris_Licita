@@ -1,7 +1,9 @@
 import type {IdentityState} from "../identity/session";
 export type Mode="dashboard"|"receivables";
 export type PageProps=import("../navigation").RecordNavigation&{mode:Mode;identity:IdentityState;onIdentity:()=>void;
- onNavigate:(target:"receivables"|"titles"|"invoices"|"overview")=>void};
+ onNavigate:(target:"receivables"|"titles"|"invoices"|"overview")=>void;
+ /** UX-01 etapa 4: o resumo do dinheiro aparece abaixo de "O que fazer agora", com título de seção. */
+ embedded?:boolean};
 export type CashLine={id:string;due:string;name:string;amountCent:number;
  overdue:boolean;kind?:string};
 export type Summary={

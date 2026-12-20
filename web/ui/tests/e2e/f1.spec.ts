@@ -14,7 +14,7 @@ for(const width of [390,768,1280]){
     await expect(page.getByText("Alterações: negadas")).toBeVisible();
     const before=await page.evaluate(()=>performance.getEntriesByType("navigation").length);
     if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
-    await page.getByRole("link",{name:"Visão geral"}).click();
+    await page.getByRole("link",{name:"Início"}).click();
     expect(await page.evaluate(()=>performance.getEntriesByType("navigation").length)).toBe(before);
     await expect(page.locator(".f4-company strong")).toBeVisible();
     await page.reload();

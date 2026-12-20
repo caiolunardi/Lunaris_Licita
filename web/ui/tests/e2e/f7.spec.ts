@@ -9,7 +9,7 @@ for(const width of [390,768,1280]){
    if(width<=850)await page.getByRole("button",{name:"Abrir navegação"}).click();
    await page.getByRole("link",{name,exact:true}).click();
   };
-  await nav("Visão geral");
+  await nav("Início");
   await expect(page.getByRole("heading",{name:"Seu dinheiro, sem complicação"})).toBeVisible();
   await expect(page.getByText("Ainda não calculado")).toBeVisible();
   await expect(page.getByText(/Ainda pode entrar no mês/)).toBeVisible();
