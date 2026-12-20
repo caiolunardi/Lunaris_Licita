@@ -25,12 +25,12 @@ export default function AuditTool({identity}:ToolsProps){
  },[admin,verified,scope,root]);
  useEffect(()=>{setItems([]);setCursor(null);void load();},[load,refresh]);
  return <div className="f9-page"><div className="page-intro"><div>
-  <p className="eyebrow">F9 · Responsabilidade</p><h1>Histórico e auditoria.</h1>
+  <p className="eyebrow">Histórico</p><h1>Histórico e auditoria.</h1>
   <p>Acompanhe as ações registradas no sistema, sem expor os documentos.</p></div>
   <ShieldCheck size={35} aria-hidden="true"/></div>
   <Notice title="Rastreabilidade sem conteúdo sigiloso">
-   O painel mostra ação, categoria e data. Não entrega JWT, segredo, corpo de
-   documentos, payload privado ou valores de propostas. Perfis não autorizados
+   O painel mostra ação, categoria e data. Não mostra senhas, chaves, conteúdo de
+   documentos nem valores de propostas. Perfis não autorizados
    não podem ler a auditoria de outras empresas.</Notice>
   {!admin||!verified?<Card><SectionHeading title="Auditoria restrita a administradores"/>
    <p>Este histórico exige empresa selecionada e permissão administrativa.</p></Card>:<>

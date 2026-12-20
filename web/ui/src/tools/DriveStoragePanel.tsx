@@ -133,7 +133,7 @@ export default function DriveStoragePanel({identity}:{identity:IdentityState}){
  }
  if(!enabled)return null;
  return <Card className="f9-card">
-  <SectionHeading eyebrow="F8 · Armazenamento" title="Gerenciar armazenamento Google Drive">
+  <SectionHeading eyebrow="Armazenamento" title="Gerenciar armazenamento Google Drive">
    <Badge tone={connection?.folderConfigured?"success":"warning"}>
     {connection?.folderConfigured?"Pronto":"Não configurado"}</Badge>
   </SectionHeading>

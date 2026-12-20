@@ -335,10 +335,8 @@ export default function App() {
       <header className="topbar">
         <div className="topbar-start"><IconButton label="Abrir navegação" className="mobile-menu" onClick={() => setMenuOpen(true)}><Menu size={21}/></IconButton><span className="topbar-breadcrumb">Espaço de trabalho <span>/</span> <strong>{pageLabel(page)}</strong></span></div>
         <div className="topbar-actions">
-          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? (isA1Hml?"Sessão HML validada":"Sessão de produção validada") : (isA1Hml?"Homologação A2":"Lunaris Licita")}</span>
+          <span className="topbar-status"><span className="alive-dot"/> {identity.state.stage === "verified" ? (isA1Hml?"Sessão HML validada":"Sessão validada") : (isA1Hml?"Homologação A2":"Lunaris Licita")}</span>
           <label className="theme-control"><span className="sr-only">Aparência</span><select aria-label="Aparência" value={theme} onChange={e => setTheme(e.target.value as Theme)}><option value="system">Sistema</option><option value="light">Claro</option><option value="dark">Escuro</option></select></label>
-          <IconButton label="Buscar (disponível nas próximas fases)" disabled><Search size={19}/></IconButton>
-          <IconButton label="Notificações (disponíveis nas próximas fases)" disabled><Bell size={19}/></IconButton>
           <span className="user-avatar" aria-label={identity.state.stage === "verified" ? "Usuário autenticado no sistema" : "Perfil demonstrativo"}>{identity.state.profile?.name?.trim().slice(0,1).toUpperCase() || "L"}</span>
         </div>
       </header>
@@ -353,7 +351,7 @@ export default function App() {
     <CashPage key={"dashboard:" + identity.state.active.id + ":" + identity.state.source}
       mode="dashboard" identity={identity.state} onIdentity={()=>goTo("identity")}
       onNavigate={goTo} embedded/>
-  </Suspense> : isA1Hml?<Card><SectionHeading title="Homologação A2 — F1–F7"/><Notice title="Banco HML sintético">Entre em Identidade e acesso para escolher uma empresa de teste antes de usar o financeiro.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade <ArrowRight size={16}/></Button></Card>:isLocalDemo?<Dashboard/>:<Card><SectionHeading title="Acesso ao espaço de trabalho"/><Notice title="Identidade e empresa necessárias">O painel será carregado com seus dados reais após a validação do usuário e a seleção de uma empresa autorizada. Nenhuma informação demonstrativa é apresentada neste ambiente.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade <ArrowRight size={16}/></Button></Card>) : page === "identity" ?
+  </Suspense> : isA1Hml?<Card><SectionHeading title="Homologação A2 — F1–F7"/><Notice title="Banco HML sintético">Entre em Identidade e acesso para escolher uma empresa de teste antes de usar o financeiro.</Notice><Button onClick={()=>goTo("identity")}>Abrir identidade <ArrowRight size={16}/></Button></Card>:isLocalDemo?<Dashboard/>:<Card><SectionHeading title="Escolha a empresa para começar"/><Notice title="Entre e escolha a empresa">Depois disso, o Início mostra o que fazer agora e o resumo do dinheiro da empresa.</Notice><Button onClick={()=>goTo("identity")}>Escolher empresa <ArrowRight size={16}/></Button></Card>) : page === "identity" ?
           <Suspense fallback={<Skeleton lines={3}/>}><IdentityPage state={identity.state} onLoad={identity.load} onPreview={identity.preview}
               onSelect={identity.selectCompany} onLogout={identity.logout}
               onRegister={identity.register} onCreateCompany={identity.createCompany}

@@ -22,7 +22,7 @@ export default function FlowMonthDashboard({monthly,cash,onNavigate}:Props){
  const [perspective,setPerspective]=useState<Perspective>("projected");
  const flow=unifyMonthFlow(monthly,cash);
  if(!flow)return <div className="f3-error" role="alert">
-  O balanço não pôde ser conciliado entre F3 e F7. Nenhum saldo foi presumido.
+  O balanço não pôde ser conferido entre as contas a pagar e os recebimentos. Nenhum saldo foi presumido.
   Atualize a consulta e confira os dados antes de utilizar o resultado.
  </div>;
  const realized=perspective==="realized";

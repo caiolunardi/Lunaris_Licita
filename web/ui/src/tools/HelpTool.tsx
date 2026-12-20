@@ -10,7 +10,7 @@ export default function HelpTool(){
   [x.title,x.intro,x.area,...x.steps].some(v=>
     v.toLocaleLowerCase("pt-BR").includes(deferred)));
  return <div className="f9-page">
-  <div className="page-intro"><div><p className="eyebrow">F9 · Orientações</p>
+  <div className="page-intro"><div><p className="eyebrow">Ajuda</p>
    <h1>Central de ajuda.</h1><p>Encontre respostas claras, sem precisar conhecer termos técnicos.</p></div>
    <BookOpen size={35} aria-hidden="true"/></div>
   <Notice title="Ajuda do sistema, sem IA ligada">

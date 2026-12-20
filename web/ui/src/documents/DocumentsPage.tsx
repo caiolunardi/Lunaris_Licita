@@ -4,6 +4,7 @@ import {Archive,ArrowLeft,Download,Eye,FileArchive,FileCheck2,
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import FileViewer,{VIEWABLE,viewerUrl,type ViewerFile} from "../components/FileViewer";
 import {DRIVE_RECONNECT_MESSAGE} from "../cash/FinancialEvidence";
+import {roleText,statusText} from "../navigation";
 import {demoDocuments,demoOwners,demoPreview} from "./fixtures";
 import {explainReason,fileError,mimeName,ownerInfo,
  safeFilename,shaHex,sizeText,validDetail,validList,validOwners,validPreview,
@@ -189,7 +190,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   try{await putFile(file!,{intent:currentIntent(),role,ownerId:chosenOwner});
    clearIntent();setFile(null);setSuccess(capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive"?
     "Arquivo guardado e conferido no Google Drive da empresa.":
-    "Arquivo guardado e conferido no armazenamento privado R2.");
+    "Arquivo guardado e conferido no armazenamento privado da empresa.");
    setRefresh(x=>x+1);setTab("library");
   }catch(e){setError((e as {status?:number}).status?
    readableError((e as {status?:number}).status!):
@@ -218,7 +219,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    clearIntent();setReplacement(null);setRefresh(x=>x+1);
    setSuccess(capabilities?.mode==="prod_drive"||capabilities?.mode==="hml_drive"?
     "Nova versão verificada no Google Drive; a anterior continua no histórico.":
-    "Nova versão verificada no armazenamento privado R2; a anterior continua no histórico.");
+    "Nova versão conferida no armazenamento privado da empresa; a anterior continua no histórico.");
   }catch(e){setError((e as {status?:number}).status?
    readableError((e as {status?:number}).status!):
    e instanceof Error?e.message:"Falha ao atualizar. Confira antes de repetir.");}
@@ -285,7 +286,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   <p>Os documentos são privados e separados por empresa. Selecione sua empresa autorizada.</p>
   <Button onClick={onIdentity}>Escolher empresa</Button></Card>;
  return <div className="f8-page">
-  <div className="page-intro"><div><p className="eyebrow">F8 · Seus documentos</p>
+  <div className="page-intro"><div><p className="eyebrow">Documentos</p>
    <h1>Arquivos em ordem, sem complicação.</h1>
    <p>Encontre o documento certo, confira a versão e guarde comprovantes junto ao assunto correto.</p>
   </div><FolderOpen size={36} aria-hidden="true"/></div>
@@ -293,12 +294,12 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    {preview?"Todos os arquivos, vínculos e históricos desta tela são exemplos. Nenhum arquivo foi enviado a um serviço.":
     capabilities?.mode==="hml"?"Homologação isolada: use somente arquivos fictícios iniciados por TESTE - , sem dados pessoais. Google Drive e exclusão estão desativados.":
     capabilities?.mode==="hml_drive"?"Google Drive de TESTE isolado: somente documentos inteiramente fictícios, iniciados por TESTE -; D1 de homologação e exclusão desabilitada.":
-    capabilities?.mode==="prod_drive"?"Os documentos são guardados no Google Drive escolhido pela empresa, com metadados no D1 e conferência SHA-256. Backup independente e exclusão automática ainda não estão disponíveis.":
-    capabilities?"Os documentos usam D1 e armazenamento R2 privado. Google Drive, backup independente e exclusão permanecem desativados.":
-    "A F8 ainda não tem armazenamento autorizado neste ambiente. Peça ao administrador para conectar o Drive e selecionar uma pasta em Configurações."}
+    capabilities?.mode==="prod_drive"?"Os documentos ficam no Google Drive escolhido pela empresa, e o Licita confere se cada arquivo chegou inteiro. Ainda não há cópia de segurança separada nem exclusão automática.":
+    capabilities?"Os documentos ficam num armazenamento privado da empresa. Ainda não há Google Drive, cópia de segurança separada nem exclusão.":
+    "Os documentos ainda não têm onde ser guardados. Peça ao administrador para conectar o Google Drive e escolher uma pasta em Configurações."}
   </Notice>
   <div className="f4-company"><span><LockKeyhole size={21}/></span>
-   <div><small>Arquivos da empresa</small><strong>{company.name} · {company.role}</strong></div>
+   <div><small>Arquivos da empresa</small><strong>{company.name} · {roleText(company.role)}</strong></div>
    <Button variant="secondary" onClick={onIdentity}>Trocar empresa</Button>
   </div>
   {error&&<div className="f4-error" role="alert">{error}</div>}
@@ -399,10 +400,10 @@ export default function DocumentsPage({identity,onIdentity}:Props){
        <Badge tone="success">Atual</Badge>}</strong>
       <p>{v.nome_original||"Arquivo sem título"}</p>
       <small>{mimeName(v.mime_type)} · {sizeText(v.tamanho_bytes)} · {dateLabel(v.criado_em)}</small>
-      <small><ShieldCheck size={14}/> Integridade: {v.estado_integridade} ·
+      <small><ShieldCheck size={14}/> Integridade: {statusText(v.estado_integridade)} ·
        {v.locations.some(l=>l.provedor==="DRIVE"&&l.status==="VERIFICADO")?
         " Drive verificado":v.locations.some(l=>l.provedor==="R2"&&l.status==="VERIFICADO")?
-        " R2 verificado":" Cópia pendente"}</small></div>
+        " Cópia privada verificada":" Cópia pendente"}</small></div>
      <div className="f8-version-actions">
       {VIEWABLE.has(v.mime_type||"")&&<Button variant="secondary"
        disabled={busy||v.estado_integridade!=="VERIFICADO"}

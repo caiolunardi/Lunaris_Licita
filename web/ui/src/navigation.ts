@@ -25,3 +25,7 @@ export function statusText(value:string|null|undefined):string{
   ENTREGUE:"Entregue",PENDENTE:"Pendente",RASCUNHO:"Rascunho",ESTORNADA:"Estornada",RETIFICADA:"Retificada"};
  return known[value]??value.charAt(0)+value.slice(1).toLowerCase().replaceAll("_"," ");
 }
+/** Papel gravado (ADMIN, OPERADOR, CONSULTA) em texto de leitura. */
+export function roleText(value:string|null|undefined):string{
+ return ({ADMIN:"Administrador",OPERADOR:"Operador",CONSULTA:"Consulta"} as Record<string,string>)[value||""]??"Perfil não informado";
+}

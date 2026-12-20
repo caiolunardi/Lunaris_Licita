@@ -911,7 +911,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
     </form>}
    </Card>}
    {screen==="pricing"&&itemTarget&&<Card className="f4-form-card">
-    <SectionHeading eyebrow="F4 · análise econômica" title="Precificação do item">
+    <SectionHeading eyebrow="Análise de preço" title="Precificação do item">
      <Button variant="ghost" onClick={()=>setScreen("detail")} disabled={saving}>Voltar à ficha</Button>
     </SectionHeading>
     <p className="f4-note">Compare custo, tributos, taxas e margem antes de decidir o preço. Cada salvamento cria uma análise histórica vinculada ao item.</p>
