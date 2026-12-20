@@ -14,7 +14,7 @@ for(const width of [390,768,1280]){
   await expect(page.getByText(/Demonstração sintética; sem persistência/)).toBeVisible();
   await expect(page.getByRole("row",{name:/NE 042\/2027/})).toBeVisible();
   await page.getByRole("row",{name:/NE 042\/2027/}).getByRole("button",{name:"Abrir ficha"}).click();
-  await expect(page.getByText("Computadores fictícios")).toBeVisible();
+  await expect(page.getByText("Computadores fictícios").first()).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
   await page.getByRole("button",{name:"Registrar empenho"}).click();
   await page.getByRole("combobox",{name:"Licitação de origem *"}).selectOption("f4-demo-a-licitacao-1");
@@ -23,7 +23,7 @@ for(const width of [390,768,1280]){
   await page.getByRole("textbox",{name:"Nova quantidade item 1"}).fill("1");
   await page.getByRole("button",{name:"Registrar empenho"}).click();
   await expect(page.getByRole("heading",{name:"NE Nova F5 "+width})).toBeVisible();
-  await expect(page.getByText(/Registro criado apenas na demonstração/)).toBeVisible();
+  await expect(page.getByText(/Empenho registrado só nesta demonstração/)).toBeVisible();
   await page.getByRole("button",{name:"Voltar à lista"}).click();
   await nav("3. Compras");
   await expect(page.getByRole("heading",{name:"Compras",exact:true})).toBeVisible();
@@ -43,15 +43,15 @@ for(const width of [390,768,1280]){
    await expect(page.getByRole("columnheader",{name:"Custo unitário de compra"})).toBeVisible();
    await expect(page.getByText("Custo dos itens (fornecedor)")).toBeVisible();
    await expect(page.getByText(/Análises de precificação em Licitações são estimativas independentes/)).toBeVisible();
-  await expect(page.getByText("Distribuidora Norte (fictícia)")).toBeVisible();
-  await expect(page.getByText(/não emite boletos, notas fiscais nem recebíveis/)).toBeVisible();
+  await expect(page.getByText("Distribuidora Norte (fictícia)").first()).toBeVisible();
+  await expect(page.getByText(/não cria boletos, notas fiscais nem valores a receber/)).toBeVisible();
   await page.getByRole("button",{name:"Editar custos e prazos"}).click();
   await page.getByRole("textbox",{name:"Frete R$ *"}).fill("150,00");
   await page.getByRole("textbox",{name:"Outros custos R$ *"}).fill("35,50");
   await page.getByRole("textbox",{name:"Condição de pagamento"}).fill("Pagamento em 30 dias");
   await page.getByLabel("Previsão de entrega").fill("2027-02-20");
   await page.getByRole("button",{name:"Salvar custos e prazos"}).click();
-  await expect(page.getByText(/Custos alterados apenas na demonstração/)).toBeVisible();
+  await expect(page.getByText(/Custos e prazos salvos só nesta demonstração/)).toBeVisible();
   await expect(page.getByText(/150,00/)).toBeVisible();
   await expect(page.getByText("2027-02-20")).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth)).toBe(false);
