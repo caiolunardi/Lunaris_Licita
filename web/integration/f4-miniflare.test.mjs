@@ -293,6 +293,8 @@ test("F4 documentos: vínculo explícito para documento existente autorizado sem
  const d=(await(await call(tender(licitacaoId))).json());
  assert.equal(d.documents.length,1);assert.equal(d.documents[0].documento_id,"doc-e1");
  assert.equal(d.documents[0].papel,"PROPOSTA");
+ // A tela usa os dois campos para decidir se abre o anexo e para conferir os bytes.
+ for(const field of ["mime_type","sha256"])assert.ok(field in d.documents[0],field);
  assert.equal((await call(tender(licitacaoId)+"/documents","POST",{
   intentId:"link-doc-new",documentoId:"doc-e2",papel:"EDITAL"})).status,404);
  assert.equal((await call(tender(licitacaoId)+"/documents","POST",{

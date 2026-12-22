@@ -90,7 +90,17 @@ export async function exercise(t,f,login,device){
  await click("Para analisar");
  await click("Abrir ficha");
  await site.getByText("Cadeiras",{exact:true}).first().waitFor();
- assert.equal(await site.getByRole("link",{name:"Baixar PDF"}).count(),2);
+ // Anexos abrem dentro do portal, com os bytes conferidos, sem passar pelo Drive.
+ assert.equal(await site.getByRole("button",{name:/^Baixar /}).count(),2);
+ assert.equal(await site.getByRole("button",{name:/^Visualizar /}).count(),2);
+ const originalFetch=globalThis.fetch;
+ try{
+  globalThis.fetch=f.driveFetch;
+  await site.getByRole("button",{name:/^Visualizar /}).first().click();
+  await site.getByRole("dialog").locator("iframe").waitFor();
+ }finally{globalThis.fetch=originalFetch;}
+ await site.getByRole("button",{name:"Fechar visualização"}).click();
+ assert.equal(await site.getByRole("dialog").count(),0);
  await click("Precificar");
  await site.getByText(/Margem/i).first().waitFor();
  await site.goto(app+"/oportunidades");

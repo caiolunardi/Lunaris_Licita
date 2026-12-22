@@ -322,7 +322,7 @@ async function detail(db,principal,company,id){
   "FROM licitacao_encerramentos WHERE empresa_id=? AND licitacao_id=? "+
   "ORDER BY encerrada_em,id LIMIT 101").bind(company,id).all())?.results||[];
  const doc=(await db.prepare("SELECT v.id AS vinculo_id,v.papel,d.id AS documento_id,d.titulo,"+
-  "dv.numero_versao,dv.estado_integridade,dv.nome_original,d.origem_dado "+
+  "dv.numero_versao,dv.estado_integridade,dv.nome_original,dv.mime_type,dv.sha256,d.origem_dado "+
   "FROM documento_vinculos v JOIN documentos d ON d.id=v.documento_id "+
   "AND d.empresa_id=v.empresa_id LEFT JOIN documento_versoes dv "+
   "ON dv.id=d.versao_corrente_id AND dv.empresa_id=d.empresa_id "+
