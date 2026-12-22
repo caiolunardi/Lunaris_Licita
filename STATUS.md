@@ -1,3 +1,11 @@
+## 22/12/2026 — Extensão 0.8.1 candidata (branch, sem merge/deploy)
+
+Estado de produção conforme os registros de publicação: `4390a43`, Worker `b035df0b` (20/12), que inclui a C1A-R4 (`69966ee`), o portal UX-01 e o piloto ativo. As entradas abaixo que chamam a C1A de candidata são históricas. A extensão instalada é a 0.8.0.
+
+Falhas reproduzidas em teste na 0.8.0: (1) o Chrome encerra a chamada da extensão aos 30 s; se o servidor concluiu o PDF, a conferência devolvia 409, a importação parava em "Revisão necessária" e os demais PDFs não eram enviados; (2) um PDF recusado pelo PNCP interrompia o lote inteiro, sem dizer o motivo. Não há prova de que sejam a causa de todos os casos vistos em produção.
+
+Branch `fix/extensao-081-fila-pdfs`: o servidor confirma o envio já concluído pela mesma autorização; a fila segue com os demais PDFs, mostra o motivo por arquivo e espera quando outro envio da conta ocupa a vaga. Sem migration, sem novas permissões. A correção (1) no servidor atende também a 0.8.0 instalada. Pendente: revisão, merge, publicação protegida (`atualizar-piloto`), instalação da 0.8.1 e homologação real dos PDFs nas duas contas.
+
 ## 16/12/2026 — C1A-R4 candidata (sem merge/deploy)
 
 Correção do achado C1AR3-01 da C1A-R3-REV sobre 311c429: a integridade Git do build e do deploy passa a cobrir o checkout inteiro, inclusive arquivos ignorados (`web/ui/public`, `.env*` do Vite, configs, Worker), com exceções exatas para dependências instaladas, `web/ui/dist/` e o redirecionamento gerado pelo plugin do Vite. Mensagens e documentação do Ctrl+C corrigidas: interromper durante a publicação pode deixar estado incerto e exige conciliação. Testes RED→GREEN com git real nos dois perfis. [C1A](docs/extension/AUD03-C1A.md). Pendente CI deste SHA, revisão independente, sonda e autorização. Nenhuma alteração de produção.

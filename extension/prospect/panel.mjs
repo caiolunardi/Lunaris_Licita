@@ -20,11 +20,22 @@ const messages={
  incomplete_items:"O PNCP não confirmou todos os itens. Atualize a prévia antes de importar.",
  pncp_unavailable:"O PNCP não respondeu à consulta. Tente novamente.",
  pncp_not_found:"Edital não encontrado no PNCP.",
+ document_source_unavailable:"O PNCP não entregou este arquivo.",
+ document_integrity_unconfirmed:"O PNCP entregou o PDF incompleto ou danificado.",
+ document_source_unconfirmed:"O PNCP não confirmou o endereço deste arquivo.",
+ document_selection_stale:"Este anexo mudou ou foi retirado do PNCP.",
+ document_source_changed:"O arquivo mudou no PNCP durante o envio.",
+ document_upload_uncertain:"O Drive não confirmou o envio. Confira os anexos da ficha.",
+ document_reconciliation_required:"Envio sem confirmação. Confira os anexos da ficha.",
+ not_sent:"Não chegou a ser enviado ao Drive.",
+ document_catalog_unconfirmed:"O PNCP não confirmou a lista de anexos. Tente novamente.",
+ document_import_busy:"Outro envio desta conta ainda está em andamento. Tente em alguns minutos.",
+ drive_connection_conflict:"A conexão com o Drive mudou. Confira a pasta no Licita.",
  pending:"Envio sem confirmação. Confira os anexos no Licita antes de tentar novamente."
 };
 const labels={
  IMPORTADO:"Vinculado",JA_IMPORTADO:"Já vinculado",RECUPERADO:"Recuperado e verificado",
- NOVA_VERSAO:"Nova versão verificada",INCOMPATIBLE:"Formato ou tamanho incompatível",SENDING:"Enviando…"
+ NOVA_VERSAO:"Nova versão verificada",INCOMPATIBLE:"Formato ou tamanho incompatível",FAILED:"Não importado",SENDING:"Enviando…"
 };
 let scope,revision=0,account,preview,target,pending,busy=false,rows=[],key,sessionKey;
 function status(text,error=false){
@@ -144,14 +155,15 @@ async function historyView(){
   const section=document.createElement("details");
   section.dataset.id=job.id;section.open=expanded.has(job.id);
   const summary=element("summary",folders["label:"+job.id]||job.pncpId);
-  const verified=job.results.filter(r=>r.state!=="INCOMPATIBLE").length;
+  const verified=job.results.filter(r=>!["INCOMPATIBLE","FAILED"].includes(r.state)).length;
   const hint=job.selection.length?verified+"/"+job.selection.length+" PDFs":"Sem anexos";
   summary.append(element("small",stageText[job.stage]+" · "+hint));
   section.append(summary,element("small",job.pncpId));
   if(job.record)section.append(element("small",job.record==="CADASTRADA"?"Salva em análise":"Ficha existente"));
   for(const n of job.selection){
    const result=job.results.find(r=>r.n===n);
-   section.append(element("small","Arquivo "+n+" · "+(labels[result?.state]||(active(job)?"Pendente":"Sem confirmação"))));
+   section.append(element("small","Arquivo "+n+" · "+(labels[result?.state]||(active(job)?"Pendente":"Sem confirmação"))+
+    (result?.reason?". "+(messages[result.reason]||""):"")));
   }
   if(job.revocationPending)section.append(element("small","Encerramento da autorização de envio sem confirmação."));
   const folder=folders["folder:"+job.id];
@@ -216,6 +228,8 @@ async function start(){
   });
   const initial=await storage.get([key,sessionKey]);
   target=initial[key];
+  // The same selection can arrive by event and by this read when the panel opens.
+  if(pending&&pending.nonce===target?.nonce)pending=null;
   if(!initial[sessionKey]){profile(null);return;}
   account=api.account(initial[sessionKey]);
   try{profile(await account.state());}

@@ -615,6 +615,50 @@ test("R165B · suspensão durante envio retoma sem repetir o cadastro ou o PDF",
  assert.equal(jobsOf(await b.storage.local.get(null))[0].stage,"done");
 });
 
+async function lossy(t,drop,selection){
+ const f=await fixture(t);
+ f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const {browser,send}=browserFor(f,"a"),calls=[];
+ let now=1000,lost=false;
+ const api=createClient(browser,async(url,opt)=>{
+  const {action,n}=JSON.parse(opt.body),reply=await send(url,opt);
+  if(n)calls.push(action+n);
+  if(!lost&&action==="upload"&&n===drop){lost=true;throw Error("response lost");}
+  return reply;
+ });
+ const {session,scope}=await api.connect(),b=device(),sessionKey="account:3";
+ await b.storage.session.set({[sessionKey]:session});
+ return {f,calls,api:api.account(session),async go(){
+  const {box}=await api.account(session).preview({pncpId:uf});
+  await createQueue(b,api,()=>now).enqueue({pncpId:uf,sessionKey,scope,box,selection});
+  for(let i=0;i<3;i++){await createQueue(b,api,()=>now).wake();now+=150000;}
+  return jobsOf(await b.storage.local.get(null)).at(-1);
+ }};
+}
+test("0.8.1 · resposta perdida depois do envio concluído é recuperada e os demais PDFs seguem",async t=>{
+ const s=await lossy(t,1,[1,2,3]),job=await s.go();
+ assert.equal(job.stage,"done",JSON.stringify(job));
+ assert.deepEqual(job.results.map(r=>r.state),["RECUPERADO","IMPORTADO","IMPORTADO"]);
+ assert.deepEqual(s.calls,["upload1","recover1","upload2","upload3"]);
+ assert.equal(s.f.files.size,3);
+ assert.equal(s.f.sql.prepare("SELECT COUNT(*) n FROM documento_versoes").get().n,3);
+});
+test("0.8.1 · PDF indisponível no PNCP não interrompe os demais",async t=>{
+ const s=await lossy(t,null,[1,2,3]);
+ s.f.stub.reply=u=>/\/arquivos\/1$/.test(u.pathname)?new Response(null,{status:404}):null;
+ const job=await s.go();
+ assert.equal(job.stage,"partial");
+ assert.deepEqual(job.results.map(r=>r.reason??r.state),["document_source_unavailable","IMPORTADO","IMPORTADO"]);
+ assert.equal(s.f.files.size,2);
+});
+test("0.8.1 · conferência não confirma envio de outra autorização",async t=>{
+ const s=await lossy(t,null,[1]);
+ assert.equal((await s.go()).stage,"done");
+ const ref={pncpId:uf},p=await s.api.preview(ref),{box}=await s.api.confirm(ref,p.box,[1]);
+ await assert.rejects(s.api.upload(ref,box,1,true),{code:"document_reconciliation_required"});
+ assert.equal(s.f.files.size,1);
+});
+
 if(process.env.LICITA_PANEL_DIR)test("R165 · navegador, portal, painel, worker, D1, Drive, Central e cotação",async t=>{
  const f=await fixture(t);
  f.env.LICITA_PILOT_PANEL="prospect_v1";
