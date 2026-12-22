@@ -2,7 +2,7 @@
 import {readFileSync,writeFileSync,mkdtempSync} from "node:fs";
 import {join,relative,isAbsolute} from "node:path";
 import {homedir} from "node:os";
-import {checkout,readApproval,verifyOfficialCI,generalVersion,sha} from "./c1a-gate.mjs";
+import {checkout,readApproval,verifyOfficialCI,verifyMainCI,generalVersion,sha} from "./c1a-gate.mjs";
 import {verifyGitIntegrity} from "../../deploy/git-integrity.mjs";
 import {check} from "../h0/plan.mjs";
 import {validatePrior,checkAccess,checkPolicy} from "./preflight.mjs";
@@ -18,10 +18,10 @@ export function prepareC1a({commit,git,env,api,repo}){
  check(Array.isArray(emails)&&emails.length===2&&sha(emails.join("\n"))===TESTERS_SHA256,"C1A_TESTADORES");
  return {evidence,emails,recheck:()=>{checkout(commit,git,env,repo);check(JSON.stringify(readApproval(env,commit))===JSON.stringify(evidence),"C1A_EVIDENCIA_ALTERADA");}};
 }
-// Perfil atualizar-piloto: publicacao da main com o piloto ja ativo, sem migration, sem mudar a
-// extensao, os parametros do piloto ou os destinos. Sem evidencias especificas da C1A (sonda,
-// parecer, CI aud03); em troca exige a versao ativa informada por inteiro pelo operador.
-export function preparePilotUpdate({commit,git,env,repo}){
+// Perfil atualizar-piloto: publicacao da main com o piloto ja ativo, inclusive mudancas da extensao
+// e do servidor dela. Sem migration e sem mudar os parametros do piloto ou os destinos. Exige as
+// duas CIs aprovadas na main no SHA exato e a versao ativa informada por inteiro pelo operador.
+export function preparePilotUpdate({commit,git,env,repo,api}){
  const conferir=()=>{
   check(/^[a-f0-9]{40}$/.test(commit)&&typeof repo==="string"&&repo.length>0&&git("rev-parse","HEAD")===commit&&
    git("rev-parse","--abbrev-ref","HEAD")==="main"&&!git("status","--porcelain","--untracked-files=no"),"PILOTO_CHECKOUT");
@@ -30,12 +30,15 @@ export function preparePilotUpdate({commit,git,env,repo}){
   check(!integ,"PILOTO_"+(integ?.codigo||"INTEGRIDADE_GIT"));
   check(/^(?:https:\/\/github\.com\/|git@github\.com:)caiolunardi\/Lunaris_Licita(?:\.git)?$/i.test(git("remote","get-url","origin")),"PILOTO_REPOSITORIO");
   check(git("ls-remote","--exit-code","origin","refs/heads/main").split(/\s+/)[0]===commit,"PILOTO_MAIN_REMOTA");
+  // Codigo que espera uma migration nova nao pode ir ao ar antes dela.
+  const migrations=git("ls-files","--","migrations").split("\n").filter(f=>/^migrations\/\d{4}_[^/]+\.sql$/.test(f));
+  check(migrations.length===23,"PILOTO_MIGRACAO_NOVA");
  };
  conferir();
  let emails=null;
  try{emails=JSON.parse(env.LICITA_TESTERS||"null");}catch{emails=null;}
  check(Array.isArray(emails)&&emails.length===2&&sha(emails.join("\n"))===TESTERS_SHA256,"PILOTO_TESTADORES");
- return {emails,recheck:conferir};
+ return {emails,ci:verifyMainCI(commit,api),recheck:conferir};
 }
 export async function preparePilot({wr,policy,prior,active,deployments,ctx,send,repo,env,mode="corrigir-c1a",expectedActive=null}){
  const c1a=mode==="corrigir-c1a",P=c1a?"C1A_":"PILOTO_";

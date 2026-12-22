@@ -36,6 +36,25 @@ child.execFileSync=(cmd,args,opts)=>{
   if(["push","fetch","pull","clone","ls-remote","config","update-index","checkout","reset"].some(x=>g.startsWith(x)))throw Error("unexpected git "+g);
   return realExec("git",args,{...opts,cwd:root});
  }
+ if(cmd==="gh"&&process.argv.includes("atualizar-piloto")){
+  // Perfil atualizar-piloto: última execução de cada workflow na main, depois o job dela.
+  if(scenario==="ci_gh")throw Error("gh not authenticated");
+  const full={full_name:"caiolunardi/Lunaris_Licita"},base="repos/caiolunardi/Lunaris_Licita/actions/",known={"aud03-c1a.yml":[501,"contract"],"f0-ui.yml":[502,"frontend-f0"]};
+  if(args[0]!=="api"||args.length!==2||!args[1].startsWith(base))throw Error("unexpected gh");
+  const file=Object.keys(known).find(f=>args[1]===base+"workflows/"+f+"/runs?branch=main&head_sha="+head+"&per_page=100");
+  if(file){
+   const run={id:known[file][0],run_number:9,head_sha:head,head_branch:"main",event:"workflow_dispatch",path:".github/workflows/"+file,status:"completed",conclusion:"success",repository:full,head_repository:full},f0=file==="f0-ui.yml";
+   if(scenario==="ci_ausente"&&f0)return out({workflow_runs:[]});
+   if(scenario==="ci_reprovada"&&!f0)return out({workflow_runs:[{...run,run_number:8},{...run,id:777,run_number:10,conclusion:"failure"}]});
+   if(scenario==="ci_andamento"&&!f0)return out({workflow_runs:[{...run,status:"in_progress",conclusion:null}]});
+   return out({workflow_runs:[run]});
+  }
+  const [,job]=Object.entries(known).find(([,[id]])=>args[1]===base+"runs/"+id+"/jobs?filter=latest&per_page=100")??[];
+  if(!job)throw Error("unexpected gh");
+  const yml=fs.readFileSync(resolve(process.env.C1A_TEST_WORKFLOWS,Object.keys(known).find(f=>known[f]===job)),"utf8");
+  const steps=[...yml.matchAll(/^      - name: (.+)$/gm)].map(m=>({name:m[1].trim(),conclusion:scenario==="ci_pulada"&&/^Navegação real/.test(m[1])?"skipped":"success"}));
+  return out({total_count:1,jobs:[{name:job[1],head_sha:head,status:"completed",conclusion:"success",steps}]});
+ }
  if(cmd==="gh"){
   if(args[0]!=="api"||!args[1].startsWith("repos/caiolunardi/Lunaris_Licita/actions/runs/123"))throw Error("unexpected gh");
   return out(args[1].includes("/jobs?")?{total_count:1,jobs:[{name:"contract",head_sha:head,status:"completed",conclusion:"success",steps:["Regressões com jornada obrigatória do painel e consentimento","Chromium MV3 real em laboratório isolado (contrato anterior)"].map(name=>({name,conclusion:"success"}))}]}:{id:123,head_sha:scenario==="ci_sha"?"b".repeat(40):head,status:"completed",conclusion:scenario==="ci_falha"?"failure":"success",event:"push",head_branch:"fix/aud03-c1a-documentos",path:".github/workflows/aud03-c1a.yml",repository:{full_name:"caiolunardi/Lunaris_Licita"}});

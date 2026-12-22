@@ -4,7 +4,7 @@ import {readFileSync,mkdtempSync,writeFileSync,rmSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
 import {blobId} from "../../deploy/git-integrity.mjs";
-import {approval,probeGate,checkout,published,sha,required,baseline,branch,generalConfig,generalVersion,verifyOfficialCI} from "./c1a-gate.mjs";
+import {approval,probeGate,checkout,published,sha,required,baseline,branch,generalConfig,generalVersion,verifyOfficialCI,verifyMainCI,mainCI} from "./c1a-gate.mjs";
 import {validatePrior} from "./preflight.mjs";
 const commit="a".repeat(40),confirmation="PUBLICAR lunaris-licita "+commit;
 const sample=()=>({format:"LICITA-C1A-PNCP-1",commit,intervalMs:3000,maxAttempts:1,complete:true,records:Array.from({length:30},(_,i)=>({id:i<3?"00394452000103-1-026170/2026":String(10000000000000+Math.floor(i/3))+"-1-000001/2026",n:i%3+1,result:"PDF",status:200,mime:"application/octet-stream",magic:"%PDF-",eof:true,lengthOk:true,size:100,sha256:i<3?required[i]:sha(String(i))}))});
@@ -64,4 +64,27 @@ test("C1A-R1: CI oficial exige SHA, repo, workflow, job e jornada exatos",()=>{
  verifyOfficialCI(commit,"123",api);
  for(const patch of [{head_sha:"b".repeat(40)},{id:1},{conclusion:"failure"},{path:"other.yml"},{head_branch:"other"}])assert.throws(()=>verifyOfficialCI(commit,"123",p=>p.includes("/jobs?")?jobs:{...run,...patch}),/C1A_CI/);
  assert.throws(()=>verifyOfficialCI(commit,"123",p=>p.includes("/jobs?")?{...jobs,jobs:[]}:run),/C1A_CI/);
+});
+
+test("atualizar-piloto: exige as duas CIs da main no SHA exato, com a execução mais recente",()=>{
+ const full={full_name:"caiolunardi/Lunaris_Licita"},asked=[];
+ const run=(file,extra={})=>({id:file.length,run_number:5,head_sha:commit,head_branch:"main",event:"workflow_dispatch",path:".github/workflows/"+file,status:"completed",conclusion:"success",repository:full,head_repository:full,...extra});
+ const job=({job:name,steps})=>({total_count:1,jobs:[{name,head_sha:commit,status:"completed",conclusion:"success",steps:steps.map(n=>({name:n,conclusion:"success"}))}]});
+ const api=({runs=file=>[run(file)],jobs=job}={})=>path=>{asked.push(path);const w=mainCI.find(x=>path.includes("workflows/"+x.file+"/"));return w?{workflow_runs:runs(w.file)}:jobs(mainCI.find(x=>path.includes("runs/"+x.file.length+"/")));};
+ assert.deepEqual(verifyMainCI(commit,api()).map(x=>x.workflow),["aud03-c1a.yml","f0-ui.yml"]);
+ assert.ok(asked.every(p=>p.startsWith("repos/caiolunardi/Lunaris_Licita/actions/")));
+ for(const extra of [{head_sha:"b".repeat(40)},{head_branch:"feat/outra"},{event:"pull_request"},{path:".github/workflows/outro.yml"},{head_repository:{full_name:"outra/copia"}}])
+  assert.throws(()=>verifyMainCI(commit,api({runs:f=>[run(f,extra)]})),/PILOTO_CI_AUSENTE/);
+ assert.throws(()=>verifyMainCI(commit,api({runs:f=>[run(f),run(f,{run_number:6,conclusion:"failure"})]})),/PILOTO_CI_REPROVADA/);
+ assert.throws(()=>verifyMainCI(commit,api({runs:f=>[run(f),run(f,{run_number:6,status:"queued",conclusion:null})]})),/PILOTO_CI_EM_ANDAMENTO/);
+ assert.equal(verifyMainCI(commit,api({runs:f=>[run(f,{conclusion:"failure"}),run(f,{run_number:6})]})).length,2);
+ assert.throws(()=>verifyMainCI(commit,()=>({message:"Not Found"})),/PILOTO_CI_ILEGIVEL/);
+ for(const bad of [w=>({...job(w),total_count:2}),w=>({...job(w),jobs:[{...job(w).jobs[0],steps:job(w).jobs[0].steps.slice(1)}]}),
+  w=>({...job(w),jobs:[{...job(w).jobs[0],steps:[...job(w).jobs[0].steps,{name:"extra",conclusion:"skipped"}]}]})])
+  assert.throws(()=>verifyMainCI(commit,api({jobs:bad})),/PILOTO_CI_JOBS/);
+ // Renomear uma etapa no workflow sem atualizar a trava deve falhar aqui, não no dia da publicação.
+ for(const {file,job:name,steps} of mainCI){
+  const yml=readFileSync(".github/workflows/"+file,"utf8");
+  assert.ok(yml.includes("\n  "+name+":\n"));for(const s of steps)assert.ok(yml.includes("- name: "+s+"\n"),s);
+ }
 });
