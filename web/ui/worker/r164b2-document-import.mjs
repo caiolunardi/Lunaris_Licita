@@ -144,7 +144,19 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
   const file={sha256:pending.sha256,size:pending.source_size,name:pending.source_name,mime:"application/pdf"};
   return recoverDocument(db,env,{a,company,id,lid,n,mapping,file,job:pending,assertLive,driveFetch,pncpFetch,input,verifyCatalog,pdfReadOptions});
  }
- if(reconcile)throw bad("document_reconciliation_required");
+ if(reconcile){
+  // The browser may lose the response after the commit (Chrome ends an extension
+  // fetch at 30 s). Answer only from the terminal job of this same authorization
+  // and only while its version is still the current one.
+  const last=await db.prepare(`SELECT id,estado,versao_id FROM pncp_document_jobs WHERE empresa_id=? AND identidade=? AND sequencial=?
+   AND licitacao_id=? AND ator_id=? AND (credencial_id=? OR recovery_credential_id=?) ORDER BY rowid DESC LIMIT 1`)
+   .bind(company,id,n,lid,a.userId,a.credentialId,a.credentialId).first();
+  const verified=last?.estado==="VERIFICADA"&&last.versao_id===mapping?.versao_corrente_id;
+  if(!verified&&last?.estado!=="CANCELADA_SEM_ENVIO")throw bad("document_reconciliation_required");
+  await assertLive();
+  await recordExisting(db,a,input,last.id);
+  return {sequencial:n,estado:verified?"RECUPERADO":"SEM_ENVIO_CONFIRMADO"};
+ }
  const envelope=await previewPncp({pncpId:input.pncpId},{pncpFetch});
  if(verifyCatalog)await verifyCatalog(envelope);
  const [entry]=prepareSelectedDocuments(envelope,{pncpId:input.pncpId,sequenciais:[n]});

@@ -1,4 +1,4 @@
-// Run against the extracted 0.8.0 Manual ZIP. No network or Chrome profile.
+// Run against the extracted 0.8.1 Manual ZIP. No network or Chrome profile.
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {join,resolve} from "node:path";
@@ -7,7 +7,7 @@ import {createHash} from "node:crypto";
 import {storeClient as id} from "../../../web/ui/worker/pilot-client.mjs";
 const path=resolve(process.argv[2]);
 const manifest=JSON.parse(readFileSync(join(path,"manifest.json"),"utf8"));
-assert.equal(manifest.version,"0.8.0");
+assert.equal(manifest.version,"0.8.1");
 assert.deepEqual(manifest.permissions,["identity","storage","sidePanel","alarms"]);
 assert.deepEqual(manifest.host_permissions,["https://licita.lunaris.dev.br/*"]);
 assert.equal(manifest.side_panel.default_path,"panel.html");
