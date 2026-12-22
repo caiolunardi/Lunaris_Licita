@@ -39,7 +39,7 @@ Nenhum teste local comprova a gravação no Drive real. A homologação depende 
 
 ## Publicação
 
-1. Publicar o servidor pelo caminho protegido (`tools/deploy/prod-deploy.mjs`), com autorização do gestor. O perfil `atualizar-piloto` não foi previsto para mudanças da extensão: requer exceção explícita ou perfil próprio.
+1. Publicar o servidor pelo caminho protegido (`tools/deploy/prod-deploy.mjs`), com autorização do gestor. O perfil `atualizar-piloto` cobre a extensão desde a revisão de 22/12/2026 e exige as CIs `aud03-c1a` e `f0-ui` aprovadas na `main` no SHA exato ([regra](../operations/DEPLOY_PRODUCAO_PROTEGIDO.md)).
 2. Testar com o ZIP Manual em uma conta e depois na outra.
 3. Enviar o ZIP Loja. A 0.6.0 publicada não tinha `identity`, `storage`, `sidePanel`, `alarms` nem acesso a `licita.lunaris.dev.br`: a loja pede justificativa e o navegador pode pedir que a pessoa aceite a atualização.
 

@@ -1,8 +1,12 @@
-## 22/12/2026 — Extensão 0.9.0 candidata: auditoria de ponta a ponta (branch, sem deploy)
+## 22/12/2026 — Regra do deploy passa a cobrir a extensão (sem deploy)
+
+A pedido do gestor, para não publicar por exceção: o perfil `atualizar-piloto` agora vale para mudanças da extensão e recusa a publicação sem as CIs `aud03-c1a` e `f0-ui` aprovadas na `main`, no SHA exato, ou se o código trouxer migration nova. A checagem ocorre antes de qualquer chamada à Cloudflare. O PR 77 foi a única publicação da extensão por exceção; a CI daquele SHA só rodou depois, e passou. [Regra e códigos de recusa](docs/operations/DEPLOY_PRODUCAO_PROTEGIDO.md). Próximo passo: merge, CI na `main` e publicação do servidor da 0.9.0.
+
+## 22/12/2026 — Extensão 0.9.0: auditoria de ponta a ponta (PR 78 na main, sem deploy)
 
 Produção: `ba7d4c6` (PR 77, servidor da 0.8.1), Worker `9647f949`, anterior `b035df0b`. A loja tem a 0.6.0 publicada; a 0.8.1 é instalação manual. No teste do gestor com a 0.8.1, editais publicados minutos antes apareceram como não encontrados, porque a consulta de detalhe do PNCP demora a refletir a publicação.
 
-[Achados, correções, limites e roteiro](docs/extension/EXTENSAO_090.md) em `feat/extensao-090-auditoria`. Edital novo lido por três fontes oficiais, ZIP/Word/Excel aceitos, envios longos sem corte, novas tentativas por arquivo, vínculo com ficha digitada à mão. Sem migration. Pendente: CI, merge, autorização de publicação, homologação nas duas contas e envio à loja.
+[Achados, correções, limites e roteiro](docs/extension/EXTENSAO_090.md) em `feat/extensao-090-auditoria`. Edital novo lido por três fontes oficiais, ZIP/Word/Excel aceitos, envios longos sem corte, novas tentativas por arquivo, vínculo com ficha digitada à mão. Sem migration. CI aprovada no `610bf89` e merge feito (`06e16a8`). Pendente: publicação do servidor, homologação nas duas contas e envio à loja.
 
 ## 22/12/2026 — Extensão 0.8.1 (PR 77, publicada no mesmo dia)
 

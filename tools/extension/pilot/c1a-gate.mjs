@@ -72,3 +72,28 @@ export function verifyOfficialCI(commit,id,api){
  const j=jobs.jobs?.find(x=>x.name==="contract");
  check(jobs.total_count===1&&j?.conclusion==="success"&&j.status==="completed"&&j.head_sha===commit&&Array.isArray(j.steps)&&j.steps.filter(x=>x.name.startsWith("Post ")===false).every(x=>x.conclusion==="success")&&["Regressões com jornada obrigatória do painel e consentimento","Chromium MV3 real em laboratório isolado (contrato anterior)"].every(n=>j.steps.some(s=>s.name===n&&s.conclusion==="success")),"C1A_CI_JOBS");
 }
+
+// Perfil atualizar-piloto: as duas CIs da main no SHA exato que vai ao ar. Vale a execução mais
+// recente de cada uma: uma aprovação antiga não encobre uma reprovação ou repetição posterior.
+export const mainCI=Object.freeze([
+ {file:"aud03-c1a.yml",job:"contract",steps:["Reconstruir e verificar pacote da extensão","Regressões com jornada obrigatória do painel e consentimento","Chromium MV3 real em laboratório isolado (contrato anterior)"]},
+ {file:"f0-ui.yml",job:"frontend-f0",steps:["TypeScript, testes, build Cloudflare/Vite e budgets gzip","Navegação real Chromium 390/768/1280, rotas e API fechada","Verificar configuração isolada e ausência de bindings reais"]}
+]);
+export function verifyMainCI(commit,api){
+ check(/^[a-f0-9]{40}$/.test(commit),"PILOTO_CI_SHA");
+ const base="repos/caiolunardi/Lunaris_Licita/actions/";
+ return mainCI.map(({file,job,steps})=>{
+  const list=api(base+"workflows/"+file+"/runs?branch=main&head_sha="+commit+"&per_page=100")?.workflow_runs;
+  check(Array.isArray(list),"PILOTO_CI_ILEGIVEL");
+  const run=list.filter(r=>r.head_sha===commit&&r.head_branch==="main"&&["push","workflow_dispatch"].includes(r.event)&&
+   r.path===".github/workflows/"+file&&r.repository?.full_name==="caiolunardi/Lunaris_Licita"&&r.head_repository?.full_name==="caiolunardi/Lunaris_Licita")
+   .sort((a,b)=>b.run_number-a.run_number)[0];
+  check(run,"PILOTO_CI_AUSENTE");
+  check(run.status==="completed","PILOTO_CI_EM_ANDAMENTO");
+  check(run.conclusion==="success","PILOTO_CI_REPROVADA");
+  const jobs=api(base+"runs/"+run.id+"/jobs?filter=latest&per_page=100"),j=jobs?.jobs?.[0];
+  check(jobs?.total_count===1&&jobs.jobs.length===1&&j.name===job&&j.head_sha===commit&&j.status==="completed"&&j.conclusion==="success"&&
+   Array.isArray(j.steps)&&j.steps.every(s=>s.conclusion==="success")&&steps.every(n=>j.steps.some(s=>s.name===n)),"PILOTO_CI_JOBS");
+  return {workflow:file,runId:String(run.id)};
+ });
+}

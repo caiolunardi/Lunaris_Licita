@@ -253,8 +253,11 @@ export async function runGuard({argv,exec=defaultExec,fetchFn=fetch,env=process.
   if(upd){
    if(existsSync(pilotMarker))fail("PILOTO_PUBLICACAO_JA_INICIADA");
    const {preparePilotUpdate}=await import("../extension/pilot/c1a-production.mjs");
-   c1aCtx=preparePilotUpdate({commit:head,git,env,repo});
+   const api=path=>{let raw;try{raw=exec("gh",["api",path],{cwd:repo,env});}catch{fail("PILOTO_CI_GH_INDISPONIVEL");}
+    return jsonOut(raw,"PILOTO_CI_ILEGIVEL");};
+   c1aCtx=preparePilotUpdate({commit:head,git,env,repo,api});
    ok("PILOTO_main_remota_testadores");
+   ok("PILOTO_ci_main",{execucoes:c1aCtx.ci});
   }
   await checkpoint();
   // Wrangler: binario do proprio repo, config absoluta, conta fixada, ambiente por allowlist (N02:

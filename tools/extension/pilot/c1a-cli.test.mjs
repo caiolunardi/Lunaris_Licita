@@ -105,7 +105,7 @@ function run(sb,f,scenario,entry="official",reuse=null,{saida=null,env:extra={}}
   writeFileSync(join(dir,"state.json"),JSON.stringify({current:active,next,bindings,exports:0,deploys:0,commands:[],ghLeak:false}));
   writeFileSync(join(dir,"dump.sql"),f.dump);
  }
- const env={...Object.fromEntries(["PATH","Path","SystemRoot","SYSTEMROOT","WINDIR","TEMP","TMP"].filter(k=>process.env[k]).map(k=>[k,process.env[k]])),...SECRETS,...gitIso(f.dir),HOME:home,USERPROFILE:home,LOCALAPPDATA:home,NODE_OPTIONS:'--import "'+pathToFileURL(resolve("tools/extension/pilot/test-support/c1a-cli-preload.mjs")).href+'"',C1A_TEST_ROOT:root,C1A_TEST_STATE:dir,C1A_TEST_SCENARIO:base,C1A_TEST_HEAD:HEAD,C1A_TEST_BASELINE:baseline,LICITA_TESTERS:JSON.stringify(base==="testadores"?["x@invalid.test","y@invalid.test"]:emails),LICITA_C1A_CONFIRM:scenario==="confirmacao"?"PUBLICAR lunaris-licita "+HEAD.slice(0,7):confirmation,...evidence(dir,scenario,HEAD),...extra};
+ const env={...Object.fromEntries(["PATH","Path","SystemRoot","SYSTEMROOT","WINDIR","TEMP","TMP"].filter(k=>process.env[k]).map(k=>[k,process.env[k]])),...SECRETS,...gitIso(f.dir),HOME:home,USERPROFILE:home,LOCALAPPDATA:home,NODE_OPTIONS:'--import "'+pathToFileURL(resolve("tools/extension/pilot/test-support/c1a-cli-preload.mjs")).href+'"',C1A_TEST_ROOT:root,C1A_TEST_STATE:dir,C1A_TEST_SCENARIO:base,C1A_TEST_HEAD:HEAD,C1A_TEST_BASELINE:baseline,C1A_TEST_WORKFLOWS:resolve(".github/workflows"),LICITA_TESTERS:JSON.stringify(base==="testadores"?["x@invalid.test","y@invalid.test"]:emails),LICITA_C1A_CONFIRM:scenario==="confirmacao"?"PUBLICAR lunaris-licita "+HEAD.slice(0,7):confirmation,...evidence(dir,scenario,HEAD),...extra};
  const geral=scenario==="generico"||scenario.startsWith("geral_"),modo=["dry","geral_dry","geral_dry_public","upd_dry"].includes(scenario)?"dry-run":"deploy";
  const profile=geral?[]:upd?["--perfil","atualizar-piloto","--versao-anterior",base==="outra"?"eeeeeeee-0000-4000-8000-000000000005":active]:["--perfil",scenario==="perfil"?"corrigir-drive":"corrigir-c1a"];
  const args=entry==="activate"?[join(root,activator),scenario==="historico"?"corrigir-drive":"corrigir-c1a",HEAD]:entry==="release"?[join(root,"tools/extension/pilot/release.mjs"),"corrigir-drive",HEAD]:[join(root,official),"--modo",modo,...profile,"--repo",root,"--config",join(root,"wrangler.jsonc"),"--worker","lunaris-licita","--commit",geral?HEAD.slice(0,7):HEAD,"--saida",out,"--confirmar",geral?"PUBLICAR lunaris-licita "+HEAD.slice(0,7):upd?(base==="confirmacao"?"PUBLICAR lunaris-licita "+HEAD.slice(0,7):confirmation):env.LICITA_C1A_CONFIRM];
@@ -285,20 +285,25 @@ test("C1A-R4: entradas de build fora do índice são recusadas antes do Wrangler
  });
 });
 
-// Perfil atualizar-piloto: publicação da main com o piloto já ativo, sem evidências específicas da C1A.
+// Perfil atualizar-piloto: publicação da main com o piloto já ativo, com as duas CIs aprovadas no SHA exato.
 test("Atualizar piloto: publica a main uma vez preservando o piloto, com backup duplo; recusas antes de publicar",{timeout:600000},async t=>{
  const f=await fixture(t),sb=prepareRepo(f.dir);
  const x=run(sb,f,"upd_positivo");
  assert.equal(x.result.status,0,x.result.stderr+" "+JSON.stringify(x.r?.erro));assert.equal(x.r?.resultado,"DEPLOY_APROVADO");assert.equal(x.r.perfil,"atualizar-piloto");
  assert.equal(x.state.deploys,1);assert.equal(x.state.exports,2);noLeak(x,"upd_positivo");assert.equal(x.marker,true);
  assert.equal(x.r.versaoAnterior,active);assert.equal(x.r.versaoNova,next);
- for(const id of ["G3b_integridade_git","G5c_proveniencia_build","PILOTO_main_remota_testadores","G8_worker_existente","PILOTO_backup_M023_pins","G11_dry_run","PILOTO_reconferencia","G11b_reconferencia_git_build","PILOTO_pos_piloto","G12_pos_deploy"])assert.ok(x.r.checks.some(c=>c.id===id),id);
+ for(const id of ["G3b_integridade_git","G5c_proveniencia_build","PILOTO_main_remota_testadores","PILOTO_ci_main","G8_worker_existente","PILOTO_backup_M023_pins","G11_dry_run","PILOTO_reconferencia","G11b_reconferencia_git_build","PILOTO_pos_piloto","G12_pos_deploy"])assert.ok(x.r.checks.some(c=>c.id===id),id);
  assert.equal(x.r.checks.some(c=>c.id.startsWith("C1A_")),false,"sem evidências C1A");
- assert.equal(x.state.commands.includes("gh"),false,"sem consulta ao CI da C1A");
+ const gh=x.state.commands.flatMap((c,i)=>c==="gh"?[i]:[]);
+ assert.equal(gh.length,4,"execução e job de cada uma das duas CIs");
+ assert.ok(gh.at(-1)<x.state.commands.indexOf("wrangler"),"CI conferida antes de qualquer chamada Cloudflare");
+ assert.deepEqual(x.r.checks.find(c=>c.id==="PILOTO_ci_main").execucoes,[{workflow:"aud03-c1a.yml",runId:"501"},{workflow:"f0-ui.yml",runId:"502"}]);
  const repeated=run(sb,f,"upd_repeticao","official",x.dir);
  assert.equal(repeated.result.status,1);assert.equal(repeated.r.erro.codigo,"PILOTO_PUBLICACAO_JA_INICIADA");assert.equal(repeated.state.deploys,1);
  rmSync(join(sb.root,".git/licita-piloto-publicacao-"+sb.head),{force:true});
- const cases=[["upd_remota","PILOTO_MAIN_REMOTA"],["upd_testadores","PILOTO_TESTADORES"],["upd_outra","PILOTO_VERSAO_ANTERIOR_DIVERGENTE"],
+ const ci=[["upd_ci_ausente","PILOTO_CI_AUSENTE"],["upd_ci_reprovada","PILOTO_CI_REPROVADA"],["upd_ci_andamento","PILOTO_CI_EM_ANDAMENTO"],
+  ["upd_ci_pulada","PILOTO_CI_JOBS"],["upd_ci_gh","PILOTO_CI_GH_INDISPONIVEL"]];
+ const cases=[...ci,["upd_remota","PILOTO_MAIN_REMOTA"],["upd_testadores","PILOTO_TESTADORES"],["upd_outra","PILOTO_VERSAO_ANTERIOR_DIVERGENTE"],
   ["upd_trafego","DEPLOY_ATIVO_AMBIGUO"],["upd_m023","PILOTO_MIGRACAO_AUSENTE_0023"],["upd_conteudo","CONTEUDO_DIVERGENTE"],["upd_drift","PILOTO_VERSAO_ALTERADA"],
   ["upd_confirmacao","CONFIRMACAO_AUSENTE_OU_INCORRETA"],["upd_pos","PILOTO_DIVERGENTE","POS_DEPLOY_FALHOU"],["upd_privacidade","POLITICA_NAO_PUBLICA"],["upd_dry","PILOTO_MAIN_SHA_VERSAO"]];
  for(const [scenario,expected,after] of cases){
@@ -307,7 +312,7 @@ test("Atualizar piloto: publica a main uma vez preservando o piloto, com backup 
    assert.equal(x.result.status,1,scenario+" "+x.result.stderr);assert.equal(x.r?.erro?.codigo,expected,scenario+" "+JSON.stringify(x.r?.erro));
    assert.equal(x.r.possivelAlteracao,!!after,scenario);assert.equal(x.state.deploys,after?1:0,scenario);noLeak(x,scenario);
    assert.equal(x.r.resultado,after||"RECUSADO",scenario);
-   if(["upd_remota","upd_testadores","upd_dry"].includes(scenario))assert.equal(x.state.commands.includes("wrangler"),false,scenario+": recusa antes de qualquer chamada Cloudflare");
+   if(["upd_remota","upd_testadores","upd_dry",...ci.map(([name])=>name)].includes(scenario))assert.equal(x.state.commands.includes("wrangler"),false,scenario+": recusa antes de qualquer chamada Cloudflare");
   }finally{rmSync(join(sb.root,".git/licita-piloto-publicacao-"+sb.head),{force:true});}
  }
 });

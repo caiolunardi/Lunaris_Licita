@@ -19,7 +19,7 @@ jobs:
       - run: npm --prefix web/ui ci --no-audit --no-fund
       - run: npm --prefix web/ui run build
       - run: npx --prefix web/ui playwright install --with-deps chromium
-      - name: Reconstruir e verificar pacote 0.9.0
+      - name: Reconstruir e verificar pacote da extensão
         run: |
           out="$RUNNER_TEMP/licita-c1a-panel"
           python3 -B tools/extension/pilot/build-prospect.py "$out"
