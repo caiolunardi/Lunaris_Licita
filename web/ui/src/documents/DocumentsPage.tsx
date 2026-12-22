@@ -3,7 +3,7 @@ import {Archive,ArrowLeft,Download,Eye,FileArchive,FileCheck2,
  FilePlus2,FolderOpen,Info,LockKeyhole,RefreshCcw,ShieldCheck,UploadCloud} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import FileViewer,{VIEWABLE,viewerUrl,type ViewerFile} from "../components/FileViewer";
-import {DRIVE_RECONNECT_MESSAGE} from "../cash/FinancialEvidence";
+import {readVerified,saveFile} from "../components/verifiedFile";
 import {roleText,statusText} from "../navigation";
 import {demoDocuments,demoOwners,demoPreview} from "./fixtures";
 import {explainReason,fileError,mimeName,ownerInfo,
@@ -225,19 +225,8 @@ export default function DocumentsPage({identity,onIdentity}:Props){
    e instanceof Error?e.message:"Falha ao atualizar. Confira antes de repetir.");}
   finally{setBusy(false);}
  }
- async function verifiedVersion(v:Version){
-  const res=await fetch(root+"/"+encodeURIComponent(detail!.item.id)+
-   "/versions/"+encodeURIComponent(v.id)+"/content",{
-   cache:"no-store",credentials:"same-origin"});
-  if(!res.ok){let code="";try{code=String((await res.json() as {error?:unknown}).error||"");}catch{/* sem JSON */}
-   if(code==="drive_reconnect_required")throw Error(DRIVE_RECONNECT_MESSAGE);
-   throw Object.assign(new Error("document_unavailable"),{status:res.status});}
-  const bytes=await res.arrayBuffer(),remoteHash=res.headers.get("x-content-sha256");
-  const actual=await shaHex(bytes);
-  if(!remoteHash||actual!==remoteHash||actual!==v.sha256)
-   throw Error("Os bytes não conferem com o histórico; arquivo bloqueado.");
-  return bytes;
- }
+ const verifiedVersion=(v:Version)=>readVerified(root+"/"+encodeURIComponent(detail!.item.id)+
+  "/versions/"+encodeURIComponent(v.id)+"/content",v.sha256);
  async function view(v:Version){
   if(!detail||busy)return;
   if(preview){setError("A demonstração não contém arquivos reais para visualizar.");return;}
@@ -256,12 +245,7 @@ export default function DocumentsPage({identity,onIdentity}:Props){
   if(preview){setError("A demonstração não contém arquivos reais para baixar.");return;}
   setBusy(true);clearResult();
   try{
-   const bytes=await verifiedVersion(v);
-   const blob=new Blob([bytes],{type:v.mime_type||"application/octet-stream"});
-   const url=URL.createObjectURL(blob),link=document.createElement("a");
-   link.href=url;link.download=safeFilename(v.nome_original||"documento");
-   document.body.appendChild(link);link.click();link.remove();
-   setTimeout(()=>URL.revokeObjectURL(url),0);
+   saveFile(v.nome_original||"documento",v.mime_type||"application/octet-stream",await verifiedVersion(v));
    setSuccess("Arquivo conferido e preparado para baixar.");
   }catch(e){setError((e as {status?:number}).status?
    readableError((e as {status?:number}).status!):
@@ -461,7 +445,6 @@ export default function DocumentsPage({identity,onIdentity}:Props){
      O sistema guarda histórico, data, tamanho e conferência de integridade.</p></details>
   </Card>
   {viewer&&<FileViewer file={viewer.file} url={viewer.url} onClose={()=>setViewer(null)}
-   onDownload={()=>{const a=document.createElement("a");a.href=viewer.url;
-    a.download=safeFilename(viewer.file.name);document.body.appendChild(a);a.click();a.remove();}}/>}
+   onDownload={()=>saveFile(viewer.file.name,viewer.file.mime,viewer.file.bytes)}/>}
  </div>;
 }

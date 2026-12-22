@@ -2,6 +2,7 @@ import {useCallback,useEffect,useState,type ChangeEvent} from "react";
 import {Paperclip,Download,UploadCloud,Eye} from "lucide-react";
 import {Button} from "../components/UI";
 import FileViewer,{VIEWABLE,viewerUrl,type ViewerFile} from "../components/FileViewer";
+import {DRIVE_RECONNECT_MESSAGE} from "../components/verifiedFile";
 import type {IdentityState} from "../identity/session";
 
 export type EvidenceType="titulo"|"baixa"|"recorrencia"|"conta"|"credito"|
@@ -48,7 +49,7 @@ export async function uploadFinanceEvidence(companyId:string,type:EvidenceType,i
  }catch{return {ok:false,message:"Sem conexão com o servidor durante o envio."};}
 }
 export const EVIDENCE_ACCEPT="application/pdf,image/png,image/jpeg,text/plain,application/xml";
-export const DRIVE_RECONNECT_MESSAGE="A autorização do Google Drive expirou. Um administrador precisa reconectar o Drive em Configurações → Google Drive (mesma conta); depois os arquivos voltam a abrir.";
+export {DRIVE_RECONNECT_MESSAGE};
 async function failure(res:Response,label:string){
  let code="";try{code=String((await res.json() as {error?:unknown}).error||"");}catch{/* sem corpo JSON */}
  return Object.assign(Error(label),{status:res.status,code});

@@ -1,10 +1,12 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent,type ReactNode} from "react";
 import {a2SyntheticIntent,a2SyntheticHeaders,a2SyntheticOrigin} from "../hml/a2-synthetic";
-import {ArrowLeft,ArrowRight,BriefcaseBusiness,Calculator,CheckCircle2,ClipboardList,
+import {ArrowLeft,ArrowRight,BriefcaseBusiness,Calculator,CheckCircle2,ClipboardList,Download,Eye,
  FileCheck2,FileText,Landmark,Link2,Plus,RefreshCcw,Search,
  ShieldAlert,TrendingUp,Undo2} from "lucide-react";
 import {Badge,Button,Card,EmptyState,Notice,SectionHeading,Skeleton} from "../components/UI";
 import {formatMoney,parseMoneyBRL} from "../finance/types";
+import FileViewer,{VIEWABLE,viewerUrl,type ViewerFile} from "../components/FileViewer";
+import {readVerified,saveFile} from "../components/verifiedFile";
 import LegacyReviewPanel from "../components/LegacyReviewPanel";
 import {statusText} from "../navigation";
 // R159C: LEGADO é procedência; licitação/item migrado CONFERIDO segue o ciclo comercial normal.
@@ -77,6 +79,18 @@ function Field({label,children,value,onChange,required=false,type="text",maxLeng
    onChange={e=>onChange?.(e.target.value)} required={required} autoComplete="off"/>}
   {hint&&<small className="f4-note">{hint}</small>}
  </label>;
+}
+const docName=(d:TenderDocument)=>d.titulo||d.nome_original||"Documento sem título";
+const FILE_ERROR=(status?:number)=>status===401||status===403?DATA_ERROR(status):
+ status===404?"Este arquivo não foi encontrado ou não está liberado para o seu usuário.":
+ "Não foi possível abrir o arquivo agora. Tente de novo em instantes.";
+// Descrições do PNCP podem ter milhares de letras: a tabela mostra o começo e abre o resto a pedido.
+const LONG_TEXT=170;
+function LongText({text}:{text:string}){
+ const [open,setOpen]=useState(false),long=text.length>LONG_TEXT;
+ return <><strong className={long&&!open?"f4-clamp":undefined}>{text}</strong>
+  {long&&<button type="button" className="f4-link-button" aria-expanded={open}
+   onClick={()=>setOpen(x=>!x)}>{open?"Mostrar menos":"Ver descrição completa"}</button>}</>;
 }
 function renderDecision(status:string){
  return status==="GANHO"?"success":status==="PERDIDO"||status==="CANCELADO"?"neutral":"warning";
@@ -204,6 +218,26 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
   const timer=setTimeout(()=>setQuery(searchText.trim()),230);
   return ()=>clearTimeout(timer);
  },[searchText]);
+ // Anexos: os bytes passam pelo Licita e só abrem se conferirem com o SHA-256 gravado.
+ const [viewer,setViewer]=useState<{file:ViewerFile;url:string}|null>(null);
+ const [fileBusy,setFileBusy]=useState<string|null>(null),[fileError,setFileError]=useState<string|null>(null);
+ useEffect(()=>()=>{if(viewer)URL.revokeObjectURL(viewer.url);},[viewer]);
+ useEffect(()=>{setViewer(null);setFileBusy(null);setFileError(null);},[selectedId,base]);
+ const closeViewer=useCallback(()=>setViewer(null),[]);
+ async function openFile(doc:TenderDocument,show:boolean){
+  if(fileBusy)return;
+  const owner=selectedId,same=()=>current.current===owner;
+  setFileBusy(doc.vinculo_id);setFileError(null);
+  try{
+   const file={name:doc.nome_original||docName(doc),mime:doc.mime_type||"application/octet-stream",
+    bytes:await readVerified(base+"/files/"+encodeURIComponent(doc.documento_id)+"/content",doc.sha256)};
+   if(!same())return;
+   if(show)setViewer({file,url:viewerUrl(file)});else saveFile(file.name,file.mime,file.bytes);
+  }catch(e){
+   if(same())setFileError((e as F4Error).status||e instanceof TypeError||!(e instanceof Error)?
+    FILE_ERROR((e as F4Error).status):e.message);
+  }finally{if(same())setFileBusy(null);}
+ }
  useEffect(()=>{if(verified)void loadList();return ()=>{listGeneration.current++;listAbort.current?.abort();};},
   [verified,loadList,refresh]);
  useEffect(()=>()=>{pricingGeneration.current++;pricingAbort.current?.abort();},[]);
@@ -636,13 +670,13 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
       <th>Processo</th><th>Órgão</th><th>Ano</th><th>{opportunities?"Prazo em Brasília":"Situação"}</th><th>Detalhes</th>
      </tr></thead><tbody>{display.map(t=><tr key={t.id}>
       <td className="f4-name"><strong>{t.numero}</strong>
-       <small>{t.objeto||"Objeto não informado"}</small></td>
-      <td>{t.orgao_nome}</td><td>{t.ano}</td><td>{opportunities?
+       <small className="f4-clamp" title={t.objeto||undefined}>{t.objeto||"Objeto não informado"}</small></td>
+      <td className="f4-text">{t.orgao_nome}</td><td>{t.ano}</td><td>{opportunities?
        (t.limite_proposta_em?<Badge tone={Date.parse(t.limite_proposta_em)<Date.now()?"warning":"info"}>
         {Date.parse(t.limite_proposta_em)<Date.now()?"Encerrado · ":""}{new Date(t.limite_proposta_em).toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short",timeZone:"America/Sao_Paulo"})}
        </Badge>:"A conferir"):<Badge tone={t.situacao_participacao==="CANCELADA"?"danger":"info"}>{tenderStatus(t.situacao_participacao)}</Badge>}</td>
-      <td><Button variant="secondary" disabled={saving} onClick={()=>chooseTender(t.id)}>Abrir ficha</Button>
-       {opportunities&&canWrite&&operableRecord(t)&&<Button variant="ghost" disabled={saving} onClick={()=>void triage(t)}>{archived?"Restaurar":"Arquivar"}</Button>}</td>
+      <td><div className="f4-actions"><Button variant="secondary" disabled={saving} onClick={()=>chooseTender(t.id)}>Abrir ficha</Button>
+       {opportunities&&canWrite&&operableRecord(t)&&<Button variant="ghost" disabled={saving} onClick={()=>void triage(t)}>{archived?"Restaurar":"Arquivar"}</Button>}</div></td>
      </tr>)}</tbody></table></div>}
     {cursor&&!demo&&<div className="f4-pagination"><Button disabled={loading} variant="secondary"
       onClick={()=>void loadList(cursor)}>Carregar mais</Button></div>}
@@ -681,16 +715,16 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
        <Button onClick={newItem}><Plus size={16}/> Adicionar item</Button></div>:
       <EmptyState title="Ainda sem itens" message="Esta licitação não tem itens cadastrados."/>):
       <div className="table-scroll"><table className="f4-table"><thead><tr>
-       <th>Item</th><th>Produto pedido</th><th>Quantidade pedida</th><th>Resultado</th><th>Ganhamos</th><th>Preço final por unidade</th><th>Ações</th>
+       <th>Item</th><th>Produto pedido</th><th className="f4-num">Quantidade pedida</th><th>Resultado</th><th className="f4-num">Ganhamos</th><th className="f4-num">Preço final por unidade</th><th>Ações</th>
       </tr></thead><tbody>{detail.items.map(it=><tr key={it.id} className={highlight===it.numero_item?"f4-row--saved":undefined}>
        <td>{it.lote?it.lote+" / ":""}{it.numero_item}</td>
-       <td className="f4-name"><strong>{it.descricao_exigida}</strong>
+       <td className="f4-name"><LongText text={it.descricao_exigida}/>
         <small>{it.produto_ofertado?"Vamos oferecer: "+it.produto_ofertado:"Produto oferecido não informado"}</small></td>
        <td className="f4-num">{milToText(it.quantidade_prevista_mil)} {it.unidade}</td>
        <td><Badge tone={renderDecision(it.resultado)}>{itemResult(it.resultado)}</Badge></td>
        <td className="f4-num">{it.quantidade_ganha_mil===null?"—":milToText(it.quantidade_ganha_mil)}</td>
        <td className="f4-num">{it.valor_final_unit_cent===null?"—":formatMoney(it.valor_final_unit_cent)}</td>
-       <td className="f4-inline">
+       <td><div className="f4-actions f4-actions--item">
         {canWrite&&mutable&&pendingLegacy(it)&&verified&&<LegacyReviewPanel what="Item"
           url={endpoint+"/"+encodeURIComponent(chosen!.id)+"/items/"+encodeURIComponent(it.id)+"/confirm-legacy"}
           version={it.versao} onDone={reviewed}/>}
@@ -701,7 +735,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
           {verified&&canWrite&&onNewQuote&&<Button variant="secondary" onClick={()=>onNewQuote({companyId:company!.id,tenderId:it.licitacao_id,itemId:it.id,description:it.descricao_exigida,quantityMil:it.quantidade_ganha_mil??it.quantidade_prevista_mil,saleUnitCent:it.valor_final_unit_cent??it.valor_proposta_unit_cent})}>Nova cotação</Button>}
           <Button variant="secondary" onClick={()=>award(it)}>Resultado</Button>
          </>}
-       </td>
+       </div></td>
       </tr>)}</tbody></table></div>}
      {detail.items.length>0&&<p className="f4-note">Depois da disputa, use Resultado em cada item. Ganhou só parte? Informe a quantidade que ganhamos. O empenho é registrado quando o órgão enviar a nota de empenho.</p>}
     </Card>}
@@ -713,11 +747,17 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
       </SectionHeading>
       {detail.documents.length===0?<EmptyState title="Nenhum documento vinculado" message="O edital e a proposta aparecem aqui quando forem vinculados."/>:
        <div className="f4-links">{detail.documents.map((doc:TenderDocument)=><div key={doc.vinculo_id}>
-        <FileText size={19}/><div><strong>{doc.papel==="ANEXO_PNCP"?"Anexo PNCP":doc.papel}: {doc.titulo||doc.nome_original||"Documento sem título"}</strong>
-         <small>{doc.estado_integridade||"Integridade não verificada"}</small>
-         {verified&&doc.papel==="ANEXO_PNCP"&&doc.estado_integridade==="VERIFICADO"&&
-          <a href={base+"/files/"+encodeURIComponent(doc.documento_id)+"/content"} target="_blank" rel="noreferrer">{/\.pdf$/i.test(doc.nome_original||"")?"Baixar PDF":"Baixar arquivo"}</a>}</div>
+        <FileText size={19}/><div><strong>{doc.papel==="ANEXO_PNCP"?"Anexo PNCP":doc.papel}: {docName(doc)}</strong>
+         <small>{doc.estado_integridade==="VERIFICADO"?"Arquivo conferido":doc.estado_integridade?statusText(doc.estado_integridade):"Integridade não verificada"}</small>
+         {verified&&doc.estado_integridade==="VERIFICADO"&&<div className="f4-actions">
+          {VIEWABLE.has(doc.mime_type||"")&&<Button variant="secondary" disabled={!!fileBusy}
+           aria-label={"Visualizar "+docName(doc)} onClick={()=>void openFile(doc,true)}>
+           <Eye size={14}/> {fileBusy===doc.vinculo_id?"Abrindo…":"Visualizar"}</Button>}
+          <Button variant="ghost" disabled={!!fileBusy} aria-label={"Baixar "+docName(doc)}
+           onClick={()=>void openFile(doc,false)}><Download size={14}/> Baixar</Button>
+         </div>}</div>
        </div>)}</div>}
+      {fileError&&<p className="f4-error" role="alert">{fileError}</p>}
       <p className="f4-note">O acesso aos arquivos depende das permissões da empresa.</p>
      </Card>
      <Card className="f4-section">
@@ -1019,5 +1059,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
      </Card>
     </div>}
   </>}
+  {viewer&&<FileViewer file={viewer.file} url={viewer.url} onClose={closeViewer}
+   onDownload={()=>saveFile(viewer.file.name,viewer.file.mime,viewer.file.bytes)}/>}
  </div>;
 }

@@ -1,12 +1,24 @@
-## 22/12/2026 — Regra do deploy passa a cobrir a extensão (sem deploy)
+## 22/12/2026 — Portal: textos sobrepostos e anexos na ficha da licitação (branch, sem deploy)
 
-A pedido do gestor, para não publicar por exceção: o perfil `atualizar-piloto` agora vale para mudanças da extensão e recusa a publicação sem as CIs `aud03-c1a` e `f0-ui` aprovadas na `main`, no SHA exato, ou se o código trouxer migration nova. A checagem ocorre antes de qualquer chamada à Cloudflare. O PR 77 foi a única publicação da extensão por exceção; a CI daquele SHA só rodou depois, e passou. [Regra e códigos de recusa](docs/operations/DEPLOY_PRODUCAO_PROTEGIDO.md). Próximo passo: merge, CI na `main` e publicação do servidor da 0.9.0.
+Achado do gestor com um edital real: objeto e descrição longos eram desenhados sobre as colunas vizinhas. O `td` global não quebra linha e as células de texto tinham largura máxima. Corrigido na origem, para todas as tabelas que usam as mesmas células. Objeto e descrição longos mostram duas linhas, com a descrição completa a pedido.
 
-## 22/12/2026 — Extensão 0.9.0: auditoria de ponta a ponta (PR 78 na main, sem deploy)
+Os anexos da licitação abrem no visualizador já usado em Documentos (PDF, imagem e texto), com SHA-256 conferido, e baixam com o nome original. O detalhe da licitação passa a informar `mime_type` e `sha256` da versão corrente. Sem migration. Branch `fix/portal-licitacoes-visual`. Pendente: merge, CI na `main` e publicação com `atualizar-piloto`.
 
-Produção: `ba7d4c6` (PR 77, servidor da 0.8.1), Worker `9647f949`, anterior `b035df0b`. A loja tem a 0.6.0 publicada; a 0.8.1 é instalação manual. No teste do gestor com a 0.8.1, editais publicados minutos antes apareceram como não encontrados, porque a consulta de detalhe do PNCP demora a refletir a publicação.
+## 22/12/2026 — Servidor da extensão 0.9.0 publicado pela regra nova
 
-[Achados, correções, limites e roteiro](docs/extension/EXTENSAO_090.md) em `feat/extensao-090-auditoria`. Edital novo lido por três fontes oficiais, ZIP/Word/Excel aceitos, envios longos sem corte, novas tentativas por arquivo, vínculo com ficha digitada à mão. Sem migration. CI aprovada no `610bf89` e merge feito (`06e16a8`). Pendente: publicação do servidor, homologação nas duas contas e envio à loja.
+`DEPLOY_APROVADO` às 16:00Z com o perfil `atualizar-piloto`, sem exceção: commit `d5d84ba`, Worker `0d1e9aef-36c0-4761-8e2f-3eb80d75d35b`, anterior `9647f949-7231-47bd-b49b-0c41714a2bb5`. CIs da `main` conferidas pela ferramenta antes da publicação: `aud03-c1a` 51102459419 e `f0-ui` 51102466326. Sem migration.
+
+Teste real do gestor na primeira conta, às 13:05 (Brasília), com o servidor novo: o ZIP do edital 00394460000141/2027/19 foi importado, reaproveitou a ficha e a pasta e chegou ao Drive com o nome do PNCP. O PDF importado às 12:59 ainda passou pelo servidor anterior. **Falta homologar** a segunda conta, um edital recém-publicado e a importação de vários arquivos juntos. A loja continua com a 0.6.0 até o envio e a aprovação do ZIP Loja.
+
+## 22/12/2026 — Regra do deploy passa a cobrir a extensão (PR 79)
+
+A pedido do gestor, para não publicar por exceção: o perfil `atualizar-piloto` agora vale para mudanças da extensão e recusa a publicação sem as CIs `aud03-c1a` e `f0-ui` aprovadas na `main`, no SHA exato, ou se o código trouxer migration nova. A checagem ocorre antes de qualquer chamada à Cloudflare. O PR 77 foi a única publicação da extensão por exceção; a CI daquele SHA só rodou depois, e passou. [Regra e códigos de recusa](docs/operations/DEPLOY_PRODUCAO_PROTEGIDO.md).
+
+## 22/12/2026 — Extensão 0.9.0: auditoria de ponta a ponta (PR 78)
+
+Produção antes desta entrega: `ba7d4c6` (PR 77, servidor da 0.8.1), Worker `9647f949`, anterior `b035df0b`. A loja tem a 0.6.0 publicada; a 0.8.1 é instalação manual. No teste do gestor com a 0.8.1, editais publicados minutos antes apareceram como não encontrados, porque a consulta de detalhe do PNCP demora a refletir a publicação.
+
+[Achados, correções, limites e roteiro](docs/extension/EXTENSAO_090.md) em `feat/extensao-090-auditoria`. Edital novo lido por três fontes oficiais, ZIP/Word/Excel aceitos, envios longos sem corte, novas tentativas por arquivo, vínculo com ficha digitada à mão. Sem migration. CI aprovada no `610bf89` e merge feito (`06e16a8`). Servidor publicado no mesmo dia (acima).
 
 ## 22/12/2026 — Extensão 0.8.1 (PR 77, publicada no mesmo dia)
 
