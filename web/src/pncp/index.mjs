@@ -7,5 +7,5 @@ export * from "./normalize.mjs";
 export * from "./terms.mjs";
 export * from "./search.mjs";
 export {createD1PncpCache,createMemoryPncpCache,CACHE_LIMITS} from "./cache.mjs";
-export {fetchContract,confirmCandidate,fetchItems,CONTRACT_LIMITS} from "./service.mjs";
+export {fetchContract,contractDetail,findRecent,confirmCandidate,fetchItems,CONTRACT_LIMITS} from "./service.mjs";
 export * from "./radar.mjs";

@@ -716,7 +716,7 @@ export default function TenderPage({identity,onIdentity,onNewQuote,onGoToTenders
         <FileText size={19}/><div><strong>{doc.papel==="ANEXO_PNCP"?"Anexo PNCP":doc.papel}: {doc.titulo||doc.nome_original||"Documento sem título"}</strong>
          <small>{doc.estado_integridade||"Integridade não verificada"}</small>
          {verified&&doc.papel==="ANEXO_PNCP"&&doc.estado_integridade==="VERIFICADO"&&
-          <a href={base+"/files/"+encodeURIComponent(doc.documento_id)+"/content"} target="_blank" rel="noreferrer">Baixar PDF</a>}</div>
+          <a href={base+"/files/"+encodeURIComponent(doc.documento_id)+"/content"} target="_blank" rel="noreferrer">{/\.pdf$/i.test(doc.nome_original||"")?"Baixar PDF":"Baixar arquivo"}</a>}</div>
        </div>)}</div>}
       <p className="f4-note">O acesso aos arquivos depende das permissões da empresa.</p>
      </Card>

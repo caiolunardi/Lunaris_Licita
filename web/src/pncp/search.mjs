@@ -33,6 +33,32 @@ export function parseTextSearchEnvelope(json){
  }
  return {items,total,ignored};
 }
+// A busca devolve instantes sem segundos ou com microssegundos; o detalhe usa AAAA-MM-DDTHH:MM:SS.
+const instant=v=>{const m=/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2})(:\d{2})?/.exec(str(v)||"");return m?m[1]+(m[2]||":00"):null;};
+/**
+ * Detalhe de UMA contratação a partir do /api/search/. O detalhe da API de Consulta pode responder
+ * 404 por dezenas de minutos depois da publicação, enquanto a busca, os itens e os arquivos já a
+ * trazem (medido em 22/12/2026). Só aceita o registro cuja identidade é exatamente a pedida.
+ */
+export function detailFromSearch(json,id){
+ if(!json||!Array.isArray(json.items))throw new PncpError({codigo:"schema_inesperado",mensagemTecnica:"Envelope /api/search/ sem items[]"});
+ const found=json.items.filter(r=>{
+  if(!r||typeof r!=="object"||str(r.orgao_cnpj)!==id.cnpj||num(r.ano)!==id.ano||num(r.numero_sequencial)!==id.sequencial)return false;
+  let c;try{c=parseControlNumber(r.numero_controle_pncp);}catch{return false;}
+  return c.cnpj===id.cnpj&&c.ano===id.ano&&c.sequencial===id.sequencial&&/^\d{14}-1-/.test(c.numeroControlePncp);
+ });
+ if(found.length!==1)return null;
+ const r=found[0],amparo=Array.isArray(r.amparo_legal_nome)?str(r.amparo_legal_nome[0]):str(r.amparo_legal_nome);
+ return {numeroControlePNCP:r.numero_controle_pncp,anoCompra:id.ano,sequencialCompra:id.sequencial,numeroCompra:str(r.numero),
+  orgaoEntidade:{cnpj:id.cnpj,razaoSocial:str(r.orgao_nome),poderId:str(r.poder_id),esferaId:str(r.esfera_id)},
+  unidadeOrgao:{codigoUnidade:str(r.unidade_codigo),nomeUnidade:str(r.unidade_nome),ufSigla:str(r.uf),municipioNome:str(r.municipio_nome),codigoIbge:str(r.codigo_ibge)},
+  modalidadeId:num(r.modalidade_licitacao_id),modalidadeNome:str(r.modalidade_licitacao_nome),modoDisputaNome:str(r.modo_disputa_nome),
+  situacaoCompraId:num(r.situacao_id),situacaoCompraNome:str(r.situacao_nome),objetoCompra:str(r.description),
+  informacaoComplementar:str(r.informacao_complementar),srp:r.srp===true,amparoLegal:amparo?{nome:amparo}:null,
+  dataAberturaProposta:instant(r.data_inicio_vigencia),dataEncerramentoProposta:instant(r.data_fim_vigencia),
+  dataPublicacaoPncp:instant(r.data_publicacao_pncp),dataAtualizacao:instant(r.data_atualizacao_pncp),
+  valorTotalEstimado:r.valor_total_estimado??null,linkSistemaOrigem:str(r.link_sistema_origem)};
+}
 /** Listagem oficial /contratacoes/proposta: mesmo formato de candidato, marcado como da API oficial. */
 export function parseOpenProposals(json){
  const data=Array.isArray(json?.data)?json.data:null;

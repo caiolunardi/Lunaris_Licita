@@ -14,6 +14,7 @@ import {driveFileRuntime,getConnection} from "./f8-drive-service.mjs";
 import {uploadDriveDocument,appendDriveVersion,readDriveVersion} from "./f8-drive-documents.mjs";
 import {f8ProdRuntimeMode} from "./f8-prod-runtime-gate.mjs";
 import {drainPreflightedUpload} from "../../src/r7/stream-drain.mjs";
+import {ATTACHMENT_MIME} from "../../src/extension/document-preflight.mjs";
 
 const ROUTE=/^\/api\/v1\/companies\/([A-Za-z0-9_-]{1,128})\/files(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([A-Za-z0-9_-]{1,128}))?(?:\/([A-Za-z0-9_-]{1,128}))?$/;
 const FIXED={"cache-control":"private, no-store, max-age=0","vary":"cf-access-jwt-assertion",
@@ -261,8 +262,8 @@ async function download(db,env,p,company,doc,version,mode){
  await versionGate(db,p,company,doc,version,"READ");
  const result=mode.endsWith("_drive")?await readDriveVersion(db,env,p,company,doc,version):
    await readDocumentHistoricVersion(db,env.R2,p,company,doc,version);
- const ext={"application/pdf":".pdf","application/xml":".xml","image/png":".png",
-  "image/jpeg":".jpg","text/plain":".txt"}[result.mime]||".bin";
+ const ext={"application/xml":".xml","text/plain":".txt"}[result.mime]||
+  Object.entries(ATTACHMENT_MIME).filter(([,mime])=>mime===result.mime).map(([x])=>"."+x)[0]||".bin";
  const headers={...FIXED,"content-type":"application/octet-stream",
   "content-disposition":'attachment; filename="documento-verificado-'+version.slice(0,8)+ext+'"',
   "x-content-sha256":result.sha256,"content-length":String(result.bytes.byteLength)};

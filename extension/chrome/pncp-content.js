@@ -3,7 +3,7 @@
  "use strict";
  if(window.top!==window||location.origin!=="https://pncp.gov.br")return;
  const MARK="data-lunaris-licita";
- function parse(raw){try{const u=new URL(raw),m=/^\/app\/editais\/(\d{14})\/(\d{4})\/(\d{1,10})\/?$/.exec(u.pathname);return u.origin===location.origin&&!u.search&&!u.hash&&m&&Number(m[2])>=2000&&Number(m[2])<=2100&&Number(m[3])>0&&Number(m[3])<=99999999?m[1]+"-1-"+String(Number(m[3])).padStart(6,"0")+"/"+m[2]:null;}catch{return null;}}
+ function parse(raw){try{const u=new URL(raw),m=/^\/app\/editais\/(\d{14})\/(\d{4})\/(\d{1,10})\/?$/.exec(u.pathname);return u.origin===location.origin&&m&&Number(m[2])>=2000&&Number(m[2])<=2100&&Number(m[3])>0&&Number(m[3])<=99999999?m[1]+"-1-"+String(Number(m[3])).padStart(6,"0")+"/"+m[2]:null;}catch{return null;}}
  let timer,host=null,anchor=null,current=null;
  function scan(){
   const id=parse(location.href),h=document.querySelector("main h1,main h2,h1,h2")||document.querySelector("main");

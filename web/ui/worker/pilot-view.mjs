@@ -1,7 +1,7 @@
 import {html,escape as esc} from "../../src/extension/http.mjs";
 import {randomSecret} from "../../src/extension/crypto.mjs";
-export function page({principal,dest,pncpId,preview,current,documents,box,issue}){
- const c=preview.contratacao,nonce=randomSecret();
+export function page({principal,dest,pncpId,preview,current,link,documents,box,issue}){
+ const known=!!(current||link),c=preview.contratacao,nonce=randomSecret();
  const missing=preview.cobertura.arquivos!=="completa";
  const warning=issue==="site_item_limit"?"A ficha do Licita comporta até 500 itens. Este edital ultrapassa esse limite.":
   issue?"O PNCP não confirmou a lista completa de itens. Recarregue a prévia antes de importar.":"";
@@ -20,17 +20,17 @@ export function page({principal,dest,pncpId,preview,current,documents,box,issue}
  <strong>${esc(c.orgao.razaoSocial)}</strong><br><small>PNCP ${esc(pncpId)} · ${c.itens.length} itens · ${esc(c.situacaoNome||"Confira a situação no portal")}</small>
  <p>${esc(c.objeto||"")}</p>
  <aside><strong>${esc(dest.nome)}</strong><br>${esc(principal.email)}<br>Drive · <a rel="noreferrer" target="_blank" href="https://drive.google.com/drive/folders/${encodeURIComponent(dest.root)}">${esc(dest.folder)}</a></aside>
- <p>${current?"Esta licitação já existe. A seleção será vinculada à ficha atual.":"A confirmação cria uma licitação real em análise, com os itens do PNCP."} Os PDFs serão organizados na subpasta da licitação. Arquivos alterados podem gerar novas versões.</p>
+ <p>${link?"O Licita já tem a ficha “"+esc(link)+"”. A importação será vinculada a ela, sem alterar os dados.":current?"Esta licitação já existe. A seleção será vinculada à ficha atual.":"A confirmação cria uma licitação real em análise, com os itens do PNCP."} Os arquivos serão organizados na subpasta da licitação. Arquivos alterados podem gerar novas versões.</p>
  ${warning?'<p role="alert">'+warning+'</p>':""}
  <h2>Arquivos do PNCP${missing?"":" ("+documents.length+")"}</h2>
  ${missing?'<p role="alert">Não foi possível confirmar a lista de anexos no PNCP. Recarregue a página para consultar os arquivos.</p>':""}
- <small>Até 20 PDFs ativos por vez, de até 8 MiB cada. O formato é verificado durante o envio.</small>
+ <small>Até 20 arquivos por vez, de até 8 MB cada (PDF, Word, Excel, ZIP e imagens). O formato é verificado durante o envio.</small>
  <label><input type="checkbox" id="all"> Selecionar todos os disponíveis</label>
- ${documents.map(d=>'<label><input type="checkbox" '+(d.enabled?'class="doc"':'disabled')+' value="'+esc(d.n)+'"> '+esc(d.title)+(d.enabled?'':' · indisponível')+'</label>').join("")}
- <footer><p id="count"></p><button id="start">${current?"Vincular à ficha existente":"Importar no Licita"} e enviar seleção</button>
+ ${documents.map(d=>'<label><input type="checkbox" '+(d.enabled?'class="doc"':'disabled')+' value="'+esc(d.n)+'"> '+esc(d.title)+(d.enabled?'':d.reason==="format"?' · formato não aceito':' · indisponível')+'</label>').join("")}
+ <footer><p id="count"></p><button id="start">${known?"Vincular à ficha existente":"Importar no Licita"} e enviar seleção</button>
  <p id="log" role="status"></p><a id="folder" target="_blank" hidden rel="noreferrer">Abrir pasta da licitação</a><a href="/">Abrir Licita</a></footer>
  <script nonce="${nonce}">
- const box=${JSON.stringify(box)},known=${!!current},get=id=>document.getElementById(id);
+ const box=${JSON.stringify(box)},known=${known},get=id=>document.getElementById(id);
  const docs=Array.from(document.querySelectorAll(".doc")),selected=()=>docs.filter(d=>d.checked).map(d=>Number(d.value));
  const log=line=>get("log").textContent+=line+"\\n";
  function update(){
@@ -73,6 +73,9 @@ export function page({principal,dest,pncpId,preview,current,documents,box,issue}
      if(r.folder){get("folder").href="https://drive.google.com/drive/folders/"+encodeURIComponent(r.folder);get("folder").hidden=false;}
     }catch(e){
      if(e.status===415||e.status===413){log(name+" — formato ou tamanho incompatível.");continue;}
+     const single={document_source_unavailable:"o PNCP não entregou o arquivo",document_integrity_unconfirmed:"o PNCP entregou o arquivo incompleto",
+      document_source_unconfirmed:"o PNCP não confirmou o endereço",document_selection_stale:"o arquivo mudou ou foi retirado do PNCP"}[e.code];
+     if(single){log(name+" — "+single+".");continue;}
      if(["preview_changed","site_document_limit"].includes(e.code))throw e;
      log(name+" — envio sem confirmação. Os demais foram interrompidos.");throw e;
     }

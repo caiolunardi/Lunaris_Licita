@@ -1,4 +1,10 @@
-## 22/12/2026 — Extensão 0.8.1 candidata (branch, sem merge/deploy)
+## 22/12/2026 — Extensão 0.9.0 candidata: auditoria de ponta a ponta (branch, sem deploy)
+
+Produção: `ba7d4c6` (PR 77, servidor da 0.8.1), Worker `9647f949`, anterior `b035df0b`. A loja tem a 0.6.0 publicada; a 0.8.1 é instalação manual. No teste do gestor com a 0.8.1, editais publicados minutos antes apareceram como não encontrados, porque a consulta de detalhe do PNCP demora a refletir a publicação.
+
+[Achados, correções, limites e roteiro](docs/extension/EXTENSAO_090.md) em `feat/extensao-090-auditoria`. Edital novo lido por três fontes oficiais, ZIP/Word/Excel aceitos, envios longos sem corte, novas tentativas por arquivo, vínculo com ficha digitada à mão. Sem migration. Pendente: CI, merge, autorização de publicação, homologação nas duas contas e envio à loja.
+
+## 22/12/2026 — Extensão 0.8.1 (PR 77, publicada no mesmo dia)
 
 Estado de produção conforme os registros de publicação: `4390a43`, Worker `b035df0b` (20/12), que inclui a C1A-R4 (`69966ee`), o portal UX-01 e o piloto ativo. As entradas abaixo que chamam a C1A de candidata são históricas. A extensão instalada é a 0.8.0.
 

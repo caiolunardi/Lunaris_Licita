@@ -1,5 +1,5 @@
 // R163C: leitura somente. Reutiliza identidade R160 e ACL R7.
-import {canonicalIdentity,identityKey,createPncpClient,fetchContract,PncpError} from "../pncp/index.mjs";
+import {canonicalIdentity,identityKey,createPncpClient,fetchContract,normalizeContract,urlContractFiles,PncpError} from "../pncp/index.mjs";
 import {SecurityError} from "../r7/security.mjs";
 const invalid=()=>new SecurityError("invalid_pncp_request",400);
 function exact(body,key){
@@ -37,7 +37,7 @@ export async function statusPncp(db,actor,body){
  }
  return {items,importacaoDisponivel:false};
 }
-export async function previewPncp(body,{pncpFetch=fetch}={}){
+export async function previewPncp(body,{pncpFetch=fetch,searchFallback=false}={}){
  const id=parsePncpId(exact(body,"pncpId"));
  // Não escrever cache, diário, captura ou dados comerciais nesta porta.
  const client=createPncpClient({fetchFn:pncpFetch,limits:{callBudget:28,maxConcurrency:2,maxBytes:512000}});
@@ -50,7 +50,7 @@ export async function previewPncp(body,{pncpFetch=fetch}={}){
   return response;
  }};
  let result;
- try{result=await fetchContract(bounded,id);}catch(e){
+ try{result=await fetchContract(bounded,id,{searchFallback});}catch(e){
   if(e instanceof PncpError)throw new SecurityError(e.codigo==="contratacao_nao_encontrada"?"pncp_not_found":"pncp_unavailable",e.codigo==="contratacao_nao_encontrada"?404:503);
   throw e;
  }
@@ -62,6 +62,22 @@ export async function previewPncp(body,{pncpFetch=fetch}={}){
  const output={contratacao,cobertura:result.cobertura,avisos:result.avisos,fonte:result.fonte,importacaoDisponivel:false};
  if(new TextEncoder().encode(JSON.stringify(output)).byteLength>2000000)throw new SecurityError("pncp_response_budget_exceeded",503);
  return output;
+}
+/**
+ * Só a lista de anexos, com o mesmo envelope da prévia. O envio de cada PDF confere o catálogo sem
+ * repetir detalhe e itens: menos chamadas ao PNCP e nenhuma dependência do detalhe recém-publicado.
+ */
+export async function previewCatalog(body,{pncpFetch=fetch}={}){
+ const id=parsePncpId(exact(body,"pncpId"));
+ const client=createPncpClient({fetchFn:pncpFetch,limits:{callBudget:4,maxConcurrency:1,maxBytes:512000}});
+ let files;
+ try{files=await client.getJson(urlContractFiles(id));}
+ catch(e){if(e instanceof PncpError)throw new SecurityError("document_catalog_unconfirmed",409);throw e;}
+ const pncpId=id.cnpj+"-1-"+String(id.sequencial).padStart(6,"0")+"/"+id.ano;
+ const {contratacao,cobertura,fonte,avisos}=await normalizeContract({contratacao:{numeroControlePNCP:pncpId,orgaoEntidade:{cnpj:id.cnpj},
+  anoCompra:id.ano,sequencialCompra:id.sequencial},itens:[],arquivos:files.json??[]},
+  {endpoints:[files.endpoint],cobertura:{itens:"nao_consultados",arquivos:"completa"}});
+ return {contratacao,cobertura,avisos,fonte,importacaoDisponivel:false};
 }
 function parseOfficial(raw){
  try{return parsePncpId(raw);}catch{throw new SecurityError("pncp_identity_mismatch",503);}

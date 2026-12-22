@@ -44,7 +44,7 @@ export function pncpId(raw){
 }
 export function pncpFromUrl(raw){
  try{const u=new URL(raw),m=/^\/app\/editais\/(\d{14})\/(\d{4})\/(\d{1,10})\/?$/.exec(u.pathname);
-  if(u.origin!=="https://pncp.gov.br"||u.username||u.password||u.search||u.hash||!m)return null;
+  if(u.origin!=="https://pncp.gov.br"||u.username||u.password||!m)return null;
   return pncpId(m[1]+"-1-"+m[3]+"/"+m[2]);
  }catch{return null;}
 }
