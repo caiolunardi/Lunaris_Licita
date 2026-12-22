@@ -11,7 +11,11 @@ function openPanel(windowId,ref){
  if(ref)void chrome.storage.session.set({["target:"+windowId]:{ref,nonce:crypto.randomUUID()}});
 }
 chrome.action.onClicked.addListener(tab=>openPanel(tab.windowId));
-chrome.windows.onRemoved.addListener(id=>{void chrome.storage.session.remove(["target:"+id,"account:"+id]);});
+chrome.windows.onRemoved.addListener(async id=>{
+ void chrome.storage.session.remove("target:"+id);
+ // Other windows still use the connection. The last one closes it, as closing the browser does.
+ if(!(await chrome.windows.getAll()).length)await chrome.storage.session.remove("account:0");
+});
 chrome.runtime.onMessage.addListener((message,sender)=>{
  const id=chrome.runtime.id;
  if(pncpMessage(message,sender,id))openPanel(sender.tab.windowId,{pncpId:pncpId(message.pncpId)});

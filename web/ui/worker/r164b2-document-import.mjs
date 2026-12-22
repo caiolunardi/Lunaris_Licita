@@ -2,9 +2,9 @@
 import {SecurityError} from "../../src/r7/security.mjs";
 import {requireEntityPermission,requireDocumentPermission,assertEntityNotBlocked} from "../../src/r7/iam.mjs";
 import {hashIntent} from "../../src/r7/domain.mjs";
-import {parsePncpId,previewPncp} from "../../src/extension/pncp.mjs";
+import {parsePncpId,previewPncp,previewCatalog} from "../../src/extension/pncp.mjs";
 import {identityKey} from "../../src/pncp/endpoints.mjs";
-import {prepareSelectedDocuments,readSelectedPdf} from "../../src/extension/document-preflight.mjs";
+import {prepareSelectedDocuments,readSelectedPdf,attachmentMime} from "../../src/extension/document-preflight.mjs";
 import {getConnection,accessToken,googleGet,driveUpload,driveDownload,driveAccountIdentity,driveGenerateId} from "./f8-drive-service.mjs";
 import {buildDriveAttachment,buildDriveVersion} from "./f8-drive-documents.mjs";
 const bad=(code="document_import_unavailable",status=409)=>new SecurityError(code,status);
@@ -120,7 +120,8 @@ export async function documentAttemptStatus(db,input,{authorize}){
  return {sequencial:input.sequencial,attemptId:input.attemptId,estado:job?.estado??"NAO_LOCALIZADA"};
 }
 
-export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveFetch,reconcile=false,verifyCatalog,pdfReadOptions}){
+export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveFetch,reconcile=false,verifyCatalog,pdfReadOptions,catalogOnly=false}){
+ const readEnvelope=catalogOnly?previewCatalog:previewPncp;
  validateSelection(input,false);
  const a=await authorize(),company=a.companyId,id=key(input.pncpId),lid=await owner(db,a,input.pncpId),n=input.sequencial;
  const assertLive=async()=>{const fresh=await authorize();if(fresh.credentialId!==a.credentialId||fresh.companyId!==company||fresh.userId!==a.userId||await owner(db,fresh,input.pncpId)!==lid)throw bad("document_owner_unavailable",404);return fresh;};
@@ -141,8 +142,8 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
    if(cancelled?.id!==pending.id)throw bad("document_reconciliation_required");
    return {sequencial:n,estado:"SEM_ENVIO_CONFIRMADO"};
   }
-  const file={sha256:pending.sha256,size:pending.source_size,name:pending.source_name,mime:"application/pdf"};
-  return recoverDocument(db,env,{a,company,id,lid,n,mapping,file,job:pending,assertLive,driveFetch,pncpFetch,input,verifyCatalog,pdfReadOptions});
+  const file={sha256:pending.sha256,size:pending.source_size,name:pending.source_name,mime:attachmentMime(pending.source_name)??"application/pdf"};
+  return recoverDocument(db,env,{readEnvelope,a,company,id,lid,n,mapping,file,job:pending,assertLive,driveFetch,pncpFetch,input,verifyCatalog,pdfReadOptions});
  }
  if(reconcile){
   // The browser may lose the response after the commit (Chrome ends an extension
@@ -157,7 +158,7 @@ export async function importOneDocument(db,env,input,{authorize,pncpFetch,driveF
   await recordExisting(db,a,input,last.id);
   return {sequencial:n,estado:verified?"RECUPERADO":"SEM_ENVIO_CONFIRMADO"};
  }
- const envelope=await previewPncp({pncpId:input.pncpId},{pncpFetch});
+ const envelope=await readEnvelope({pncpId:input.pncpId},{pncpFetch});
  if(verifyCatalog)await verifyCatalog(envelope);
  const [entry]=prepareSelectedDocuments(envelope,{pncpId:input.pncpId,sequenciais:[n]});
  const file=await readSelectedPdf(entry,{...pdfReadOptions,fetchFn:pncpFetch});
@@ -226,7 +227,7 @@ async function commitDocument(db,{company,id,lid,n,file,mapping,job,doc,version,
 function validParent(meta,id,parent,properties,mime){
  return validId(id)&&meta?.id===id&&meta.trashed===false&&meta.mimeType===mime&&Array.isArray(meta.parents)&&meta.parents.length===1&&meta.parents[0]===parent&&Object.entries(properties).every(([k,v])=>meta.appProperties?.[k]===v);
 }
-async function recoverDocument(db,env,{a,company,id,lid,n,mapping,file,job,assertLive,driveFetch,pncpFetch,input,verifyCatalog,pdfReadOptions}){
+async function recoverDocument(db,env,{readEnvelope,a,company,id,lid,n,mapping,file,job,assertLive,driveFetch,pncpFetch,input,verifyCatalog,pdfReadOptions}){
  if(!job||(job.ator_id!==a.userId&&a.role!=="ADMIN")||job.licitacao_id!==lid||job.expected_doc_version!==(mapping?.versao??null)||job.previous_version_id!==(mapping?.versao_corrente_id??null)||(mapping&&mapping.documento_id!==job.documento_id))throw bad("document_reconciliation_required");
  await assertLive();
  const c=await getConnection(db,company);
@@ -244,7 +245,7 @@ async function recoverDocument(db,env,{a,company,id,lid,n,mapping,file,job,asser
   // exact source bytes and still-current original destination. Never create a
   // new ID or overwrite an existing object. No retry after different root.
   if(c.pasta_id!==job.root_id||meta.capabilities?.canAddChildren!==true)throw bad("document_reconciliation_required");
-  const envelope=await previewPncp({pncpId:input.pncpId},{pncpFetch});
+  const envelope=await readEnvelope({pncpId:input.pncpId},{pncpFetch});
   if(verifyCatalog)await verifyCatalog(envelope);
   const [entry]=prepareSelectedDocuments(envelope,{pncpId:input.pncpId,sequenciais:[n]});
   const original=await readSelectedPdf(entry,{...pdfReadOptions,fetchFn:pncpFetch});

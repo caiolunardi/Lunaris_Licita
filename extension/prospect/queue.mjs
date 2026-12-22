@@ -4,9 +4,16 @@ export const prefix="import:";
 const alarm="licita-queue";
 const running=new Set(["waiting","confirming","sending","recovering","ready","finishing"]);
 const verified=new Set(["IMPORTADO","JA_IMPORTADO","RECUPERADO","NOVA_VERSAO"]);
-// These refuse one PDF only. The remaining files keep their authorization.
-const fileOnly=new Set(["document_source_unavailable","document_integrity_unconfirmed","document_source_unconfirmed",
- "document_selection_stale","document_source_changed","document_upload_uncertain","document_reconciliation_required"]);
+// These refuse one file only. The remaining files keep their authorization.
+const fileOnly=new Set(["document_source_unconfirmed","document_selection_stale"]);
+// PNCP often drops a download and serves it minutes later. Repeating is safe: the server
+// answers with the file already stored or reconciles the reserved Drive ID, never a copy.
+const fileAgain=new Set(["document_source_unavailable","document_integrity_unconfirmed","document_source_changed",
+ "document_upload_uncertain","document_reconciliation_required","not_sent"]);
+// The server refused before any effect, or the answer can be asked for again.
+const later=e=>e.code==="network"||e.status===429||e.status>=500||
+ ["document_import_busy","document_catalog_unconfirmed"].includes(e.code);
+const TRIES=3,WAITS=6,PREVIEW_MS=240000;
 export const active=job=>running.has(job.stage);
 export const jobsOf=store=>Object.entries(store).filter(([key])=>key.startsWith(prefix))
  .map(([,job])=>job).sort((a,b)=>a.created-b.created);
@@ -34,7 +41,7 @@ export function createQueue(browser,client,now=Date.now){
    await session.remove("label:"+job.id);
   }
  }
- async function enqueue({scope,pncpId,box,selection,sessionKey,label}){
+ async function enqueue({scope,pncpId,box,selection,sessionKey,label,titles,fingerprint,marks}){
   return serial(async()=>{
    const token=(await session.get(sessionKey))[sessionKey];
    if(!token||!/^account:\d+$/.test(sessionKey)||!/^[a-f0-9]{64}$/.test(scope)||
@@ -46,8 +53,10 @@ export function createQueue(browser,client,now=Date.now){
    if(jobs.filter(active).length>=25)return {error:"full"};
    const job={id:crypto.randomUUID(),scope,pncpId,selection,created:now(),stage:"waiting",results:[]};
    await alarmOn();
-   const caption=typeof label==="string"?label.slice(0,180):pncpId;
-   await session.set({[secret(job.id)]:{box,sessionKey,token},["label:"+job.id]:caption});
+   const text=(value,max,other)=>typeof value==="string"&&value?value.slice(0,max):other;
+   const caption={title:text(label,180,pncpId),files:Object.fromEntries(selection.map(n=>[n,text(titles?.[n],120,"Arquivo "+n)]))};
+   const reviewed=Object.fromEntries(selection.map(n=>[n,marks?.[n]]));
+   await session.set({[secret(job.id)]:{box,sessionKey,token,fingerprint,marks:reviewed,previewed:now()},["label:"+job.id]:caption});
    await write(job);
    return {id:job.id};
   });
@@ -56,71 +65,114 @@ export function createQueue(browser,client,now=Date.now){
   const key=secret(job.id),ref={pncpId:job.pncpId};
   const handle=(await session.get(key))[key];
   const end=async(stage,reason)=>{
-   job.stage=stage;job.reason=reason;
+   job.stage=stage;job.reason=reason;delete job.retryAt;
    await write(job);
    await session.remove(key);
   };
   if(!handle)return end("review","session");
-  const {sessionKey,token,box}=handle;
+  const {sessionKey,token}=handle;
   const current=(await session.get(sessionKey))[sessionKey];
   if(!current||current.ciphertext!==token.ciphertext||current.iv!==token.iv)return end("review","session");
   const api=client.account(token);
   const mark=async stage=>{job.stage=stage;await write(job);};
+  // Wait and repeat the same stage. False when the limit is over.
+  const wait=async(stage,ms=60000)=>{
+   if((job.waits??0)>=WAITS)return false;
+   job.waits=(job.waits??0)+1;job.retryAt=now()+ms;
+   await mark(stage);
+   return true;
+  };
+  // The person confirmed a tender and a list of files. A new preview may replace an expired
+  // or consumed one only while both are exactly what was reviewed.
+  async function renew(){
+   const p=await api.preview(ref);
+   if(p.missing&&job.selection.length)throw Object.assign(Error(),{code:"document_catalog_unconfirmed",status:409});
+   if(!handle.fingerprint||p.fingerprint!==handle.fingerprint||
+      job.selection.some(n=>!handle.marks[n]||p.documents.find(d=>d.n===n)?.mark!==handle.marks[n]))return false;
+   handle.box=p.box;handle.previewed=now();handle.stale=false;
+   await session.set({[key]:handle});
+   return true;
+  }
+  async function confirm(){
+   if((await api.state()).scope!==job.scope)return end("review","session");
+   // Without an answer the record may exist. Confirming again finds it instead of creating another.
+   const lost=job.stage==="confirming"||handle.stale;
+   if((lost||now()-handle.previewed>PREVIEW_MS)&&!await renew())return end("review",lost?"unknown":"preview_changed");
+   await mark("confirming");
+   const record=await api.confirm(ref,handle.box,job.selection);
+   if(!["CADASTRADA","JA_CADASTRADA"].includes(record.estado)|| (!!record.box!==!!job.selection.length))
+    return end("review","unknown");
+   handle.record=record.estado;handle.box=record.box;job.waits=0;
+   await session.set({[key]:handle});
+   job.record=handle.record;
+   return handle.box?mark("ready"):end("done",null);
+  }
+  const failed=async(n,reason)=>{
+   job.results.push({n,state:"FAILED",reason});
+   job.waits=0;
+   return mark("ready");
+  };
+  // Leave this file for last and go on with the others.
+  const again=async(n,reason)=>{
+   job.tries={...job.tries,[n]:(job.tries?.[n]??0)+1};
+   if(job.tries[n]>=TRIES)return failed(n,reason);
+   if(left().every(x=>job.tries[x]))job.retryAt=now()+45000;
+   return mark("ready");
+  };
+  const left=()=>job.selection.filter(n=>!job.results.some(r=>r.n===n));
+  delete job.retryAt;
   try{
-   if(job.stage==="confirming"&&!handle.record)return end("review","unknown");
-   if(job.stage==="waiting"||job.stage==="confirming"){
-    if(!handle.record){
-     if((await api.state()).scope!==job.scope)return end("review","session");
-     await mark("confirming");
-     const record=await api.confirm(ref,box,job.selection);
-     if(!["CADASTRADA","JA_CADASTRADA"].includes(record.estado)|| (!!record.box!==!!job.selection.length))
-      return end("review","unknown");
-     handle.record=record.estado;handle.box=record.box;
-     await session.set({[key]:handle});
-    }
+   if(["waiting","confirming"].includes(job.stage)){
+    if(!handle.record)return await confirm();
     job.record=handle.record;
     if(!handle.box)return end("done",null);
     return mark("ready");
    }
-   const n=job.selection[job.results.length];
+   const {box}=handle;
+   // If the worker disappeared during an upload, only reconcile its reserved ID.
+   const recovery=job.stage==="sending"||job.stage==="recovering";
+   const n=recovery?job.current??left()[0]:left().sort((a,b)=>(job.tries?.[a]??0)-(job.tries?.[b]??0))[0];
    if(n===undefined||job.stage==="finishing"){
     await mark("finishing");
     try{await api.finish(ref,box);}catch{job.revocationPending=true;}
     return end(job.results.every(r=>verified.has(r.state))?"done":"partial",null);
    }
-   // If the worker disappeared during an upload, only reconcile its reserved ID.
-   const recovery=job.stage==="sending"||job.stage==="recovering";
    if(recovery&&now()-job.started<140000)return;
    if(!recovery)job.started=now();
+   job.current=n;
    await mark(recovery?"recovering":"sending");
    let reply;
    try{reply=await api.upload(ref,box,n,recovery);}
    catch(e){
     if(!recovery&&e.code==="document_upload_uncertain"){
      await mark("recovering");reply=await api.upload(ref,box,n,true);
-    }else if([413,415].includes(e.status))reply={estado:"INCOMPATIBLE"};
-    else if(e.code==="document_import_busy"&&(job.waits??0)<6){
-     // An interrupted request can hold the user's slot for up to five minutes.
-     job.waits=(job.waits??0)+1;job.retryAt=now()+60000;
-     return mark(recovery?"recovering":"ready");
     }else throw e;
    }
-   if(reply.estado==="SEM_ENVIO_CONFIRMADO")reply={estado:"FAILED",reason:"not_sent"};
-   if(!verified.has(reply.estado)&&!["INCOMPATIBLE","FAILED"].includes(reply.estado))throw Error("unknown");
+   if(reply.estado==="SEM_ENVIO_CONFIRMADO")return await again(n,"not_sent");
+   if(!verified.has(reply.estado))throw Error("unknown");
    job.waits=0;
-   job.results.push({n,state:reply.estado,...(reply.reason?{reason:reply.reason}:{})});
+   job.results.push({n,state:reply.estado});
    if(reply.folder)await session.set({["folder:"+job.id]:reply.folder});
    await mark("ready");
   }catch(e){
-   if(e.code==="network"&&job.stage==="sending")return;
-   if(fileOnly.has(e.code)&&["sending","recovering"].includes(job.stage)){
-    job.waits=0;
-    job.results.push({n:job.selection[job.results.length],state:"FAILED",reason:e.code});
-    return mark("ready");
+   const sending=["sending","recovering"].includes(job.stage),denied=[401,403].includes(e.status);
+   if(!denied&&sending){
+    if(e.code==="network"&&job.stage==="sending")return;
+    if([413,415].includes(e.status)){
+     job.waits=0;
+     job.results.push({n:job.current,state:"INCOMPATIBLE",reason:e.code});
+     return mark("ready");
+    }
+    if(fileOnly.has(e.code))return failed(job.current,e.code);
+    if(fileAgain.has(e.code))return again(job.current,e.code);
+    if(later(e)&&await wait(e.code==="network"?"recovering":"ready"))return;
+   }else if(!denied&&!handle.record&&(later(e)||e.code==="expired")){
+    handle.stale=true;
+    await session.set({[key]:handle});
+    if(await wait("waiting",e.code==="expired"?0:e.code==="network"?20000:60000))return;
    }
-   if(job.record&&box)try{await api.finish(ref,box);}catch{job.revocationPending=true;}
-   return end("review",[401,403].includes(e.status)?"session":e.status===429?"limit":
-    ["expired","preview_changed","drive_root_unavailable","site_document_limit","network","document_catalog_unconfirmed","document_import_busy","drive_connection_conflict"].includes(e.code)?e.code:"unknown");
+   if(job.record&&handle.box)try{await api.finish(ref,handle.box);}catch{job.revocationPending=true;}
+   return end("review",denied?"session":e.status===429?"limit":/^[a-z_]{3,60}$/.test(e.code??"")&&e.code!=="unavailable"?e.code:"unknown");
   }
  }
  async function drain(){
@@ -138,7 +190,12 @@ export function createQueue(browser,client,now=Date.now){
   }
  }
  function wake(){
-  if(!pump)pump=drain().finally(()=>{pump=null;});
+  // Chrome stops an idle worker after 30 s, even with a request open. Asking for the platform
+  // is the documented way to stay up; it runs only while there is something to send.
+  if(!pump){
+   const awake=setInterval(()=>{void browser.runtime?.getPlatformInfo?.();},20000);
+   pump=drain().finally(()=>{clearInterval(awake);pump=null;});
+  }
   return pump;
  }
  function listen(){

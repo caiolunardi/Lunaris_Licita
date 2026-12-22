@@ -10,16 +10,22 @@ export function createClient(browser,send=fetch){
  const redirect="https://"+client+".chromiumapp.org/";
  const url=(route,fields)=>site+route+"?"+new URLSearchParams({client,...fields});
  async function request(payload,ref){
-  let response,result;
+  let response,result,status;
   try{
    response=await send(url("painel",ref),{
     method:"POST",credentials:"include",cache:"no-store",redirect:"error",referrerPolicy:"no-referrer",
     signal:AbortSignal.timeout(135000),
-    headers:{"content-type":"application/json","x-licita-action":"panel"},body:JSON.stringify(payload)
+    headers:{"content-type":"application/json","x-licita-action":"panel","x-licita-stream":"1"},body:JSON.stringify(payload)
    });
    result=await response.json();
+   status=response.status;
+   // Long operations answer at once and carry the real status in the body.
+   if(response.headers.get("x-licita-stream")==="1"){
+    if(!Number.isInteger(result.status)||!result.body)throw Error();
+    ({status,body:result}=result);
+   }
   }catch{throw failure("network");}
-  if(!response.ok)throw failure(result.error,response.status);
+  if(status<200||status>299)throw failure(result.error,status);
   return result;
  }
  async function connect(){

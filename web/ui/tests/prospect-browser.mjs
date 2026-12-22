@@ -50,7 +50,7 @@ export async function exercise(t,f,login,device){
  await page.exposeFunction("auth",options=>login.browser.identity.launchWebAuthFlow(options));
  await page.exposeFunction("post",async (url,options)=>{
   const response=await login.send(url,options);
-  return {status:response.status,body:await response.text()};
+  return {status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()};
  });
  const q=createQueue(device,login.api);
  await page.exposeFunction("enqueue",job=>q.enqueue(job));
@@ -65,7 +65,7 @@ export async function exercise(t,f,login,device){
   window.fetch=async (url,options)=>{
    const {signal,...rest}=options;
    const reply=await window.post(url,rest);
-   return new Response(reply.body,{status:reply.status});
+   return new Response(reply.body,{status:reply.status,headers:reply.headers});
   };
  },{id:login.browser.runtime.id,pncpId:message.pncpId});
  await page.goto(panel+"/panel.html");

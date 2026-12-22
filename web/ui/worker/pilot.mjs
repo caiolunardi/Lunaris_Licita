@@ -7,12 +7,12 @@ import {issueCode,exchangeCode,authenticateExtension,revokeExtension} from "../.
 import {createDocumentLimiter} from "../../src/extension/document-capacity.mjs";
 import {previewPncp} from "../../src/extension/pncp.mjs";
 import {resolveCompra} from "../../src/extension/compras.mjs";
-import {prepareSelectedDocuments} from "../../src/extension/document-preflight.mjs";
-import {bad,body,json,html,escape} from "../../src/extension/http.mjs";
+import {prepareSelectedDocuments,refusedTitle} from "../../src/extension/document-preflight.mjs";
+import {bad,body,json,html,escape,headers as secure} from "../../src/extension/http.mjs";
 import {driveFileRuntime,seal,unseal} from "./f8-drive-service.mjs";
 import {importOneDocument} from "./r164b2-document-import.mjs";
 import {restrictedDrive,assertWritableRoot,rootDiagnostic} from "./pilot-drive.mjs";
-import {existing,canonical,publicTransport,importTender,catalogDigest,reviewDigest,itemIssue,checkDocumentRoom} from "./pilot-tender.mjs";
+import {existing,canonical,publicTransport,importTender,candidate,tenderDigest,reviewDigest,documentMark,sameDocument,itemIssue,checkDocumentRoom} from "./pilot-tender.mjs";
 import {storeClient} from "./pilot-client.mjs";
 import {connect,panelSession} from "./pilot-panel.mjs";
 import {page} from "./pilot-view.mjs";
@@ -48,9 +48,38 @@ async function secret(env){
  const bytes=await crypto.subtle.deriveBits({name:"HKDF",hash:"SHA-256",salt:enc.encode("Licita"),info:enc.encode("pilot-consent-v1")},raw,256);
  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
 }
-export function createPilot({send=fetch,keys=fetch}={}){
+// Chrome ends an extension request whose response headers take over 30 s, although a large file
+// needs longer. When the panel asks, answer at once and keep the body open until the result is
+// ready. The real status travels in the envelope; leading line breaks are valid JSON whitespace.
+const BEAT=10000;
+function streamed(work,ctx,beat=BEAT){
+ const {readable,writable}=new TransformStream(),out=writable.getWriter(),enc=new TextEncoder();
+ const write=text=>out.write(enc.encode(text)).catch(()=>{});
+ void write("\n");
+ const timer=setInterval(()=>void write("\n"),beat);
+ const task=(async()=>{
+  let reply;
+  try{const r=await work();reply={status:r.status,body:await r.json()};}
+  catch{reply={status:503,body:{error:"unavailable"}};}
+  finally{clearInterval(timer);}
+  await write(JSON.stringify(reply));
+  await out.close().catch(()=>{});
+ })();
+ // A closed browser must not cut a file between the Drive and the record.
+ ctx?.waitUntil?.(task);
+ return new Response(readable,{headers:{...secure,"cache-control":"no-store, no-transform",
+  "content-type":"application/json; charset=utf-8","x-licita-stream":"1"}});
+}
+export function createPilot({send=fetch,keys=fetch,beat}={}){
  const capacity=createDocumentLimiter();
- return async(request,env)=>{
+ return async(request,env,ctx)=>{
+  const u=new URL(request.url);
+  if(u.pathname==="/api/v1/piloto/painel"&&request.method==="POST"&&env.LICITA_PILOT_PANEL==="prospect_v1"&&
+   request.headers.get("x-licita-stream")==="1"&&request.headers.get("origin")==="chrome-extension://"+storeClient)
+   return streamed(()=>handle(request,env),ctx,beat);
+  return handle(request,env);
+ };
+ async function handle(request,env){
   const u=new URL(request.url);
   const panel=u.pathname==="/api/v1/piloto/painel",login=u.pathname==="/api/v1/piloto/conectar";
   if(u.pathname!==path&&!panel&&!login)return null;
@@ -84,7 +113,7 @@ export function createPilot({send=fetch,keys=fetch}={}){
    if(query.compraId&&previewing){
     exact(query,"client,compraId");
     await limitExtension(db,"pilot-compras",[actor.userId],20);
-    const resolved=await resolveCompra(db,actor,{compraId:query.compraId},{pncpFetch:(url,opt)=>send(url,{...opt,credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{accept:"application/json"}}),comprasFetch:send});
+    const resolved=await resolveCompra(db,actor,{compraId:query.compraId},{pncpFetch:(url,opt)=>send(url,{...opt,credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{accept:"application/json"}}),comprasFetch:send,recentFallback:true});
     check(resolved.pncpId,"unconfirmed",409);
     u.search=new URLSearchParams({client,pncpId:resolved.pncpId});
     if(!panel)return new Response(null,{status:303,headers:{location:u.href,"cache-control":"no-store","referrer-policy":"no-referrer"}});
@@ -104,27 +133,31 @@ export function createPilot({send=fetch,keys=fetch}={}){
    }
    if(previewing){
     await limitExtension(db,"pilot-preview",[actor.userId],30);
-    const preview=await previewPncp({pncpId},{pncpFetch:publicTransport(send,[item])});
+    const preview=await previewPncp({pncpId},{pncpFetch:publicTransport(send,[item]),searchFallback:true});
     const current=await existing(db,actor,item);
     const verifier=randomSecret(),req={companyId:dest.company,method:"S256",redirectUri:allow[0],state:randomSecret(),challenge:await challenge(verifier)};
     const {ticket}=await prepareConsent(db,principal,req,allow,await secret(env));
-    const documents=preview.contratacao.documentos.map(d=>{
+    const link=current?null:await candidate(db,actor,item,preview.contratacao);
+    const documents=await Promise.all(preview.contratacao.documentos.map(async d=>{
      const n=d.sequencialDocumento;
-     let enabled=false;
-     try{prepareSelectedDocuments(preview,{pncpId,sequenciais:[n]});enabled=true;}catch{}
-     if(/\.(?:7z|zip|rar|ods|xlsx?|docx?|pptx?|csv|txt|gz|tar|exe|html?)$/i.test(String(d.titulo||"").trim()))enabled=false;
-     return {n,title:d.titulo||d.tipo||"Anexo",enabled};
-    });
-    const box=await wrap("preview",{verifier,req,ticket,review:await reviewDigest(preview,current),catalog:await catalogDigest(preview),until:now()+300,available:documents.filter(d=>d.enabled).map(d=>d.n)});
+     let reason=null,url=null;
+     try{url=prepareSelectedDocuments(preview,{pncpId,sequenciais:[n]})[0].url;}
+     catch{reason=d.ativo===false?"withdrawn":"unconfirmed";}
+     if(!reason&&refusedTitle(d.titulo))reason="format";
+     return {n,title:d.titulo||d.tipo||"Anexo",enabled:!reason,...(reason?{reason}:{mark:await documentMark(d)}),url};
+    }));
+    const marks=Object.fromEntries(documents.filter(d=>d.enabled).map(d=>[d.n,d.mark]));
+    const box=await wrap("preview",{verifier,req,ticket,review:await reviewDigest(preview,current,link?.id),marks,until:now()+300});
+    const issue=current||link?null:itemIssue(preview);
     if(panel){
      const c=preview.contratacao;
-     return json({pncpId,box,documents,current:!!current,issue:current?null:itemIssue(preview),
+     return json({pncpId,box,documents,current:!!current,link:link?.label??null,issue,fingerprint:await tenderDigest(preview),
       missing:preview.cobertura.arquivos!=="completa",agency:c.orgao.razaoSocial,object:c.objeto,
       title:(c.modalidadeNome||"Edital")+" "+c.identidade.numeroCompra+"/"+(c.identidade.anoCompra||item.id.ano),
       situation:c.situacaoNome,items:c.itens.length,value:c.valorTotalEstimadoCent,
       deadline:c.prazos.encerramentoRecebimentoPropostas.iso});
     }
-    return page({principal,dest,pncpId,preview,current,documents,box,issue:current?null:itemIssue(preview)});
+    return page({principal,dest,pncpId,preview,current,link:link?.label,documents,box,issue});
    }
    const live=async()=>{
     check(principal.expiresAt>now(),"expired",401);
@@ -144,7 +177,7 @@ export function createPilot({send=fetch,keys=fetch}={}){
    if(data.action==="confirm"){
     exact(data,"action,box,selection");
     const v=await unwrap("preview",data.box),s=data.selection;
-    check(Array.isArray(s)&&s.length<=20&&new Set(s).size===s.length&&s.every(n=>Number.isSafeInteger(n)&&v.available.includes(n)),"selection",400);
+    check(Array.isArray(s)&&s.length<=20&&new Set(s).size===s.length&&s.every(n=>Number.isSafeInteger(n)&&Object.hasOwn(v.marks??{},n)),"selection",400);
     const result=await issueCode(db,principal,v.req,allow,v.ticket,await secret(env));
     // The first-party site consumes the code locally. Never navigate to the callback.
     const cb=new URL(result.callback);
@@ -152,10 +185,10 @@ export function createPilot({send=fetch,keys=fetch}={}){
     const {access_token:token}=await exchangeCode(db,{code:cb.searchParams.get("code"),code_verifier:v.verifier,redirect_uri:allow[0]},allow);
     try{
      if(s.length)await assertWritableRoot(db,env,dest,send,authorize(token));
-     const record=await importTender(db,{pncpId,sequenciais:s},authorize(token),send,v.review);
+     const record=await importTender(db,{pncpId,sequenciais:s},authorize(token),send,v);
      const row=await db.prepare("SELECT l.numero,l.ano,o.nome FROM licitacoes l JOIN orgaos o ON o.empresa_id=l.empresa_id AND o.id=l.orgao_id WHERE l.empresa_id=? AND l.id=?").bind(dest.company,record.licitacaoId).first();
      const folderTitle=("Licitação "+row.numero+"-"+(row.ano||item.id.ano)+" · "+row.nome).replace(/[\\/\x00-\x1f]/g,"-").slice(0,160);
-     const box=s.length?await wrap("files",{token,selection:s,lid:record.licitacaoId,catalog:v.catalog,folderTitle,until:Math.min(principal.expiresAt,now()+1800)}):null;
+     const box=s.length?await wrap("files",{token,selection:s,lid:record.licitacaoId,marks:Object.fromEntries(s.map(n=>[n,v.marks[n]])),folderTitle,until:Math.min(principal.expiresAt,now()+1800)}):null;
      if(!box)await revokeExtension(db,token);
      return json({estado:record.estado,box});
     }catch(e){await revokeExtension(db,token);throw e;}
@@ -178,10 +211,8 @@ export function createPilot({send=fetch,keys=fetch}={}){
     const drive=restrictedDrive(db,{...dest,folderTitle:grant.folderTitle},send,auth);
     const source=publicTransport(send,[item],data.n);
     return importOneDocument(db,env,{pncpId,sequencial:data.n,attemptId:crypto.randomUUID()},{
-     authorize:auth,reconcile:data.action==="recover",pdfReadOptions:{signal,deadline},
-     verifyCatalog:async preview=>{
-      check(preview.cobertura.arquivos==="completa"&&await catalogDigest(preview)===grant.catalog,"preview_changed",409);
-     },
+     authorize:auth,reconcile:data.action==="recover",catalogOnly:true,pdfReadOptions:{signal,deadline,attachments:true},
+     verifyCatalog:async preview=>check(await sameDocument(preview,data.n,grant.marks?.[data.n]),"document_selection_stale",409),
      pncpFetch:(url,opt)=>source(url,{...opt,signal:opt.signal?AbortSignal.any([opt.signal,signal]):signal}),
      driveFetch:(url,opt)=>drive(url,{...opt,signal})
     });
@@ -191,11 +222,11 @@ export function createPilot({send=fetch,keys=fetch}={}){
    return json({estado:out.estado,folder:folder?.folder_id});
   }catch(e){
    const status=[400,401,403,404,405,409,413,415,429,503].includes(e.status)?e.status:503;
-   const code=/^(expired|disabled|drive_folder_required|drive_root_unavailable|unconfirmed|document_upload_uncertain|document_reconciliation_required|incomplete_items|site_item_limit|site_document_limit|preview_changed|pncp_unavailable|pncp_not_found|drive_connection_conflict|document_format_not_supported|document_size_not_supported|document_source_unavailable|document_integrity_unconfirmed|document_source_unconfirmed|document_selection_stale|document_catalog_unconfirmed|document_import_busy|document_source_changed)$/.test(e.code)?e.code:"unavailable";
+   const code=/^(expired|disabled|drive_folder_required|drive_root_unavailable|unconfirmed|document_upload_uncertain|document_reconciliation_required|incomplete_items|site_item_limit|site_document_limit|preview_changed|pncp_unavailable|pncp_not_found|drive_connection_conflict|document_format_not_supported|document_size_not_supported|document_source_unavailable|document_integrity_unconfirmed|document_source_unconfirmed|document_selection_stale|document_catalog_unconfirmed|document_import_busy|document_source_changed|document_import_timeout|document_owner_unavailable|compras_source_unavailable|pncp_source_unavailable|pncp_response_budget_exceeded|ambiguous_agency|reference_unconfirmed|invalid_tender|extension_rate_limited|drive_folder_creation_uncertain|drive_folder_reconciliation_required)$/.test(e.code)?e.code:"unavailable";
    const reason=rootDiagnostic(e);
    if(!get&&!login)return json(reason?{error:code,reason}:{error:code},status);
    const message=code==="unconfirmed"?"O Compras não confirmou o vínculo com o PNCP. Abra o edital diretamente no PNCP.":code==="disabled"?"O piloto está desativado.":login&&status===403?"Confira a conta usada no Google, a permissão de importação da empresa e a pasta do Drive cadastrada para o piloto.":status===403?"Use uma das duas contas do piloto com a pasta cadastrada no Licita.":status===429?"Aguarde um minuto antes de consultar novamente.":"Não foi possível confirmar o edital e o destino. Abra o Licita, confira a conta e tente novamente.";
    return new Response(await html("<h1>Lunaris Licita</h1><p>"+escape(message)+"</p><a href='/'>Abrir Licita</a>").text(),{status,headers:html("").headers});
   }
- };
+ }
 }

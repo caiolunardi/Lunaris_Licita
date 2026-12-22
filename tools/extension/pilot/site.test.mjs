@@ -164,7 +164,7 @@ async function fixture(t){
   new Request(origin+"/api/v1/companies/"+path,{headers:{"cf-access-jwt-assertion":tokens[x]}}),env);
  const open=(suffix="",data)=>handler(new Request(suffix?url.replace(/pncpId=.*/,suffix):url,
   {headers:{"cf-access-jwt-assertion":tokens.a,origin,"content-type":"application/json","x-licita-action":"confirm"},method:data?"POST":"GET",body:data?JSON.stringify(data):undefined}),env);
- return {env,sql,call,folders,files,stub,site,open,handler,tokens,origin,f4,f8,driveFetch,keys};
+ return {env,sql,call,folders,files,stub,site,open,handler,tokens,origin,f4,f8,driveFetch,keys,stubSend:send};
 }
 const uf="04071106000137-1-000073/2026";
 function simulate(id,n=8){
@@ -269,9 +269,22 @@ test("Piloto · alteração de dados ou catálogo exige nova prévia antes da es
   return Response.json(list);
  };
  const upload=await call("a",{action:"upload",box:grant.box,n:1});
- assert.equal(JSON.parse(upload.info).error,"preview_changed");
+ assert.equal(JSON.parse(upload.info).error,"document_selection_stale");
  assert.deepEqual(stub.downloaded,[]);
  assert.equal(files.size,0);
+});
+test("0.9.0 · anexo alterado depois da conferência bloqueia só ele, os demais seguem",async t=>{
+ const {call,stub,files}=await fixture(t);
+ const grant=await call("a",{action:"confirm",box:await call("a"),selection:[1,2]});
+ stub.reply=async u=>{
+  if(!u.pathname.endsWith("/arquivos"))return;
+  const list=await simulate(uf)(u).json();
+  list[0].titulo="RETIFICADO.pdf";list[7].titulo="Outro, não selecionado.pdf";
+  return Response.json(list);
+ };
+ assert.equal(JSON.parse((await call("a",{action:"upload",box:grant.box,n:1})).info).error,"document_selection_stale");
+ assert.equal((await call("a",{action:"upload",box:grant.box,n:2})).estado,"IMPORTADO");
+ assert.deepEqual(stub.downloaded,[2]);assert.equal(files.size,1);
 });
 test("Piloto · pasta sem escrita bloqueia criação com anexos, ficha sem PDF não usa Drive",async t=>{
  const {call,stub,sql}=await fixture(t);
@@ -393,7 +406,12 @@ test("R165A · painel, duas empresas, 8 anexos na prévia, seleção, F4/F8 e re
   assert.equal(info.folder,"Pasta "+user);
   assert.equal(JSON.stringify(info).includes("access_token"),false);
   const {url,options}=capture.last;
-  assert.equal((await send(url,options)).status,401);
+  // The replayed login answers inside the envelope. Without it (0.8.x), the status is the HTTP one.
+  const replay=await send(url,options);
+  assert.equal(replay.headers.get("x-licita-stream"),"1");
+  assert.equal(JSON.parse(await replay.text()).status,401);
+  const {"x-licita-stream":_,...plain}=options.headers;
+  assert.equal((await send(url,{...options,headers:plain})).status,401);
   assert.equal((await account.state()).email,info.email);
   const p=await account.preview({pncpId:uf});
   assert.equal(p.documents.length,8);assert.equal(p.current,false);
@@ -615,7 +633,7 @@ test("R165B · suspensão durante envio retoma sem repetir o cadastro ou o PDF",
  assert.equal(jobsOf(await b.storage.local.get(null))[0].stage,"done");
 });
 
-async function lossy(t,drop,selection){
+async function lossy(t,drop,selection,{early=false,wakes=3}={}){
  const f=await fixture(t);
  f.env.LICITA_PILOT_PANEL="prospect_v1";
  const {browser,send}=browserFor(f,"a"),calls=[];
@@ -623,7 +641,7 @@ async function lossy(t,drop,selection){
  const api=createClient(browser,async(url,opt)=>{
   const {action,n}=JSON.parse(opt.body),reply=await send(url,opt);
   if(n)calls.push(action+n);
-  if(!lost&&action==="upload"&&n===drop){lost=true;throw Error("response lost");}
+  if(!lost&&action==="upload"&&n===drop){lost=true;if(!early)await reply.text();throw Error("response lost");}
   return reply;
  });
  const {session,scope}=await api.connect(),b=device(),sessionKey="account:3";
@@ -631,7 +649,7 @@ async function lossy(t,drop,selection){
  return {f,calls,api:api.account(session),async go(){
   const {box}=await api.account(session).preview({pncpId:uf});
   await createQueue(b,api,()=>now).enqueue({pncpId:uf,sessionKey,scope,box,selection});
-  for(let i=0;i<3;i++){await createQueue(b,api,()=>now).wake();now+=150000;}
+  for(let i=0;i<wakes;i++){await createQueue(b,api,()=>now).wake();now+=150000;if(early)await new Promise(r=>setTimeout(r,150));}
   return jobsOf(await b.storage.local.get(null)).at(-1);
  }};
 }
@@ -643,12 +661,20 @@ test("0.8.1 · resposta perdida depois do envio concluído é recuperada e os de
  assert.equal(s.f.files.size,3);
  assert.equal(s.f.sql.prepare("SELECT COUNT(*) n FROM documento_versoes").get().n,3);
 });
+test("0.9.0 · conexão cai com o servidor ainda trabalhando: aguarda e confere, sem duplicar",async t=>{
+ const s=await lossy(t,1,[1,2],{early:true,wakes:6}),job=await s.go();
+ assert.equal(job.stage,"done",JSON.stringify(job));
+ assert.deepEqual(job.results.map(r=>r.n).sort(),[1,2]);
+ assert.equal(s.f.files.size,2);
+ assert.equal(s.f.sql.prepare("SELECT COUNT(*) n FROM documento_versoes").get().n,2);
+});
 test("0.8.1 · PDF indisponível no PNCP não interrompe os demais",async t=>{
  const s=await lossy(t,null,[1,2,3]);
  s.f.stub.reply=u=>/\/arquivos\/1$/.test(u.pathname)?new Response(null,{status:404}):null;
  const job=await s.go();
  assert.equal(job.stage,"partial");
- assert.deepEqual(job.results.map(r=>r.reason??r.state),["document_source_unavailable","IMPORTADO","IMPORTADO"]);
+ assert.deepEqual(job.results.map(r=>r.reason??r.state),["IMPORTADO","IMPORTADO","document_source_unavailable"]);
+ assert.deepEqual(s.calls,["upload1","upload2","upload3","upload1","upload1"]);
  assert.equal(s.f.files.size,2);
 });
 test("0.8.1 · conferência não confirma envio de outra autorização",async t=>{
@@ -827,22 +853,172 @@ test("C1A · piloto importa binário octet-stream e mantém erro definitivo por 
  const grant=await f.call("a",{action:"confirm",box:await f.call("a"),selection:[1,2]});
  assert.equal((await f.call("a",{action:"upload",box:grant.box,n:1})).estado,"IMPORTADO");
  const before=f.files.size;
- f.stub.reply=u=>u.pathname.endsWith("/arquivos/2")?new Response("PK\x03\x04archive",{headers:{"content-type":"application/octet-stream"}}):null;
+ f.stub.reply=u=>u.pathname.endsWith("/arquivos/2")?new Response("MZ executável",{headers:{"content-type":"application/octet-stream"}}):null;
  const denied=await f.call("a",{action:"upload",box:grant.box,n:2});
  assert.equal(denied.error,415);assert.equal(JSON.parse(denied.info).error,"document_format_not_supported");
  assert.equal(f.files.size,before);
 });
 
-test("C1A-R1 · PDF, ZIP octet-stream, PDF: fila preserva os dois documentos",async t=>{
+test("C1A-R1 · PDF, formato recusado, PDF: fila preserva os dois documentos",async t=>{
  const f=await fixture(t);f.env.LICITA_PILOT_PANEL="prospect_v1";f.stub.mime="application/octet-stream";
- f.stub.reply=u=>u.pathname.endsWith("/arquivos/2")?new Response("PK\x03\x04archive",{headers:{"content-type":"application/octet-stream"}}):null;
+ f.stub.reply=u=>u.pathname.endsWith("/arquivos/2")?new Response("MZ executável",{headers:{"content-type":"application/octet-stream"}}):null;
  const {api}=browserFor(f,"a"),{session,scope}=await api.connect(),browser=device(),sessionKey="account:5",q=createQueue(browser,api);
  await browser.storage.session.set({[sessionKey]:session});
  const p=await api.account(session).preview({pncpId:uf});
  await q.enqueue({scope,pncpId:uf,box:p.box,selection:[1,2,3],sessionKey,label:"Teste"});
  await q.wake();
  const [job]=jobsOf(await browser.storage.local.get(null));
- assert.equal(job.stage,"partial");assert.deepEqual(job.results,[{n:1,state:"IMPORTADO"},{n:2,state:"INCOMPATIBLE"},{n:3,state:"IMPORTADO"}]);
+ assert.equal(job.stage,"partial");assert.deepEqual(job.results,[{n:1,state:"IMPORTADO"},{n:2,state:"INCOMPATIBLE",reason:"document_format_not_supported"},{n:3,state:"IMPORTADO"}]);
  assert.equal(f.files.size,2);
  assert.equal(f.sql.prepare("SELECT count(*) n FROM pncp_document_jobs").get().n,2);
+});
+
+const missing=()=>new Response(null,{status:404});
+const isDetail=u=>/^\/api\/consulta\/v1\/orgaos\/\d+\/compras\/\d+\/\d+$/.test(u.pathname);
+const found={numero_controle_pncp:uf,orgao_cnpj:"04071106000137",orgao_nome:"UFAC simulada",ano:"2026",numero_sequencial:"73",numero:"72",
+ unidade_codigo:"154044",unidade_nome:"Compras",uf:"AC",description:"Cadeiras",situacao_nome:"Suspensa",modalidade_licitacao_nome:"Pregão - Eletrônico"};
+const listed=async extra=>({...await simulate(uf)({pathname:"/x"}).json(),modalidadeNome:"Pregão - Eletrônico",...extra});
+const imported=(f,x="a")=>f.sql.prepare("SELECT l.*,c.payload_bruto_json raw,c.fonte_url source FROM licitacoes l JOIN licitacao_referencias_externas r ON r.licitacao_id=l.id JOIN licitacao_capturas_externas c ON c.referencia_id=r.id WHERE l.empresa_id=?").all(x);
+async function panelOf(t,user="a"){
+ const f=await fixture(t);f.env.LICITA_PILOT_PANEL="prospect_v1";
+ const b=browserFor(f,user),info=await b.api.connect();
+ return {f,...b,info,account:b.api.account(info.session)};
+}
+test("0.9.0 · edital recém-publicado: detalhe em 404 é lido na busca do portal",async t=>{
+ const {f,account}=await panelOf(t);
+ f.stub.reply=u=>isDetail(u)?missing():u.pathname==="/api/search/"?Response.json({items:[{...found,numero_controle_pncp:"04071106000137-1-000074/2026",numero_sequencial:"74"},found],total:2}):null;
+ const p=await account.preview({pncpId:uf});
+ assert.equal(p.agency,"UFAC simulada");assert.equal(p.object,"Cadeiras");assert.equal(p.documents.length,8);
+ assert.deepEqual(await account.save(p,[1],()=>{}),{verified:1,total:1});
+ const [row]=imported(f);
+ assert.equal(row.numero,"72");assert.equal(JSON.parse(row.raw).numero_controle_pncp,uf);
+ assert.equal(new URL(row.source).pathname,"/api/search/");
+});
+test("0.9.0 · busca ainda vazia: publicação recente do órgão, na última página, com identidade exata",async t=>{
+ const {f,account}=await panelOf(t),asked=[];
+ f.stub.reply=async u=>{
+  if(isDetail(u))return missing();
+  if(u.pathname==="/api/search/")return Response.json({items:[],total:0});
+  if(u.pathname!=="/api/consulta/v1/contratacoes/publicacao")return;
+  const m=u.searchParams.get("codigoModalidadeContratacao"),page=u.searchParams.get("pagina");
+  asked.push(m+":"+page);assert.equal(u.searchParams.get("cnpj"),"04071106000137");
+  if(m!=="8")return new Response(null,{status:204});
+  const other=await listed({numeroControlePNCP:"04071106000137-1-000001/2026",sequencialCompra:1});
+  return Response.json({data:page==="3"?[other,await listed()]:[other],totalPaginas:3});
+ };
+ const p=await account.preview({pncpId:uf});
+ assert.deepEqual(asked,["6:1","8:1","8:3"]);
+ assert.deepEqual(await account.save(p,[],()=>{}),{verified:0,total:0});
+ const [row]=imported(f),raw=JSON.parse(row.raw);
+ assert.equal(raw.numeroControlePNCP,uf);assert.equal(raw.data,undefined);
+ assert.equal(new URL(row.source).searchParams.get("pagina"),"3");
+});
+test("0.9.0 · só responde inexistente quando todas as fontes responderam",async t=>{
+ const {f,account}=await panelOf(t);
+ f.stub.reply=u=>isDetail(u)?missing():u.pathname==="/api/search/"?Response.json({items:[],total:0}):u.pathname.endsWith("/publicacao")?new Response(null,{status:204}):null;
+ await assert.rejects(account.preview({pncpId:uf}),{code:"pncp_not_found",status:404});
+ f.stub.reply=u=>isDetail(u)?missing():u.pathname==="/api/search/"?new Response("<html>",{headers:{"content-type":"text/html"}}):u.pathname.endsWith("/publicacao")?new Response(null,{status:204}):null;
+ await assert.rejects(account.preview({pncpId:uf}),{code:"pncp_unavailable",status:503});
+});
+test("0.9.0 · Compras: edital novo é achado pela UASG e pela publicação do órgão",async t=>{
+ const {f,account}=await panelOf(t),id="15404405000722026";
+ const agency={codigoUasg:"154044",cnpjCpfOrgao:"04071106000137",cnpjCpfUasg:"4071106000999"};
+ let link="https://cnetmobile.estaleiro.serpro.gov.br/comprasnet-web/public/compras/acompanhamento-compra?compra="+id,rows=[agency];
+ f.stub.reply=async u=>{
+  if(u.hostname==="dadosabertos.compras.gov.br")return Response.json(u.pathname.includes("modulo-uasg")?{resultado:rows}:{resultado:[],totalRegistros:0,totalPaginas:0,paginasRestantes:0});
+  if(!u.pathname.endsWith("/publicacao"))return;
+  assert.equal(u.searchParams.get("codigoModalidadeContratacao"),"6");
+  return Response.json({data:[await listed({linkSistemaOrigem:link.replace(id,"15404405000712026"),numeroCompra:"71",sequencialCompra:72}),await listed({linkSistemaOrigem:link})],totalPaginas:1});
+ };
+ assert.equal((await account.preview({compraId:id})).pncpId,uf);
+ link=link.replace("cnetmobile.estaleiro.serpro.gov.br","exemplo.invalid");
+ await assert.rejects(account.preview({compraId:id}),{code:"unconfirmed"});
+ rows=[agency,{...agency}];
+ await assert.rejects(account.preview({compraId:id}),{code:"unconfirmed"});
+});
+test("0.9.0 · ZIP, DOCX e imagem entram com nome legível e voltam íntegros pelo Licita",async t=>{
+ const {f,account}=await panelOf(t);
+ const body={1:"PK\x03\x04 edital",2:"PK\x03\x04 planilha",3:"\x89PNG\r\n\x1a\nimagem"},titles={1:"Edital: 72/2026 e anexos",2:"Planilha de custos.xlsx",3:"croqui.PDF",4:"programa.exe"};
+ f.stub.reply=async u=>{
+  const n=/\/arquivos\/(\d)$/.exec(u.pathname)?.[1];
+  if(body[n])return new Response(Buffer.from(body[n],"latin1"),{headers:{"content-type":"application/octet-stream"}});
+  if(!u.pathname.endsWith("/arquivos"))return;
+  const list=await simulate(uf)(u).json();for(const d of list)d.titulo=titles[d.sequencialDocumento]??d.titulo;return Response.json(list);
+ };
+ const p=await account.preview({pncpId:uf});
+ assert.deepEqual(p.documents.slice(0,4).map(d=>[d.enabled,d.reason]),[[true,undefined],[true,undefined],[true,undefined],[false,"format"]]);
+ assert.deepEqual(await account.save(p,[1,2,3],()=>{}),{verified:3,total:3});
+ assert.deepEqual([...f.files.values()].map(x=>x.name).sort(),["01 - Edital- 72-2026 e anexos.zip","02 - Planilha de custos.xlsx","03 - croqui.png"]);
+ const lid=imported(f)[0].id,detail=await (await f.site("a","a/licitacoes/"+lid)).json();
+ const saved=globalThis.fetch;
+ try{
+  globalThis.fetch=f.driveFetch;
+  for(const d of detail.documents){
+   const r=await f.site("a","a/files/"+d.documento_id+"/content");
+   assert.equal(r.status,200);assert.match(r.headers.get("content-disposition"),/^attachment/);
+   assert.equal(r.headers.get("x-content-type-options"),"nosniff");
+   assert.ok(Object.values(body).includes(Buffer.from(await r.arrayBuffer()).toString("latin1")));
+   assert.equal((await f.site("b","a/files/"+d.documento_id+"/content")).ok,false);
+  }
+ }finally{globalThis.fetch=saved;}
+});
+function handmade(f,{id="manual-1",numero="72",modalidade="Pregão Eletrônico",uasg=null,cnpj="04.071.106/0001-37"}={}){
+ const now=new Date().toISOString(),op="op-"+id;
+ f.sql.prepare("INSERT INTO operacoes(id,empresa_id,tipo,hash_pedido,ator_id,estado,criado_em,origem_dado,conferencia) VALUES(?,'a','CRIAR_LICITACAO',?,'ua','CONCLUIDA',?,'NATIVO','VALIDADO')").run(op,op,now);
+ if(!f.sql.prepare("SELECT 1 FROM orgaos WHERE id='org-manual'").get())
+  f.sql.prepare("INSERT INTO orgaos(id,empresa_id,nome,nome_normalizado,cnpj,uasg,criado_em,operacao_id,conferencia) VALUES('org-manual','a','UFAC digitada','ufac digitada',?,?,?,?,'VALIDADO')").run(cnpj,uasg,now,op);
+ f.sql.prepare("INSERT INTO licitacoes(id,empresa_id,orgao_id,numero,numero_normalizado,ano,modalidade,objeto,decisao_participacao,situacao_participacao,criado_em,operacao_id,conferencia) VALUES(?,'a','org-manual',?,?,2026,?,'Objeto digitado','PARTICIPAR','EM_ANALISE',?,?,'VALIDADO')").run(id,numero,id+numero,modalidade,now,op);
+}
+test("0.9.0 · licitação digitada antes é ligada ao PNCP, sem segunda ficha nem dado trocado",async t=>{
+ const {f,account}=await panelOf(t);
+ handmade(f,{numero:"0072/2026"});
+ const p=await account.preview({pncpId:uf});
+ assert.match(p.link,/0072\/2026.*UFAC digitada/);
+ assert.deepEqual(await account.save(p,[1],()=>{}),{verified:1,total:1});
+ const rows=f.sql.prepare("SELECT id,objeto,decisao_participacao FROM licitacoes WHERE empresa_id='a'").all();
+ assert.deepEqual(rows.map(r=>({...r})),[{id:"manual-1",objeto:"Objeto digitado",decisao_participacao:"PARTICIPAR"}]);
+ assert.equal((await account.preview({pncpId:uf})).current,true);
+ assert.equal((await (await f.site("a","a/licitacoes/manual-1")).json()).documents.length,1);
+});
+test("0.9.0 · duas fichas possíveis, outra modalidade ou outra empresa não são ligadas",async t=>{
+ const {f,account}=await panelOf(t),reply=async u=>isDetail(u)?Response.json(await listed()):null;
+ f.stub.reply=reply;
+ handmade(f,{modalidade:"Dispensa"});
+ assert.equal((await account.preview({pncpId:uf})).link,null);
+ handmade(f,{id:"manual-2",numero:"072",modalidade:"Pregão"});
+ assert.ok((await account.preview({pncpId:uf})).link);
+ handmade(f,{id:"manual-3",numero:"00072",modalidade:null});
+ assert.equal((await account.preview({pncpId:uf})).link,null);
+ const other=browserFor(f,"b"),info=await other.api.connect();
+ assert.equal((await other.api.account(info.session).preview({pncpId:uf})).link,null);
+});
+test("0.9.0 · mesmo número em modalidades diferentes e unidade fora do padrão não travam o cadastro",async t=>{
+ const {f,account}=await panelOf(t),second="04071106000137-1-000099/2026";
+ const detail={[73]:["Pregão - Eletrônico",uf],[99]:["Dispensa",second]};
+ f.stub.reply=async u=>{
+  if(!isDetail(u))return;
+  const [name,id]=detail[u.pathname.split("/").at(-1)];
+  return Response.json(await listed({modalidadeNome:name,numeroControlePNCP:id,sequencialCompra:Number(u.pathname.split("/").at(-1)),unidadeOrgao:{codigoUnidade:"01.02/Saúde"}}));
+ };
+ for(const id of [uf,second])await account.save(await account.preview({pncpId:id}),[],()=>{});
+ assert.deepEqual(f.sql.prepare("SELECT numero,modalidade FROM licitacoes WHERE empresa_id='a' ORDER BY modalidade").all().map(r=>({...r})),
+  [{numero:"72",modalidade:"Dispensa"},{numero:"72",modalidade:"Pregão - Eletrônico"}]);
+ assert.equal(f.sql.prepare("SELECT count(*) n FROM orgaos WHERE empresa_id='a'").get().n,1);
+});
+test("0.9.0 · envio longo mantém a conexão ativa e termina mesmo se o navegador fechar",async t=>{
+ const {f,info,capture}=await panelOf(t);
+ const kept=[];let open,hold=new Promise(r=>open=r);
+ f.stub.before=async u=>{if(u.pathname.endsWith("/arquivos/1"))await hold;};
+ const handler=createPilot({send:(url,opt)=>f.stubSend(url,opt),keys:f.keys,beat:20});
+ const account=createClient({runtime:{id:storeClient}},(url,o)=>handler(new Request(url,{...o,headers:{...o.headers,"cf-access-jwt-assertion":f.tokens.a,origin:"chrome-extension://"+storeClient}}),f.env,{waitUntil:p=>kept.push(p)})).account(info.session);
+ const p=await account.preview({pncpId:uf}),{box}=await account.confirm({pncpId:uf},p.box,[1]);
+ const {url,options}=capture.last,upload={...options,body:JSON.stringify({action:"upload",session:info.session,box,n:1})};
+ const target=new URL(url);target.search=new URLSearchParams({client:storeClient,pncpId:uf});
+ const reply=await handler(new Request(target,{...upload,headers:{...options.headers,"cf-access-jwt-assertion":f.tokens.a,origin:"chrome-extension://"+storeClient}}),f.env,{waitUntil:p=>kept.push(p)});
+ assert.equal(reply.status,200);assert.match(reply.headers.get("cache-control"),/no-transform/);
+ const reader=reply.body.getReader();
+ for(let i=0;i<4;i++)assert.equal(new TextDecoder().decode((await reader.read()).value),"\n");
+ await reader.cancel();open();await Promise.all(kept);
+ assert.equal(f.files.size,1);
+ assert.equal((await account.upload({pncpId:uf},box,1)).estado,"JA_IMPORTADO");
 });

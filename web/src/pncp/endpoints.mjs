@@ -118,5 +118,21 @@ export function urlTextSearch({q,status="recebendo_proposta",pagina=1,tamPagina=
  const url=PNCP_ORIGIN+PNCP_SEARCH_PATH+"?"+p;assertOfficialUrl(url,{search:true});
  return {url,endpoint:"portal.search"};
 }
+/** Busca do portal por UMA contratação já identificada (segunda fonte do detalhe). */
+export function urlContractSearch(id){
+ const c=canonicalIdentity(id);
+ return urlTextSearch({q:c.cnpj+"-1-"+String(c.sequencial).padStart(6,"0")+"/"+c.ano,status:null,tamPagina:10});
+}
+// Pregão, dispensa, concorrência, inexigibilidade e credenciamento, da mais comum à menos comum.
+export const RECENT_MODALITIES=Object.freeze([6,8,4,9,12]);
+/** Publicações recentes de um órgão (API de Consulta; a modalidade e o CNPJ são obrigatórios na fonte). */
+export function urlRecentPublications({cnpj},modalidade,{now=Date.now(),days=7,pagina=1}={}){
+ if(!Number.isInteger(modalidade)||modalidade<1||modalidade>99)throw bad("payload_invalido","Modalidade inválida","codigoModalidadeContratacao");
+ if(!Number.isInteger(pagina)||pagina<1||pagina>99)throw bad("payload_invalido","Página inválida","pagina");
+ const day=t=>new Date(t-3*3600000).toISOString().slice(0,10).replaceAll("-",""); // data civil de Brasília
+ const q=new URLSearchParams({dataInicial:day(now-days*86400000),dataFinal:day(now),codigoModalidadeContratacao:String(modalidade),
+  cnpj:validCnpj(cnpj),pagina:String(pagina),tamanhoPagina:"50"});
+ return {url:build("/api/consulta/v1/contratacoes/publicacao?"+q),endpoint:"consulta.contratacoes.publicacao"};
+}
 /** Catálogo oficial de modalidades. */
 export function urlModalities(){return {url:build("/api/pncp/v1/modalidades?statusAtivo=true"),endpoint:"pncp.modalidades"};}

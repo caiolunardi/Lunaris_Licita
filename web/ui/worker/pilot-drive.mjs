@@ -1,4 +1,5 @@
 import {bad} from "../../src/extension/http.mjs";
+import {ATTACHMENT_MIME} from "../../src/extension/document-preflight.mjs";
 import {getConnection,accessToken,driveAccountIdentity,googleGet} from "./f8-drive-service.mjs";
 
 const verify=ok=>{if(!ok)throw bad("drive_trial_unconfirmed",409);};
@@ -23,6 +24,7 @@ const rootReasons=new Set(["scope_unconfirmed","scope_file_missing","scope_unexp
 export function rootDiagnostic(error){
  return error?.code==="drive_root_unavailable"&&rootReasons.has(error.driveReason)?error.driveReason:null;
 }
+const attachmentTypes=new Set(Object.values(ATTACHMENT_MIME));
 const id=value=>typeof value==="string"&&/^[A-Za-z0-9_-]{5,200}$/.test(value);
 export async function connection(db,policy){
  const c=await getConnection(db,policy.company);
@@ -88,7 +90,7 @@ export function restrictedDrive(db,policy,send,live,issue=()=>{}){
     const meta=JSON.parse(opts.body);
     verify(Array.isArray(meta.parents)&&meta.parents.length===1&&meta.appProperties?.licita_company===policy.company);
     if(start){
-     verify(u.searchParams.get("uploadType")==="resumable"&&meta.mimeType==="application/pdf");
+     verify(u.searchParams.get("uploadType")==="resumable"&&attachmentTypes.has(meta.mimeType));
      verify(await owns(meta.id,"file")&&await owns(meta.parents[0],"folder"));
      const bound=await db.prepare(`SELECT 1 FROM pncp_document_jobs j JOIN pncp_document_folders f
       ON f.empresa_id=j.empresa_id AND f.licitacao_id=j.licitacao_id AND f.account_id=j.account_id AND f.root_id=j.root_id

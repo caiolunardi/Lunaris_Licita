@@ -19,11 +19,11 @@ jobs:
       - run: npm --prefix web/ui ci --no-audit --no-fund
       - run: npm --prefix web/ui run build
       - run: npx --prefix web/ui playwright install --with-deps chromium
-      - name: Reconstruir e verificar pacote 0.8.1
+      - name: Reconstruir e verificar pacote 0.9.0
         run: |
           out="$RUNNER_TEMP/licita-c1a-panel"
           python3 -B tools/extension/pilot/build-prospect.py "$out"
-          python3 -m zipfile -e "$out/Lunaris_Licita_0.8.1_Manual.zip" "$out/manual"
+          python3 -m zipfile -e "$out/Lunaris_Licita_0.9.0_Manual.zip" "$out/manual"
           node tools/extension/pilot/check-prospect.mjs "$out/manual"
           echo "LICITA_PANEL_DIR=$out/manual" >> "$GITHUB_ENV"
       - name: Regressões com jornada obrigatória do painel e consentimento

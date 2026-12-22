@@ -1,0 +1,33 @@
+{
+  "baseline": "ba7d4c630de45b466768ffeeb8f19e3913de2972",
+  "changed": {
+    "web/src/extension/compras.mjs": {
+      "before": "05631e575563627fd602d1eb8780deae709419911f57375774c2bcce005e256b",
+      "after": "33eed1ef0e6f591b896863c41f40292b189d09beb0e95cf08a375f3410226b9e"
+    },
+    "web/src/extension/document-preflight.mjs": {
+      "before": "d747616c44e0cbde1ed8c238d759636dc50fdca08bc7e7cb6fd24c228e309f34",
+      "after": "113c25fa1ad09cdd79ebe44a57ed06ee01a6007259a9f988686abca2930e2b1f"
+    },
+    "web/src/extension/pncp.mjs": {
+      "before": "85225a7194a23955c5ad4fe5dce1a59d3dfe58fd399e04ed5f1a997ae4538d09",
+      "after": "b90fb207d068a19044c97ed9a693cc7a136db14d00ac45577fa607e94628be33"
+    },
+    "web/src/pncp/endpoints.mjs": {
+      "before": "8b330b9eccef9b47bbc212da05db87dae661226f5a4b63e39bcf08110c000136",
+      "after": "5607dd6e1b3c1ca73b19b1d4ad9454159d1c3a0b9033b47b84d4359235de589a"
+    },
+    "web/src/pncp/index.mjs": {
+      "before": "928082adf1dcd6dfee5a5e74f69b95f825a1404f5561b37a42f69782beca646f",
+      "after": "b0f0577369108ce444cd0e0239461dfb31db2dbe47ae5ac8d0abc82c8732cae3"
+    },
+    "web/src/pncp/search.mjs": {
+      "before": "346bb67266ca277f7e77cc3fe7574f6967326f2b4372f745010b1c81d29dc23d",
+      "after": "57d26dcb9f52fa46f103c4d784869554d339205ebab867da98ee82d470c93b2c"
+    },
+    "web/src/pncp/service.mjs": {
+      "before": "f16011cac91bda35c7c23a8fe3f860622109713394de596d711bce3db9c035b7",
+      "after": "99acbc12a627f0b8794ae222738dfc4efd3d27f7fa52a3db6529dd0790d58c7c"
+    }
+  }
+}

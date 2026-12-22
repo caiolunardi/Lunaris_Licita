@@ -34,12 +34,12 @@ export default {
   if(controller.cron!=="*/5 * * * *")return;
   await runScheduledCompanyEmails(env,{now:controller.scheduledTime});
  },
- async fetch(request,env){
+ async fetch(request,env,ctx){
   // R148: first production code release may NOT activate F11, even if
   // keep_vars preserves unexpected historic Cloudflare variables.
   const f11Locked=f11ProdReleaseGate(request);
   if(f11Locked)return f11Locked;
   const runtimeEnv=requestEnvironment(request,env);
-  return (await pilot(request,runtimeEnv)) ?? (await extension(request,runtimeEnv)) ?? (await f11Attachments(request,runtimeEnv)) ?? (await batchImporter(request,runtimeEnv)) ?? (await importer(request,runtimeEnv)) ?? (await independentIncome(request,runtimeEnv)) ?? (await financeEvidence(request,runtimeEnv)) ?? (await accountManagement(request,runtimeEnv)) ?? (await driveStorage(request,runtimeEnv)) ?? (await radar(request,runtimeEnv)) ?? (await f9(request,runtimeEnv)) ?? (await f8(request,runtimeEnv)) ?? (await f7(request,runtimeEnv)) ?? (await f6(request,runtimeEnv)) ?? (await f5(request,runtimeEnv)) ?? (await f4(request,runtimeEnv)) ?? (await f3(request,runtimeEnv)) ?? (await f2(request,runtimeEnv)) ?? f1(request,runtimeEnv);
+  return (await pilot(request,runtimeEnv,ctx)) ?? (await extension(request,runtimeEnv)) ?? (await f11Attachments(request,runtimeEnv)) ?? (await batchImporter(request,runtimeEnv)) ?? (await importer(request,runtimeEnv)) ?? (await independentIncome(request,runtimeEnv)) ?? (await financeEvidence(request,runtimeEnv)) ?? (await accountManagement(request,runtimeEnv)) ?? (await driveStorage(request,runtimeEnv)) ?? (await radar(request,runtimeEnv)) ?? (await f9(request,runtimeEnv)) ?? (await f8(request,runtimeEnv)) ?? (await f7(request,runtimeEnv)) ?? (await f6(request,runtimeEnv)) ?? (await f5(request,runtimeEnv)) ?? (await f4(request,runtimeEnv)) ?? (await f3(request,runtimeEnv)) ?? (await f2(request,runtimeEnv)) ?? f1(request,runtimeEnv);
  }
 };

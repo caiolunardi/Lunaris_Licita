@@ -470,19 +470,26 @@ test("H4 · desligamento após reservar a sessão interrompe o envio antes dos b
  assert.equal(stub.calls.some(([, ,m])=>m==="PUT"),false);
  assert.equal(sql.prepare("SELECT estado FROM pncp_document_jobs").get().estado,"INCERTA");
 });
-test("H2–H4 · manifesto histórico H1 intacto, delta C1A explícito e duas identidades públicas",async()=>{
+test("H2–H4 · manifesto histórico H1 intacto, deltas C1A e 0.9.0 explícitos e duas identidades públicas",async()=>{
  const manifest=readFileSync("tools/extension/h1/windows/runtime.json");
  const hashes=JSON.parse(manifest.toString("utf8"));
  const delta=JSON.parse(readFileSync("tools/extension/hml-next/aud03-c1a-runtime-delta.json","utf8"));
+ const audit=JSON.parse(readFileSync("tools/extension/hml-next/extensao-090-runtime-delta.json","utf8"));
  const hash=async bytes=>Buffer.from(await crypto.subtle.digest("SHA-256",bytes)).toString("hex");
  assert.equal(await hash(manifest),"7d26759bfd1c7e4b880551fb3bb142e16ff03560208b10f43f095fff0433e374","manifesto histórico H1");
  assert.equal(delta.baseline,"9b652e0cab1065e7242132ce7c55830732176099");
  assert.deepEqual(Object.keys(delta.changed).sort(),["web/src/extension/document-capacity.mjs","web/src/extension/document-preflight.mjs","web/src/pncp/client.mjs"]);
  assert.deepEqual(Object.keys(delta.added),["web/src/pncp/retry.mjs"]);
- for(const [path,expected] of Object.entries(hashes)){
-  const change=delta.changed[path];
-  if(change){assert.equal(change.before,expected,path);assert.notEqual(change.after,expected,path);}
-  assert.equal(await hash(readFileSync(path)),change?.after??expected,path);
+ assert.equal(audit.baseline,"ba7d4c630de45b466768ffeeb8f19e3913de2972");
+ assert.deepEqual(Object.keys(audit.changed),["web/src/extension/compras.mjs","web/src/extension/document-preflight.mjs","web/src/extension/pncp.mjs",
+  "web/src/pncp/endpoints.mjs","web/src/pncp/index.mjs","web/src/pncp/search.mjs","web/src/pncp/service.mjs"]);
+ for(const [path,historical] of Object.entries(hashes)){
+  let expected=historical;
+  for(const change of [delta.changed[path],audit.changed[path]].filter(Boolean)){
+   assert.equal(change.before,expected,path);assert.notEqual(change.after,expected,path);
+   expected=change.after;
+  }
+  assert.equal(await hash(readFileSync(path)),expected,path);
  }
  for(const [path,expected] of Object.entries(delta.added)){
   assert.ok(!(path in hashes));assert.equal(await hash(readFileSync(path)),expected,path);
