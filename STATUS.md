@@ -1,8 +1,14 @@
+## 22/12/2026 — Portal: textos sobrepostos e anexos na ficha da licitação (branch, sem deploy)
+
+Achado do gestor com um edital real: objeto e descrição longos eram desenhados sobre as colunas vizinhas. O `td` global não quebra linha e as células de texto tinham largura máxima. Corrigido na origem, para todas as tabelas que usam as mesmas células. Objeto e descrição longos mostram duas linhas, com a descrição completa a pedido.
+
+Os anexos da licitação abrem no visualizador já usado em Documentos (PDF, imagem e texto), com SHA-256 conferido, e baixam com o nome original. O detalhe da licitação passa a informar `mime_type` e `sha256` da versão corrente. Sem migration. Branch `fix/portal-licitacoes-visual`. Pendente: merge, CI na `main` e publicação com `atualizar-piloto`.
+
 ## 22/12/2026 — Servidor da extensão 0.9.0 publicado pela regra nova
 
 `DEPLOY_APROVADO` às 16:00Z com o perfil `atualizar-piloto`, sem exceção: commit `d5d84ba`, Worker `0d1e9aef-36c0-4761-8e2f-3eb80d75d35b`, anterior `9647f949-7231-47bd-b49b-0c41714a2bb5`. CIs da `main` conferidas pela ferramenta antes da publicação: `aud03-c1a` 51102459419 e `f0-ui` 51102466326. Sem migration.
 
-Pendente: importação real com a 0.9.0 Manual nas duas contas do piloto, incluindo os editais 00394460000141/2027/19 e 05971836000157/2026/5, que falharam na 0.8.1; depois, envio do ZIP Loja à Chrome Web Store, que continua com a 0.6.0. **Não há homologação da 0.9.0 ainda.**
+Teste real do gestor na primeira conta, às 13:05 (Brasília), com o servidor novo: o ZIP do edital 00394460000141/2027/19 foi importado, reaproveitou a ficha e a pasta e chegou ao Drive com o nome do PNCP. O PDF importado às 12:59 ainda passou pelo servidor anterior. **Falta homologar** a segunda conta, um edital recém-publicado e a importação de vários arquivos juntos. A loja continua com a 0.6.0 até o envio e a aprovação do ZIP Loja.
 
 ## 22/12/2026 — Regra do deploy passa a cobrir a extensão (PR 79)
 
