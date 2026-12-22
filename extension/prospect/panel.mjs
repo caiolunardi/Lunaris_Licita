@@ -19,7 +19,7 @@ const messages={
  site_document_limit:"A ficha comporta até 100 documentos ativos.",
  incomplete_items:"O PNCP não confirmou todos os itens. Atualize a prévia antes de importar.",
  pncp_unavailable:"O PNCP não respondeu à consulta. Tente novamente.",
- pncp_not_found:"Edital não encontrado no PNCP.",
+ pncp_not_found:"O PNCP ainda não liberou os dados deste edital para consulta. Se ele foi publicado há pouco, tente mais tarde.",
  document_source_unavailable:"O PNCP não entregou este arquivo.",
  document_integrity_unconfirmed:"O PNCP entregou o PDF incompleto ou danificado.",
  document_source_unconfirmed:"O PNCP não confirmou o endereço deste arquivo.",
